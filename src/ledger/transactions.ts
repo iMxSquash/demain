@@ -376,7 +376,7 @@ export function deleteTransaction(db: AppDatabase, id: number): void {
   db.delete(transactions).where(inArray(transactions.id, ids)).run();
 }
 
-export function listTransactions(db: AppDatabase): Transaction[] {
+export function listTransactions(db: Pick<AppDatabase, "select">): Transaction[] {
   // SQLite gives no order guarantee without ORDER BY.
   return db.select().from(transactions).orderBy(asc(transactions.date), asc(transactions.id)).all();
 }

@@ -75,7 +75,7 @@ function assertComparable(scenarios: readonly ComparedScenario[]): void {
 }
 
 /** An account without a known kind counts only in the totals (D10). */
-function indicatorAccounts(input: Omit<SimulationInput, "range">): IndicatorAccount[] {
+export function indicatorAccounts(input: Omit<SimulationInput, "range">): IndicatorAccount[] {
   return input.accounts.map(({ id, currency, archived }) => ({
     id,
     currency,

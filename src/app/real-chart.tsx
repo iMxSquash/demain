@@ -3,14 +3,9 @@ import { connection } from "next/server";
 
 import type { TrajectoryMonth, TrajectorySeries } from "../charts/trajectory-types";
 import { formatAmount } from "../domain/money";
-import { lastCompleteMonth } from "../domain/synthesis";
 import { formatMonth, formatShortMonth, todayIn } from "../i18n/dates";
-import { getReferenceCurrency } from "../ledger/exchange-rates";
-import { getPlannedTrajectory } from "../ledger/projection";
-import { getMonthlySynthesis } from "../ledger/synthesis";
-import { withDatabase } from "../storage/with-database";
 import { requireSession } from "./auth/session";
-import { tagDataRead } from "./data-cache";
+import { readChartMonths } from "./real-chart-data";
 import { RealChartView } from "./real-chart-view";
 
 // The kinds of account drawn, with the tone that tells them apart (each line
@@ -19,27 +14,6 @@ const CHART_SERIES = [
   { kind: "checking", tone: "primary" },
   { kind: "savings", tone: "secondary" },
 ] as const;
-
-// The longest horizon the view offers: it is read once and sliced in the browser.
-const PLANNED_MONTHS = 12;
-
-// Today is an argument, so the entry of yesterday is not served once the day changes (planned
-// occurrences depend on the day, not only on the month).
-async function readChartMonths(today: string) {
-  "use cache";
-  tagDataRead();
-  return withDatabase((db) => {
-    const referenceCurrency = getReferenceCurrency(db);
-    return {
-      months: getMonthlySynthesis(db, {
-        referenceCurrency,
-        throughMonth: lastCompleteMonth(today),
-      }),
-      plannedMonths: getPlannedTrajectory(db, { referenceCurrency, today, months: PLANNED_MONTHS }),
-      referenceCurrency,
-    };
-  });
-}
 
 /**
  * The main chart: month-end totals of the checking and savings accounts, real

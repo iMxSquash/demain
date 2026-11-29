@@ -72,7 +72,10 @@ export function toProjectionAccount(account: Account): ProjectionAccount {
 
 // The links of the planned items, read apart from the matching module so that the projection
 // does not depend on its internals: a settled occurrence must not be counted a second time.
-export function linksByItem(db: AppDatabase, itemIds: number[]): Map<number, OccurrenceLink[]> {
+export function linksByItem(
+  db: Pick<AppDatabase, "select">,
+  itemIds: number[],
+): Map<number, OccurrenceLink[]> {
   if (itemIds.length === 0) return new Map();
   const rows = db
     .select({

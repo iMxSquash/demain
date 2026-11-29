@@ -18,7 +18,7 @@ const ECB_FETCH_ENABLED_KEY = "ecb_fetch_enabled";
 const ECB_FEED_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
 const ECB_TIMEOUT_MS = 10_000;
 
-export function getReferenceCurrency(db: AppDatabase): string {
+export function getReferenceCurrency(db: Pick<AppDatabase, "select">): string {
   return readSetting(db, REFERENCE_CURRENCY_KEY) ?? DEFAULT_REFERENCE_CURRENCY;
 }
 
@@ -42,7 +42,7 @@ export function saveExchangeRate(db: AppDatabase, input: ExchangeRateInput): Sto
     .get();
 }
 
-export function listExchangeRates(db: AppDatabase): StoredExchangeRate[] {
+export function listExchangeRates(db: Pick<AppDatabase, "select">): StoredExchangeRate[] {
   return db
     .select()
     .from(exchangeRates)

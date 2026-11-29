@@ -138,7 +138,7 @@ export function createAccount(db: AppDatabase, input: AccountInput): Account {
 }
 
 export function listAccounts(
-  db: AppDatabase,
+  db: Pick<AppDatabase, "select">,
   { includeArchived = false }: { includeArchived?: boolean } = {},
 ): Account[] {
   const query = db.select().from(accounts);

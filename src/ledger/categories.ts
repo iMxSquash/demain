@@ -26,7 +26,7 @@ export function getCategory(db: AppDatabase, id: number): Category {
 }
 
 export function listCategories(
-  db: AppDatabase,
+  db: Pick<AppDatabase, "select">,
   { includeArchived = false }: { includeArchived?: boolean } = {},
 ): Category[] {
   const query = db.select().from(categories);
