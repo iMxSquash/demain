@@ -9,6 +9,7 @@ import type { HorizonChoice } from "../../src/domain/horizon";
 import type { SimulatedFlow } from "../../src/domain/simulation";
 import { createAccount } from "../../src/ledger/accounts";
 import { createCategory } from "../../src/ledger/categories";
+import { saveExchangeRate } from "../../src/ledger/exchange-rates";
 import { createPlannedItem } from "../../src/ledger/planned-items";
 import { linkTransactionToOccurrence } from "../../src/ledger/planned-matching";
 import { getPlannedTrajectory } from "../../src/ledger/projection";
@@ -94,12 +95,12 @@ describe("simulation data and comparison", () => {
     });
   }
 
-  function scenarioWithPurchase(name: string, date = "2027-02-01", amount = 500_000) {
+  function scenarioWithPurchase(name: string, date = "2027-02-01") {
     const scenario = createScenario(db, name, TODAY);
     const purchase = addModification(db, scenario.id, {
       type: "one_off_purchase",
       label: name,
-      parameters: { accountId: checkingId, date, amount, categoryId: groceriesId },
+      parameters: { accountId: checkingId, date, amount: 500_000, categoryId: groceriesId },
     });
     return { scenarioId: scenario.id, modificationId: purchase.id };
   }
@@ -114,8 +115,10 @@ describe("simulation data and comparison", () => {
       date: "2026-11-15",
       label: "TO SAVINGS",
     });
+    spend(TODAY, 2_000);
     // Booked ahead of today: not a real flow yet.
     spend("2026-12-20", 1_000);
+    saveExchangeRate(db, { date: "2026-12-01", base: "USD", quote: "EUR", rate: "0.9" });
 
     const data = loadSimulationData(db, TODAY, "2027-02-28");
 
@@ -145,6 +148,10 @@ describe("simulation data and comparison", () => {
       { accountId: checkingId, date: "2026-11-05", amount: -30_000, external: true },
       { accountId: checkingId, date: "2026-11-15", amount: -10_000, external: false },
       { accountId: savingsId, date: "2026-11-15", amount: 10_000, external: false },
+      { accountId: checkingId, date: TODAY, amount: -2_000, external: true },
+    ]);
+    expect(data.rates.map(({ base, quote, date }) => [base, quote, date])).toEqual([
+      ["USD", "EUR", "2026-12-01"],
     ]);
 
     expect(
@@ -229,7 +236,7 @@ describe("simulation data and comparison", () => {
       [null, null],
       [scenarioId, "Car"],
     ]);
-    // A categorized purchase applies only when the categories and kinds reach the engine.
+    // A categorized purchase applies only when the categories reach the engine.
     expect(comparison.simulations[1]?.problems).toEqual([]);
     expect(comparison.simulations[1]?.totalCost).toBe(500_000);
   });
@@ -260,6 +267,12 @@ describe("simulation data and comparison", () => {
       .set({ parameters: JSON.stringify({ amount: -5 }) })
       .where(eq(modifications.id, modificationId))
       .run();
+    // A problem the engine finds is kept beside the stored one.
+    const past = addModification(db, scenarioId, {
+      type: "one_off_purchase",
+      label: "Past",
+      parameters: { accountId: checkingId, date: "2026-12-01", amount: 1_000, categoryId: null },
+    });
 
     const comparison = getComparison(db, {
       scenarioIds: [scenarioId],
@@ -270,6 +283,7 @@ describe("simulation data and comparison", () => {
     expect(comparison.simulations[0]?.problems).toEqual([]);
     expect(comparison.simulations[1]?.problems).toEqual([
       { modificationId, reason: "parametersInvalid" },
+      { modificationId: past.id, reason: "dateNotAfterToday" },
     ]);
     expect(comparison.simulations[1]?.totalCost).toBe(0);
   });
