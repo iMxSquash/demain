@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { EstimationWindow } from "../../src/domain/variable-estimate";
 import { archiveAccount, createAccount } from "../../src/ledger/accounts";
 import { createCategory } from "../../src/ledger/categories";
-import { readSetting } from "../../src/ledger/settings";
+import { readSetting, writeSetting } from "../../src/ledger/settings";
 import {
   getSimulationSettings,
   removeEstimateOverride,
@@ -17,7 +17,7 @@ import {
   SimulationSettingsError,
 } from "../../src/ledger/simulation-settings";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
-import { categories, estimateOverrides } from "../../src/storage/schema";
+import { accounts, categories, estimateOverrides } from "../../src/storage/schema";
 
 const TODAY = "2026-11-29";
 
@@ -67,6 +67,31 @@ describe("simulation settings", () => {
       "estimationWindowInvalid",
     );
     expect(getSimulationSettings(db).window).toBe(6);
+  });
+
+  it("reads a stored window other than 3, 6 or 12 as 3", () => {
+    writeSetting(db, "simulation.estimationWindow", "6.0");
+
+    expect(getSimulationSettings(db).window).toBe(3);
+  });
+
+  it("lists the overrides by account, then category, the uncategorized line last", () => {
+    const checking = createAccount(db, ACCOUNT_INPUT);
+    const savings = createAccount(db, { ...ACCOUNT_INPUT, name: "Savings" });
+    const groceries = createCategory(db, { name: "Groceries" });
+    const leisure = createCategory(db, { name: "Leisure" });
+
+    setEstimateOverride(db, { accountId: savings.id, categoryId: null, monthlyAmount: 1 });
+    setEstimateOverride(db, { accountId: checking.id, categoryId: null, monthlyAmount: 2 });
+    setEstimateOverride(db, { accountId: checking.id, categoryId: leisure.id, monthlyAmount: 3 });
+    setEstimateOverride(db, { accountId: checking.id, categoryId: groceries.id, monthlyAmount: 4 });
+
+    expect(getSimulationSettings(db).overrides).toEqual([
+      { accountId: checking.id, categoryId: groceries.id, monthlyAmount: 4 },
+      { accountId: checking.id, categoryId: leisure.id, monthlyAmount: 3 },
+      { accountId: checking.id, categoryId: null, monthlyAmount: 2 },
+      { accountId: savings.id, categoryId: null, monthlyAmount: 1 },
+    ]);
   });
 
   it("stores, replaces and removes the override of a line", () => {
@@ -132,7 +157,7 @@ describe("simulation settings", () => {
       errorKey(() =>
         setEstimateOverride(db, { accountId: 99, categoryId: null, monthlyAmount: 1 }),
       ),
-    ).toBe("estimateOverrideAccountUnknown");
+    ).toBe("accountUnknown");
   });
 
   it("refuses an unknown category", () => {
@@ -167,6 +192,19 @@ describe("simulation settings", () => {
 
     expect(getSimulationSettings(db).overrides).toEqual([
       { accountId: checking.id, categoryId: null, monthlyAmount: 2 },
+    ]);
+  });
+
+  it("deleting an account deletes its overrides", () => {
+    const checking = createAccount(db, ACCOUNT_INPUT);
+    const savings = createAccount(db, { ...ACCOUNT_INPUT, name: "Savings" });
+    setEstimateOverride(db, { accountId: checking.id, categoryId: null, monthlyAmount: 1 });
+    setEstimateOverride(db, { accountId: savings.id, categoryId: null, monthlyAmount: 2 });
+
+    db.delete(accounts).where(eq(accounts.id, checking.id)).run();
+
+    expect(getSimulationSettings(db).overrides).toEqual([
+      { accountId: savings.id, categoryId: null, monthlyAmount: 2 },
     ]);
   });
 });

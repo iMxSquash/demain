@@ -42,8 +42,8 @@ function isEstimationWindow(value: unknown): value is EstimationWindow {
 
 /** A stored value that is not a valid window reads as the default, like a missing one. */
 function storedWindow(db: Reader): EstimationWindow {
-  const value = Number(readSetting(db, WINDOW_KEY));
-  return isEstimationWindow(value) ? value : DEFAULT_WINDOW;
+  const stored = readSetting(db, WINDOW_KEY);
+  return ESTIMATION_WINDOWS.find((window) => String(window) === stored) ?? DEFAULT_WINDOW;
 }
 
 export function getSimulationSettings(db: Reader): SimulationSettings {
@@ -83,7 +83,7 @@ function assertOverridable(db: Reader, { accountId, categoryId, monthlyAmount }:
     .from(accounts)
     .where(eq(accounts.id, accountId))
     .get();
-  if (!account) refuse(`Unknown account ${accountId}`, "estimateOverrideAccountUnknown");
+  if (!account) refuse(`Unknown account ${accountId}`, "accountUnknown");
   if (account.archived) {
     refuse(`Account ${accountId} is archived`, "estimateOverrideAccountArchived");
   }
@@ -96,22 +96,19 @@ function assertOverridable(db: Reader, { accountId, categoryId, monthlyAmount }:
   if (!category) refuse(`Unknown category ${categoryId}`, "categoryUnknown");
 }
 
-function lineOf(accountId: number, categoryId: number | null) {
-  return and(
-    eq(estimateOverrides.accountId, accountId),
-    categoryId === null
-      ? isNull(estimateOverrides.categoryId)
-      : eq(estimateOverrides.categoryId, categoryId),
-  );
-}
-
 /** Inserts or replaces the override of one line. */
 export function setEstimateOverride(db: AppDatabase, override: EstimateOverride): void {
-  assertOverridable(db, override);
   const { accountId, categoryId, monthlyAmount } = override;
+  // Checked inside the write so that the account or category cannot change in between.
   db.transaction((tx) => {
-    tx.delete(estimateOverrides).where(lineOf(accountId, categoryId)).run();
-    tx.insert(estimateOverrides).values({ accountId, categoryId, monthlyAmount }).run();
+    assertOverridable(tx, override);
+    tx.insert(estimateOverrides)
+      .values({ accountId, categoryId, monthlyAmount })
+      .onConflictDoUpdate({
+        target: [estimateOverrides.accountId, sql`coalesce(${estimateOverrides.categoryId}, 0)`],
+        set: { monthlyAmount },
+      })
+      .run();
   });
 }
 
@@ -121,5 +118,14 @@ export function removeEstimateOverride(
   accountId: number,
   categoryId: number | null,
 ): void {
-  db.delete(estimateOverrides).where(lineOf(accountId, categoryId)).run();
+  db.delete(estimateOverrides)
+    .where(
+      and(
+        eq(estimateOverrides.accountId, accountId),
+        categoryId === null
+          ? isNull(estimateOverrides.categoryId)
+          : eq(estimateOverrides.categoryId, categoryId),
+      ),
+    )
+    .run();
 }

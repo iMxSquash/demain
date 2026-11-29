@@ -1558,7 +1558,6 @@
     "lifeEventFull": "A life event holds {max} modifications at most",
     "estimationWindowInvalid": "The estimation window is 3, 6 or 12 months",
     "estimateOverrideAmountInvalid": "The monthly amount must be an integer of zero or more in minor units",
-    "estimateOverrideAccountUnknown": "Unknown account",
     "estimateOverrideAccountArchived": "This account is archived: its estimate can no longer be changed"
   },
   "auth": {
