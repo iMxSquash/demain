@@ -1695,7 +1695,8 @@ dialog.dialog[open]::backdrop,details[open]>div,#flow .editor:not([hidden]),#flo
     ["Simulations: text on the sand base","--color-on-holo","--holo-sand",4.5],
     ["Comparison: lines, markers, bars and zero line on the darkest field of the blur","--color-on-holo","--holo-sky",3],
     ["Comparison: real line on the card","--chart-real","--color-surface",3],
-    ["Comparison: Today rule beside the blur","--chart-today","--color-surface",3],
+    ["Comparison: Today rule on the card","--chart-today","--color-surface",3],
+    ["Comparison: Today rule on the opaque blur","--chart-today","--holo-cream",3],
     ["Comparison: Today pill","--color-on-accent","--chart-today",4.5],
     ["Comparison: chart tooltip, inverted","--color-surface","--color-text",4.5],
     ["Comparison: axis, zone labels, disabled draft, day outside the horizon","--color-text-muted","--color-surface",4.5]
@@ -2070,15 +2071,17 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
       var a=F.a,b=F.b,step=F.plotW/(b-a);F.X=function(i){return LEFT+(i-a)*step;};var X=F.X;
       var shown=[].concat.apply([],S.map(function(s){return s.slice(a,b+1);}));
       var zx=Math.min(Math.max(X(T)+1,LEFT),LEFT+F.plotW),y=yAxis(F,Math.min.apply(null,shown),Math.max.apply(null,shown),zx);
-      placeZone(F,zx,LEFT+F.plotW);F.zone.classList.toggle("is-faded",zx>LEFT);if(zx>LEFT)F.pill.style.left=(zx+FADE+4)+"px";
+      /* the blur fades in over the last 24 px before the Today rule and is opaque on it (owner, 29 Nov 2026) */
+      var z0=Math.min(Math.max(X(T)-FADE,LEFT),LEFT+F.plotW);
+      placeZone(F,z0,LEFT+F.plotW);F.zone.classList.toggle("is-faded",X(T)-FADE>LEFT);if(T>=a)F.pill.style.left=(Math.max(X(T),LEFT)+8)+"px";
       var cp=clip(F),body=el("g",{"clip-path":cp},F.svg);
       /* the tangent at today comes from the months on both sides, so the real line flows into each simulation */
       function pt(s,i){return [X(i),y(s[i])];}
       function atToday(s){return T>0&&T<F.count-1?tangent(pt(s,T-1),pt(s,T),pt(s,T+1)):null;}
-      el("path",{d:smooth(S[0].slice(0,T+1).map(function(v,i){return pt(S[0],i);}),null,atToday(S[0])),class:"cmp-real"},body);
-      /* in the dark theme the line turns from the real colour to ink in the middle of the fade of the blur */
-      var gid=box.id+"-join",grad=el("linearGradient",{id:gid,gradientUnits:"userSpaceOnUse",x1:X(T),x2:X(T)+FADE,y1:0,y2:0},el("defs",{},F.svg));
+      /* in the dark theme the real line turns to ink in the middle of the fade, before today, so it never runs white on cream */
+      var gid=box.id+"-join",grad=el("linearGradient",{id:gid,gradientUnits:"userSpaceOnUse",x1:X(T)-FADE,x2:X(T),y1:0,y2:0},el("defs",{},F.svg));
       el("stop",{offset:0.4,class:"cmp-stop-real"},grad);el("stop",{offset:0.6,class:"cmp-stop-ink"},grad);
+      el("path",{d:smooth(S[0].slice(0,T+1).map(function(v,i){return pt(S[0],i);}),null,atToday(S[0])),class:"cmp-real",style:"stroke:url(#"+box.id+"-join)"},body);
       var lines=el("g",{class:"holo-ink"},body);
       S.forEach(function(s,i){el("path",{d:smooth(s.slice(T).map(function(v,j){return pt(s,T+j);}),atToday(s),null),class:"cmp-line","stroke-dasharray":DASH[i],style:"stroke:url(#"+gid+")"},lines);});
       /* markers at rest: every 6 months, shifted one month per series, so lines that meet still show each shape */
@@ -2102,8 +2105,10 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
       F.cross=el("g",{},F.svg);
       F.cursor=function(i){
         F.cross.innerHTML="";if(i===null)return;
-        el("line",{x1:X(i),x2:X(i),y1:TOP,y2:TOP+PLOT,class:"cmp-cross"+(i>T?" holo-ink":"")},F.cross);
-        var g=el("g",{class:i>T?"holo-ink cmp-read":"cmp-read cmp-read-real"},F.cross);
+        /* a reading inside the fade or after it is ink, as the line there */
+        var ink=X(i)>=X(T)-FADE/2;
+        el("line",{x1:X(i),x2:X(i),y1:TOP,y2:TOP+PLOT,class:"cmp-cross"+(ink?" holo-ink":"")},F.cross);
+        var g=el("g",{class:ink?"holo-ink cmp-read":"cmp-read cmp-read-real"},F.cross);
         (i<=T?[S[0]]:S).forEach(function(s,j){marker(i<=T?0:j,X(i),y(s[i]),g,5.5);});
       };
     };

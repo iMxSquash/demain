@@ -555,7 +555,7 @@ The reference implementation is in `react/`:
 
   A simulation card on the blur carries an "Estimate" tag, a translucent white pill with the word, so the meaning never rests on the colour.
 - **Never:**
-  - behind a real balance, a transaction or a chart of real data;
+  - behind a real balance, a transaction or a chart of real data, except the fade of the comparison charts: over the last 24 px before the Today rule, where the blur comes in and the real line is ink (section 20, owner, 29 Nov 2026);
   - as a glow around an element;
   - under any text other than ink (muted grey falls to 2.74:1 on sky).
 - **The logo on the blur** is the ink version: stem and half-disc in ink. The colour half-disc disappears into its own colours.
@@ -1330,9 +1330,9 @@ A card (`h2` "Month-end balances", muted line "The real months are shared and dr
 | Zero | Always on the axis, about four integer ticks, compact labels (`€5K`); the zero line in `border-control` on the card and in ink on the blur |
 | Real months | One solid line in `--chart-real`, stroke 2, with the glow of section 11, up to today |
 | Curves | Every line is a monotone cubic curve through the month ends (`curveMonotoneX` of `d3-shape`, ADR-012): rounded, yet never above or below the values between two months, so no peak or dip is invented (owner, 29 Nov 2026). At today, the tangent of each line comes from the months on both sides, so the real line flows into every simulation without an angle (owner, 29 Nov 2026: a smoother join) |
-| Today | The 1.5 px `--chart-today` rule, drawn on the card side of the blur edge, and the pill on the month axis, sized to its word |
-| Blur | The `holo` layer from 1 px right of the Today rule to the right edge of the plot, the height of the plot, clipped, with `rounded-control` corners on the right; it fades in over 24 px from the Today rule (a mask), so real and simulated join without a hard edge while the rule keeps the exact boundary (owner, 29 Nov 2026); the glass "Estimate" pill 8 px from the top and 4 px past the fade, on the full blur. Zone labels above the plot, muted on the card: "Up to today" (hidden when it does not fit) and "Simulated" |
-| Simulation lines | Stroke 2, round joins and caps, ink, the dash of their position, all starting at today. In the dark theme their colour turns from `--chart-real` to ink between 40 and 60 % of the fade, where the ground is half way, so the line keeps its contrast on both sides; in the light theme both are ink. No glow (proposed: a glow on the blur blurs the dashes) |
+| Today | The 1.5 px `--chart-today` rule on the opaque blur (5.11:1 light, 3.04:1 dark on `holo-cream`), and the pill on the month axis, on the card, sized to its word |
+| Blur | The `holo` layer from 24 px before the Today rule to the right edge of the plot, the height of the plot, clipped, with `rounded-control` corners on the right. It fades in over those 24 px (a mask) and is fully opaque on the Today rule, so real and simulated join without a hard edge while the rule keeps the exact boundary (owner, 29 Nov 2026). The grid and the zero line keep their card style up to today; the glass "Estimate" pill 8 px right of the Today rule and 8 px from the top, on the full blur. Zone labels above the plot, muted on the card: "Up to today" (hidden when it does not fit) and "Simulated" |
+| Simulation lines | Stroke 2, round joins and caps, ink, the dash of their position, all starting at today. In the dark theme the real line turns from `--chart-real` to ink between 40 and 60 % of the fade, before today, where the ground is half way, so it never runs white on cream and keeps its contrast on both sides; in the light theme both are ink. A reading inside the fade or after it (crosshair and markers) is ink too. No glow (proposed: a glow on the blur blurs the dashes) |
 | Markers at rest | 9 px round markers, ink, every 6 months from today, shifted by one month per position (months 6, 12, 18 for position 1, 7, 13, 19 for position 2, and so on), plus one at the end of each line. Lines that meet still show every shape along the shared path, as Constant pace and Music yearly on the savings chart, which are equal |
 | Names at the end | In the right margin, on the card, `--color-text`, 12 px medium: the marker of the line, then its name, 10 px right of the plot, centred on the end value and pushed at least 16 px apart. A name longer than the margin is cut with an ellipsis, the full name in its `<title>`, the tooltip and the table |
 | Month axis | The rule of section 11: the last month, the first, then a rhythm counted from today, at least 52 px apart, never under the Today pill |
@@ -1436,13 +1436,14 @@ Both open the **confirmation page**, `/simulations/[id]/validate` (proposed rout
 
 ### Checks
 
-- **Contrast:** the pairs on the blur are the ink pairs of section 19 (`on-holo` on each holographic colour, 8.88 at the lowest, on sky); lines, markers, bars, ticks and the zero line need 3:1 there and get the same 8.88. New on the card: the real line on `surface`, the Today rule beside the blur and the Today pill, the inverted tooltip, and the muted axis, zone labels, disabled draft and struck-through day of the picker. `components.html` computes them live with the other pairs, in both themes: 112 pairs checked, 0 below threshold.
+- **Contrast:** the pairs on the blur are the ink pairs of section 19 (`on-holo` on each holographic colour, 8.88 at the lowest, on sky); lines, markers, bars, ticks and the zero line need 3:1 there and get the same 8.88. New on the card: the real line on `surface`, the Today rule beside the blur and the Today pill, the inverted tooltip, and the muted axis, zone labels, disabled draft and struck-through day of the picker. `components.html` computes them live with the other pairs, in both themes: 114 pairs checked, 0 below threshold.
 
   | Use | Pair | Needs | Light | Dark |
   | --- | --- | --- | --- | --- |
   | Lines, markers, bars, zero line on the darkest field | `on-holo` on `holo-sky` | 3 | 8.88 | 8.88 |
   | Real line on the card | `chart-real` on `surface` | 3 | 20.03 | 18.10 |
-  | Today rule beside the blur | `chart-today` on `surface` | 3 | 5.55 | 5.48 |
+  | Today rule on the card (diagram 2 and zoomed views) | `chart-today` on `surface` | 3 | 5.55 | 5.48 |
+  | Today rule on the opaque blur | `chart-today` on `holo-cream` | 3 | 5.11 | 3.04 |
   | Today pill | `on-accent` on `chart-today` | 4.5 | 5.55 | 6.03 |
   | Chart tooltip | `surface` on `text` | 4.5 | 20.03 | 18.10 |
   | Axis, zone labels, disabled draft, day outside the horizon | `text-muted` on `surface` | 4.5 | 6.18 | 7.88 |
