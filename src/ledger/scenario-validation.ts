@@ -15,12 +15,10 @@ import { scenarios } from "../storage/schema";
 import {
   addPlannedItemVersion,
   createPlannedItem,
-  listPlannedItems,
   saveOccurrenceOverride,
   setPlannedItemEnd,
-  toPlannedSchedule,
 } from "./planned-items";
-import { getScenario, loadScenarioModifications, ScenarioValidationError } from "./scenarios";
+import { loadScenarioModifications, ScenarioValidationError } from "./scenarios";
 import { loadSimulationData } from "./simulation";
 import { setEstimateOverride } from "./simulation-settings";
 
@@ -64,22 +62,11 @@ function planOf(db: Reader, scenarioId: number, today: string): ValidationPlan {
   const range = { from: today, to: evaluationEnd(modifications, today) };
   const data = loadSimulationData(db, today, range.to);
   const { goals } = evaluateScenario({ ...data.input, range }, modifications);
-  const goalAmounts = new Map(
-    goals.map(({ modificationId, monthlyAmount, status }) => [
-      modificationId,
-      { monthlyAmount, status },
-    ]),
-  );
-  const schedules = new Map(
-    listPlannedItems(db, { includeCancelled: false }).map((item) => [
-      item.id,
-      toPlannedSchedule(item),
-    ]),
-  );
+  const goalAmounts = new Map(goals.map((goal) => [goal.modificationId, goal]));
   const plan = planScenarioValidation(modifications, {
     ...data.context,
     range,
-    schedules,
+    schedules: data.schedules,
     goalAmounts,
   });
   // A stored modification whose parameters no longer pass is a problem too (D6).
@@ -106,7 +93,13 @@ export function validateScenario(
   today: string,
 ): { createdItemIds: number[] } {
   return db.transaction((tx) => {
-    if (getScenario(tx, scenarioId).status !== "draft")
+    // An unknown id is refused by the loading of its modifications.
+    const scenario = tx
+      .select({ status: scenarios.status })
+      .from(scenarios)
+      .where(eq(scenarios.id, scenarioId))
+      .get();
+    if (scenario?.status === "validated")
       throw new ScenarioValidationError(
         `Scenario ${scenarioId} is already validated`,
         messageRef("scenarioAlreadyValidated"),
