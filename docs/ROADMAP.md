@@ -105,7 +105,7 @@ Decided by the owner on 26 Nov 2026 (#217): the rules D1 to D14 are in DOMAIN [E
 - [ ] A loan with a zero rate and a non-zero rate produce the expected payment schedules.
 - [ ] The savings goal inverse mode returns the monthly amount that reaches the target by the date, and reports any surplus that fits nowhere along the overflow chain.
 - [ ] No estimation appears anywhere outside a simulation (tested on the real chart, the calendar and the monthly view).
-- [ ] Validating a scenario creates the expected planned items, and the real trajectory reflects them.
+- [x] Validating a scenario creates the expected planned items, and the real trajectory reflects them.
 - [ ] Charts have an equivalent data table and do not rely on color alone.
 
 ## M4: Optional bank sync
