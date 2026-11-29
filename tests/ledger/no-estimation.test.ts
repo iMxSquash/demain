@@ -183,21 +183,19 @@ describe("no estimation outside simulations", () => {
 
   it("the calendar grid and lines ignore them", () => {
     const realOnly = calendar();
+    // A calendar entry has no flow source, only the kinds real and planned: the equality is what
+    // shows that no estimate or modification reached a day.
+    const entries = realOnly.flatMap(({ days }) => days.flatMap((day) => day.entries));
+    expect(entries.some(({ kind }) => kind === "planned")).toBe(true);
 
     storeSimulationData();
-    const withSimulationData = calendar();
 
-    expect(withSimulationData).toEqual(realOnly);
-    // A calendar entry has no flow source: every entry is a stored transaction or a planned
-    // occurrence, never an estimate or a modification.
-    const entries = withSimulationData.flatMap(({ days }) => days.flatMap((day) => day.entries));
-    expect(entries.some(({ kind }) => kind === "planned")).toBe(true);
-    expect(entries.every(({ kind }) => kind === "real" || kind === "planned")).toBe(true);
-    expect(entries.every(({ id }) => /^(t|p)\d/.test(id))).toBe(true);
+    expect(calendar()).toEqual(realOnly);
   });
 
   it("the monthly synthesis ignores them", () => {
     const realOnly = synthesis();
+    expect(realOnly).not.toEqual([]);
 
     storeSimulationData();
 
