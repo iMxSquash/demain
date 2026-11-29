@@ -22,8 +22,20 @@ import {
   createSnapshot,
   restoreSnapshot,
 } from "../../src/export/snapshot";
+import {
+  addModification,
+  createScenario,
+  getScenario,
+  listScenarios,
+  loadScenarioModifications,
+} from "../../src/ledger/scenarios";
+import {
+  getSimulationSettings,
+  setEstimateOverride,
+  setEstimationWindow,
+} from "../../src/ledger/simulation-settings";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
-import { accounts, settings } from "../../src/storage/schema";
+import { accounts, modifications, settings } from "../../src/storage/schema";
 
 const PASSWORD = "a long enough backup passphrase";
 const OTHER_PASSWORD = "another long backup passphrase";
@@ -87,6 +99,72 @@ describe("encrypted snapshot", () => {
 
     expect(accountNames(db)).toEqual(["Checking"]);
     expect(db.select().from(settings).all()).toEqual([{ key: "locale", value: "fr" }]);
+  });
+
+  it("a snapshot restore gives back scenarios and settings", async () => {
+    const original = newInstance();
+    insertAccount(original.db, "Checking");
+    const scenario = createScenario(original.db, "Moving out", "2026-11-29");
+    addModification(original.db, scenario.id, {
+      type: "one_off_purchase",
+      label: "Sofa",
+      parameters: { accountId: 1, date: "2027-03-01", amount: 50_000, categoryId: null },
+    });
+    setEstimationWindow(original.db, 12);
+    setEstimateOverride(original.db, { accountId: 1, categoryId: null, monthlyAmount: 30_000 });
+    const snapshot = await createSnapshot(original.db, PASSWORD);
+
+    const replacement = newInstance();
+    await restoreSnapshot(replacement.db, snapshot, PASSWORD);
+
+    expect(listScenarios(replacement.db)).toEqual([
+      expect.objectContaining({ name: "Moving out", status: "draft", modificationCount: 1 }),
+    ]);
+    expect(getScenario(replacement.db, scenario.id).modifications).toEqual([
+      expect.objectContaining({
+        type: "one_off_purchase",
+        label: "Sofa",
+        parameters: { accountId: 1, date: "2027-03-01", amount: 50_000, categoryId: null },
+        valid: true,
+      }),
+    ]);
+    expect(getSimulationSettings(replacement.db)).toEqual({
+      window: 12,
+      overrides: [{ accountId: 1, categoryId: null, monthlyAmount: 30_000 }],
+    });
+  });
+
+  it("a restored modification with bad parameters is reported invalid, not fatal", async () => {
+    const original = newInstance();
+    insertAccount(original.db, "Checking");
+    const scenario = createScenario(original.db, "Moving out", "2026-11-29");
+    const bad = original.db
+      .insert(modifications)
+      .values({
+        scenarioId: scenario.id,
+        position: 0,
+        type: "loan",
+        label: "Car loan",
+        parameters: '{"principal":"not a number"}',
+      })
+      .returning()
+      .get();
+    const snapshot = await createSnapshot(original.db, PASSWORD);
+
+    const replacement = newInstance();
+    await expect(restoreSnapshot(replacement.db, snapshot, PASSWORD)).resolves.toBeUndefined();
+
+    expect(getScenario(replacement.db, scenario.id).modifications).toEqual([
+      expect.objectContaining({
+        id: bad.id,
+        parameters: { principal: "not a number" },
+        valid: false,
+      }),
+    ]);
+    expect(loadScenarioModifications(replacement.db, scenario.id)).toEqual({
+      modifications: [],
+      invalid: [{ modificationId: bad.id, reason: "parametersInvalid" }],
+    });
   });
 
   it("restores into a brand-new instance, as after losing the volume", async () => {
