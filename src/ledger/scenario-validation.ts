@@ -57,7 +57,22 @@ function evaluationEnd(modifications: readonly Modification[], today: string): s
     );
 }
 
+/** A scenario that is not a draft is refused; an unknown id is refused by the loading of its modifications. */
+function assertDraft(db: Reader, scenarioId: number): void {
+  const scenario = db
+    .select({ status: scenarios.status })
+    .from(scenarios)
+    .where(eq(scenarios.id, scenarioId))
+    .get();
+  if (scenario !== undefined && scenario.status !== "draft")
+    throw new ScenarioValidationError(
+      `Scenario ${scenarioId} is already validated`,
+      messageRef("scenarioAlreadyValidated"),
+    );
+}
+
 function planOf(db: Reader, scenarioId: number, today: string): ValidationPlan {
+  assertDraft(db, scenarioId);
   const { modifications, invalid } = loadScenarioModifications(db, scenarioId);
   const range = { from: today, to: evaluationEnd(modifications, today) };
   const data = loadSimulationData(db, today, range.to);
@@ -73,7 +88,7 @@ function planOf(db: Reader, scenarioId: number, today: string): ValidationPlan {
   return { ...plan, problems: [...invalid, ...plan.problems] };
 }
 
-/** The plan the confirmation screen shows; it writes nothing. */
+/** The plan the confirmation screen shows, for a draft only; it writes nothing. */
 export function previewScenarioValidation(
   db: Reader,
   scenarioId: number,
@@ -93,17 +108,6 @@ export function validateScenario(
   today: string,
 ): { createdItemIds: number[] } {
   return db.transaction((tx) => {
-    // An unknown id is refused by the loading of its modifications.
-    const scenario = tx
-      .select({ status: scenarios.status })
-      .from(scenarios)
-      .where(eq(scenarios.id, scenarioId))
-      .get();
-    if (scenario?.status === "validated")
-      throw new ScenarioValidationError(
-        `Scenario ${scenarioId} is already validated`,
-        messageRef("scenarioAlreadyValidated"),
-      );
     const { changes, notes, problems } = planOf(tx, scenarioId, today);
     if (problems.length > 0)
       throw new ScenarioValidationError(

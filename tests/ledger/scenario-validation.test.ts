@@ -197,14 +197,14 @@ describe("scenario validation", () => {
         annualRateBp: 0,
         receivedOn: "2027-01-31",
         paymentAccountId: checkingId,
-        principalAccountId: null,
+        principalAccountId: checkingId,
         categoryId: null,
       },
     });
 
     const { createdItemIds } = validateScenario(db, scenarioId, TODAY);
 
-    expect(createdItemIds).toHaveLength(1);
+    expect(createdItemIds).toHaveLength(2);
     const payments = getPlannedItem(db, createdItemIds[0]!);
     // 100000 over 12 months at 0%: 11 payments of 8333, the last one 8337.
     expect(payments).toMatchObject({
@@ -224,6 +224,60 @@ describe("scenario validation", () => {
         overrideAmount: -8_337,
       },
     ]);
+    const principal = getPlannedItem(db, createdItemIds[1]!);
+    expect(principal).toMatchObject({
+      kind: "income",
+      accountId: checkingId,
+      categoryId: null,
+      startDate: "2027-01-31",
+      sourceScenarioId: scenarioId,
+    });
+    expect(principal.versions).toMatchObject([{ repetitionKind: null, amount: 100_000 }]);
+  });
+
+  it("a goal in target mode inside a life event transfers the amount the evaluation found, up to a target date past 24 months", () => {
+    // Planned past the 24 months of an open-ended modification: only a range that reaches the
+    // target date sees it.
+    createPlannedItem(db, {
+      name: "Roof",
+      kind: "expense",
+      accountId: savingsId,
+      startDate: "2029-02-01",
+      repetition: null,
+      amount: -27_000,
+    });
+    const scenario = createScenario(db, "House", TODAY);
+    const lifeEvent = addModification(db, scenario.id, {
+      type: "life_event",
+      label: "Move",
+      parameters: {},
+    });
+    addModification(db, scenario.id, {
+      type: "savings_goal",
+      label: "House",
+      parentId: lifeEvent.id,
+      parameters: {
+        sourceAccountId: checkingId,
+        savingsAccountId: savingsId,
+        firstTransferDate: "2027-01-15",
+        mode: { kind: "target", targetAmount: 110_000, targetDate: "2029-03-31" },
+      },
+    });
+
+    const { createdItemIds } = validateScenario(db, scenario.id, TODAY);
+
+    // 50000 + 27 transfers from 2027-01-15 to 2029-03-15 - 27000 must reach 110000: 87000 / 27,
+    // rounded up, is 3223.
+    expect(createdItemIds).toHaveLength(1);
+    const transfer = getPlannedItem(db, createdItemIds[0]!);
+    expect(transfer).toMatchObject({
+      kind: "transfer",
+      accountId: checkingId,
+      destinationAccountId: savingsId,
+      startDate: "2027-01-15",
+      endDate: "2029-03-15",
+    });
+    expect(transfer.versions).toMatchObject([{ amount: -3_223 }]);
   });
 
   it("a category budget change becomes the override of its line", () => {
@@ -353,6 +407,9 @@ describe("scenario validation", () => {
 
     expect(refusal.messageRef.key).toBe("scenarioAlreadyValidated");
     expect(writtenState(scenarioId)).toEqual(before);
+    expect(
+      refusalOf(() => previewScenarioValidation(db, scenarioId, "2026-12-11")).messageRef.key,
+    ).toBe("scenarioAlreadyValidated");
   });
 
   it("no transaction is created or changed", () => {
