@@ -5,7 +5,6 @@
 import { eq } from "drizzle-orm";
 
 import { horizonRange } from "../domain/horizon";
-import { loanSchedule } from "../domain/loan";
 import { messageRef } from "../domain/message";
 import type { Modification } from "../domain/modification";
 import { planScenarioValidation, type ValidationPlan } from "../domain/scenario-validation";
@@ -29,32 +28,21 @@ export interface ValidationPreview {
   plan: ValidationPlan;
 }
 
-/** How far an open-ended modification is evaluated. */
-const OPEN_ENDED_MONTHS = 24;
+/** How far the plan reads the data, as the longest horizon preset (D12). */
+const PLAN_MONTHS = 24;
 
-/** The last date a modification needs: the last payment of a loan, the target date of a goal. */
-function lastDateNeeded(modification: Modification): string | null {
-  if (modification.type === "loan") {
-    const { principal, months, annualRateBp, receivedOn } = modification.parameters;
-    return loanSchedule(principal, months, annualRateBp, receivedOn).at(-1)?.date ?? null;
-  }
-  if (modification.type === "savings_goal" && modification.parameters.mode.kind === "target")
-    return modification.parameters.mode.targetDate;
-  return null;
-}
-
-// Both the occurrences read and the range end on the latest date needed, so that the search of a
-// goal sees every planned occurrence and estimate up to its target date.
-function evaluationEnd(modifications: readonly Modification[], today: string): string {
+/** The latest target date of the goals in target mode, life events included; null without one. */
+function latestTargetDate(modifications: readonly Modification[]): string | null {
   return modifications
     .flatMap((modification) =>
       modification.type === "life_event" ? modification.children : [modification],
     )
-    .map(lastDateNeeded)
-    .reduce<string>(
-      (latest, date) => (date !== null && date > latest ? date : latest),
-      horizonRange({ kind: "months", months: OPEN_ENDED_MONTHS }, today).to,
-    );
+    .reduce<string | null>((latest, modification) => {
+      if (modification.type !== "savings_goal" || modification.parameters.mode.kind !== "target")
+        return latest;
+      const { targetDate } = modification.parameters.mode;
+      return latest === null || targetDate > latest ? targetDate : latest;
+    }, null);
 }
 
 /** A scenario that is not a draft is refused; an unknown id is refused by the loading of its modifications. */
@@ -74,9 +62,18 @@ function assertDraft(db: Reader, scenarioId: number): void {
 function planOf(db: Reader, scenarioId: number, today: string): ValidationPlan {
   assertDraft(db, scenarioId);
   const { modifications, invalid } = loadScenarioModifications(db, scenarioId);
-  const range = { from: today, to: evaluationEnd(modifications, today) };
+  // Only a goal in target mode reads the evaluation, and nothing after its target date changes
+  // its amount: the data reach the latest target date, so that its search sees every planned
+  // occurrence and estimate up to it.
+  const targetDate = latestTargetDate(modifications);
+  const planEnd = horizonRange({ kind: "months", months: PLAN_MONTHS }, today).to;
+  const range = {
+    from: today,
+    to: targetDate !== null && targetDate > planEnd ? targetDate : planEnd,
+  };
   const data = loadSimulationData(db, today, range.to);
-  const { goals } = evaluateScenario({ ...data.input, range }, modifications);
+  const goals =
+    targetDate === null ? [] : evaluateScenario({ ...data.input, range }, modifications).goals;
   const goalAmounts = new Map(goals.map((goal) => [goal.modificationId, goal]));
   const plan = planScenarioValidation(modifications, {
     ...data.context,
