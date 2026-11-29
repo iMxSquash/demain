@@ -13,12 +13,15 @@ import { createJsonExport } from "../../src/export/json-export";
 import { createAccount } from "../../src/ledger/accounts";
 import { createCategory } from "../../src/ledger/categories";
 import { commitImport } from "../../src/ledger/imports";
+import { addModification, createScenario } from "../../src/ledger/scenarios";
+import { setEstimateOverride, setEstimationWindow } from "../../src/ledger/simulation-settings";
 import { setVocabularyWord } from "../../src/ledger/type-vocabulary";
 import { createTransaction, createTransfer } from "../../src/ledger/transactions";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 import {
   balanceAssertions,
   exchangeRates,
+  modifications,
   occurrenceOverrides,
   plannedItems,
   plannedItemVersions,
@@ -127,7 +130,7 @@ describe("JSON export", () => {
   it("states its format, its version and when it was made", async () => {
     expect(await exportAsObject()).toMatchObject({
       format: "demain-export",
-      schemaVersion: 2,
+      schemaVersion: 3,
       exportedAt: "2026-10-30T09:15:00.000Z",
     });
   });
@@ -310,6 +313,109 @@ describe("JSON export", () => {
     expect(exported.plannedItems).toEqual([]);
     expect(exported.plannedItemVersions).toEqual([]);
     expect(exported.occurrenceOverrides).toEqual([]);
+  });
+
+  it("the JSON export lists scenarios, modifications with their parameters, estimate overrides and the source scenario of planned items", async () => {
+    const { account, item } = seedMonthlyRent();
+    const scenario = createScenario(db, "Moving out", TODAY);
+    const purchase = addModification(db, scenario.id, {
+      type: "one_off_purchase",
+      label: "Sofa",
+      parameters: { accountId: account.id, date: "2027-03-01", amount: 50_000, categoryId: null },
+    });
+    const outOfSchema = db
+      .insert(modifications)
+      .values({
+        scenarioId: scenario.id,
+        position: 1,
+        type: "loan",
+        label: "Car loan",
+        parameters: '{"principal":"not a number"}',
+      })
+      .returning()
+      .get();
+    const notJson = db
+      .insert(modifications)
+      .values({
+        scenarioId: scenario.id,
+        position: 2,
+        type: "loan",
+        label: "Broken",
+        parameters: "not json {",
+      })
+      .returning()
+      .get();
+    db.update(plannedItems)
+      .set({ sourceScenarioId: scenario.id })
+      .where(eq(plannedItems.id, item.id))
+      .run();
+    setEstimateOverride(db, { accountId: account.id, categoryId: null, monthlyAmount: 30_000 });
+    setEstimationWindow(db, 6);
+
+    const exported = exportSchema.parse(await exportAsObject());
+
+    expect(exported.scenarios).toEqual([
+      {
+        id: scenario.id,
+        name: "Moving out",
+        status: "draft",
+        validatedAt: null,
+        createdAt: TODAY,
+      },
+    ]);
+    expect(exported.modifications).toEqual([
+      {
+        id: purchase.id,
+        scenarioId: scenario.id,
+        parentId: null,
+        position: 0,
+        type: "one_off_purchase",
+        label: "Sofa",
+        parameters: { accountId: account.id, date: "2027-03-01", amount: 50_000, categoryId: null },
+        valid: true,
+      },
+      {
+        id: outOfSchema.id,
+        scenarioId: scenario.id,
+        parentId: null,
+        position: 1,
+        type: "loan",
+        label: "Car loan",
+        parameters: { principal: "not a number" },
+        valid: false,
+      },
+      {
+        id: notJson.id,
+        scenarioId: scenario.id,
+        parentId: null,
+        position: 2,
+        type: "loan",
+        label: "Broken",
+        parameters: "not json {",
+        valid: false,
+      },
+    ]);
+    expect(exported.estimateOverrides).toEqual([
+      {
+        id: expect.any(Number),
+        accountId: account.id,
+        categoryId: null,
+        monthlyAmount: { minorUnits: 30_000, currency: "EUR" },
+      },
+    ]);
+    expect(exported.plannedItems[0]?.sourceScenarioId).toBe(scenario.id);
+    expect(exported.settings).toContainEqual({ key: "simulation.estimationWindow", value: "6" });
+  });
+
+  it("an export without scenarios has empty arrays and no source scenario", async () => {
+    seedMonthlyRent();
+
+    const exported = exportSchema.parse(await exportAsObject());
+
+    expect(exported.scenarios).toEqual([]);
+    expect(exported.modifications).toEqual([]);
+    expect(exported.estimateOverrides).toEqual([]);
+    expect(exported.plannedItems[0]?.sourceScenarioId).toBeNull();
   });
 
   it("keeps the two legs of a transfer linked to each other", async () => {

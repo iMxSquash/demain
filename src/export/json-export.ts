@@ -1,16 +1,20 @@
 import { asc } from "drizzle-orm";
 
+import { parseModificationParameters } from "../domain/modification-parameters";
 import type { AppDatabase } from "../storage/database";
 import {
   accounts,
   balanceAssertions,
   categories,
   categorizationRules,
+  estimateOverrides,
   exchangeRates,
   importBatches,
+  modifications,
   occurrenceOverrides,
   plannedItems,
   plannedItemVersions,
+  scenarios,
   settings,
   transactions,
 } from "../storage/schema";
@@ -43,8 +47,6 @@ export async function createJsonExport(
   return password === undefined ? bytes : encryptPayload(bytes, password, "json-export");
 }
 
-// The columns of the published format. `source_scenario_id` is not part of it yet: the export of
-// scenarios adds it (#234).
 function exportPlannedItems(db: AppDatabase) {
   return db
     .select({
@@ -61,6 +63,7 @@ function exportPlannedItems(db: AppDatabase) {
       matchWindowDays: plannedItems.matchWindowDays,
       matchAmountToleranceBp: plannedItems.matchAmountToleranceBp,
       cancelled: plannedItems.cancelled,
+      sourceScenarioId: plannedItems.sourceScenarioId,
     })
     .from(plannedItems)
     .orderBy(asc(plannedItems.id))
@@ -89,6 +92,9 @@ function buildExport(db: AppDatabase, now: Date): DemainExport {
     plannedItems: exportPlannedItems(db),
     plannedItemVersions: exportPlannedItemVersions(db, itemMoneyOf),
     occurrenceOverrides: exportOccurrenceOverrides(db, itemMoneyOf),
+    scenarios: db.select().from(scenarios).orderBy(asc(scenarios.id)).all(),
+    modifications: exportModifications(db),
+    estimateOverrides: exportEstimateOverrides(db, moneyOf),
     transactions: exportTransactions(db, moneyOf),
     balanceAssertions: exportBalanceAssertions(db, moneyOf),
     exchangeRates: db.select().from(exchangeRates).orderBy(asc(exchangeRates.id)).all(),
@@ -223,6 +229,47 @@ function exportOccurrenceOverrides(
       overrideAmount:
         row.overrideAmount === null ? null : itemMoneyOf(row.plannedItemId, row.overrideAmount),
     }));
+}
+
+/**
+ * Parameters as stored, so that nothing is lost: parsed JSON, or the text itself when it is not
+ * JSON. `valid` tells whether they still pass the schema of their type (D6).
+ */
+function exportModifications(db: AppDatabase): DemainExport["modifications"] {
+  return db
+    .select()
+    .from(modifications)
+    .orderBy(asc(modifications.id))
+    .all()
+    .map((row) => {
+      const parameters = parseStoredJson(row.parameters);
+      const valid = parameters.ok && parseModificationParameters(row.type, parameters.value).ok;
+      return { ...row, parameters: parameters.ok ? parameters.value : row.parameters, valid };
+    });
+}
+
+type JsonValue = DemainExport["modifications"][number]["parameters"];
+
+function parseStoredJson(text: string): { ok: true; value: JsonValue } | { ok: false } {
+  try {
+    // JSON.parse only ever returns a JSON value.
+    return { ok: true, value: JSON.parse(text) as JsonValue };
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return { ok: false };
+  }
+}
+
+function exportEstimateOverrides(
+  db: AppDatabase,
+  moneyOf: MoneyOf,
+): DemainExport["estimateOverrides"] {
+  return db
+    .select()
+    .from(estimateOverrides)
+    .orderBy(asc(estimateOverrides.id))
+    .all()
+    .map((row) => ({ ...row, monthlyAmount: moneyOf(row.accountId, row.monthlyAmount) }));
 }
 
 function exportBalanceAssertions(
