@@ -136,35 +136,46 @@ describe("encrypted snapshot", () => {
 
   it("a restored modification with bad parameters is reported invalid, not fatal", async () => {
     const original = newInstance();
-    insertAccount(original.db, "Checking");
     const scenario = createScenario(original.db, "Moving out", "2026-11-29");
-    const bad = original.db
-      .insert(modifications)
-      .values({
-        scenarioId: scenario.id,
-        position: 0,
-        type: "loan",
-        label: "Car loan",
-        parameters: '{"principal":"not a number"}',
-      })
-      .returning()
-      .get();
+    const valid = addModification(original.db, scenario.id, {
+      type: "one_off_purchase",
+      label: "Sofa",
+      parameters: { accountId: 1, date: "2027-03-01", amount: 50_000, categoryId: null },
+    });
+    const [outOfSchema, notJson] = ['{"principal":"not a number"}', "not json {"].map(
+      (parameters, index) =>
+        original.db
+          .insert(modifications)
+          .values({
+            scenarioId: scenario.id,
+            position: index + 1,
+            type: "loan",
+            label: "Car loan",
+            parameters,
+          })
+          .returning()
+          .get(),
+    );
     const snapshot = await createSnapshot(original.db, PASSWORD);
 
     const replacement = newInstance();
     await expect(restoreSnapshot(replacement.db, snapshot, PASSWORD)).resolves.toBeUndefined();
 
     expect(getScenario(replacement.db, scenario.id).modifications).toEqual([
+      expect.objectContaining({ id: valid.id, valid: true }),
       expect.objectContaining({
-        id: bad.id,
+        id: outOfSchema?.id,
         parameters: { principal: "not a number" },
         valid: false,
       }),
+      expect.objectContaining({ id: notJson?.id, parameters: "not json {", valid: false }),
     ]);
-    expect(loadScenarioModifications(replacement.db, scenario.id)).toEqual({
-      modifications: [],
-      invalid: [{ modificationId: bad.id, reason: "parametersInvalid" }],
-    });
+    const loaded = loadScenarioModifications(replacement.db, scenario.id);
+    expect(loaded.modifications.map(({ id }) => id)).toEqual([valid.id]);
+    expect(loaded.invalid).toEqual([
+      { modificationId: outOfSchema?.id, reason: "parametersInvalid" },
+      { modificationId: notJson?.id, reason: "parametersInvalid" },
+    ]);
   });
 
   it("restores into a brand-new instance, as after losing the volume", async () => {
