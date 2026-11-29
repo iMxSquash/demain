@@ -1690,8 +1690,7 @@ dialog.dialog[open]::backdrop,details[open]>div,#flow .editor:not([hidden]),#flo
     ["Comparison: Today rule beside the blur","--chart-today","--color-surface",3],
     ["Comparison: Today pill","--color-on-accent","--chart-today",4.5],
     ["Comparison: chart tooltip, inverted","--color-surface","--color-text",4.5],
-    ["Comparison: axis, zone labels, disabled draft","--color-text-muted","--color-surface",4.5],
-    ["Comparison: date outside the horizon in the picker","--color-text-muted","--color-surface",4.5]
+    ["Comparison: axis, zone labels, disabled draft, day outside the horizon","--color-text-muted","--color-surface",4.5]
   ];
   function rgb(v){v=v.trim();if(v.charAt(0)!=="#")return null;if(v.length===4)v="#"+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return [1,3,5].map(function(i){return parseInt(v.substr(i,2),16)/255;});}
   function lum(c){var l=c.map(function(x){return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);});return 0.2126*l[0]+0.7152*l[1]+0.0722*l[2];}

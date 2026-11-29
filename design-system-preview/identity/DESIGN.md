@@ -25,7 +25,8 @@ The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in
 17. [Planned items](#17-planned-items)
 18. [Calendar](#18-calendar)
 19. [Simulations: scenarios and settings](#19-simulations-scenarios-and-settings)
-20. [Open points](#20-open-points)
+20. [Simulations: comparison](#20-simulations-comparison)
+21. [Open points](#21-open-points)
 
 ## 1. Principles
 
@@ -1073,7 +1074,7 @@ What the older texts say. Section 6: "the tab bar holds Overview, Transactions, 
 
 ## 19. Simulations: scenarios and settings
 
-The screens that manage simulations (DOMAIN, "Scenario and modification", "Estimated variable spending" and "Inputs of each modification type"): the list `/simulations`, the shared settings `/simulations/settings`, the scenario page `/simulations/[id]` for a draft and for a validated scenario, and the form of each of the 8 modification types (the routes of the forms belong to the issues that build them). They are drawn on `components.html`, in the section "Simulations", one card per screen and per form, wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations", records the owner's decisions of 26 Nov 2026 (#217: D3, D7, D14, D15) and what this pass proposes. The comparison, its diagrams and the validation confirmation are not here: they belong to #239.
+The screens that manage simulations (DOMAIN, "Scenario and modification", "Estimated variable spending" and "Inputs of each modification type"): the list `/simulations`, the shared settings `/simulations/settings`, the scenario page `/simulations/[id]` for a draft and for a validated scenario, and the form of each of the 8 modification types (the routes of the forms belong to the issues that build them). They are drawn on `components.html`, in the section "Simulations", one card per screen and per form, wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations", records the owner's decisions of 26 Nov 2026 (#217: D3, D7, D14, D15) and what this pass proposes. The comparison, its diagrams and the validation confirmation are in section 20.
 
 The references use one synthetic today, **29 Nov 2026**, so that every "after today" hint and every example agrees; every name and figure is synthetic.
 
@@ -1140,7 +1141,7 @@ The references use one synthetic today, **29 Nov 2026**, so that every "after to
 
 `/simulations/[id]` for a draft (D14: renamed, edited, duplicated, deleted, compared, validated).
 
-- **Header:** back link "Simulations", `h1` with the name, then a line with the pill "Draft" and, in muted text, "4 modifications". Under it, 16 px apart, a row of actions: "Compare" (secondary, D11), then the icon buttons Rename, Duplicate and Delete of the list (Delete in `negative`), which open the dialogs of the list. The way to validation is drawn by #239 and sits in this row when it lands.
+- **Header:** back link "Simulations", `h1` with the name, then a line with the pill "Draft" and, in muted text, "4 modifications". Under it, 16 px apart, a row of actions: "Compare" (secondary, D11), then the icon buttons Rename, Duplicate and Delete of the list (Delete in `negative`), which open the dialogs of the list. "Validate" (secondary) sits between "Compare" and the icon buttons and opens the confirmation page of section 20.
 - **Modifications** (card, `h2` "Modifications"): an ordered list (`ol`) in the order the modifications apply (D5), with hairlines between rows.
   - **Row:** line 1, the label in medium and, after it, the type in words in muted text ("Loan"); line 2, a one-line summary in 13 px `text-muted` that may wrap ("€12,000.00 over 48 months at 4.90 %, received 15 Jan 2027, paid from Current account"). Then the action row (below). Padding 12 0.
   - **Actions:** four icon buttons of 44 px, 4 px apart (owner, 29 Nov 2026): Move up (`ArrowUp`), Move down (`ArrowDown`), Edit (`PencilSimple`) and Delete (`Trash`, in `negative`), each with an `aria-label` that names the label ("Move Car loan up", "Delete Car loan"). From 640 px of container they sit on the right of the row, beside the label and the summary (a grid of `1fr auto`, 16 px apart); below, in a row under the summary. The first row has no Move up and the last no Move down: a button that can do nothing is not drawn, and a 44 px slot (`aria-hidden`) keeps its place so that the icons stay in columns. After a move, the focus stays on the same button of the moved row, and a polite status says "Car loan moved to position 2." On a phone this is the calendar's precedent (actions in a row of their own under the row they act on, section 18), since the icons beside a summary would leave it too little room on 343 px; drag handles would be a new component and drag is not a keyboard path.
@@ -1149,7 +1150,7 @@ The references use one synthetic today, **29 Nov 2026**, so that every "after to
   - **Delete** opens the native dialog: "Delete Car loan?", "The modification is deleted from Buy a car. Nothing real changes." For a life event: "The life event and its 2 modifications are deleted from Buy a car." "Keep it" is focused first, the red button says "Delete".
 - **Add a modification:** the primary button of the page, under the list, with `CaretDown`. It is a disclosure button (`aria-expanded`, `aria-controls`) that opens the popover surface of section 8 (6 px under its trigger, `surface`, a 1 px `divider` border, `rounded-control`, `shadow-overlay`, padding 6, 320 px wide, the full width of the card on a phone) holding a list of 8 links of 44 px at least: "Subscription change", "One-off purchase", "Loan", "Income change", "Savings goal", "Interest projection", "Category budget change", "Life event". Each link has a second line in 13 px `text-muted` that says what it does ("Adds one outflow on a date."). Links, not an ARIA menu: each one goes to the page of its form, so the disclosure navigation pattern applies, Tab moves through them, and Escape closes the list and returns the focus to the button. No new component: it is the popover surface of section 8 with links in it.
 - **Empty:** an inner-surface block in the card: "No modification yet. Add one to see how it changes the months ahead." The primary stays under it.
-- **Phone:** header actions wrap ("Compare" at full width, the icon buttons under it); the icons of a modification go under its summary; the popover takes the width of the card.
+- **Phone:** header actions wrap ("Compare" and "Validate" at full width, stacked, the icon buttons under them); the icons of a modification go under its summary; the popover takes the width of the card.
 
 **Problems in words (D6)** (proposed wording, one per `ModificationProblemReason`):
 
@@ -1278,11 +1279,183 @@ The messages are proposed: DOMAIN fixes the rules (D7), not the words. The error
 - **Motion:** none new. The popover, the dialog and the disclosure follow section 6, and everything is instant under `prefers-reduced-motion`.
 - **Real and estimated:** the blur only under the estimate block and the goal result, never under a real balance, a control or a list (sections 1 and 12, ADR-011).
 
-## 20. Open points
+## 20. Simulations: comparison
+
+The screen M3 exists for (DOMAIN, "Comparison and diagrams", D10 to D13; PRODUCT journeys 4 and 5): `/simulations/compare`, its four diagrams, and the validation of a draft. It is drawn on `components.html`, in the section "Simulations: comparison", wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations: comparison", records D10 to D13, the owner's decisions of 29 Nov 2026 and what this pass proposes.
+
+The references keep the synthetic world of section 19: today is **29 Nov 2026**, the horizon is 24 months (29 Nov 2026 to 30 Nov 2028), and every figure comes from one day-by-day model with the rounding of DOMAIN (D4). The constant pace and three drafts are compared:
+
+| Simulation | Modifications | Line |
+| --- | --- | --- |
+| Constant pace | None, the reference (D11) | Solid, filled disc |
+| Music yearly | Music streaming (`-€9.99` monthly on day 5) becomes yearly at `-€129.90` from 5 Jan 2027 | Dashed, ring |
+| Buy a car | The draft of section 19: Car loan (`€275.81` a month from 15 Feb 2027), Car insurance (`€62.00` a month from 15 Jan 2027), Car mats (invalid: Old savings is archived), Car fund (7 transfers of `€257.15` to Savings A) | Dotted, half-filled disc |
+| Save more | `€200.00` a month to Savings B from 15 Dec 2026 (ceiling `€1,600.00`, no overflow account), and Leisure lowered by 20 % from January 2027 | Dash-dot, ring with a dot |
+
+**Rules for every part**
+- **Built from what exists:** the frame and components of section 19 (Checkbox, choice chips, the date picker field, Table, Disclosure, notice, pills, buttons, toast), the chart rules of section 11 and the blur of section 12. No new token. The new compositions are the charts themselves, each described below.
+- **Real and simulated.** The real months, up to today, are drawn once, flat and sharp, as the left part of the real chart of the app (D12, "Shared real history"). After the Today rule, the plot sits on the blur, clipped to the plot area: every simulation is an estimate (section 12). On the blur everything is ink (`--color-on-holo`): lines, markers, bars, ticks, the zero line, direct labels. Muted grey is never used there (2.74:1 on sky), nor the blue of today, nor a control or a focus ring.
+- **Simulations told apart by position, never by colour** (owner, 29 Nov 2026): the reference first, then the drafts in the order of the URL. Position 1 is solid with a filled disc, 2 dashed (`6 5`) with a ring, 3 dotted (`0 5`, round caps) with a half-filled disc, 4 dash-dot (`8 4 0 4`) with a ring and a dot. Every marker is round (DECISIONS.md, "Trajectory chart"). The same sample (a 22 px line and its marker) heads each column of the indicators table, so the table is also the legend.
+- **Every chart has its data table** under it, with the same rows and every simulation, in a Disclosure. The references draw them open; in the app they are closed by default (proposed: four tables of 25 to 30 rows would make the page about ten screens long on a phone). Horizontal scroll happens only inside a table, in a focusable region with a label.
+- **Signs in words and symbols.** Balances carry a minus when negative; income `+€2,450.00`, expenses `-€2,312.97`. Figures stay ink in the tables of the comparison (proposed): many signed figures side by side, where red and green would make noise and the sign already says it. A total cost is a sentence, never a coloured figure.
+- **One primary per screen.** The comparison has none: "Update comparison" and the "Validate" links are secondary. The confirmation page has one: "Validate <name>".
+
+### The comparison page
+
+`/simulations/compare`, reached from "Compare" on a draft (section 19, list and scenario page), which opens the comparison of that draft with the constant pace. `<title>`: "Compare simulations". Back link "Simulations", `h1` "Compare simulations", then a muted line: "The constant pace and 3 drafts, from 29 Nov 2026 to 30 Nov 2028."
+
+**Order of the cards, wide and phone alike:** What to compare, Month-end balances (diagram 1), Indicators (diagram 4), Income and expenses per month (diagram 2), Expenses by category (diagram 3), Validate a draft. Curves first, then the figures, each table under its chart.
+
+**The URL carries everything** (proposed names): `/simulations/compare?s=12&s=15&s=18&horizon=24&savings=2027-06-30`, or `horizon=custom&end=2027-03-31`. The page is a GET form, so it works without JavaScript, can be bookmarked, and the back button returns to the previous choice. A refused URL renders the form with its errors and no diagram, never a partial comparison (DOMAIN, #220).
+
+### What to compare
+
+A card (`h2` "What to compare"), a GET form, two columns from 640 px of container (section 19), one below.
+
+- **Drafts** (fieldset, left column): hint "1 to 3 drafts, each compared with the constant pace." First a row that is not a control: the line sample, "Constant pace" in medium and the neutral pill "Reference" (44 px tall, it cannot be removed, D11). Then one Checkbox row of 44 px per draft, newest first, each preceded by its line sample once ticked (the position follows the order of the ticked drafts). When 3 are ticked (`MAX_COMPARED_SCENARIOS`), the others are disabled (muted label, `surface-sunken` box) and the hint becomes "3 drafts chosen, the most a comparison holds. Untick one to choose another." A validated scenario is never listed (D11). Errors: "Error: choose 1 to 3 drafts." and, for a URL that names a validated or deleted scenario, "Error: Phone plan switch is not a draft, so it cannot be compared."
+- **Horizon** (fieldset, right column): four choice chips "6 months", "12 months", "24 months", "Custom", hint "From today to the end of the month 6, 12 or 24 months ahead." (D12). 12 months by default (proposed: one year shows a yearly payment and stays readable on a phone). "Custom" shows the date picker field **Ends on**, hint "From 29 Dec 2026 to 29 Nov 2036." (`addMonths(today, 1)` to `addMonths(today, 120)`, D12). The picker of section 9 takes these bounds: the days outside stay in the grid and focusable, in muted text struck through, with `aria-disabled="true"`, and Enter does nothing on them. The server checks the same rule; error: "Error: choose an end date from 29 Dec 2026 to 29 Nov 2036."
+- **Savings at** (date picker field): hint "A date in the horizon, from 29 Nov 2026 to 30 Nov 2028. Empty means its last day." Bounded by the range. A date left outside a new horizon is refused, never moved (DOMAIN, #220): the field shows "Error: choose a date from 29 Nov 2026 to 31 Mar 2027, inside the horizon." and the comparison is not drawn until it is fixed.
+- **Update comparison** (secondary, 44 px), under both columns, left-aligned (full width on a phone). Changes apply on this button only, with or without JavaScript (proposed): one evaluation per decision, and ticking a box never redraws four charts under the reader's eyes.
+
+**States.** A rate missing for a currency (`missingRates`) is a notice above the cards: "Problem: no rate from USD to EUR is known, so US account is left out of every total, curve and cost." Without any draft, the page shows the inner-surface block of section 8: "No draft to compare yet. Create a scenario, then compare it with the constant pace." with a secondary link "Simulations". While it loads, each chart keeps its full size and each table its rows (section 11).
+
+### Diagram 1, month-end balances
+
+A card (`h2` "Month-end balances", muted line "The real months are shared and drawn once. Every simulation starts from today."), holding two charts stacked, 32 px apart (owner, 29 Nov 2026): **Checking** then **Savings** (`h3`, body size, medium), the two curves of `SimulationIndicators.monthEnds`.
+
+| Part | Specification |
+| --- | --- |
+| Data | Real month ends before today (the months of the real chart of the app; the references draw 5), then one value per month of the range for each simulation, from `monthEnds` (the last month ends on the range end). Today's month is shared by every simulation |
+| Plot | 280 px tall, margins top 28, right 120 (108 when the chart is under 560 px wide), bottom 36, left 52, as section 11 with a wider right margin for the names |
+| Zero | Always on the axis, about four integer ticks, compact labels (`€5K`); the zero line in `border-control` on the card and in ink on the blur |
+| Real months | One solid line in `--chart-real`, stroke 2, with the glow of section 11, up to today |
+| Today | The 1.5 px `--chart-today` rule, drawn on the card side of the blur edge, and the pill on the month axis, sized to its word |
+| Blur | The `holo` layer from 1 px right of the Today rule to the right edge of the plot, the height of the plot, clipped; the glass "Estimate" pill 8 px inside its top left corner. Zone labels above the plot, muted on the card: "Up to today" (hidden when it does not fit) and "Simulated" |
+| Simulation lines | Stroke 2, round joins and caps, ink, the dash of their position, all starting at today. No glow (proposed: a glow on the blur blurs the dashes) |
+| Markers at rest | 9 px round markers, ink, every 6 months from today, shifted by one month per position (months 6, 12, 18 for position 1, 7, 13, 19 for position 2, and so on), plus one at the end of each line. Lines that meet still show every shape along the shared path, as Constant pace and Music yearly on the savings chart, which are equal |
+| Names at the end | In the right margin, on the card, `--color-text`, 12 px medium: the marker of the line, then its name, 10 px right of the plot, centred on the end value and pushed at least 16 px apart. A name longer than the margin is cut with an ellipsis, the full name in its `<title>`, the tooltip and the table |
+| Month axis | The rule of section 11: the last month, the first, then a rhythm counted from today, at least 52 px apart, never under the Today pill |
+| Reading | As section 11: a focusable group whose label names the chart and the range, and a hint ("Arrow keys move one month, Home and End go to the ends, Escape hides the reading."). Focus starts on today. A crosshair (ink on the blur), one 11 px reading marker per line in the shape of its position, the inverted tooltip: the month, its kind ("Real, shared", "Today, shared", "Simulated"), then one row per simulation, or "Every simulation" for a real month. A polite live region announces keyboard and click reads. The focus ring goes around the whole chart, on the card |
+| Legend | Under the chart, caption muted: "Real months solid, up to the blue Today rule. After it, on the blur, each simulation by its line, its round markers and its name at the end." |
+| Table | Month (as `<time>`), one column per simulation, right-aligned, and the kind. A real month is one cell across the simulation columns, centred: "€3,120.45, every simulation" (proposed) |
+
+The references show what the four lines say: Buy a car falls below zero in September 2027 and ends at `-€3,804.15` of checking; Save more ends highest; Constant pace and Music yearly stay within `€130.00` of each other, and their labels are pushed apart rather than overlapping.
+
+### Diagram 4, the indicators
+
+A card (`h2` "Indicators"), a table of section 8 with a visually hidden caption "Indicators from 29 Nov 2026 to 30 Nov 2028, one column per simulation". One column per simulation (`ComparedSimulation`, in the order of the curves), headed by its line sample, its name and, in caption muted, "Reference" or "Draft". The row headers are the first column, sticky on the left when the table scrolls (proposed: on a phone the label stays in view). Cells wrap rather than widen the table at 896 px; their padding is 12 px.
+
+| Row | Cell | References: Constant pace, Music yearly, Buy a car, Save more |
+| --- | --- | --- |
+| Final balance, "on 30 Nov 2028" | `finalBalance` | `€7,689.72`, `€7,659.69`, `€195.90`, `€9,299.59` |
+| Minimum balance, "and its first day" | `minimum.amount`, then "on <date>" in caption muted | `€3,656.30` on 27 Jan 2027, `€3,536.39` on 27 Jan 2027, `-€2,153.93` on 27 Nov 2028, `€3,705.27` on 27 Dec 2026 |
+| Savings at 30 Jun 2027 (the chosen date in the row header) | `savingsAt.amount` | `€2,200.00`, `€2,200.00`, `€4,000.05`, `€2,800.00` |
+| Total cost, "outflows, against the constant pace" | `totalCost` in words (D10): "costs €30.03 more" when positive, "costs €1,609.87 less" when negative, "costs the same" at zero; "Reference" in muted text for the constant pace | Reference, costs `€30.03` more, costs `€7,493.82` more, costs `€1,609.87` less |
+| Unplaced surplus, only when a goal of any simulation left some (`goals[].unplacedTotal`) | The sum, then "kept in Current account" (the source account, D8); "None" in muted text | None, None, None, `€4,200.00` |
+| Problems, only when any simulation has one (`problems`) | "1 problem" and the label of the modification, a link to its notice under the table; "None" in muted text | None, None, 1 problem (Car mats), None |
+
+Under the table, one notice per problem, with the sentence of section 19 prefixed by the simulation and the modification: "Problem: Buy a car, Car mats (One-off purchase): the account Old savings is archived. This modification applies nothing until it is edited." A goal that cannot be reached is the problem `goalUnreachable` with its sentence of section 19.
+
+Music yearly shows the two facts of journey 4 at once: it costs `€30.03` more over 24 months, and its minimum falls `€119.91` lower in the month the yearly payment is made.
+
+### Diagram 2, income and expenses per month
+
+A card (`h2` "Income and expenses per month"). **One simulation at a time** (proposed, owner decision of 29 Nov 2026: a form readable with 4 simulations over 24 months at 375 px and 1280 px): grouped bars of 4 simulations over 25 months are 200 bars, under 2 px each at 343 px.
+
+- **Simulation shown** (fieldset): one choice chip per simulation, hint "One simulation at a time. The ticks mark the constant pace; the table holds every simulation." The first draft is chosen by default. With JavaScript the chart redraws at once (a display choice, not a new evaluation); without it, the chips are radios of the same GET form and the URL carries `bars=<id>` (proposed).
+- **Chart:** the plot of section 11 (280 px, the same margins), every month of the range after today, so the whole plot sits on the blur. A vertical axis symmetric around zero with compact labels. For each month: income above zero, a filled ink bar; expenses below zero, an ink bar hatched at 45° (2 px lines every 4 px on the cream ground) with a 1 px ink outline. Bars are 60 % of the month slot, from 3 to 14 px. When a draft is shown, the constant pace of the same month is an ink tick, 8 px wider than the bar, on its income and on its expenses. Direct labels "Income" (below the "Estimate" pill) and "Expenses" (above the axis bottom), ink with a 4 px cream halo; the name of the simulation shown in the right margin, on the card.
+- **Reading:** as diagram 1, a highlight band on the month read; the tooltip gives "Music yearly +€2,450.00 / -€2,618.88" then the constant pace.
+- **Legend:** "Income above zero, filled. Expenses below zero, hatched. A tick: the same month in the constant pace."
+- **Table:** Month (the first, partial, with "from 29 Nov"), then a column group per simulation (`scope="colgroup"`) with Income and Expenses: 9 columns, scrolled inside the table on a phone. Every simulation is there, whichever is shown. Expenses are the outflows to outside the user's accounts, as the total cost; income the inflows from outside; a transfer between the user's accounts is neither.
+
+### Diagram 3, expenses by category
+
+A card (`h2` "Expenses by category"), muted line "From 29 Nov 2026 to 30 Nov 2028. The 6 categories with the largest amount in any simulation, in that order, then Other."
+
+- **Small multiples, one group per simulation** (proposed), two columns from 640 px of container, one below. Each group is a block on the blur (`holo`, `rounded-control`, padding 16, not interactive): the name of the simulation in medium and the "Estimate" pill on one row, then one row per category: the category name (7.5 em), an ink bar 10 px tall, and the amount, 8 px apart. The groups name their simulation, so the bars need no pattern.
+- **One order for every group** (proposed): by the largest amount any compared simulation spends in the category, so that a category a draft adds or raises (the loan of Buy a car in Transport) is not hidden in Other, and the rows line up from group to group. All bars share one scale.
+- **Six categories, then "Other"** (proposed): seven rows fit a group on a phone without a scroll; "Other" sums the rest and its table row names them ("Utilities, Telecom"). "Uncategorized" is a category like the others (D1).
+- **No pie** (issue #239): angles need colour to be told apart and are hard to compare.
+- **Table:** Category, then one column per simulation, the same seven rows.
+
+### Validate a draft
+
+**On the comparison:** the last card (`h2` "Validate a draft", muted line "Its modifications become planned items. The next page lists every change before anything is written."), one secondary link button per draft, "Validate Music yearly", wrapping, full width on a phone. Validating comes after comparing (journey 5), so the comparison offers it without a detour (proposed).
+
+**On the draft page (section 19):** the header row becomes "Compare", then "Validate" (secondary, its accessible name ends with the scenario), then the icon buttons. On a phone both buttons are full width, stacked.
+
+Both open the **confirmation page**, `/simulations/[id]/validate` (proposed route, a page as issue #239 asks): it reads `previewScenarioValidation` and writes nothing.
+
+**Confirmation** (`<title>` "Validate Music yearly"): back link with the name of the scenario, `h1` "Validate Music yearly", the pill "Draft" and, muted, "1 modification".
+- **Changes to your planned items** (card): muted line "In the order the modifications apply. Nothing is written until you validate.", then an ordered list of the `PlannedItemChange` of the plan, in its order (D5), with hairlines: line 1 the change in medium, line 2 in 13 px muted the details and, last, "From <label>, a <type in words>.":
+  - `end`: "End Music streaming on 4 Jan 2027" / "Its occurrences from 5 Jan 2027 are no longer planned."
+  - `create`: "New planned item Music streaming yearly" / "-€129.90 yearly on 5 Jan, from 5 Jan 2027, Current account, Leisure." For a loan, the last payment when it differs ("then €275.71 on 15 Jan 2031"); for a transfer, "from Current account to Savings B"; for a one-off item, "once on 20 Jan 2027".
+  - `version`: "Salary becomes +€2,600.00 from 1 Feb 2027" / "Monthly on day 28, as now."
+- **Not turned into planned items** (in the same card, under a hairline, only when the plan has `notes`):
+  - `estimateOverride`: "Estimation settings: the estimate of Leisure, Current account becomes €280.00 a month, for every simulation, from today. The modification said from January 2027; the setting has no date." (D-A: the override applies from the validation on; the start month is only shown.)
+  - `interestNotConverted`: "Savings A interest is not converted: it stays an estimate in simulations."
+- **Actions:** the primary "Validate Music yearly" (52 px, left-aligned, full width on a phone), the hint "Then Music yearly is read only: it can be duplicated or deleted, no longer edited." (D14), then the link button "Keep it as a draft", back to the scenario. Pending: "Validating…" with `aria-busy`. A plan with no change and no note (a goal already reached) shows the sentence "Validating changes no planned item. Music yearly becomes read only." and keeps the button.
+
+**Refusal** (D13: refused as a whole, every reason listed). When the plan has `problems`, the same page shows, instead of the changes and of the primary: a card `h2` "Buy a car cannot be validated", muted line "Nothing was changed. Edit or delete each modification below, then validate again.", then one row per problem: the label in medium and its type in muted text, the notice "Problem:" with its sentence, and a link button "Edit Car mats" to the form of the modification. The only action is the secondary link "Back to Buy a car".
+- **Current reasons:** every `ModificationProblemReason` of D6 and `goalUnreachable` of D8 takes its sentence from the table "Problems in words" of section 19, unchanged, ending with "This modification applies nothing until it is edited."
+- **Planned item write refusals (#275, open):** #275 will add reasons that the planned item functions raise when the plan is written. Their codes are not decided here. Each one is written with one pattern: "Problem: <planned item> cannot be <ended, changed or created> on <date>: <the reason in words>. Edit this modification, or the planned item." The reference draws the pattern with its placeholders in brackets.
+- **Refused after "Validate":** when the server recomputes the plan inside its transaction and finds a problem the preview did not have, the page comes back with the error line of section 8 on top, `role="alert"`: "Error: Save for a flat could not be validated. Nothing was changed.", then the refusal card. The server never trusts a plan sent by the browser (DOMAIN).
+
+**Result:** the scenario page, now read only (section 19, "The scenario page, validated"), with the pill "Validated on 29 Nov 2026", "Planned items created" and "Also changed" (the ended items and the notes). A success toast says "Success. Music yearly is validated: 1 planned item ended, 1 created." The focus moves to the `h1`.
+
+### Phone layout
+
+- The frame of sections 18 and 19: 375 px, 16 px gutters, 343 px of content, cards with 16 px padding, so the charts are 311 px wide (151 px of plot with the 108 px right margin).
+- Curves first, then the indicators, then diagrams 2 and 3; each table under its chart.
+- No horizontal scroll at 375 px and at 200 % zoom, except inside a table, in its focusable region: the controls stack, the chips wrap, the category groups stack, the buttons are full width.
+- **Light and dark:** tokens only. The blur keeps its cream ground in both themes, and everything on it stays ink; the real line, the names at the end and the tables follow the theme.
+
+### Measures
+
+| Element | Wide | Phone |
+| --- | --- | --- |
+| Page gutter, content | 32 px, column of 896 px at most | 16 px, 343 px |
+| Card padding, gap between cards | 24, 16 | 16, 16 |
+| Controls | two columns (`1fr 1fr`, 16 px apart) from 640 px of container | one column |
+| Checkbox row, chip, date field, button | 44 px (date field 48 px) | same, button full width |
+| Line sample | 34 by 12 px: a 22 px line and a 9 px marker | same |
+| Chart | plot 280 px; margins 28, 120, 36, 52 | plot 280 px; margins 28, 108, 36, 52 |
+| Charts of diagram 1 | 32 px apart, title 15 px medium, 8 px above | same |
+| Line, marker at rest, reading marker | stroke 2, 9 px, 11 px | same |
+| Names at the end | 12 px medium, 10 px from the plot, 16 px apart at least | same |
+| Today rule, pill | 1.5 px; pill 20 px tall, 8 px of padding each side | same |
+| Bars of diagram 2 | 60 % of the slot, 3 to 14 px; tick 2 px, bar width plus 8 px | same |
+| Group of diagram 3 | padding 16, rows 8 px apart, bar 10 px, name column 7.5 em, two groups a row | one group a row |
+| Tooltip | 180 to 260 px, padding 8 12, caption size | same |
+| Table cell | padding 12, row headers sticky in the indicators | same, scroll inside the table |
+| Confirmation | card of 720 px at most, primary 52 px, left-aligned | primary full width |
+| Text | `h1` 28, `h2` 20, chart title 15, body 15, summary, hint and caption 13, axis and labels 12 | same |
+
+### Checks
+
+- **Contrast:** the pairs on the blur are the ink pairs of section 19 (`on-holo` on each holographic colour, 8.88 at the lowest, on sky); lines, markers, bars, ticks and the zero line need 3:1 there and get the same 8.88. New on the card: the real line on `surface`, the Today rule beside the blur and the Today pill, the inverted tooltip, and the muted axis, zone labels, disabled draft and struck-through day of the picker. `components.html` computes them live with the other pairs, in both themes: 112 pairs checked, 0 below threshold.
+
+  | Use | Pair | Needs | Light | Dark |
+  | --- | --- | --- | --- | --- |
+  | Lines, markers, bars, zero line on the darkest field | `on-holo` on `holo-sky` | 3 | 8.88 | 8.88 |
+  | Real line on the card | `chart-real` on `surface` | 3 | 20.03 | 18.10 |
+  | Today rule beside the blur | `chart-today` on `surface` | 3 | 5.55 | 5.48 |
+  | Today pill | `on-accent` on `chart-today` | 4.5 | 5.55 | 6.03 |
+  | Chart tooltip | `surface` on `text` | 4.5 | 20.03 | 18.10 |
+  | Axis, zone labels, disabled draft, day outside the horizon | `text-muted` on `surface` | 4.5 | 6.18 | 7.88 |
+
+- **Keyboard:** reading order follows the cards. In the controls: the checkboxes, the chips (arrow keys inside the group), the date fields (section 9), "Update comparison". Each chart is one tab stop; arrows, Home, End and Escape read it. Each table region is a tab stop for scrolling. The "Validate" links, then on the confirmation the primary and "Keep it as a draft".
+- **Nothing by colour alone:** line styles, round marker shapes and names at the end; filled and hatched bars above and below zero; ticks named in the legend; group headings in diagram 3; "Reference", "Draft", "Problem:", "Error:", "Estimate"; signs and words on every figure ("costs €30.03 more").
+- **Grey scale:** every series is ink on the blur, so a grey-scale render reads the same; checked with the page in grey scale, light and dark, at 375 and 1280 px.
+- **Real and estimated:** the blur only after the Today rule and under the category groups, never under the real months, a table, a control or a focus ring (sections 1 and 12, ADR-011).
+- **Motion:** none new. Charts appear without animation (the line drawing of section 6 belongs to the trajectory chart of the overview); the Disclosures and the toast follow section 6.
+
+## 21. Open points
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
-- **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12). Sections 6 and 18 keep their interim wording on the tab bar until Simulations lands.
+- **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
+- **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the form of diagram 2, the small multiples of diagram 3 and their order, the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there. Sections 6 and 18 keep their interim wording on the tab bar until Simulations lands.
 
 - **Calendar:** the owner approved the rendered references of section 18 on 24 Nov 2026 and answered open question 9 of DECISIONS.md (the navigation, the due count on a phone, the Overdue pill, the labels by type, the dedicated page of "Link a transaction"). What remains: the "Link a transaction" page itself is to be validated on `components.html`; its route and the default date range of its filters are not decided; whether its account select may widen the list to the other accounts of the same currency is to be confirmed (DECISIONS.md, open question 11); and section 6 and the ROADMAP row "Phone layout details" keep the interim wording until #173 lands and updates them. Section 4 should name amber as "needs attention" when its colour rules are next edited (open question 10).
 
