@@ -451,9 +451,14 @@ code{font-family:inherit;color:var(--color-text-muted)}
 .cmp-fig+.cmp-fig{margin-top:var(--space-8)}
 .cmp-ft{font-size:var(--text-body);font-weight:var(--weight-medium);margin:0 0 var(--space-2)}
 .cmp-chart{position:relative;min-height:344px}
-.cmp-plot{position:relative;border-radius:var(--radius-control)}
+.cmp-plot{position:relative;border-radius:var(--radius-control);touch-action:pan-y pinch-zoom}
+.cmp-plot.is-zoomed{cursor:grab}
+.cmp-plot.is-dragging{cursor:grabbing;user-select:none}
+.cmp-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);margin:0 0 var(--space-2) calc(-1 * var(--space-2))}
+.cmp-zoom .icon-btn:disabled{color:var(--color-text-muted);cursor:not-allowed}
+.cmp-zoom-s{margin-left:var(--space-2);font-size:var(--text-caption);color:var(--color-text-muted)}
 .cmp-plot:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
-.cmp-zone{position:absolute;border-radius:0}
+.cmp-zone{position:absolute;border-radius:var(--radius-control)}
 .cmp-est{position:absolute;z-index:1;pointer-events:none}
 .cmp-svg{position:relative;display:block;overflow:visible}
 .cmp-svg text{font-size:12px;font-family:inherit}
@@ -507,7 +512,7 @@ code{font-family:inherit;color:var(--color-text-muted)}
 .cmp-cat-l{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
 .cmp-cat-l li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:var(--space-2);font-size:var(--text-caption)}
 .cmp-cat-b{display:block;height:10px}
-.cmp-cat-b span{display:block;height:100%;background:var(--color-on-holo);border-radius:2px}
+.cmp-cat-b span{display:block;height:100%;background:var(--color-on-holo);border-radius:var(--radius-pill)}
 .cmp-cat-v{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmp-val{margin-top:0}
 .cmp-changes>li .name{margin:0}
@@ -811,6 +816,7 @@ dialog.dialog[open]::backdrop,details[open]>div,#flow .editor:not([hidden]),#flo
   <symbol id="i-receipt" viewBox="0 0 256 256"><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/></symbol>
   <symbol id="i-gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></symbol>
   <symbol id="i-split" viewBox="0 0 256 256"><path d="M229.66,189.66l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L184,196.69V139.31l-56-56-56,56v57.38l18.34-18.35a8,8,0,0,1,11.32,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L56,196.69V136a8,8,0,0,1,2.34-5.66L120,68.69V24a8,8,0,0,1,16,0V68.69l61.66,61.65A8,8,0,0,1,200,136v60.69l18.34-18.35a8,8,0,0,1,11.32,11.32Z"/></symbol><symbol id="i-pencil" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol><symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol><symbol id="i-trash" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></symbol><symbol id="i-up" viewBox="0 0 256 256"><path d="M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z"/></symbol><symbol id="i-down" viewBox="0 0 256 256"><path d="M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z"/></symbol><symbol id="i-plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/></symbol>
 </svg>
 <div class="wrap">
 <main id="main">
@@ -1890,9 +1896,11 @@ dialog.dialog[open]::backdrop,details[open]>div,#flow .editor:not([hidden]),#flo
 /* comparison data, from the synthetic model of #239 (DESIGN section 20) */
 var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12","2027-01","2027-02","2027-03","2027-04","2027-05","2027-06","2027-07","2027-08","2027-09","2027-10","2027-11","2027-12","2028-01","2028-02","2028-03","2028-04","2028-05","2028-06","2028-07","2028-08","2028-09","2028-10","2028-11"],"today":5,"names":["Constant pace","Music yearly","Buy a car","Save more"],"checking":[[312045,328410,301180,340265,357520,368900,382603,377706,391409,405112,400215,413918,427621,422724,436427,450130,445233,458936,472639,467742,481445,495148,490251,503954,517657,512760,526463,540166,535269,548972],[312045,328410,301180,340265,357520,368900,382603,365715,380417,395119,391221,405923,420625,416727,431429,446131,442233,456935,471637,454749,469451,484153,480255,494957,509659,505761,520463,535165,531267,545969],[312045,328410,301180,340265,357520,368900,356888,320076,274283,228490,164097,118304,72511,33833,13755,-6323,-45001,-65079,-85157,-123835,-143913,-163991,-202669,-222747,-242825,-281503,-301581,-321659,-360337,-380415],[312045,328410,301180,340265,357520,368900,362603,344712,345415,366124,368217,388926,409619,411728,432437,453130,455239,475932,496641,498750,519442,540151,542244,562953,583646,585755,606464,627157,629266,649959]],"savings":[[185000,195000,205000,215000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000],[185000,195000,205000,215000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000,220000],[185000,195000,205000,215000,220000,220000,245715,271430,297145,322860,348575,374290,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005,400005],[185000,195000,205000,215000,220000,220000,240000,260000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000,280000]],"barMonths":["2026-11","2026-12","2027-01","2027-02","2027-03","2027-04","2027-05","2027-06","2027-07","2027-08","2027-09","2027-10","2027-11","2027-12","2028-01","2028-02","2028-03","2028-04","2028-05","2028-06","2028-07","2028-08","2028-09","2028-10","2028-11"],"income":[[0,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000],[0,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000],[0,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000],[0,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000,245000]],"expenses":[[3800,231297,249897,231297,231297,249897,231297,231297,249897,231297,231297,249897,231297,231297,249897,231297,231297,249897,231297,231297,249897,231297,231297,249897,231297],[3800,231297,261888,230298,230298,248898,230298,230298,248898,230298,230298,248898,230298,230298,261888,230298,230298,248898,230298,230298,248898,230298,230298,248898,230298],[3800,231297,256097,265078,265078,283678,265078,265078,283678,265078,265078,283678,265078,265078,283678,265078,265078,283678,265078,265078,283678,265078,265078,283678,265078],[3800,231297,242891,224297,224291,242907,224291,224307,242891,224291,224307,242891,224307,224291,242891,224308,224291,242907,224291,224307,242891,224291,224307,242891,224307]]};
 /* comparison charts (DESIGN section 20): hand-written SVG drawn at the real width of the box, redrawn on resize.
-   Colours are CSS variables, so the theme setting needs no redraw. After today everything sits on the blur in ink. */
+   Colours are CSS variables, so the theme setting needs no redraw. After today everything sits on the blur in ink.
+   Lines are monotone curves (no value invented between two months). The view zooms and pans on the month axis only:
+   the vertical axis refits to the months shown and always keeps zero (section 11). */
 (function(){
-  var D=CMP_DATA,NS="http://www.w3.org/2000/svg",TOP=28,BOTTOM=36,LEFT=52,PLOT=280;
+  var D=CMP_DATA,NS="http://www.w3.org/2000/svg",TOP=28,BOTTOM=36,LEFT=52,PLOT=280,MIN_MONTHS=6,ZOOM=1.6;
   var DASH=["","6 5","0 5","8 4 0 4"];
   var eur=new Intl.NumberFormat("en",{style:"currency",currency:"EUR"}),axis=new Intl.NumberFormat("en",{style:"currency",currency:"EUR",notation:"compact",maximumFractionDigits:0});
   function money(v,sign){return (sign&&v>0?"+":"")+eur.format(v/100);}
@@ -1905,6 +1913,25 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
     var out=[];for(var v=Math.floor(lo/step)*step;v<=hi+1e-9;v+=step)out.push(v);
     if(out[out.length-1]<hi)out.push(out[out.length-1]+step);return out;
   }
+  /* monotone cubic through the points (the curveMonotoneX of d3-shape): it never overshoots a month-end value */
+  function smooth(p){
+    if(p.length<3)return "M"+p.map(function(q){return q[0]+","+q[1];}).join("L");
+    var n=p.length,d=[],m=[],i;
+    for(i=0;i<n-1;i++)d.push((p[i+1][1]-p[i][1])/(p[i+1][0]-p[i][0]));
+    m[0]=d[0];m[n-1]=d[n-2];
+    for(i=1;i<n-1;i++){
+      var h0=p[i][0]-p[i-1][0],h1=p[i+1][0]-p[i][0],s0=d[i-1],s1=d[i],q=(s0*h1+s1*h0)/(h0+h1);
+      m[i]=(Math.sign(s0)+Math.sign(s1))*Math.min(Math.abs(s0),Math.abs(s1),0.5*Math.abs(q))||0;
+    }
+    var out="M"+p[0][0]+","+p[0][1];
+    for(i=0;i<n-1;i++){var h=(p[i+1][0]-p[i][0])/3;out+="C"+(p[i][0]+h)+","+(p[i][1]+m[i]*h)+" "+(p[i+1][0]-h)+","+(p[i+1][1]-m[i+1]*h)+" "+p[i+1][0]+","+p[i+1][1];}
+    return out;
+  }
+  /* a bar with its outer end rounded, from the zero line z to y */
+  function bar(x,w,z,y){
+    var r=Math.min(5,w/2,Math.abs(z-y)),up=y<z,e=up?y+r:y-r;
+    return "M"+x+","+z+"V"+e+"Q"+x+","+y+" "+(x+r)+","+y+"H"+(x+w-r)+"Q"+(x+w)+","+y+" "+(x+w)+","+e+"V"+z+"Z";
+  }
   /* one marker per series, round only (owner: every point must be round) */
   function marker(i,x,y,g,r){
     r=r||4.5;
@@ -1913,153 +1940,208 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
     if(i===2)el("path",{d:"M"+x+" "+(y-r+0.75)+"A"+(r-0.75)+" "+(r-0.75)+" 0 0 0 "+x+" "+(y+r-0.75)+"Z",fill:"currentColor"},g);
     if(i===3)el("circle",{cx:x,cy:y,r:1.6,fill:"currentColor"},g);
   }
-  /* month labels: the last, the first, then a rhythm counted from today, 52 px apart at least, never under the Today pill */
-  function monthAxis(svg,xs,keys,todayIdx,pill,y){
+  /* month labels: the last shown, the first shown, then a rhythm counted from today, 52 px apart at least, never under the Today pill */
+  function monthAxis(svg,X,a,b,keys,todayIdx,pill,y){
     var placed=[],minGap=52;
     function free(x,w){if(pill&&Math.abs(x-pill.x)<pill.w/2+w/2+6)return false;return placed.every(function(p){return Math.abs(p.x-x)>=Math.max(minGap,(p.w+w)/2+8);});}
-    function put(i,anchor){var t=el("text",{x:xs[i],y:y,"text-anchor":anchor,class:"cmp-axis"},svg);t.textContent=short(keys[i]);var w=t.getComputedTextLength();var cx=anchor==="end"?xs[i]-w/2:anchor==="start"?xs[i]+w/2:xs[i];if(!free(cx,w)){svg.removeChild(t);return;}placed.push({x:cx,w:w});}
-    put(keys.length-1,"end");put(0,"start");
-    var step=Math.max(1,Math.ceil(minGap/(xs[1]-xs[0]))),k;
-    for(k=todayIdx+step;k<keys.length-1;k+=step)put(k,"middle");
-    for(k=todayIdx-step;k>0;k-=step)put(k,"middle");
+    function put(i,anchor){var t=el("text",{x:X(i),y:y,"text-anchor":anchor,class:"cmp-axis"},svg);t.textContent=short(keys[i]);var w=t.getComputedTextLength();var cx=anchor==="end"?X(i)-w/2:anchor==="start"?X(i)+w/2:X(i);if(!free(cx,w)){svg.removeChild(t);return;}placed.push({x:cx,w:w});}
+    put(b,"end");put(a,"start");
+    var step=Math.max(1,Math.ceil(minGap/(X(a+1)-X(a)))),k,from=Math.min(Math.max(todayIdx,a),b);
+    for(k=from+step;k<b;k+=step)put(k,"middle");
+    for(k=from-step;k>a;k-=step)put(k,"middle");
   }
-  function frame(box){
-    box.innerHTML="";
-    var w=box.clientWidth,right=w<560?108:120;
-    var wrap=document.createElement("div");wrap.className="cmp-plot";wrap.tabIndex=0;wrap.setAttribute("role","group");
+
+  /* the frame of a chart is built once, so focus, listeners and the reading survive every redraw */
+  function frame(box,count,start){
+    var wrap=document.createElement("div");wrap.className="cmp-plot";wrap.tabIndex=0;wrap.setAttribute("role","group");wrap.setAttribute("aria-describedby",box.id+"-hint");
     var zone=document.createElement("div");zone.className="holo cmp-zone";zone.setAttribute("aria-hidden","true");
     var pill=document.createElement("span");pill.className="pill glass cmp-est";pill.textContent="Estimate";pill.setAttribute("aria-hidden","true");
-    var svg=el("svg",{width:w,height:TOP+PLOT+BOTTOM,class:"cmp-svg","aria-hidden":"true"});
+    var svg=el("svg",{height:TOP+PLOT+BOTTOM,class:"cmp-svg","aria-hidden":"true"});
     var tip=document.createElement("div");tip.className="cmp-tip";tip.hidden=true;tip.setAttribute("aria-hidden","true");
     var live=document.createElement("p");live.className="sr";live.setAttribute("role","status");live.setAttribute("aria-live","polite");
-    wrap.appendChild(zone);wrap.appendChild(pill);wrap.appendChild(svg);wrap.appendChild(tip);box.appendChild(wrap);box.appendChild(live);
-    return {w:w,right:right,wrap:wrap,zone:zone,pill:pill,svg:svg,tip:tip,live:live,plotW:w-LEFT-right};
+    var hint=document.createElement("p");hint.className="sr";hint.id=box.id+"-hint";
+    hint.textContent="Arrow keys move one month, Home and End go to the ends, plus and minus zoom on the months, Shift with an arrow moves the view, 0 shows every month, Escape hides the reading. The data table below holds the same values.";
+    wrap.appendChild(zone);wrap.appendChild(pill);wrap.appendChild(svg);wrap.appendChild(tip);box.appendChild(wrap);box.appendChild(live);box.appendChild(hint);
+    var F={box:box,wrap:wrap,zone:zone,pill:pill,svg:svg,tip:tip,live:live,count:count,a:0,b:count-1,cur:null,start:start};
+    toolbar(F);listen(F);return F;
   }
+  /* zoom controls on the card, above the plot, never on the blur */
+  function toolbar(F){
+    var bar=document.createElement("div");bar.className="cmp-zoom";bar.setAttribute("role","group");bar.setAttribute("aria-label","Zoom, "+F.box.getAttribute("data-title"));
+    function btn(icon,label,fn){var b=document.createElement("button");b.type="button";b.className="icon-btn";b.setAttribute("aria-label",label);b.innerHTML='<svg class="ico" aria-hidden="true"><use href="#'+icon+'"/></svg>';b.addEventListener("click",fn);bar.appendChild(b);return b;}
+    F.out=btn("i-minus","Zoom out",function(){zoom(F,ZOOM);});
+    F.in=btn("i-plus","Zoom in",function(){zoom(F,1/ZOOM);});
+    F.all=document.createElement("button");F.all.type="button";F.all.className="btn link";F.all.textContent="Show all";F.all.addEventListener("click",function(){setView(F,0,F.count-1);});bar.appendChild(F.all);
+    F.status=document.createElement("span");F.status.className="cmp-zoom-s";F.status.setAttribute("aria-live","polite");bar.appendChild(F.status);
+    F.box.parentNode.insertBefore(bar,F.box);
+  }
+  function setView(F,a,b){
+    var len=b-a;a=Math.max(0,Math.min(a,F.count-1-len));b=a+len;
+    if(a===F.a&&b===F.b)return;F.a=a;F.b=b;render(F);
+  }
+  function zoom(F,factor,centre){
+    var len=F.b-F.a,next=Math.round(Math.min(F.count-1,Math.max(MIN_MONTHS-1,len*factor)));
+    var c=centre!=null?centre:F.cur!=null?F.cur:(F.a+F.b)/2,a=Math.round(c-(c-F.a)*next/Math.max(1,len));
+    setView(F,a,a+next);
+  }
+  function show(F,i,announce){
+    F.cur=i;if(i<F.a)setView(F,i,i+F.b-F.a);else if(i>F.b)setView(F,i-(F.b-F.a),i);
+    F.cursor(i);var r=F.read(i);F.tip.innerHTML=r.html;F.tip.hidden=false;
+    var tx=F.X(i)+12,tw=F.tip.offsetWidth;if(tx+tw>F.w)tx=F.X(i)-12-tw;F.tip.style.left=Math.max(0,tx)+"px";F.tip.style.top=(TOP+8)+"px";
+    if(announce)F.live.textContent=r.text;
+  }
+  function hide(F){F.cur=null;F.cursor(null);F.tip.hidden=true;}
+  function indexAt(F,clientX){var x=clientX-F.wrap.getBoundingClientRect().left,best=F.a;for(var i=F.a;i<=F.b;i++)if(Math.abs(F.X(i)-x)<Math.abs(F.X(best)-x))best=i;return best;}
+  function listen(F){
+    var w=F.wrap,drag=null;
+    /* focus starts on today when it is shown, else on the first month shown */
+    function first(){return F.cur!==null?F.cur:F.start>=F.a&&F.start<=F.b?F.start:F.a;}
+    w.addEventListener("focus",function(){show(F,first(),true);});
+    w.addEventListener("blur",function(){hide(F);});
+    w.addEventListener("keydown",function(e){
+      var k=e.key,n=first();
+      if(e.shiftKey&&(k==="ArrowRight"||k==="ArrowLeft")){e.preventDefault();var s=k==="ArrowRight"?3:-3;setView(F,F.a+s,F.b+s);return;}
+      if(k==="+"||k==="="){e.preventDefault();zoom(F,1/ZOOM);return;}
+      if(k==="-"||k==="_"){e.preventDefault();zoom(F,ZOOM);return;}
+      if(k==="0"){e.preventDefault();setView(F,0,F.count-1);return;}
+      if(k==="ArrowRight"||k==="ArrowUp")n=Math.min(F.count-1,n+1);else if(k==="ArrowLeft"||k==="ArrowDown")n=Math.max(0,n-1);else if(k==="Home")n=0;else if(k==="End")n=F.count-1;else if(k==="Escape"){e.preventDefault();hide(F);return;}else return;
+      e.preventDefault();show(F,n,true);
+    });
+    /* drag pans a zoomed view; a click without a move reads the month */
+    w.addEventListener("pointerdown",function(e){if(e.button!==0)return;drag={x:e.clientX,a:F.a,moved:false,step:F.X(F.a+1)-F.X(F.a)};});
+    w.addEventListener("pointermove",function(e){
+      if(drag&&F.b-F.a<F.count-1){var dm=Math.round((drag.x-e.clientX)/drag.step);if(dm!==0||drag.moved){if(!drag.moved){drag.moved=true;w.setPointerCapture(e.pointerId);w.classList.add("is-dragging");}setView(F,drag.a+dm,drag.a+dm+(F.b-F.a));}return;}
+      if(!drag)show(F,indexAt(F,e.clientX),false);
+    });
+    function end(e){if(!drag)return;var moved=drag.moved;drag=null;w.classList.remove("is-dragging");if(!moved)show(F,indexAt(F,e.clientX),true);}
+    w.addEventListener("pointerup",end);w.addEventListener("pointercancel",function(){drag=null;w.classList.remove("is-dragging");});
+    w.addEventListener("pointerleave",function(){if(!drag&&document.activeElement!==w)hide(F);});
+    /* a pinch on a trackpad (ctrl and wheel) zooms; a sideways scroll pans; a plain vertical scroll stays the page's */
+    w.addEventListener("wheel",function(e){
+      if(e.ctrlKey){e.preventDefault();zoom(F,e.deltaY>0?ZOOM:1/ZOOM,indexAt(F,e.clientX));return;}
+      if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&F.b-F.a<F.count-1){e.preventDefault();var s=e.deltaX>0?1:-1;setView(F,F.a+s,F.b+s);}
+    },{passive:false});
+  }
+  function render(F){
+    F.w=F.box.clientWidth;F.right=F.w<560?108:120;F.plotW=F.w-LEFT-F.right;
+    F.svg.setAttribute("width",F.w);F.svg.innerHTML="";
+    var zoomed=F.b-F.a<F.count-1;F.wrap.classList.toggle("is-zoomed",zoomed);
+    F.in.disabled=F.b-F.a<=MIN_MONTHS-1;F.out.disabled=!zoomed;F.all.disabled=!zoomed;
+    F.draw(F);
+    var keys=F.keys;F.status.textContent=(zoomed?"Showing ":"")+long(keys[F.a])+" to "+long(keys[F.b]);
+    F.wrap.setAttribute("aria-label",F.label+", from "+long(keys[F.a])+" to "+long(keys[F.b]));
+    if(F.cur!==null&&F.cur>=F.a&&F.cur<=F.b)show(F,F.cur,false);else F.tip.hidden=true;
+  }
+  function clip(F){var id=F.box.id+"-clip",c=el("clipPath",{id:id},el("defs",{},F.svg));el("rect",{x:LEFT,y:0,width:F.plotW,height:TOP+PLOT+4},c);return "url(#"+id+")";}
   function yAxis(F,lo,hi,zoneX){
     var t=ticks(Math.min(0,lo),Math.max(0,hi)),a=t[0],b=t[t.length-1];
     function y(v){return TOP+PLOT-(v-a)/(b-a)*PLOT;}
     t.forEach(function(v){
       var yy=y(v);
       if(zoneX>LEFT)el("line",{x1:LEFT,x2:zoneX,y1:yy,y2:yy,class:v===0?"cmp-zero":"cmp-grid"},F.svg);
-      el("line",{x1:zoneX,x2:LEFT+F.plotW,y1:yy,y2:yy,class:v===0?"cmp-zero holo-ink":"cmp-grid holo-ink"},F.svg);
+      if(zoneX<LEFT+F.plotW)el("line",{x1:zoneX,x2:LEFT+F.plotW,y1:yy,y2:yy,class:v===0?"cmp-zero holo-ink":"cmp-grid holo-ink"},F.svg);
       var tx=el("text",{x:LEFT-8,y:yy+4,"text-anchor":"end",class:"cmp-axis"},F.svg);tx.textContent=axis.format(v/100);
     });
     return y;
   }
-  function placeZone(F,x0,x1){F.zone.style.left=x0+"px";F.zone.style.width=(x1-x0)+"px";F.zone.style.top=TOP+"px";F.zone.style.height=PLOT+"px";F.pill.style.left=(x0+8)+"px";F.pill.style.top=(TOP+8)+"px";}
+  function placeZone(F,x0,x1){
+    var on=x1-x0>1;F.zone.hidden=!on;F.pill.hidden=!on;if(!on)return;
+    F.zone.style.left=x0+"px";F.zone.style.width=(x1-x0)+"px";F.zone.style.top=TOP+"px";F.zone.style.height=PLOT+"px";F.pill.style.left=(x0+8)+"px";F.pill.style.top=(TOP+8)+"px";
+  }
   function todayRule(F,x,label){
     el("line",{x1:x,x2:x,y1:TOP,y2:TOP+PLOT,class:"cmp-today"},F.svg);
     var g=el("g",{},F.svg),r=el("rect",{y:TOP+PLOT+8,height:20,rx:10,class:"cmp-pill"},g),t=el("text",{x:x,y:TOP+PLOT+22,"text-anchor":"middle",class:"cmp-pill-t"},g);t.textContent=label;
     var w=t.getComputedTextLength()+16;r.setAttribute("x",x-w/2);r.setAttribute("width",w);
     return {x:x,w:w};
   }
-  function reader(F,count,start,read,draw){
-    var cur=null;
-    function show(i,announce){cur=i;draw(i);var r=read(i);F.tip.innerHTML=r.html;F.tip.hidden=false;var tx=r.x+12,tw=F.tip.offsetWidth;if(tx+tw>F.w)tx=r.x-12-tw;F.tip.style.left=Math.max(0,tx)+"px";F.tip.style.top=(TOP+8)+"px";if(announce)F.live.textContent=r.text;}
-    function hide(){cur=null;draw(null);F.tip.hidden=true;}
-    F.wrap.addEventListener("focus",function(){show(cur===null?start:cur,true);});
-    F.wrap.addEventListener("blur",hide);
-    F.wrap.addEventListener("keydown",function(e){
-      var k=e.key,n=cur===null?start:cur;
-      if(k==="ArrowRight"||k==="ArrowUp")n=Math.min(count-1,n+1);else if(k==="ArrowLeft"||k==="ArrowDown")n=Math.max(0,n-1);else if(k==="Home")n=0;else if(k==="End")n=count-1;else if(k==="Escape"){e.preventDefault();hide();return;}else return;
-      e.preventDefault();show(n,true);
-    });
-    return {show:show,hide:hide};
-  }
-  function indexAt(F,xs,clientX){var x=clientX-F.wrap.getBoundingClientRect().left,best=0;xs.forEach(function(v,i){if(Math.abs(v-x)<Math.abs(xs[best]-x))best=i;});return best;}
+  function endName(F,t,name,maxW){t.textContent=name;if(t.getComputedTextLength()<=maxW)return;var nm=name;while(nm.length>1&&t.getComputedTextLength()>maxW){nm=nm.slice(0,-1);t.textContent=nm.trim()+"…";}el("title",{},t).textContent=name;}
 
   function lineChart(box){
-    var key=box.getAttribute("data-series"),title=box.getAttribute("data-title"),S=D[key],n=D.months.length,T=D.today;
-    var F=frame(box),xs=D.months.map(function(_,i){return LEFT+i*F.plotW/(n-1);});
-    var all=[].concat.apply([],S),y=yAxis(F,Math.min.apply(null,all),Math.max.apply(null,all),xs[T]+1);
-    placeZone(F,xs[T]+1,LEFT+F.plotW);
-    var real=xs.slice(0,T+1).map(function(x,i){return x+","+y(S[0][i]);}).join(" ");
-    el("polyline",{points:real,class:"cmp-real"},F.svg);
-    var lines=el("g",{class:"holo-ink"},F.svg);
-    S.forEach(function(s,i){
-      var pts=xs.slice(T).map(function(x,j){return x+","+y(s[T+j]);}).join(" ");
-      el("polyline",{points:pts,class:"cmp-line","stroke-dasharray":DASH[i]},lines);
-    });
-    /* markers at rest: every 6 months, shifted one month per series, so lines that meet still show each shape */
-    var mk=el("g",{class:"holo-ink"},F.svg);
-    S.forEach(function(s,i){for(var m=T+6+i;m<n-1;m+=6)marker(i,xs[m],y(s[m]),mk);marker(i,xs[n-1],y(s[n-1]),mk);});
-    /* names at the end, on the card, pushed 16 px apart */
-    var ends=S.map(function(s,i){return {i:i,y:y(s[n-1])};}).sort(function(a,b){return a.y-b.y;});
-    for(var k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<16)ends[k].y=ends[k-1].y+16;
-    var over=ends[ends.length-1].y-(TOP+PLOT);if(over>0)ends.forEach(function(e){e.y-=over;});
-    var lab=el("g",{class:"cmp-end"},F.svg),lx=LEFT+F.plotW+10,maxW=F.right-24;
-    ends.forEach(function(e){
-      marker(e.i,lx+4,e.y,lab);
-      var t=el("text",{x:lx+13,y:e.y+4},lab),name=D.names[e.i];t.textContent=name;
-      if(t.getComputedTextLength()>maxW){while(name.length>1&&t.getComputedTextLength()>maxW){name=name.slice(0,-1);t.textContent=name.trim()+"…";}el("title",{},t).textContent=D.names[e.i];}
-    });
-    var top1=el("text",{x:xs[T]-6,y:TOP-10,"text-anchor":"end",class:"cmp-zl"},F.svg);top1.textContent="Up to today";if(top1.getComputedTextLength()>xs[T]-LEFT-6)F.svg.removeChild(top1);
-    var top2=el("text",{x:xs[T]+6,y:TOP-10,class:"cmp-zl"},F.svg);top2.textContent="Simulated";
-    var pill=todayRule(F,xs[T],"Today");
-    monthAxis(F.svg,xs,D.months,T,pill,TOP+PLOT+22);
-    var cross=el("g",{},F.svg);
-    F.wrap.setAttribute("aria-label",title+", "+S.length+" simulations, from "+long(D.months[0])+" to "+long(D.months[n-1]));
-    F.wrap.setAttribute("aria-describedby",box.id+"-hint");
-    var hint=document.createElement("p");hint.className="sr";hint.id=box.id+"-hint";hint.textContent="Arrow keys move one month, Home and End go to the ends, Escape hides the reading. The data table below holds the same values.";box.appendChild(hint);
+    var key=box.getAttribute("data-series"),S=D[key],T=D.today,F=frame(box,D.months.length,T);
+    F.keys=D.months;F.label=box.getAttribute("data-title")+", "+S.length+" simulations";
     function kind(i){return i<T?"Real, shared":i===T?"Today, shared":"Simulated";}
-    var R=reader(F,n,T,function(i){
+    F.draw=function(F){
+      var a=F.a,b=F.b,step=F.plotW/(b-a);F.X=function(i){return LEFT+(i-a)*step;};var X=F.X;
+      var shown=[].concat.apply([],S.map(function(s){return s.slice(a,b+1);}));
+      var zx=Math.min(Math.max(X(T)+1,LEFT),LEFT+F.plotW),y=yAxis(F,Math.min.apply(null,shown),Math.max.apply(null,shown),zx);
+      placeZone(F,zx,LEFT+F.plotW);
+      var cp=clip(F),body=el("g",{"clip-path":cp},F.svg);
+      el("path",{d:smooth(S[0].slice(0,T+1).map(function(v,i){return [X(i),y(v)];})),class:"cmp-real"},body);
+      var lines=el("g",{class:"holo-ink"},body);
+      S.forEach(function(s,i){el("path",{d:smooth(s.slice(T).map(function(v,j){return [X(T+j),y(v)];})),class:"cmp-line","stroke-dasharray":DASH[i]},lines);});
+      /* markers at rest: every 6 months, shifted one month per series, so lines that meet still show each shape */
+      var mk=el("g",{class:"holo-ink"},F.svg),last=F.count-1;
+      S.forEach(function(s,i){for(var m=T+6+i;m<last;m+=6)if(m>=a&&m<=b)marker(i,X(m),y(s[m]),mk);if(b===last)marker(i,X(last),y(s[last]),mk);});
+      /* names at the end of the months shown, on the card, pushed 16 px apart */
+      if(b>T){
+        var ends=S.map(function(s,i){return {i:i,y:y(s[b])};}).sort(function(p,q){return p.y-q.y;});
+        for(var k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<16)ends[k].y=ends[k-1].y+16;
+        var over=ends[ends.length-1].y-(TOP+PLOT);if(over>0)ends.forEach(function(e){e.y-=over;});
+        var lab=el("g",{class:"cmp-end"},F.svg),lx=LEFT+F.plotW+10;
+        ends.forEach(function(e){marker(e.i,lx+4,e.y,lab);endName(F,el("text",{x:lx+13,y:e.y+4},lab),D.names[e.i],F.right-24);});
+      }
+      var pill=null;
+      if(T>=a&&T<=b){
+        if(X(T)-LEFT>80){var t1=el("text",{x:X(T)-6,y:TOP-10,"text-anchor":"end",class:"cmp-zl"},F.svg);t1.textContent="Up to today";}
+        if(T<b){var t2=el("text",{x:X(T)+6,y:TOP-10,class:"cmp-zl"},F.svg);t2.textContent="Simulated";}
+        pill=todayRule(F,X(T),"Today");
+      }
+      monthAxis(F.svg,X,a,b,D.months,T,pill,TOP+PLOT+22);
+      F.cross=el("g",{},F.svg);
+      F.cursor=function(i){
+        F.cross.innerHTML="";if(i===null)return;
+        el("line",{x1:X(i),x2:X(i),y1:TOP,y2:TOP+PLOT,class:"cmp-cross"+(i>T?" holo-ink":"")},F.cross);
+        var g=el("g",{class:i>T?"holo-ink cmp-read":"cmp-read cmp-read-real"},F.cross);
+        (i<=T?[S[0]]:S).forEach(function(s,j){marker(i<=T?0:j,X(i),y(s[i]),g,5.5);});
+      };
+    };
+    F.read=function(i){
       var rows=i<=T?[["Every simulation",money(S[0][i])]]:S.map(function(s,j){return [D.names[j],money(s[i])];});
-      return {x:xs[i],html:"<p class='cmp-tip-h'>"+long(D.months[i])+" <span>"+kind(i)+"</span></p>"+rows.map(function(r){return "<p><span>"+r[0]+"</span><b>"+r[1]+"</b></p>";}).join(""),text:long(D.months[i])+", "+kind(i)+". "+rows.map(function(r){return r[0]+" "+r[1];}).join(", ")+"."};
-    },function(i){
-      cross.innerHTML="";if(i===null)return;
-      el("line",{x1:xs[i],x2:xs[i],y1:TOP,y2:TOP+PLOT,class:"cmp-cross"+(i>T?" holo-ink":"")},cross);
-      var g=el("g",{class:i>T?"holo-ink cmp-read":"cmp-read cmp-read-real"},cross);
-      (i<=T?[S[0]]:S).forEach(function(s,j){marker(i<=T?0:j,xs[i],y(s[i]),g,5.5);});
-    });
-    F.wrap.addEventListener("pointermove",function(e){R.show(indexAt(F,xs,e.clientX),false);});
-    F.wrap.addEventListener("pointerleave",function(){if(document.activeElement!==F.wrap)R.hide();});
-    F.wrap.addEventListener("click",function(e){R.show(indexAt(F,xs,e.clientX),true);});
+      return {html:"<p class='cmp-tip-h'>"+long(D.months[i])+" <span>"+kind(i)+"</span></p>"+rows.map(function(r){return "<p><span>"+r[0]+"</span><b>"+r[1]+"</b></p>";}).join(""),text:long(D.months[i])+", "+kind(i)+". "+rows.map(function(r){return r[0]+" "+r[1];}).join(", ")+"."};
+    };
+    return F;
   }
 
   function barChart(box){
-    var card=box.closest(".card"),pick=card.querySelector("input[type=radio]:checked"),sel=pick?+pick.value:1,n=D.barMonths.length;
-    var F=frame(box),slot=F.plotW/n,xs=D.barMonths.map(function(_,i){return LEFT+slot*(i+0.5);});
-    var peak=Math.max.apply(null,[].concat.apply([],D.income.concat(D.expenses))),y=yAxis(F,-peak,peak,LEFT);
-    placeZone(F,LEFT,LEFT+F.plotW);
-    var bw=Math.max(3,Math.min(14,slot*0.6)),g=el("g",{class:"holo-ink"},F.svg),pid=box.id+"-hatch";
-    var defs=el("defs",{},F.svg),pat=el("pattern",{id:pid,class:"holo-ink",width:4,height:4,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);
-    el("rect",{width:4,height:4,class:"cmp-gfill"},pat);el("line",{x1:0,y1:0,x2:0,y2:4,stroke:"currentColor","stroke-width":2},pat);
-    var z=y(0);
-    xs.forEach(function(x,i){
-      var inc=D.income[sel][i],exp=D.expenses[sel][i];
-      if(inc)el("rect",{x:x-bw/2,y:y(inc),width:bw,height:z-y(inc),fill:"currentColor"},g);
-      if(exp)el("rect",{x:x-bw/2+0.5,y:z,width:bw-1,height:y(-exp)-z,fill:"url(#"+pid+")",stroke:"currentColor","stroke-width":1},g);
-      if(sel!==0){
-        var tw=Math.min(slot*0.95,bw+8);
-        [D.income[0][i],-D.expenses[0][i]].forEach(function(v){if(!v)return;el("line",{x1:x-tw/2,x2:x+tw/2,y1:y(v),y2:y(v),class:"cmp-tick"},g);});
+    var card=box.closest(".card"),F=frame(box,D.barMonths.length,0);
+    F.keys=D.barMonths;
+    function sel(){var pick=card.querySelector(".cmp-pick input:checked");return pick?+pick.value:1;}
+    F.draw=function(F){
+      var a=F.a,b=F.b,s=sel(),slot=F.plotW/(b-a+1);F.X=function(i){return LEFT+slot*(i-a+0.5);};var X=F.X;
+      F.label="Income and expenses per month, "+D.names[s]+(s?", with ticks for the constant pace":"");
+      var shown=[].concat.apply([],D.income.concat(D.expenses).map(function(r){return r.slice(a,b+1);})),peak=Math.max.apply(null,shown),y=yAxis(F,-peak,peak,LEFT);
+      placeZone(F,LEFT,LEFT+F.plotW);
+      var bw=Math.max(3,Math.min(14,slot*0.6)),g=el("g",{class:"holo-ink"},F.svg),pid=box.id+"-hatch";
+      var defs=el("defs",{},F.svg),pat=el("pattern",{id:pid,class:"holo-ink",width:4,height:4,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);
+      el("rect",{width:4,height:4,class:"cmp-gfill"},pat);el("line",{x1:0,y1:0,x2:0,y2:4,stroke:"currentColor","stroke-width":2},pat);
+      var z=y(0);
+      for(var i=a;i<=b;i++){
+        var x=X(i),inc=D.income[s][i],exp=D.expenses[s][i];
+        if(inc)el("path",{d:bar(x-bw/2,bw,z,y(inc)),fill:"currentColor"},g);
+        if(exp)el("path",{d:bar(x-bw/2+0.5,bw-1,z,y(-exp)),fill:"url(#"+pid+")",stroke:"currentColor","stroke-width":1},g);
+        if(s!==0){var tw=Math.min(slot*0.95,bw+8);[D.income[0][i],-D.expenses[0][i]].forEach(function(v){if(!v)return;el("line",{x1:x-tw/2,x2:x+tw/2,y1:y(v),y2:y(v),class:"cmp-tick"},g);});}
       }
-    });
-    var li=el("text",{x:LEFT+8,y:TOP+54,class:"cmp-dl holo-ink"},F.svg);li.textContent="Income";
-    var le=el("text",{x:LEFT+8,y:TOP+PLOT-10,class:"cmp-dl holo-ink"},F.svg);le.textContent="Expenses";
-    var ex=el("text",{x:LEFT+F.plotW+10,y:TOP+14,class:"cmp-end"},F.svg);ex.textContent=D.names[sel];
-    if(ex.getComputedTextLength()>F.right-14){var nm=D.names[sel];while(nm.length>1&&ex.getComputedTextLength()>F.right-14){nm=nm.slice(0,-1);ex.textContent=nm.trim()+"…";}el("title",{},ex).textContent=D.names[sel];}
-    monthAxis(F.svg,xs,D.barMonths,0,null,TOP+PLOT+22);
-    var cross=el("g",{},F.svg);
-    F.wrap.setAttribute("aria-label","Income and expenses per month, "+D.names[sel]+(sel?", with ticks for the constant pace":""));
-    F.wrap.setAttribute("aria-describedby",box.id+"-hint");
-    var hint=document.createElement("p");hint.className="sr";hint.id=box.id+"-hint";hint.textContent="Arrow keys move one month, Home and End go to the ends, Escape hides the reading. The data table below holds every simulation.";box.appendChild(hint);
-    var R=reader(F,n,0,function(i){
-      var rows=[[D.names[sel],D.income[sel][i],D.expenses[sel][i]]];if(sel)rows.push([D.names[0],D.income[0][i],D.expenses[0][i]]);
+      var li=el("text",{x:LEFT+8,y:TOP+54,class:"cmp-dl holo-ink"},F.svg);li.textContent="Income";
+      var le=el("text",{x:LEFT+8,y:TOP+PLOT-10,class:"cmp-dl holo-ink"},F.svg);le.textContent="Expenses";
+      endName(F,el("text",{x:LEFT+F.plotW+10,y:TOP+14,class:"cmp-end"},F.svg),D.names[s],F.right-14);
+      monthAxis(F.svg,X,a,b,D.barMonths,0,null,TOP+PLOT+22);
+      F.cross=el("g",{},F.svg);
+      F.cursor=function(i){F.cross.innerHTML="";if(i===null)return;el("rect",{x:X(i)-slot/2,y:TOP,width:slot,height:PLOT,rx:4,class:"cmp-band holo-ink"},F.cross);};
+    };
+    F.read=function(i){
+      var s=sel(),rows=[[D.names[s],D.income[s][i],D.expenses[s][i]]];if(s)rows.push([D.names[0],D.income[0][i],D.expenses[0][i]]);
       var txt=rows.map(function(r){return r[0]+": income "+money(r[1],true)+", expenses "+money(-r[2]);}).join(". ");
-      return {x:xs[i],html:"<p class='cmp-tip-h'>"+long(D.barMonths[i])+" <span>Simulated</span></p>"+rows.map(function(r){return "<p><span>"+r[0]+"</span><b>"+money(r[1],true)+" / "+money(-r[2])+"</b></p>";}).join(""),text:long(D.barMonths[i])+". "+txt+"."};
-    },function(i){cross.innerHTML="";if(i===null)return;el("rect",{x:xs[i]-slot/2,y:TOP,width:slot,height:PLOT,class:"cmp-band holo-ink"},cross);});
-    F.wrap.addEventListener("pointermove",function(e){R.show(indexAt(F,xs,e.clientX),false);});
-    F.wrap.addEventListener("pointerleave",function(){if(document.activeElement!==F.wrap)R.hide();});
-    F.wrap.addEventListener("click",function(e){R.show(indexAt(F,xs,e.clientX),true);});
+      return {html:"<p class='cmp-tip-h'>"+long(D.barMonths[i])+" <span>Simulated</span></p>"+rows.map(function(r){return "<p><span>"+r[0]+"</span><b>"+money(r[1],true)+" / "+money(-r[2])+"</b></p>";}).join(""),text:long(D.barMonths[i])+". "+txt+"."};
+    };
+    card.querySelectorAll(".cmp-pick input").forEach(function(r){r.addEventListener("change",function(){render(F);});});
+    return F;
   }
 
-  function draw(box){if(box.getAttribute("data-chart")==="bars")barChart(box);else lineChart(box);}
-  var boxes=Array.prototype.slice.call(document.querySelectorAll(".cmp-chart"));
+  var frames=Array.prototype.map.call(document.querySelectorAll(".cmp-chart"),function(box){return box.getAttribute("data-chart")==="bars"?barChart(box):lineChart(box);});
   var widths=new WeakMap();
-  var ro=new ResizeObserver(function(entries){entries.forEach(function(e){var w=Math.round(e.contentRect.width);if(widths.get(e.target)!==w){widths.set(e.target,w);draw(e.target);}});});
-  boxes.forEach(function(b){ro.observe(b);});
-  Array.prototype.forEach.call(document.querySelectorAll(".cmp-pick input"),function(r){r.addEventListener("change",function(){draw(r.closest(".card").querySelector(".cmp-chart"));});});
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){boxes.forEach(draw);});
+  var ro=new ResizeObserver(function(entries){entries.forEach(function(e){var w=Math.round(e.contentRect.width);if(widths.get(e.target)!==w){widths.set(e.target,w);render(e.target.cmpFrame);}});});
+  frames.forEach(function(F){F.box.cmpFrame=F;ro.observe(F.box);});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){frames.forEach(render);});
 })();
 </script>
 </body>
