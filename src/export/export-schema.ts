@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 /*
- * The JSON export format, version 2. This schema is the single definition:
+ * The JSON export format, version 3. This schema is the single definition:
  * docs/export.schema.json is generated from it (see docs/BACKUPS.md) and a
  * test keeps the two in step. Any change to a field is a new schemaVersion.
  */
 export const EXPORT_FORMAT = "demain-export";
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;
 
 const id = z.int().positive();
 const calendarDate = z.iso.date().describe("Calendar date, YYYY-MM-DD, without time or timezone.");
@@ -109,6 +109,11 @@ const plannedItem = z
       .int()
       .describe("Amount tolerance of the matching in basis points, 500 is 5 percent."),
     cancelled: z.boolean(),
+    sourceScenarioId: id
+      .nullable()
+      .describe(
+        "The scenario whose validation created the item. Null: created by hand, or its scenario was deleted.",
+      ),
   })
   .describe("A dated item of the plan. Its occurrences are computed, never exported.");
 
@@ -149,6 +154,56 @@ const occurrenceOverride = z
   })
   .describe("A change to one occurrence of a planned item.");
 
+/** What JSON can carry: `JSON.parse` also gives Infinity for a number too large, which it cannot. */
+export const jsonValue = z.json();
+
+const scenario = z
+  .strictObject({
+    id,
+    name: z.string(),
+    status: z.enum(["draft", "validated"]),
+    validatedAt: calendarDate.nullable().describe("Null: not validated."),
+    createdAt: calendarDate,
+  })
+  .describe("A named list of modifications, simulated against the plan.");
+
+const modification = z
+  .strictObject({
+    id,
+    scenarioId: id,
+    parentId: id.nullable().describe("The life event this modification belongs to. Null: none."),
+    position: z
+      .int()
+      .describe("Order in its list: the scenario's own, or a life event's children."),
+    type: z.enum([
+      "subscription_change",
+      "one_off_purchase",
+      "loan",
+      "income_change",
+      "savings_goal",
+      "interest_projection",
+      "category_budget_change",
+      "life_event",
+    ]),
+    label: z.string(),
+    parameters: jsonValue.describe(
+      "The parameters of the type as stored: parsed JSON, or the stored text when it is not JSON.",
+    ),
+    valid: z
+      .boolean()
+      .describe("False: the parameters no longer pass the schema of the type and are ignored."),
+  })
+  .describe("A modification of a scenario.");
+
+const estimateOverride = z
+  .strictObject({
+    id,
+    accountId: id,
+    categoryId: id.nullable().describe("Null: the uncategorized line of the account."),
+    monthlyAmount: money.describe("Zero or more, in the currency of the account."),
+  })
+  .describe("The monthly spending set by the user for one estimate line of the simulations.");
+
 const balanceAssertion = z.strictObject({
   id,
   accountId: id,
@@ -184,6 +239,9 @@ export const exportSchema = z
     plannedItems: z.array(plannedItem),
     plannedItemVersions: z.array(plannedItemVersion),
     occurrenceOverrides: z.array(occurrenceOverride),
+    scenarios: z.array(scenario),
+    modifications: z.array(modification),
+    estimateOverrides: z.array(estimateOverride),
     transactions: z.array(transaction),
     balanceAssertions: z.array(balanceAssertion),
     exchangeRates: z.array(exchangeRate),

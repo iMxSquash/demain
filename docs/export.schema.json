@@ -8,7 +8,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 2
+      "const": 3
     },
     "exportedAt": {
       "type": "string",
@@ -382,6 +382,19 @@
           },
           "cancelled": {
             "type": "boolean"
+          },
+          "sourceScenarioId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The scenario whose validation created the item. Null: created by hand, or its scenario was deleted."
           }
         },
         "required": [
@@ -397,7 +410,8 @@
           "provisionLabelFilter",
           "matchWindowDays",
           "matchAmountToleranceBp",
-          "cancelled"
+          "cancelled",
+          "sourceScenarioId"
         ],
         "additionalProperties": false,
         "description": "A dated item of the plan. Its occurrences are computed, never exported."
@@ -596,6 +610,192 @@
         ],
         "additionalProperties": false,
         "description": "A change to one occurrence of a planned item."
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "validated"
+            ]
+          },
+          "validatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Calendar date, YYYY-MM-DD, without time or timezone."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: not validated."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Calendar date, YYYY-MM-DD, without time or timezone."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "validatedAt",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "description": "A named list of modifications, simulated against the plan."
+      }
+    },
+    "modifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "scenarioId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The life event this modification belongs to. Null: none."
+          },
+          "position": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Order in its list: the scenario's own, or a life event's children."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "subscription_change",
+              "one_off_purchase",
+              "loan",
+              "income_change",
+              "savings_goal",
+              "interest_projection",
+              "category_budget_change",
+              "life_event"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "parameters": {
+            "description": "The parameters of the type as stored: parsed JSON, or the stored text when it is not JSON.",
+            "$ref": "#/$defs/__schema0"
+          },
+          "valid": {
+            "type": "boolean",
+            "description": "False: the parameters no longer pass the schema of the type and are ignored."
+          }
+        },
+        "required": [
+          "id",
+          "scenarioId",
+          "parentId",
+          "position",
+          "type",
+          "label",
+          "parameters",
+          "valid"
+        ],
+        "additionalProperties": false,
+        "description": "A modification of a scenario."
+      }
+    },
+    "estimateOverrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "accountId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "categoryId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the uncategorized line of the account."
+          },
+          "monthlyAmount": {
+            "type": "object",
+            "properties": {
+              "minorUnits": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Signed integer in the minor unit of the currency (cents for EUR). Never a decimal."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "ISO 4217 currency code."
+              }
+            },
+            "required": [
+              "minorUnits",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "description": "Zero or more, in the currency of the account."
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "categoryId",
+          "monthlyAmount"
+        ],
+        "additionalProperties": false,
+        "description": "The monthly spending set by the user for one estimate line of the simulations."
       }
     },
     "transactions": {
@@ -887,10 +1087,46 @@
     "plannedItems",
     "plannedItemVersions",
     "occurrenceOverrides",
+    "scenarios",
+    "modifications",
+    "estimateOverrides",
     "transactions",
     "balanceAssertions",
     "exchangeRates"
   ],
   "additionalProperties": false,
-  "description": "Everything Demain holds except the credentials of the account (password hash, second factor, sessions)."
+  "description": "Everything Demain holds except the credentials of the account (password hash, second factor, sessions).",
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    }
+  }
 }
