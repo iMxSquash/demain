@@ -24,7 +24,8 @@ The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in
 16. [Migrating the current classes](#16-migrating-the-current-classes)
 17. [Planned items](#17-planned-items)
 18. [Calendar](#18-calendar)
-19. [Open points](#19-open-points)
+19. [Simulations: scenarios and settings](#19-simulations-scenarios-and-settings)
+20. [Open points](#20-open-points)
 
 ## 1. Principles
 
@@ -292,6 +293,7 @@ Motion shows a change the user caused, or that the app made for them: a layer th
 | Calendar, Simulations (M2, M3) | `CalendarBlank`, `ArrowsSplit` |
 | Add, ceiling, overflow | `Plus`, `ArrowLineUp`, `ArrowLineRight` |
 | Planned, To pay (proposed, issue #177, section 18) | `Repeat`, `Receipt` |
+| Rename and edit, duplicate, delete, move up, move down (section 19, owner, 29 Nov 2026) | `PencilSimple`, `Copy`, `Trash`, `ArrowUp`, `ArrowDown` |
 
 - A new icon is picked from Phosphor Regular and added to this table.
 - An icon that carries meaning has a text label next to it or an accessible name. A decorative icon has `aria-hidden="true"`.
@@ -314,6 +316,7 @@ Open `components.html` next to this section: every state below is drawn there in
 - **Disabled:** `bg-surface-sunken text-text-muted`, `cursor-not-allowed`. Never opacity.
 - **Pending:** keep the fill, change the label to the ongoing verb ("Adding…", "Deleting…"), set `aria-busy="true"`, and ignore further clicks.
 - **Icon button:** a 44 px circle, transparent, `hover:bg-control`, always with an `aria-label`.
+- **Delete icon button** (owner, 29 Nov 2026, #238): the icon button with `Trash` in `negative`, hovering to `negative-tint`. It only opens the confirmation dialog, whose confirm button keeps the destructive fill. The shape and the accessible name say "delete"; the red adds to them.
 
 ### Choice controls
 
@@ -1068,9 +1071,218 @@ What the older texts say. Section 6: "the tab bar holds Overview, Transactions, 
 - **Motion:** none new. The selected segment of the view switch and the dialog follow section 6, and everything is instant under `prefers-reduced-motion`.
 - **Real values only:** no blur, no estimate and no word "average" except the pill of a rolling-average item the user chose (ADR-011).
 
-## 19. Open points
+## 19. Simulations: scenarios and settings
+
+The screens that manage simulations (DOMAIN, "Scenario and modification", "Estimated variable spending" and "Inputs of each modification type"): the list `/simulations`, the shared settings `/simulations/settings`, the scenario page `/simulations/[id]` for a draft and for a validated scenario, and the form of each of the 8 modification types (the routes of the forms belong to the issues that build them). They are drawn on `components.html`, in the section "Simulations", one card per screen and per form, wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations", records the owner's decisions of 26 Nov 2026 (#217: D3, D7, D14, D15) and what this pass proposes. The comparison, its diagrams and the validation confirmation are not here: they belong to #239.
+
+The references use one synthetic today, **29 Nov 2026**, so that every "after today" hint and every example agrees; every name and figure is synthetic.
+
+**Rules for every screen**
+- **Built from what exists.** Fields, Select, the date picker field, segments, choice chips, Checkbox, Disclosure, Table, the phone list rows of section 17, notice, dialog, pill, buttons and the popover surface of section 8, plus the `holo` utility of `tailwind.css` and the "Estimate" pill of the brand board (section 12). No new token. Three compositions are new, each for a reason written where it is described: the modification row with its action row, the "Add a modification" list, and the estimate block.
+- **The blur is for what is estimated, and never under a control.** Only the estimate block of the settings page and the result of a savings goal in target mode sit on the blur, in ink, with the "Estimate" pill (sections 1 and 12): both are estimates: an average of past spending, and a monthly amount computed from today's balances and estimates. Nothing interactive sits on it: the blue focus ring and the primary fill of the dark theme fall under 3:1 on the cream ground, which is why the brand board puts only text and its own ink button there. The list, the scenario page and the forms show what the user entered, so they are sharp, as in section 17. The regular payment of a loan is sharp too: it is computed from the inputs alone (D4, rule 3) and becomes the amount of a real planned item on validation.
+- **Amounts are typed without a sign** (section 9, DOMAIN invariant 1, D7): the type gives the direction. A figure shown after saving carries its sign (`-€412.00`, `+€2,450.00`); a transfer carries none. The one signed change of these forms, the percentage of a category budget change, is typed without a sign next to two segments, "Lower" and "Raise", as the balance field of section 9 takes "Credit" and "Debit" (proposed).
+- **Rates** (loan and interest) are typed in percent with two decimals at most, from 0 to 100, with `%` at the end, and stored in basis points: the exact-syntax rule of the tolerance field of section 17, in the browser and in the schema.
+- **One primary action per screen**, ink. The save button of a form is 52 px and says a verb and a kind ("Add loan", "Save loan").
+- **Layout switch.** As section 17: from 640 px of container the forms use two columns and the lists are tables; below, one column and rows. The phone reference is 375 px with 16 px gutters, so 343 px of content.
+- **Colour.** Ink for what is chosen. Red and green on signed figures, with their sign, red on the delete icon, with its trash shape and its name (owner, 29 Nov 2026), besides the destructive confirm of a dialog and the error text of section 8. Amber only on the notice of a problem, with the word "Problem:". Blue is not used: nothing here means today.
+- **Language.** Sentence case. Types and statuses are words: "Draft", "Validated on 12 Nov 2026", "Reference", "Loan". A hint says the rule before the error has to. An error starts with "Error:" and an alert icon.
+- **Page frame.** One `h1` of 28 px (`text-heading`), a back link above it on every page but the list ("Simulations", or the name of the scenario on a form), and a unique `<title>`: "Simulations", "Estimation settings", the name of the scenario, "New loan, Buy a car", "Edit Car loan".
+
+**Way in (D15, owner, 26 Nov 2026)**
+- **Phone tab bar:** Overview, Calendar, Accounts, Simulations, with `ChartLine`, `CalendarBlank`, `Wallet`, `ArrowsSplit`, in the 343 px pill track with 52 px items of section 6, the current one in ink. Simulations takes the place of Imports.
+- **More list of `/settings`:** Imports becomes its first row, with `TrayArrowDown`, before Transactions and To pay; the other rows keep their order.
+- **Wide sidebar:** Simulations is added after Planned, with `ArrowsSplit`: Overview, Calendar, Transactions, Accounts, Imports, Planned, Simulations, To pay, To categorize, then Settings at the foot. Imports stays (section 6). The order of `src/app/navigation/app-shell.tsx` is kept, with one entry added.
+- These lists replace, once Simulations lands, the interim wording of section 6 ("Until Simulations (M3) exists") and of section 18 ("Phone tab bar").
+
+### The list
+
+**Wide (container of 640 px and more)**
+- **Header:** `h1` "Simulations" on the left and the link "Estimation settings" (a link button of 44 px) on the right, 24 px above the first card.
+- **New scenario** (card, padding 24): one field "Name of the new scenario", hint "1 to 80 characters. For example Buy a car.", and the primary "Create scenario" (44 px) on the same row, aligned on the bottom of the field (a grid of `1fr auto`, 16 px apart). It is the one primary of the page. Creating opens the new draft.
+- **Scenarios** (card, padding 24): a table of section 8, 48 px rows, caption visually hidden ("Simulations"). Columns: Name, Status, Modifications (right-aligned, tabular), Actions (right-aligned).
+  - **Name:** a link in ink, 44 px tall, as in section 17. It is the "Open" action: the row itself is not a target, and a second "Open" button would be a second tab stop to the same place.
+  - **Status, in words, in a neutral pill:** "Reference", "Draft", "Validated on 12 Nov 2026".
+  - **Modifications:** the number of modifications, children of a life event included ("3", "None").
+  - **Actions** (owner, 29 Nov 2026: icons rather than words): the link button "Compare" (drafts only, D11), then three icon buttons of 44 px (section 8), 4 px apart: Rename (`PencilSimple`), Duplicate (`Copy`) and Delete (`Trash`, in `negative`). Each `aria-label` names the action and the scenario ("Rename Buy a car"). "Compare" stays a word: it opens another screen and no icon of the set says it without ambiguity. On a validated row the place of Rename stays empty (a 44 px slot, `aria-hidden`), so the Duplicate and Delete icons stay in the same columns from row to row.
+  - **The constant-pace row comes first** (D14, DOMAIN: always available, not stored): name "Constant pace", status "Reference", modifications "None", no action besides its name, since it cannot be renamed, duplicated or deleted.
+  - **Order:** the reference, then the drafts, then the validated scenarios, each newest first (proposed): drafts are the work in progress, validated ones are history.
+- **Rename** opens the native dialog of section 8: title "Rename Buy a car", the name field with its value, "Keep it" (secondary, focused first) and "Rename" (primary). A one-field change fits the 420 px dialog; a page would be heavier (proposed).
+- **Duplicate** acts at once and opens the copy, named `<name> (copy)` (D14); a success toast says "Success. Buy a car (copy) is a new draft."
+- **Delete** opens the native dialog: title "Delete Buy a car?", one sentence, "Keep it" (focused first) and the red "Delete". For a draft: "The scenario and its 3 modifications are deleted. Nothing real changes." For a validated scenario: "The scenario and its 4 modifications are deleted. The 3 planned items it created stay, without a link to the scenario." (D14). The dismiss button never says "Cancel", as in section 17.
+
+**Phone (under 640 px)**
+- **Header:** `h1`, then the link "Estimation settings" under it, 8 px apart.
+- **New scenario:** the field and the button stacked, the button full width.
+- **Scenarios:** a list of rows with hairlines, padding 12 0. Line 1: the name link (medium). Line 2: the status pill and, in 13 px `text-muted`, "3 modifications" (the pill has its own line because "Validated on 12 Nov 2026" next to a long name would wrap inside the pill). Line 3: "Compare" on a draft, then the icon buttons of the wide list, in the same order as the wide table, wrapping. A row is not one link, unlike section 17, because it holds its actions. The reference row has no line 3, and line 2 says "No modification. Always compared first."
+
+**Empty state**
+- The reference row stays (the constant pace is always there), and an inner-surface block of section 8 follows it inside the card, 16 px below: "No scenario yet. Name one above to try a change without touching your plan." No action in the block: the form is already on the page.
+
+### Estimation settings
+
+`/simulations/settings`, reached from the link of the list. A column of two cards, 16 px apart, at most 896 px wide since the table needs the room.
+
+- **Header:** back link "Simulations", `h1` "Estimation settings", then a muted line: "Shared by every simulation, the constant pace included. A change for one scenario only is a category budget change." (D3).
+- **Window** (card): a fieldset "Complete months averaged" with three choice chips "3", "6", "12" (44 px, ink when chosen, 3 by default, D3), the hint "The last complete months before this month, from the opening date of each account." and a secondary "Save window" (44 px). Three values only, so chips, as for the averaged occurrences of section 17.
+- **Estimate lines** (card, `h2` "Estimate lines"):
+  - **Estimate block** first: a block on the blur (`holo`, `rounded-control`, padding 16), not interactive, in ink: the label "Estimated variable spending" and the "Estimate" pill on one row, the total in `text-amount` ("-€1,002.00 a month"), and one sentence: "The sum of the estimates below, spread over the days of each month in every simulation. Never part of your trajectory."
+  - **Table** (section 8): Account, Category, Months used, Average, Estimate, Override, and an unlabelled last column for "Reset". Rows that hold a field are 64 px (a 48 px field and 8 px above and below). Its cells are 8 px apart on each side (instead of 12) so that its seven columns fit 848 px; "Months used" and "Not enough history" wrap. The table holds controls, so it stays on `surface`, off the blur.
+    - **Category:** the category name, or "Uncategorized" for the line of an account's uncategorized spending (D1).
+    - **Months used, in words:** "3 months", "2 months, since the opening on 12 Aug 2026" when the account is younger than the window (D2), or "None".
+    - **Average:** the average of the months used, signed, tabular. A line with no complete month says "Not enough history" in this cell, in muted text, and "No estimate" in the Estimate cell (D2: the screen says so in words).
+    - **Estimate:** the figure the simulations use: the average, or the override. An overridden line carries the neutral pill "Override" before the figure, as "Average of 3" does in section 17, so the word says where the figure comes from.
+    - **Override:** an amount field of 48 px and 136 px, right-aligned, `€` at the end, typed without a sign, empty when there is none. Its label is visually hidden and names the line ("Override for Current account, Food"); the column heading is visible.
+    - **Reset:** a link button "Reset" (accessible name "Reset Current account, Food") on lines that have an override, which removes it. No button on the other lines: nothing to reset.
+  - **Save:** the primary "Save overrides" (52 px) under the table, left-aligned. Without JavaScript the form posts every field; an empty field removes nothing and sets nothing, and "Reset" posts the removal of its line.
+- **Phone:** the window card unchanged (the chips fit). The table becomes a list of blocks with hairlines, padding 12 0: line 1 "Food, Current account" in medium; line 2 muted "3 months, average -€412.00"; line 3 "Estimate" and the figure (with the pill "Override" when it applies); then the override field at full width with its visible label "Override per month (optional)" and the hint "Without a sign.", and "Reset" under it when it applies. "Save overrides" is full width.
+
+### The scenario page, draft
+
+`/simulations/[id]` for a draft (D14: renamed, edited, duplicated, deleted, compared, validated).
+
+- **Header:** back link "Simulations", `h1` with the name, then a line with the pill "Draft" and, in muted text, "4 modifications". Under it, 16 px apart, a row of actions: "Compare" (secondary, D11), then the icon buttons Rename, Duplicate and Delete of the list (Delete in `negative`), which open the dialogs of the list. The way to validation is drawn by #239 and sits in this row when it lands.
+- **Modifications** (card, `h2` "Modifications"): an ordered list (`ol`) in the order the modifications apply (D5), with hairlines between rows.
+  - **Row:** line 1, the label in medium and, after it, the type in words in muted text ("Loan"); line 2, a one-line summary in 13 px `text-muted` that may wrap ("€12,000.00 over 48 months at 4.90 %, received 15 Jan 2027, paid from Current account"). Then the action row (below). Padding 12 0.
+  - **Actions:** four icon buttons of 44 px, 4 px apart (owner, 29 Nov 2026): Move up (`ArrowUp`), Move down (`ArrowDown`), Edit (`PencilSimple`) and Delete (`Trash`, in `negative`), each with an `aria-label` that names the label ("Move Car loan up", "Delete Car loan"). From 640 px of container they sit on the right of the row, beside the label and the summary (a grid of `1fr auto`, 16 px apart); below, in a row under the summary. The first row has no Move up and the last no Move down: a button that can do nothing is not drawn, and a 44 px slot (`aria-hidden`) keeps its place so that the icons stay in columns. After a move, the focus stays on the same button of the moved row, and a polite status says "Car loan moved to position 2." On a phone this is the calendar's precedent (actions in a row of their own under the row they act on, section 18), since the icons beside a summary would leave it too little room on 343 px; drag handles would be a new component and drag is not a keyboard path.
+  - **Problems (D6):** under the summary of an invalid modification, the notice of section 8, starting with "Problem:" in `text-warning` medium, then the reason in words and its effect: "Problem: the account Old savings is archived. This modification applies nothing until it is edited." The row keeps its actions so that it can be edited or deleted. The wording of every reason is in the table below (proposed).
+  - **Life event:** its row has, in its action row, its own "Add to this event" button (secondary, with `CaretDown`), which opens the list of the 7 other types (no "Life event": a composite never holds another, D7). Its children are an `ol` under its summary, indented 24 px with a 1 px `divider` rule on their left, each with the same row and action row; "Move up" and "Move down" move a child among its siblings only. An event without children shows the problem "Problem: a life event needs at least one modification. Add one to this event."
+  - **Delete** opens the native dialog: "Delete Car loan?", "The modification is deleted from Buy a car. Nothing real changes." For a life event: "The life event and its 2 modifications are deleted from Buy a car." "Keep it" is focused first, the red button says "Delete".
+- **Add a modification:** the primary button of the page, under the list, with `CaretDown`. It is a disclosure button (`aria-expanded`, `aria-controls`) that opens the popover surface of section 8 (6 px under its trigger, `surface`, a 1 px `divider` border, `rounded-control`, `shadow-overlay`, padding 6, 320 px wide, the full width of the card on a phone) holding a list of 8 links of 44 px at least: "Subscription change", "One-off purchase", "Loan", "Income change", "Savings goal", "Interest projection", "Category budget change", "Life event". Each link has a second line in 13 px `text-muted` that says what it does ("Adds one outflow on a date."). Links, not an ARIA menu: each one goes to the page of its form, so the disclosure navigation pattern applies, Tab moves through them, and Escape closes the list and returns the focus to the button. No new component: it is the popover surface of section 8 with links in it.
+- **Empty:** an inner-surface block in the card: "No modification yet. Add one to see how it changes the months ahead." The primary stays under it.
+- **Phone:** header actions wrap ("Compare" at full width, the icon buttons under it); the icons of a modification go under its summary; the popover takes the width of the card.
+
+**Problems in words (D6)** (proposed wording, one per `ModificationProblemReason`):
+
+| Reason | Text after "Problem:" |
+| --- | --- |
+| `accountMissing` | the account of this modification no longer exists. |
+| `accountArchived` | the account Old savings is archived. |
+| `categoryMissing` | the category of this modification no longer exists. |
+| `plannedItemMissing` | the planned item Music streaming no longer exists. |
+| `plannedItemKind` | Rent is no longer an expense, so it cannot be changed here. (an income for an income change) |
+| `accountKind` | Current account is not a savings account. |
+| `dateNotAfterToday` | the start date 15 Nov 2026 has passed. Choose a date after today. (the date named by the type: start, purchase, date received, effective, first transfer). For a category budget change, whose start month may be the month of today (D7): the start month October 2026 has passed. Choose this month or a later one. |
+| `parametersInvalid` | this modification cannot be read. Edit it, or delete it. (for a life event without children: a life event needs at least one modification. Add one to this event.) |
+| `goalUnreachable` | the target cannot be reached: the ceilings of Savings A and its overflow accounts are too low. |
+| `plannedItemEnded` | Salary ends before 1 Feb 2027, so it cannot be raised then. |
+
+Each text ends with the effect: "This modification applies nothing until it is edited." The notice is a status, not an error of a field: the form of the modification shows the field errors of its own when it is edited.
+
+### The scenario page, validated
+
+`/simulations/[id]` for a validated scenario (D14: read only).
+
+- **Header:** back link "Simulations", `h1` with the name, then the pill "Validated on 12 Nov 2026" and the muted line "Read only. Its changes are now planned items." Actions: the icon buttons Duplicate (which opens the new draft `<name> (copy)`) and Delete (in `negative`). No "Compare" (D11: its effects are already real) and no "Rename" (read only).
+- **Modifications** (card): the same ordered list, children indented, without action row and without problem notice.
+- **Planned items created** (card, `h2` "Planned items created"): a list of rows with hairlines, each a link of 44 px at least to the edit page of the planned item (section 17), with its name in medium and, in muted text, its schedule in words and its account ("Monthly on day 15, Current account"). A planned item deleted since is not listed; when none is left, the sentence "No planned item from this scenario is left."
+- **Also changed** (in the same card, under a hairline, only when it applies): the notes of D13 in sentences. "The estimate of Food, Current account is €350.00 a month in the estimation settings." for a category budget change, and "Savings A interest is not converted: it stays an estimate in simulations." for an interest projection.
+- **Delete** opens the dialog of the list for a validated scenario.
+
+### The forms of the modifications
+
+One page per form, reached from "Add a modification" and from "Edit" (the route belongs to the issue that builds it). The frame of section 17: back link with the name of the scenario, `h1` "New loan" (or "Edit Car loan"), a card of at most 720 px, padding 24 (16 on a phone), fields 16 px apart, two columns from 640 px of container, "full" fields spanning both. The save button is the primary of 52 px, left-aligned on a wide form and full width on a phone: "Add loan" on a new one, "Save loan" on an edit. Pending: "Adding…" with `aria-busy`.
+
+**Every form** starts with **Label** (full): a text field, hint "1 to 80 characters. The name of the planned item it creates." (D7); for an interest projection and a category budget change, which create no planned item (D13), "1 to 80 characters. Its name in the scenario." Every date is the date picker field of section 9 with the hint "After today." (D7: `dateNotAfterToday`), except the start month of type 7. Every amount is the amount field of section 9 with the hint "Without a sign." completed by the direction ("It is an expense.", "It goes to the savings account.").
+
+1. **Subscription change:**
+   - **Subscription** (full): a Select of the planned items of kind `expense` ("Music streaming, monthly, -€9.99"), then "New subscription" as the last option. With "New subscription", **Account** and **Category (optional)** appear (two Selects).
+   - **Becomes** (full): three choice chips "Monthly", "Yearly", "None", with the hint "From the start date, every occurrence is replaced. None stops it." Chips and not a Select: three values.
+   - **Amount:** hidden for "None" (not disabled: there is nothing to enter, and the hint of the chips says why).
+   - **Start date:** hint "After today. Monthly repeats on this day, Yearly on this date."
+2. **One-off purchase:** **Account** and **Category (optional)** (Selects), **Date** ("After today."), **Amount** ("Without a sign. It is an expense.").
+3. **Loan:**
+   - **Principal** (amount), **Duration, in months** (whole number from 1 to 600, the integer rule of section 17), **Annual rate, in percent** (rate rule above), **Date received** ("After today. The first payment falls a month later, on the same day.").
+   - **Paid from** (Select of the active accounts) and **Category of the payments (optional)**.
+   - **The principal arrives on an account** (full): a Checkbox row of 44 px, hint "Leave it unticked for a purchase paid in instalments." Ticking it shows **Account that receives it** (Select).
+   - **Regular payment** (full): text under the fields, not a field, in a definition list (`kv`, section 8): under the label "Regular payment": "Each month €275.81", "Payments 48, from 15 Feb 2027", "Last payment €275.71", "Interest in all €1,238.78". It is recomputed when a field changes, announced by a polite live region, and replaced by "Complete the principal, the duration and the rate to see the payment." while one of them is missing or invalid. The figures follow D4, rule 3 (the example of the references: 12,000.00 at 4.90 % over 48 months).
+4. **Income change:**
+   - **Income** (full): a Select of the planned items of kind `income`, then "New income". With "New income", **Account** and **Category (optional)** appear.
+   - **Change** (full): two choice chips "New amount" and "End". With "New income", "End" is not offered and the hint says "A new income repeats monthly on the day of the effective date." (D7: an end has no meaning for a new income).
+   - **New amount:** hidden for "End". Hint "Without a sign. It is an income."
+   - **Effective date:** "After today. From this date, every occurrence takes the new amount, or stops."
+5. **Savings goal:**
+   - **From** (Select of the active accounts) and **To, the savings account** (Select of the accounts of kind `savings` only; the From account is not offered).
+   - **First transfer** (date, "After today. Transfers repeat monthly on this day.").
+   - **Goal** (full): two choice chips "Monthly amount" and "Target".
+   - **Monthly amount:** **Amount per month** and **End date (optional)** ("Leave it empty to go on to the end of each simulation.").
+   - **Target:** **Target amount** ("The total of the savings account and its overflow accounts on the target date.", D8) and **Target date**. Under them (full), the **result** on the blur: a block (`holo`, `rounded-control`, padding 16, not interactive) with "Monthly amount needed" and the "Estimate" pill, the figure in `text-title` ("€257.15 a month"), and "7 transfers, from 15 Dec 2026 to 15 Jun 2027, from today's balances and estimates." When the goal is unreachable, the same block says in words "Unreachable: the ceilings of Savings A and its overflow accounts stay below €30,000.00." and no figure; when it is already reached, "Already reached: no transfer is needed." A polite live region announces the change.
+6. **Interest projection:** **Savings account** (Select of kind `savings`), **Annual rate, in percent**, **Credited** (two choice chips "Monthly" and "Yearly", hint "Monthly: on the last day of each month. Yearly: on 31 December."), **Start date** ("After today."). A hint under the form: "Interest stays an estimate: it is not turned into a planned item on validation." (D13).
+7. **Category budget change:**
+   - **Account** (Select) and **Category** (Select of the categories, then "Uncategorized", D1). Under them a muted line: "Current estimate: -€412.00 a month (3 months)", or "No estimate yet: not enough history."
+   - **From the month** (Select of months: "November 2026" first, the month of today, then the next 24, proposed). A Select and not the date picker: the input is a month, and the system has no month picker; a Select keeps to existing components.
+   - **Change** (full): two choice chips "Percent" and "New monthly amount".
+   - **Percent:** two segments "Lower" and "Raise" (section 8, the segmented control) and **Percent** (digits and one comma or point, two decimals at most, `%` at the end; from 0 to 100 for Lower, to 1000 for Raise, D7: -10000 to 100000 basis points). Hint "Lower 100 % means no more spending on this line."
+   - **New monthly amount:** amount field, "Without a sign. Zero means no spending on this line."
+8. **Life event:** **Label** only (hint "1 to 80 characters. For example Moving house."), and the hint "A life event groups 1 to 20 modifications that apply together. Add them from the scenario page." The save button says "Add life event". Its children are added from "Add to this event" on the scenario page (above), with the same forms, whose back link names the event.
+
+**Errors:** the invalid state of section 9 under each field, with "Error:" and the alert icon. On save, the focus moves to the first field in error. A failure of the server shows one error line above the button, `role="alert"`.
+
+| Field | Error |
+| --- | --- |
+| Label | Error: enter a label of 1 to 80 characters. |
+| Scenario name | Error: enter a name of 1 to 80 characters. |
+| Any amount | Error: invalid amount "12,": digits missing after the decimal separator. |
+| Any date | Error: choose a date after today. |
+| Duration | Error: the duration is a whole number of months, from 1 to 600. |
+| Rate | Error: the rate is between 0 and 100 percent, with 2 decimals at most. |
+| Percent | Error: lower by 100 percent at most. (raise: by 1000 percent at most) |
+| Target date | Error: the target date is after the first transfer. |
+| Subscription, income, account, category | Error: choose a subscription. (an income, an account, a category) |
+| Saving | Error: the modification could not be saved. Try again. |
+
+The messages are proposed: DOMAIN fixes the rules (D7), not the words. The errors card of `components.html` draws the label, the duration, the rate, the date and the saving error on the loan form.
+
+**Without JavaScript:** the Selects and dates are the native ones (section 9); every field of a form is in the HTML and the server ignores those that do not apply to the chosen mode; the chips and segments are native radios; the loan payment and the savings goal result are computed by the server and shown after a post; "Add a modification" is a native `details` holding the links.
+
+### Phone layout
+
+- The frame of section 18: 375 px, 16 px gutters, 343 px of content, the top bar and the floating tab bar with Simulations current, the content ending 92 px above the bottom.
+- No horizontal scroll at 375 px and at 200 % zoom: the tables become rows, the fields are full width, the action rows wrap, the popover takes the width of the card.
+- **Light and dark:** tokens only, no `dark:` class. The blur keeps its cream ground in both themes (section 12); every card is drawn in both themes through the theme setting of `components.html`, and the navigation card draws both side by side.
+
+### Measures
+
+| Element | Wide | Phone |
+| --- | --- | --- |
+| Page gutter, content | 32 px, column of 896 px at most (forms: 720 px) | 16 px, 343 px |
+| Card padding | 24 | 16 |
+| Gap between cards, rows of the header, fields | 16, 16 (24 above the first card), 16 | 16, 8, 16 |
+| List row, settings row | 48 px (table), 64 px with a field | rows of 12 px padding |
+| Modification row | padding 12 0, icons on the right (`1fr auto`, 16 px apart) | padding 12 0, icons 8 px under the summary |
+| Icon button, slot | 44 px circle, 4 px apart | same |
+| Child indent of a life event | 24 px, 1 px `divider` rule | 16 px, same rule |
+| Field, Select, date field, override field | 48 px (override 136 px wide) | 48 px, full width |
+| Chip, segment, checkbox row, button, link button, back link | 44 px | 44 px |
+| Save button | 52 px, left-aligned | 52 px, full width |
+| "Add a modification" list | 320 px, links of 44 px at least, padding 6 | width of the card |
+| Estimate block, goal result | padding 16, `rounded-control` | same |
+| Pill | 4 px 10 px, 13 px | same |
+| Dialog | 420 px, padding 24 | viewport minus 32 |
+| Text | `h1` 28, `h2` 20, body 15, summary and hint 13, labels 12, estimate total `text-amount`, goal result `text-title` | same |
+
+### Checks
+- **Contrast:** one kind of pair is new on these screens: ink text on the holographic colours (the estimate block and the goal result, and the "Estimate" pill, whose translucent white only lightens the ground under ink). The delete icon uses `negative` on `surface` (5.49 light, 6.78 dark) and on `negative-tint` when hovered, both already measured; every other pair (hints and captions on `surface`, pills on `control`, signed figures on `surface` and on a hovered row, the notice and its "Problem:" word, the error text, the destructive button, the focus ring) is already in the table of `components.html`. The page computes the new ones live with the others, in both themes; the values from the tokens, the same in both themes since the blur keeps its ground:
+
+  | Use | Pair | Needs | Light and dark |
+  | --- | --- | --- | --- |
+  | Text on the cream ground of the blur | `on-holo` on `holo-cream` | 4.5 | 18.44 |
+  | Text on the sky field | `on-holo` on `holo-sky` | 4.5 | 8.88 |
+  | Text on the blue base | `on-holo` on `holo-blue` | 4.5 | 11.26 |
+  | Text on the aqua field | `on-holo` on `holo-aqua` | 4.5 | 15.57 |
+  | Text on the rose field | `on-holo` on `holo-rose` | 4.5 | 14.01 |
+  | Text on the peach field | `on-holo` on `holo-peach` | 4.5 | 10.96 |
+  | Text on the sand base | `on-holo` on `holo-sand` | 4.5 | 15.93 |
+
+- **Keyboard:** reading order is back link, `h1`, header actions, then each card top to bottom; in a table, the name link then the action buttons of its row; in a modification row, the actions after the summary; the Selects and date pickers follow section 9; the chips, segments and the checkbox are native inputs; the "Add a modification" button opens its list on Enter or Space, Tab walks the links, Escape closes it and returns the focus; dialogs take the focus on "Keep it" and return it to their trigger; after a move the focus stays on the moved row's button.
+- **Nothing by colour alone:** status words in pills, the type of each modification in words, "Problem:", "Error:", "Override", "Not enough history", "No estimate", "Unreachable", the "Estimate" pill on the blur, signs on figures.
+- **Motion:** none new. The popover, the dialog and the disclosure follow section 6, and everything is instant under `prefers-reduced-motion`.
+- **Real and estimated:** the blur only under the estimate block and the goal result, never under a real balance, a control or a list (sections 1 and 12, ADR-011).
+
+## 20. Open points
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
+
+- **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12). Sections 6 and 18 keep their interim wording on the tab bar until Simulations lands.
 
 - **Calendar:** the owner approved the rendered references of section 18 on 24 Nov 2026 and answered open question 9 of DECISIONS.md (the navigation, the due count on a phone, the Overdue pill, the labels by type, the dedicated page of "Link a transaction"). What remains: the "Link a transaction" page itself is to be validated on `components.html`; its route and the default date range of its filters are not decided; whether its account select may widen the list to the other accounts of the same currency is to be confirmed (DECISIONS.md, open question 11); and section 6 and the ROADMAP row "Phone layout details" keep the interim wording until #173 lands and updates them. Section 4 should name amber as "needs attention" when its colour rules are next edited (open question 10).
 
