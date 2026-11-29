@@ -1555,7 +1555,10 @@
     "modificationParametersInvalid": "The values of this modification are not valid",
     "modificationParentNotLifeEvent": "Only a life event can contain other modifications",
     "lifeEventNested": "A life event cannot contain another life event",
-    "lifeEventFull": "A life event holds {max} modifications at most"
+    "lifeEventFull": "A life event holds {max} modifications at most",
+    "estimationWindowInvalid": "The estimation window is 3, 6 or 12 months",
+    "estimateOverrideAmountInvalid": "The monthly amount must be an integer of zero or more in minor units",
+    "estimateOverrideAccountArchived": "This account is archived: its estimate can no longer be changed"
   },
   "auth": {
     "signOut": "Sign out",

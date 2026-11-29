@@ -258,11 +258,11 @@ The constant-pace simulation is not a stored scenario: it is the evaluation with
 
 | Estimate override field | Description |
 | --- | --- |
-| account_id | The account of the estimate line. |
-| category_id | The category of the line, or null for the uncategorized line of the account. |
-| monthly_amount | The monthly amount set by the user for the line, in minor units. |
+| account_id | The account of the estimate line. Deleting the account deletes its overrides. |
+| category_id | The category of the line, or null for the uncategorized line of the account. Deleting the category deletes its overrides. |
+| monthly_amount | The monthly amount set by the user for the line, an integer of zero or more in minor units. |
 
-Estimate overrides are simulation settings shared by every simulation, stored once ([D3](#estimated-variable-spending)).
+Estimate overrides are simulation settings shared by every simulation, stored once ([D3](#estimated-variable-spending)) in the `estimate_overrides` table: one override per line at most, the uncategorized line included (a unique index on `account_id` and `coalesce(category_id, 0)`). Setting an override replaces the one of its line; removing a line that has none does nothing. An override is refused on an unknown or archived account, an unknown category, or a negative or non-integer amount (owner, 27 Nov 2026). The estimation window lives in `settings` under the key `simulation.estimationWindow` (`3`, `6` or `12`, 3 when absent); any other window is refused.
 
 **Life of a scenario (D14, owner, 26 Nov 2026).** A draft scenario can be renamed, edited, duplicated, deleted, compared and validated. A validated scenario is read-only: it shows its modifications, its validation date and the planned items it created; it can be duplicated into a new draft named `<name> (copy)` and deleted. Deleting a scenario keeps the planned items it created and sets their `source_scenario_id` to null. A scenario name has 1 to 80 characters once trimmed.
 
