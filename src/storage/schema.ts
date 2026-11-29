@@ -235,6 +235,29 @@ export const modifications = sqliteTable(
   ],
 );
 
+// The monthly spending set by the user for one estimate line, shared by every simulation (D3).
+// A null category is the uncategorized line of the account.
+export const estimateOverrides = sqliteTable(
+  "estimate_overrides",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    accountId: integer("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    categoryId: integer("category_id").references(() => categories.id, { onDelete: "cascade" }),
+    // Integer in minor units, zero or more.
+    monthlyAmount: integer("monthly_amount").notNull(),
+  },
+  (table) => [
+    // Category ids start at 1, so 0 stands for the null category and keeps that line unique too.
+    uniqueIndex("estimate_overrides_line_unique").on(
+      table.accountId,
+      sql`coalesce(${table.categoryId}, 0)`,
+    ),
+    check("estimate_overrides_amount_non_negative", sql`${table.monthlyAmount} >= 0`),
+  ],
+);
+
 // A version applies from `effective_from` until the next one.
 export const plannedItemVersions = sqliteTable(
   "planned_item_versions",
