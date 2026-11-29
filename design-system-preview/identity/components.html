@@ -459,8 +459,12 @@ code{font-family:inherit;color:var(--color-text-muted)}
 .cmp-zoom-s{margin-left:var(--space-2);font-size:var(--text-caption);color:var(--color-text-muted)}
 .cmp-plot:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 .cmp-zone{position:absolute;border-radius:var(--radius-control)}
-/* the blur fades in over 24 px from the Today rule, so real and simulated join without a hard edge; the rule keeps the exact boundary */
-.cmp-zone.is-faded{border-radius:0 var(--radius-control) var(--radius-control) 0;-webkit-mask-image:linear-gradient(to right,transparent,#000 24px);mask-image:linear-gradient(to right,transparent,#000 24px)}
+/* the blur comes in over the last 64 px before the Today rule (FADE in the script) and is opaque on it:
+   an eased ramp, plus three soft lobes at different heights in the right half of the fade, for an organic edge.
+   The lobes stay right of the point where the real line turns to ink, so a white line never crosses a light ground. */
+.cmp-zone.is-faded{border-radius:0 var(--radius-control) var(--radius-control) 0;
+  --cmp-mask:radial-gradient(26px 64px at 46px 18%,rgb(0 0 0/.6),transparent),radial-gradient(30px 52px at 40px 58%,rgb(0 0 0/.5),transparent),radial-gradient(22px 44px at 50px 90%,rgb(0 0 0/.55),transparent),linear-gradient(to right,transparent 0,rgb(0 0 0/.08) 12px,rgb(0 0 0/.22) 24px,rgb(0 0 0/.45) 36px,rgb(0 0 0/.75) 48px,rgb(0 0 0/.93) 58px,#000 64px);
+  -webkit-mask-image:var(--cmp-mask);mask-image:var(--cmp-mask)}
 .cmp-stop-real{stop-color:var(--chart-real)}
 .cmp-stop-ink{stop-color:var(--color-on-holo)}
 .cmp-est{position:absolute;z-index:1;pointer-events:none}
@@ -1905,7 +1909,7 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
    Lines are monotone curves (no value invented between two months). The view zooms and pans on the month axis only:
    the vertical axis refits to the months shown and always keeps zero (section 11). */
 (function(){
-  var D=CMP_DATA,NS="http://www.w3.org/2000/svg",TOP=28,BOTTOM=36,LEFT=52,PLOT=280,MIN_MONTHS=6,ZOOM=1.6,FADE=24;
+  var D=CMP_DATA,NS="http://www.w3.org/2000/svg",TOP=28,BOTTOM=36,LEFT=52,PLOT=280,MIN_MONTHS=6,ZOOM=1.6,FADE=64;
   var DASH=["","6 5","0 5","8 4 0 4"];
   var eur=new Intl.NumberFormat("en",{style:"currency",currency:"EUR"}),axis=new Intl.NumberFormat("en",{style:"currency",currency:"EUR",notation:"compact",maximumFractionDigits:0});
   function money(v,sign){return (sign&&v>0?"+":"")+eur.format(v/100);}
@@ -2071,7 +2075,7 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
       var a=F.a,b=F.b,step=F.plotW/(b-a);F.X=function(i){return LEFT+(i-a)*step;};var X=F.X;
       var shown=[].concat.apply([],S.map(function(s){return s.slice(a,b+1);}));
       var zx=Math.min(Math.max(X(T)+1,LEFT),LEFT+F.plotW),y=yAxis(F,Math.min.apply(null,shown),Math.max.apply(null,shown),zx);
-      /* the blur fades in over the last 24 px before the Today rule and is opaque on it (owner, 29 Nov 2026) */
+      /* the blur fades in over the last 64 px before the Today rule and is opaque on it (owner, 29 Nov 2026); FADE matches the mask of .cmp-zone.is-faded */
       var z0=Math.min(Math.max(X(T)-FADE,LEFT),LEFT+F.plotW);
       placeZone(F,z0,LEFT+F.plotW);F.zone.classList.toggle("is-faded",X(T)-FADE>LEFT);if(T>=a)F.pill.style.left=(Math.max(X(T),LEFT)+8)+"px";
       var cp=clip(F),body=el("g",{"clip-path":cp},F.svg);
@@ -2080,7 +2084,7 @@ var CMP_DATA={"months":["2026-06","2026-07","2026-08","2026-09","2026-10","2026-
       function atToday(s){return T>0&&T<F.count-1?tangent(pt(s,T-1),pt(s,T),pt(s,T+1)):null;}
       /* in the dark theme the real line turns to ink in the middle of the fade, before today, so it never runs white on cream */
       var gid=box.id+"-join",grad=el("linearGradient",{id:gid,gradientUnits:"userSpaceOnUse",x1:X(T)-FADE,x2:X(T),y1:0,y2:0},el("defs",{},F.svg));
-      el("stop",{offset:0.4,class:"cmp-stop-real"},grad);el("stop",{offset:0.6,class:"cmp-stop-ink"},grad);
+      el("stop",{offset:0.35,class:"cmp-stop-real"},grad);el("stop",{offset:0.45,class:"cmp-stop-ink"},grad);
       el("path",{d:smooth(S[0].slice(0,T+1).map(function(v,i){return pt(S[0],i);}),null,atToday(S[0])),class:"cmp-real",style:"stroke:url(#"+box.id+"-join)"},body);
       var lines=el("g",{class:"holo-ink"},body);
       S.forEach(function(s,i){el("path",{d:smooth(s.slice(T).map(function(v,j){return pt(s,T+j);}),atToday(s),null),class:"cmp-line","stroke-dasharray":DASH[i],style:"stroke:url(#"+gid+")"},lines);});
