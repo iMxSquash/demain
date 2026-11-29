@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import type { AppDatabase } from "../storage/database";
 import { settings } from "../storage/schema";
 
-export function readSetting(db: AppDatabase, key: string): string | undefined {
+export function readSetting(db: Pick<AppDatabase, "select">, key: string): string | undefined {
   return db.select().from(settings).where(eq(settings.key, key)).get()?.value;
 }
 

@@ -1555,7 +1555,11 @@
     "modificationParametersInvalid": "Les valeurs de cette modification ne sont pas valides",
     "modificationParentNotLifeEvent": "Seul un événement de vie peut contenir d'autres modifications",
     "lifeEventNested": "Un événement de vie ne peut pas contenir un autre événement de vie",
-    "lifeEventFull": "Un événement de vie contient {max} modifications au plus"
+    "lifeEventFull": "Un événement de vie contient {max} modifications au plus",
+    "estimationWindowInvalid": "La période d'estimation est de 3, 6 ou 12 mois",
+    "estimateOverrideAmountInvalid": "Le montant mensuel doit être un entier positif ou nul en unités mineures",
+    "estimateOverrideAccountUnknown": "Compte inconnu",
+    "estimateOverrideAccountArchived": "Ce compte est archivé : son estimation ne peut plus être modifiée"
   },
   "auth": {
     "signOut": "Se déconnecter",
