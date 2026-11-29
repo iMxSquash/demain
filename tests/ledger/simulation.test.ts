@@ -183,6 +183,37 @@ describe("simulation data and comparison", () => {
     ]);
   });
 
+  it("an occurrence settled by a transaction booked after today is still expected", () => {
+    const insurance = createPlannedItem(db, {
+      name: "Insurance",
+      kind: "expense",
+      accountId: checkingId,
+      startDate: "2026-12-15",
+      repetition: { kind: "monthly_on_day", day: 15 },
+      amount: -80_000,
+    });
+    const ahead = spend("2026-12-15", 80_000, null);
+    db.transaction((tx) =>
+      linkTransactionToOccurrence(tx, {
+        transactionId: ahead.id,
+        plannedItemId: insurance.id,
+        nominalDate: "2026-12-15",
+      }),
+    );
+    const { scenarioId } = scenarioWithPurchase("Car");
+
+    const comparison = getComparison(db, {
+      scenarioIds: [scenarioId],
+      choice: SIX_MONTHS,
+      today: TODAY,
+    });
+
+    // The transaction is not real yet, so the insurance of December still leaves before the month ends.
+    const [reference] = comparison.simulations;
+    const monthEnd = reference?.result.days.find(({ date }) => date === "2026-12-31");
+    expect(monthEnd?.balances.get(checkingId)).toBe(100_000 - 80_000);
+  });
+
   it("the comparison of the reference alone with one scenario gives two simulations", () => {
     spendGroceriesInWindow();
     const { scenarioId } = scenarioWithPurchase("Car");

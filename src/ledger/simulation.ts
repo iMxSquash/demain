@@ -54,20 +54,16 @@ function readEstimate(db: Reader, today: string) {
   }));
   const { window, overrides } = getSimulationSettings(db);
   const lines = estimateLines(accounts, estimateTransactions, overrides, window, today);
-  return {
-    accounts,
-    transactions,
-    estimate: { accounts, transactions: estimateTransactions, lines },
-  };
+  return { accounts, transactions, estimateInputs: { lines, transactions: estimateTransactions } };
 }
 
 export function getEstimateLines(db: Reader, today: string): EstimateLine[] {
-  return readEstimate(db, today).estimate.lines;
+  return readEstimate(db, today).estimateInputs.lines;
 }
 
 /** Everything the engine needs, read once. `horizonEnd` bounds the occurrences read. */
 export function loadSimulationData(db: Reader, today: string, horizonEnd: string): SimulationData {
-  const { accounts, transactions, estimate } = readEstimate(db, today);
+  const { accounts, transactions, estimateInputs } = readEstimate(db, today);
   const projectionAccounts = accounts.map(toProjectionAccount);
   // Real flows stop at today: a transaction booked ahead is not real yet. Every leg of a transfer
   // is a transaction of its own, between the user's accounts.
@@ -82,19 +78,25 @@ export function loadSimulationData(db: Reader, today: string, horizonEnd: string
       external: transaction.kind !== "transfer",
     }));
 
-  // The planned items as the real chart reads them (`getPlannedTrajectory`).
+  // The planned items as the real chart reads them (`getPlannedTrajectory`). A link to a
+  // transaction booked after today is left out with that transaction, so that the occurrence it
+  // settles is still expected instead of vanishing from both the real and the planned flows.
   const plannedItems = listPlannedItems(db, { includeCancelled: false });
   const links = linksByItem(
     db,
     plannedItems.map((item) => item.id),
   );
   const items = plannedItems.map((item) =>
-    resolveItem(item, links.get(item.id) ?? [], today, horizonEnd),
+    resolveItem(
+      item,
+      (links.get(item.id) ?? []).filter((link) => link.date <= today),
+      today,
+      horizonEnd,
+    ),
   );
   const itemCategories = new Map(plannedItems.map((item) => [item.id, item.categoryId]));
   const categoryIds = new Set(listCategories(db, { includeArchived: true }).map(({ id }) => id));
   const accountKinds = new Map(accounts.map((account) => [account.id, account.kind]));
-  const estimateInputs = { lines: estimate.lines, transactions: estimate.transactions };
 
   const input: Omit<SimulationInput, "range"> = {
     accounts: projectionAccounts,
@@ -104,8 +106,8 @@ export function loadSimulationData(db: Reader, today: string, horizonEnd: string
     categoryIds,
     accountKinds,
     estimates: estimatedFlows(
-      estimate.lines,
-      estimate.transactions,
+      estimateInputs.lines,
+      estimateInputs.transactions,
       { from: today, to: horizonEnd },
       today,
     ),
