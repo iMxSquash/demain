@@ -661,7 +661,7 @@ Decisions of the owner on 27 Nov 2026 (#231):
 
 An end planned by a modification counts for the modifications after it, as in stage A: a later change on the same item does not end it again later, which would bring back the occurrences in between, and a raise after an end of the same income is `plannedItemEnded`.
 
-Every planned item created carries the `source_scenario_id` of the scenario. The list of changes and of what is not converted is shown before the confirmation.
+Every planned item created carries the `source_scenario_id` of the scenario. The list of changes and of what is not converted is shown before the confirmation (`previewScenarioValidation`, `src/ledger/scenario-validation.ts`). `validateScenario` recomputes the plan inside one database transaction, never trusting a plan sent by the browser, applies it through the functions of the planned items and the estimate overrides, then marks the scenario `validated` on today; any failure rolls every write back.
 
 ## Guessing the type of an imported row
 

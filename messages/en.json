@@ -1548,6 +1548,8 @@
     "horizonInvalid": "Choose a horizon of 6, 12 or 24 months, or an end date from {min} to {max}",
     "comparisonSize": "Compare 1 to 3 draft scenarios with the constant-pace simulation",
     "scenarioValidated": "A validated scenario cannot be changed or compared: its effects are already real",
+    "scenarioAlreadyValidated": "This scenario is already validated",
+    "scenarioCannotBeValidated": "The scenario cannot be validated: correct or remove the modifications listed",
     "scenarioMissing": "The scenario does not exist",
     "scenarioNameInvalid": "A scenario name has 1 to 80 characters",
     "modificationMissing": "The modification does not exist",

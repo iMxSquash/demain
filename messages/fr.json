@@ -1548,6 +1548,8 @@
     "horizonInvalid": "Choisissez un horizon de 6, 12 ou 24 mois, ou une date de fin du {min} au {max}",
     "comparisonSize": "Comparez 1 à 3 scénarios brouillons avec la simulation à rythme constant",
     "scenarioValidated": "Un scénario validé ne peut être ni modifié ni comparé : ses effets sont déjà réels",
+    "scenarioAlreadyValidated": "Ce scénario est déjà validé",
+    "scenarioCannotBeValidated": "Le scénario ne peut pas être validé : corrigez ou supprimez les modifications listées",
     "scenarioMissing": "Le scénario n'existe pas",
     "scenarioNameInvalid": "Le nom d'un scénario compte de 1 à 80 caractères",
     "modificationMissing": "La modification n'existe pas",
