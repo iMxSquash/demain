@@ -23,6 +23,7 @@ import {
   EXPORT_FORMAT,
   EXPORT_SCHEMA_VERSION,
   exportSchema,
+  jsonValue,
   type DemainExport,
   type Money,
 } from "./export-schema";
@@ -233,7 +234,8 @@ function exportOccurrenceOverrides(
 
 /**
  * Parameters as stored, so that nothing is lost: parsed JSON, or the text itself when it is not
- * JSON. `valid` tells whether they still pass the schema of their type (D6).
+ * JSON or holds a number too large for it. `valid` tells whether they still pass the schema of
+ * their type (D6).
  */
 function exportModifications(db: AppDatabase): DemainExport["modifications"] {
   return db
@@ -252,8 +254,8 @@ type JsonValue = DemainExport["modifications"][number]["parameters"];
 
 function parseStoredJson(text: string): { ok: true; value: JsonValue } | { ok: false } {
   try {
-    // JSON.parse only ever returns a JSON value.
-    return { ok: true, value: JSON.parse(text) as JsonValue };
+    const parsed = jsonValue.safeParse(JSON.parse(text));
+    return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     return { ok: false };

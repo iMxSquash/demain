@@ -111,7 +111,9 @@ const plannedItem = z
     cancelled: z.boolean(),
     sourceScenarioId: id
       .nullable()
-      .describe("The scenario whose validation created the item. Null: created by hand."),
+      .describe(
+        "The scenario whose validation created the item. Null: created by hand, or its scenario was deleted.",
+      ),
   })
   .describe("A dated item of the plan. Its occurrences are computed, never exported.");
 
@@ -152,6 +154,9 @@ const occurrenceOverride = z
   })
   .describe("A change to one occurrence of a planned item.");
 
+/** What JSON can carry: `JSON.parse` also gives Infinity for a number too large, which it cannot. */
+export const jsonValue = z.json();
+
 const scenario = z
   .strictObject({
     id,
@@ -181,11 +186,9 @@ const modification = z
       "life_event",
     ]),
     label: z.string(),
-    parameters: z
-      .json()
-      .describe(
-        "The parameters of the type as stored: parsed JSON, or the stored text when it is not JSON.",
-      ),
+    parameters: jsonValue.describe(
+      "The parameters of the type as stored: parsed JSON, or the stored text when it is not JSON.",
+    ),
     valid: z
       .boolean()
       .describe("False: the parameters no longer pass the schema of the type and are ignored."),

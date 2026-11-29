@@ -394,7 +394,7 @@
                 "type": "null"
               }
             ],
-            "description": "The scenario whose validation created the item. Null: created by hand."
+            "description": "The scenario whose validation created the item. Null: created by hand, or its scenario was deleted."
           }
         },
         "required": [

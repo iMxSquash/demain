@@ -407,6 +407,43 @@ describe("JSON export", () => {
     expect(exported.settings).toContainEqual({ key: "simulation.estimationWindow", value: "6" });
   });
 
+  it("exports stored parameters that are not an object, or that JSON cannot carry, as invalid", async () => {
+    const scenario = createScenario(db, "Edge cases", TODAY);
+    const rows = ["[1,2]", '{"principal":1e500}'].map((parameters, position) =>
+      db
+        .insert(modifications)
+        .values({ scenarioId: scenario.id, position, type: "loan", label: "Loan", parameters })
+        .returning()
+        .get(),
+    );
+
+    const exported = exportSchema.parse(await exportAsObject());
+
+    expect(
+      exported.modifications.map(({ id, parameters, valid }) => ({ id, parameters, valid })),
+    ).toEqual([
+      { id: rows[0]?.id, parameters: [1, 2], valid: false },
+      { id: rows[1]?.id, parameters: '{"principal":1e500}', valid: false },
+    ]);
+  });
+
+  it("writes each estimate override in the currency of its account", async () => {
+    const { account } = seedMonthlyRent("USD");
+    const groceries = createCategory(db, { name: "Groceries" });
+    setEstimateOverride(db, { accountId: account.id, categoryId: groceries.id, monthlyAmount: 0 });
+
+    const exported = exportSchema.parse(await exportAsObject());
+
+    expect(exported.estimateOverrides).toEqual([
+      {
+        id: expect.any(Number),
+        accountId: account.id,
+        categoryId: groceries.id,
+        monthlyAmount: { minorUnits: 0, currency: "USD" },
+      },
+    ]);
+  });
+
   it("an export without scenarios has empty arrays and no source scenario", async () => {
     seedMonthlyRent();
 
