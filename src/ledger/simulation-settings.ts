@@ -97,7 +97,10 @@ function assertOverridable(db: Reader, { accountId, categoryId, monthlyAmount }:
 }
 
 /** Inserts or replaces the override of one line. */
-export function setEstimateOverride(db: AppDatabase, override: EstimateOverride): void {
+export function setEstimateOverride(
+  db: Pick<AppDatabase, "transaction">,
+  override: EstimateOverride,
+): void {
   const { accountId, categoryId, monthlyAmount } = override;
   // Checked inside the write so that the account or category cannot change in between.
   db.transaction((tx) => {

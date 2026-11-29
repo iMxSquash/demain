@@ -53,6 +53,8 @@ export class ScenarioValidationError extends Error {
     /** English text for logs and tests: users read the translation of `messageRef`. */
     message: string,
     readonly messageRef: MessageRef,
+    /** Every reason a validation is refused for (D13); empty for the other refusals. */
+    readonly problems: ModificationProblem[] = [],
   ) {
     super(message);
     this.name = "ScenarioValidationError";

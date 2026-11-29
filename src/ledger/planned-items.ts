@@ -38,6 +38,8 @@ export type PlannedItemWithDetails = PlannedItem & {
 };
 
 type Reader = Pick<AppDatabase, "select">;
+// Each write opens its own transaction; given a transaction, it runs as a savepoint inside it.
+type Writer = Pick<AppDatabase, "transaction">;
 
 export class PlannedItemNotFoundError extends Error {
   constructor(id: number) {
@@ -107,11 +109,13 @@ export function listPlannedItems(
 
 /**
  * Validates an item, then writes it and its first version, effective from its start date, in one
- * transaction: both are recorded or neither is.
+ * transaction: both are recorded or neither is. `sourceScenarioId` names the scenario whose
+ * validation creates it (D14).
  */
 export function createPlannedItem(
-  db: AppDatabase,
+  db: Writer,
   input: PlannedItemInput,
+  { sourceScenarioId }: { sourceScenarioId?: number } = {},
 ): PlannedItemWithDetails {
   return db.transaction((tx) => {
     const valid = validatePlannedItemInput(input, {
@@ -133,6 +137,7 @@ export function createPlannedItem(
         provisionLabelFilter: valid.provisionLabelFilter,
         matchWindowDays: valid.matchWindowDays,
         matchAmountToleranceBp: valid.matchAmountToleranceBp,
+        sourceScenarioId: sourceScenarioId ?? null,
       })
       .returning({ id: plannedItems.id })
       .get();
@@ -213,7 +218,7 @@ export function listItemsBlockingArchive(
  * when it would rewrite an occurrence that is settled or overridden.
  */
 export function addPlannedItemVersion(
-  db: AppDatabase,
+  db: Writer,
   itemId: number,
   input: PlannedItemVersionInput,
 ): { item: PlannedItemWithDetails; replaced: boolean } {
@@ -246,7 +251,7 @@ export function addPlannedItemVersion(
 }
 
 export function setPlannedItemEnd(
-  db: AppDatabase,
+  db: Writer,
   itemId: number,
   endDate: string | null,
 ): PlannedItemWithDetails {
@@ -329,7 +334,7 @@ function overrideContextOf(tx: Reader, item: PlannedItemWithDetails): Occurrence
 
 /** Skips, moves or changes the amount of one occurrence, replacing any override it already has. */
 export function saveOccurrenceOverride(
-  db: AppDatabase,
+  db: Writer,
   itemId: number,
   input: OccurrenceOverrideInput,
 ): PlannedItemWithDetails {

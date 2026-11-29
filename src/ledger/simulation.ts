@@ -5,6 +5,7 @@
 import type { ExchangeRate } from "../domain/exchange-rate";
 import { horizonRange, type HorizonChoice } from "../domain/horizon";
 import type { ModificationContext } from "../domain/modification";
+import type { PlannedSchedule } from "../domain/occurrences";
 import type { SimulatedFlow, SimulationInput } from "../domain/simulation";
 import {
   compareSimulations,
@@ -23,7 +24,7 @@ import type { AppDatabase } from "../storage/database";
 import { listAccounts } from "./accounts";
 import { listCategories } from "./categories";
 import { getReferenceCurrency, listExchangeRates } from "./exchange-rates";
-import { listPlannedItems } from "./planned-items";
+import { listPlannedItems, toPlannedSchedule } from "./planned-items";
 import { linksByItem, resolveItem, toProjectionAccount } from "./projection";
 import { listScenarios, loadScenarioModifications } from "./scenarios";
 import { getSimulationSettings } from "./simulation-settings";
@@ -35,6 +36,8 @@ export interface SimulationData {
   input: Omit<SimulationInput, "range">;
   context: Omit<ModificationContext, "range">;
   indicatorAccounts: IndicatorAccount[];
+  /** The schedule of each planned item read, for the validation of a scenario. */
+  schedules: Map<number, PlannedSchedule>;
   referenceCurrency: string;
   rates: ExchangeRate[];
 }
@@ -126,6 +129,7 @@ export function loadSimulationData(db: Reader, today: string, horizonEnd: string
       today,
     },
     indicatorAccounts: indicatorAccounts(input),
+    schedules: new Map(plannedItems.map((item) => [item.id, toPlannedSchedule(item)])),
     referenceCurrency: getReferenceCurrency(db),
     rates: listExchangeRates(db),
   };
