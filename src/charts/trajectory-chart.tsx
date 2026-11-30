@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -14,6 +13,7 @@ import {
 import { formatAxisAmount } from "./axis-format";
 import { moveCursor } from "./cursor";
 import styles from "./trajectory-chart.module.css";
+import { textWidth, useFontsReady } from "./text-measure";
 import { buildTrajectoryGeometry, monthAt } from "./trajectory-geometry";
 import {
   kindLabel,
@@ -71,25 +71,6 @@ const TIP_GAP = 14;
 
 function toneClass(tone: TrajectoryTone): string | undefined {
   return styles[`tone${tone}`];
-}
-
-// Text is measured once the web font is in, or widths are those of the fallback.
-function useFontsReady(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void document.fonts.ready.then(() => {
-      if (active) setReady(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-  return ready;
-}
-
-function textWidth(node: SVGTextElement | null): number {
-  return node === null ? 0 : Math.ceil(node.getComputedTextLength());
 }
 
 export function TrajectoryChart({

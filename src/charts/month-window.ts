@@ -45,7 +45,9 @@ export function zoomWindow(
 ): MonthWindow {
   const span = window.last - window.first;
   const factor = direction === "in" ? 1 / ZOOM_FACTOR : ZOOM_FACTOR;
-  const nextSpan = Math.round(Math.min(count - 1, Math.max(Math.min(MIN_SPAN, span), span * factor)));
+  const nextSpan = Math.round(
+    Math.min(count - 1, Math.max(Math.min(MIN_SPAN, span), span * factor)),
+  );
   const middle = centre ?? (window.first + window.last) / 2;
   const first = Math.round(middle - ((middle - window.first) * nextSpan) / Math.max(1, span));
   return clampWindow(first, nextSpan, count);
