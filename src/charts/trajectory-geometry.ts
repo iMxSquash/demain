@@ -228,6 +228,9 @@ export interface SimulationGeometry {
 
 /** Width over which the blur comes in before the Today rule (owner, 29 Nov 2026). */
 export const BLUR_FADE = 64;
+// d3 picks a step of 1, 2 or 5 per power of ten for this many intervals: about four ticks with
+// the plot of 280 px, the axis of the references (a step of 5K over -4K to 6.5K, not 2K).
+const SIMULATION_Y_TICK_TARGET = 3;
 const REST_MARKER_EVERY = 6;
 const END_LABEL_GAP = 16;
 
@@ -284,7 +287,7 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
   }
   const yScale = scaleLinear()
     .domain(valueExtent(shown))
-    .nice(Y_TICK_TARGET)
+    .nice(SIMULATION_Y_TICK_TARGET)
     .range([plot.bottom, plot.top]);
   const toY = (value: number) => roundCoordinate(yScale(value));
 
@@ -326,7 +329,7 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
     plot,
     xTicks,
     yTicks: yScale
-      .ticks(Y_TICK_TARGET)
+      .ticks(SIMULATION_Y_TICK_TARGET)
       .filter(Number.isInteger)
       .map((value) => ({ value, y: toY(value) })),
     realPath,

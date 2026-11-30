@@ -194,3 +194,13 @@ describe("placeEndLabels", () => {
     expect(placeEndLabels([300, 305], 308)).toEqual([292, 308]);
   });
 });
+
+describe("vertical axis of the comparison", () => {
+  it("keeps about four ticks, as the references: -€5K, €0, €5K, €10K", () => {
+    const geometry = buildSimulationGeometry(
+      input({ real: [312_045, 328_410], simulations: [[368_900, -380_415, 649_959, 548_972]] }),
+    );
+
+    expect(geometry.yTicks.map((tick) => tick.value)).toEqual([-500_000, 0, 500_000, 1_000_000]);
+  });
+});
