@@ -4,6 +4,7 @@ import {
   buildSimulationGeometry,
   placeEndLabels,
   restMarkerMonths,
+  simulationMonthAt,
   type SimulationGeometryInput,
 } from "../../src/charts/trajectory-geometry";
 
@@ -202,5 +203,16 @@ describe("vertical axis of the comparison", () => {
     );
 
     expect(geometry.yTicks.map((tick) => tick.value)).toEqual([-500_000, 0, 500_000, 1_000_000]);
+  });
+});
+
+describe("simulationMonthAt", () => {
+  it("finds the nearest month shown under the pointer, kept inside the view", () => {
+    const view = { first: 1, last: 3 };
+    const geometry = buildSimulationGeometry(input({ window: view }));
+
+    expect(simulationMonthAt(geometry, view, 240)).toBe(2);
+    expect(simulationMonthAt(geometry, view, 10)).toBe(1);
+    expect(simulationMonthAt(geometry, view, 900)).toBe(3);
   });
 });

@@ -241,20 +241,13 @@ const toCurve = line<ChartPoint>()
   .digits(COORDINATE_DIGITS);
 
 // The commands of a path from `toCurve`: a move, then one curve or line per segment.
+// A monotone curve takes the tangent of a point from the months on both sides, so every segment
+// of the whole line is the same whatever is drawn around it: the real line and each simulation
+// are cut from one curve at today and join there with one tangent. The simulation restarts with
+// a move on today, so its dashes start there.
 function commandsOf(points: readonly ChartPoint[]): string[] {
   if (points.length < 2) return [];
   return toCurve(points as ChartPoint[])?.match(/[MLC][^MLC]*/g) ?? [];
-}
-
-// A monotone curve computes the tangent of a point from the months on both sides. Drawing the
-// curve with one more month at an end, then leaving out that segment, keeps the tangent the whole
-// line would have there: the real line and each simulation share the same tangent at today.
-function curveWithout(points: readonly ChartPoint[], extra: "first" | "last"): string {
-  const commands = commandsOf(points);
-  if (commands.length < 3) return "";
-  if (extra === "last") return commands.slice(0, -1).join("");
-  const end = commands[1]?.split(",").slice(-2).join(",") ?? "";
-  return `M${end.replace(/^[LC]/, "")}${commands.slice(2).join("")}`;
 }
 
 function valueAt(input: SimulationGeometryInput, line: readonly number[], month: number): number {
@@ -282,8 +275,9 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
 
   const shown: number[] = [];
   for (let month = window.first; month <= window.last; month += 1) {
-    if (month < todayIndex) shown.push(input.real[month] ?? 0);
-    else for (const values of input.simulations) shown.push(values[month - todayIndex] ?? 0);
+    // A real month is the same in every line: counted once.
+    const lines = month < todayIndex ? input.simulations.slice(0, 1) : input.simulations;
+    for (const values of lines) shown.push(valueAt(input, values, month));
   }
   const yScale = scaleLinear()
     .domain(valueExtent(shown))
@@ -291,20 +285,20 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
     .range([plot.bottom, plot.top]);
   const toY = (value: number) => roundCoordinate(yScale(value));
 
-  const lines = input.simulations.map((values) => {
+  const curves = input.simulations.map((values) => {
     const points = xs.map((x, month) => ({ x, y: toY(valueAt(input, values, month)) }));
-    const fromToday = points.slice(Math.max(0, todayIndex - 1));
-    const path = todayIndex > 0 ? curveWithout(fromToday, "first") : commandsOf(fromToday).join("");
+    return { points, commands: commandsOf(points) };
+  });
+  const lines = curves.map(({ points, commands }) => {
+    const today = points[todayIndex];
+    const after = commands.slice(todayIndex + 1);
+    const path =
+      today === undefined || after.length === 0 ? "" : `M${today.x},${today.y}${after.join("")}`;
     return { points, path };
   });
-  // The real line takes the curve of the first simulation, the reference, up to today.
-  const reference = lines[0]?.points ?? [];
+  // The real line is the part of the first simulation, the reference, up to today.
   const realPath =
-    todayIndex === 0
-      ? ""
-      : count > todayIndex + 1
-        ? curveWithout(reference.slice(0, todayIndex + 2), "last")
-        : commandsOf(reference.slice(0, todayIndex + 1)).join("");
+    todayIndex === 0 ? "" : (curves[0]?.commands.slice(0, todayIndex + 1).join("") ?? "");
 
   const todayX = toX(todayIndex);
   const blurFrom = Math.min(Math.max(todayX - BLUR_FADE, plot.left), plot.right);
@@ -380,4 +374,15 @@ export function placeEndLabels(ys: readonly number[], bottom: number): number[] 
   const placed = new Array<number>(ys.length);
   for (const item of order) placed[item.index] = item.y - overflow;
   return placed;
+}
+
+/** The month nearest to a horizontal position in the plot, among the months shown, for the pointer. */
+export function simulationMonthAt(
+  geometry: SimulationGeometry,
+  window: MonthWindow,
+  x: number,
+): number {
+  if (geometry.step === 0) return window.first;
+  const index = window.first + Math.round((x - geometry.plot.left) / geometry.step);
+  return Math.min(Math.max(index, window.first), window.last);
 }

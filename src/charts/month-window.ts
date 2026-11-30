@@ -10,7 +10,7 @@ export interface MonthWindow {
 
 export type ZoomDirection = "in" | "out";
 
-export const MIN_VISIBLE_MONTHS = 6;
+const MIN_VISIBLE_MONTHS = 6;
 // Each step shows this many times fewer or more months.
 const ZOOM_FACTOR = 1.6;
 const MIN_SPAN = MIN_VISIBLE_MONTHS - 1;

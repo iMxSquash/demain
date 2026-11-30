@@ -3,6 +3,7 @@
 import { Minus, Plus } from "@phosphor-icons/react/ssr";
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -31,7 +32,7 @@ import {
   buildSimulationGeometry,
   placeEndLabels,
   restMarkerMonths,
-  type SimulationGeometry,
+  simulationMonthAt,
 } from "./trajectory-geometry";
 import {
   assertSimulationData,
@@ -93,8 +94,6 @@ const END_NAME = { marker: 14, text: 23, room: 24 };
 const TIP = { gap: 12 };
 const PAN_STEP = 3;
 
-type Ground = "card" | "blur";
-
 /** Round markers only (owner): filled disc, ring, half-filled disc, ring with a dot. */
 function Marker({ position, x, y, r }: { position: number; x: number; y: number; r: number }) {
   if (position === 0) return <circle cx={x} cy={y} r={r} className={styles.markerFill} />;
@@ -111,13 +110,6 @@ function Marker({ position, x, y, r }: { position: number; x: number; y: number;
       {position === 3 ? <circle cx={x} cy={y} r={1.6} className={styles.markerFill} /> : null}
     </g>
   );
-}
-
-// The month nearest to a horizontal position, among the months shown.
-function monthAt(geometry: SimulationGeometry, view: MonthWindow, x: number): number {
-  if (geometry.step === 0) return view.first;
-  const index = view.first + Math.round((x - geometry.plot.left) / geometry.step);
-  return Math.min(Math.max(index, view.first), view.last);
 }
 
 // React ids are not valid in every `url(#...)` reference.
@@ -219,7 +211,7 @@ export function SimulationChart({
         return measure.textContent;
       }),
     );
-  }, [text.today, text.upToToday, text.simulatedZone, nameKey, right, fontsReady]);
+  }, [text.today, text.upToToday, text.simulatedZone, nameKey, right, fontsReady, todayShown]);
 
   // The blur and the tooltip are HTML over the plot, placed from the geometry after render:
   // the content security policy forbids style attributes, so the position goes through the CSSOM.
@@ -247,35 +239,28 @@ export function SimulationChart({
     tip.style.top = `${plot.top + ESTIMATE_INSET}px`;
   }, [cursor, xs, plot, width]);
 
-  // The latest state for the native wheel listener, which is added once.
-  const latest = useRef({ view, geometry, count });
-  useLayoutEffect(() => {
-    latest.current = { view, geometry, count };
-  });
-
   // A trackpad pinch (ctrl and wheel) zooms around the pointer; a sideways scroll pans a zoomed
   // view; a plain vertical scroll stays the page's. React wheel listeners are passive, so a
   // native one is needed to prevent the browser zoom.
+  const handleWheel = useEffectEvent((event: WheelEvent, left: number) => {
+    if (event.ctrlKey) {
+      event.preventDefault();
+      const centre = simulationMonthAt(geometry, view, event.clientX - left);
+      setView(zoomWindow(view, count, event.deltaY > 0 ? "out" : "in", centre));
+      return;
+    }
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && zoomed) {
+      event.preventDefault();
+      setView(panWindow(view, count, event.deltaX > 0 ? 1 : -1));
+    }
+  });
   useEffect(() => {
     const element = plotRef.current;
     if (element === null) return;
-    function handleWheel(event: WheelEvent) {
-      const { view: shown, geometry: drawn, count: total } = latest.current;
-      if (event.ctrlKey) {
-        event.preventDefault();
-        const x = event.clientX - (element?.getBoundingClientRect().left ?? 0);
-        setView(
-          zoomWindow(shown, total, event.deltaY > 0 ? "out" : "in", monthAt(drawn, shown, x)),
-        );
-        return;
-      }
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && isZoomed(shown, total)) {
-        event.preventDefault();
-        setView(panWindow(shown, total, event.deltaX > 0 ? 1 : -1));
-      }
-    }
-    element.addEventListener("wheel", handleWheel, { passive: false });
-    return () => element.removeEventListener("wheel", handleWheel);
+    const listener = (event: WheelEvent) =>
+      handleWheel(event, element.getBoundingClientRect().left);
+    element.addEventListener("wheel", listener, { passive: false });
+    return () => element.removeEventListener("wheel", listener);
   }, []);
 
   function read(index: number, announce: boolean) {
@@ -327,7 +312,7 @@ export function SimulationChart({
   }
 
   function pointerMonth(event: PointerEvent<HTMLDivElement>): number {
-    return monthAt(
+    return simulationMonthAt(
       geometry,
       view,
       event.clientX - event.currentTarget.getBoundingClientRect().left,
@@ -359,7 +344,7 @@ export function SimulationChart({
 
   const reading = cursor === null ? null : readSimulationMonth(data, cursor, text);
   const cursorX = cursor === null ? 0 : (xs[cursor] ?? plot.left);
-  const readingGround: Ground = cursorX >= fadeMiddle ? "blur" : "card";
+  const readingOnBlur = cursorX >= fadeMiddle;
   const zoneSplit = Math.min(Math.max(todayX + 1, plot.left), plot.right);
   const endYs =
     view.last > todayIndex
@@ -371,7 +356,6 @@ export function SimulationChart({
   const showUpToToday = todayShown && upToTodayWidth + ZONE_LABEL.gap <= todayX - plot.left;
   const showSimulated =
     todayShown && todayIndex < view.last && simulatedWidth + ZONE_LABEL.gap <= plot.right - todayX;
-  const ground = (where: Ground) => (where === "blur" ? styles.onBlur : styles.onCard);
 
   function zoomButton(direction: ZoomDirection, enabled: boolean) {
     return (
@@ -527,7 +511,7 @@ export function SimulationChart({
             })}
           </g>
 
-          <g className={ground("blur")}>
+          <g className={styles.onBlur}>
             {geometry.lines.map((line, position) =>
               restMarkerMonths(todayIndex, lastIndex, position, view).map((month) => {
                 const point = line.points[month];
@@ -546,7 +530,7 @@ export function SimulationChart({
 
           {/* Names at the end of the months shown, on the card, so simulations never rest on
               the line style alone. */}
-          <g className={`${ground("card")} ${styles.endName ?? ""}`}>
+          <g className={`${styles.onCard ?? ""} ${styles.endName ?? ""}`}>
             {endYs.map((y, position) => (
               <g key={simulations[position]?.id}>
                 <Marker
@@ -624,7 +608,7 @@ export function SimulationChart({
           ))}
 
           {cursor === null ? null : (
-            <g className={ground(readingGround)}>
+            <g className={readingOnBlur ? styles.onBlur : styles.onCard}>
               <line
                 className={styles.crosshair}
                 x1={cursorX}
@@ -632,7 +616,7 @@ export function SimulationChart({
                 y1={plot.top}
                 y2={plot.bottom}
               />
-              <g className={readingGround === "card" ? styles.readReal : undefined}>
+              <g className={readingOnBlur ? undefined : styles.readReal}>
                 {(isSharedMonth(data, cursor) ? geometry.lines.slice(0, 1) : geometry.lines).map(
                   (line, position) => {
                     const point = line.points[cursor];
