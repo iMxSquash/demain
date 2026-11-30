@@ -546,6 +546,21 @@ The reference implementation is in `react/`:
 | Horizon | A segmented control (3, 6, 12 months ahead); the data table always shows the same months |
 | Table | Month (as `<time>`), one column per series, right-aligned, and the kind of each month |
 
+### Several simulations on one chart
+
+Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/simulation-chart.tsx`, its table `SimulationTable` in `trajectory-table.tsx`, and the pure parts in `trajectory-geometry.ts` (`buildSimulationGeometry`, `restMarkerMonths`, `placeEndLabels`) and `month-window.ts` (zoom and pan). The real chart of the app is a separate component on the same geometry module and keeps its own rules above. The measures are those of section 20.
+
+| Rule | As built |
+| --- | --- |
+| Series | 1 to 4 simulated series after the real months; 0 or 5 throw a `RangeError`, as do values that do not cover the months. One chart per kind of account: the page stacks Checking and Savings |
+| Data | `real`: the month ends before today; each simulation: its month ends from today's month to the last. Today's month is shared, and read once, only when every simulation ends it on the same value; otherwise each simulation shows its own, and the real line joins the first one |
+| Real months | Drawn once, whatever the number of series, in `--chart-real` with the glow |
+| Telling simulations apart | By position only, never by colour: the dash of the line, the round marker shape (at rest and when read) and the name at the end. The line style is not a prop: it follows the order of the series |
+| Curves | Monotone (`curveMonotoneX`); each simulation starts on today with the tangent the whole line would have there, so the real line flows into the first simulation without an angle |
+| Months | Spread edge to edge on the plot, without the inner padding of the trajectory chart (as the references) |
+| Vertical axis | Zero always included, refitted to the months shown, about four integer ticks |
+| Table | Every month whatever the zoom; a month every simulation shares is one centred cell across the simulation columns |
+
 ## 12. The holographic signature
 
 - **What it is:** soft radial fields of sky, aqua, rose and peach over a blue-to-sand base, blurred 28 px, clipped by their container, on a cream ground. The `holo` utility draws it on a `::before` layer and sets the text colour to ink.
@@ -1453,6 +1468,15 @@ Both open the **confirmation page**, `/simulations/[id]/validate` (proposed rout
 - **Grey scale:** every series is ink on the blur, so a grey-scale render reads the same; checked with the page in grey scale, light and dark, at 375 and 1280 px.
 - **Real and estimated:** the blur only after the Today rule and under the category groups, never under the real months, a table, a control or a focus ring (sections 1 and 12, ADR-011).
 - **Motion:** none new. Charts appear without animation (the line drawing of section 6 belongs to the trajectory chart of the overview); the Disclosures and the toast follow section 6.
+
+### As built (#240)
+
+Diagram 1 follows this section and the references measure for measure, with these differences, each traced to a rule:
+
+- **Zoom buttons and "Show all" stay focusable when they can do nothing** (`aria-disabled="true"`, a click is ignored, muted text and the not-allowed cursor), instead of the native `disabled` of the references. A native `disabled` would drop the focus to the page when the last Zoom in step reaches 6 months under the keyboard (WCAG 2.4.3, `better-accessibility`: "`aria-disabled` only when it should stay focusable"). "Show all" loses its underline when it can do nothing, as the link button of section 8.
+- **Today's month is shared only when every simulation ends it on the same value.** A modification dated before the end of the current month can set them apart; the chart and the table then show each value instead of hiding them behind "every simulation" (the kind reads "Today").
+- **The months run edge to edge** on the plot, as in the references, without the 8 px inner padding of section 11.
+- **The keyboard hint is read by assistive technology only**, as in the references; the legend stays visible under the chart.
 
 ## 21. Open points
 
