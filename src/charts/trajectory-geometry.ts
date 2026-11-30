@@ -6,9 +6,10 @@
  */
 
 import { scaleLinear } from "d3-scale";
-import { line } from "d3-shape";
+import { curveMonotoneX, line } from "d3-shape";
 
 import type { ChartMargin, ChartPoint } from "./line-chart-geometry";
+import type { MonthWindow } from "./month-window";
 
 /** Where a month stands against today. */
 export type MonthKind = "real" | "today" | "planned";
@@ -93,7 +94,10 @@ function overlaps(a: Span, b: Span): boolean {
 // if the span it really covers, once anchored, clears the Today pill and the
 // labels already placed. The first and last labels align on the plot edges.
 function placeMonthLabels(
-  input: TrajectoryGeometryInput,
+  input: Pick<
+    TrajectoryGeometryInput,
+    "categoryCount" | "todayIndex" | "minLabelGap" | "todayLabelHalfWidth"
+  >,
   xs: readonly number[],
   step: number,
   plot: TrajectoryGeometry["plot"],
@@ -180,4 +184,205 @@ export function monthAt(geometry: TrajectoryGeometry, x: number): number {
   if (geometry.step === 0) return 0;
   const index = Math.round((x - (geometry.xs[0] ?? 0)) / geometry.step);
   return Math.min(Math.max(index, 0), lastIndex);
+}
+
+/* ---- Comparison of simulations (DESIGN.md section 20, diagram 1) ---- */
+
+export interface SimulationGeometryInput {
+  width: number;
+  height: number;
+  margin: ChartMargin;
+  /** Index of today's month: the real months come before it, the simulations start on it. */
+  todayIndex: number;
+  /** Real month-end values, one per month before today. */
+  real: readonly number[];
+  /** One list per simulation, from today's month to the last month. */
+  simulations: readonly (readonly number[])[];
+  /** The months shown: they fill the plot, the others lie outside it. */
+  window: MonthWindow;
+  minLabelGap: number;
+  todayLabelHalfWidth: number;
+}
+
+export interface SimulationLineGeometry {
+  /** One point per month of the range, the real months shared by every line. */
+  points: ChartPoint[];
+  /** From today to the last month. */
+  path: string;
+}
+
+export interface SimulationGeometry {
+  /** Horizontal position of every month of the range, inside the plot or not. */
+  xs: number[];
+  step: number;
+  todayX: number;
+  plot: TrajectoryGeometry["plot"];
+  xTicks: TrajectoryGeometry["xTicks"];
+  yTicks: TrajectoryGeometry["yTicks"];
+  /** The real months, from the first one to today, drawn once. */
+  realPath: string;
+  lines: SimulationLineGeometry[];
+  /** The holographic blur: from `from` to `to`, faded over its first 64 px when `faded`. */
+  blur: { from: number; to: number; faded: boolean } | null;
+}
+
+/** Width over which the blur comes in before the Today rule (owner, 29 Nov 2026). */
+export const BLUR_FADE = 64;
+// d3 picks a step of 1, 2 or 5 per power of ten for this many intervals: about four ticks with
+// the plot of 280 px, the axis of the references (a step of 5K over -4K to 6.5K, not 2K).
+const SIMULATION_Y_TICK_TARGET = 3;
+const REST_MARKER_EVERY = 6;
+const END_LABEL_GAP = 16;
+
+const toCurve = line<ChartPoint>()
+  .x((point) => point.x)
+  .y((point) => point.y)
+  .curve(curveMonotoneX)
+  .digits(COORDINATE_DIGITS);
+
+// The commands of a path from `toCurve`: a move, then one curve or line per segment.
+// A monotone curve takes the tangent of a point from the months on both sides, so every segment
+// of the whole line is the same whatever is drawn around it: the real line and each simulation
+// are cut from one curve at today and join there with one tangent. The simulation restarts with
+// a move on today, so its dashes start there.
+function commandsOf(points: readonly ChartPoint[]): string[] {
+  if (points.length < 2) return [];
+  return toCurve(points as ChartPoint[])?.match(/[MLC][^MLC]*/g) ?? [];
+}
+
+function valueAt(input: SimulationGeometryInput, line: readonly number[], month: number): number {
+  return month < input.todayIndex
+    ? (input.real[month] ?? 0)
+    : (line[month - input.todayIndex] ?? 0);
+}
+
+export function buildSimulationGeometry(input: SimulationGeometryInput): SimulationGeometry {
+  const { width, height, margin, todayIndex, window } = input;
+  const count = todayIndex + (input.simulations[0]?.length ?? 0);
+  const plot = {
+    left: margin.left,
+    right: width - margin.right,
+    top: margin.top,
+    bottom: height - margin.bottom,
+  };
+  const span = window.last - window.first;
+  const step = span > 0 ? (plot.right - plot.left) / span : 0;
+  const toX = (month: number) =>
+    roundCoordinate(
+      span > 0 ? plot.left + (month - window.first) * step : (plot.left + plot.right) / 2,
+    );
+  const xs = Array.from({ length: count }, (_, month) => toX(month));
+
+  const shown: number[] = [];
+  for (let month = window.first; month <= window.last; month += 1) {
+    // A real month is the same in every line: counted once.
+    const lines = month < todayIndex ? input.simulations.slice(0, 1) : input.simulations;
+    for (const values of lines) shown.push(valueAt(input, values, month));
+  }
+  const yScale = scaleLinear()
+    .domain(valueExtent(shown))
+    .nice(SIMULATION_Y_TICK_TARGET)
+    .range([plot.bottom, plot.top]);
+  const toY = (value: number) => roundCoordinate(yScale(value));
+
+  const curves = input.simulations.map((values) => {
+    const points = xs.map((x, month) => ({ x, y: toY(valueAt(input, values, month)) }));
+    return { points, commands: commandsOf(points) };
+  });
+  const lines = curves.map(({ points, commands }) => {
+    const today = points[todayIndex];
+    const after = commands.slice(todayIndex + 1);
+    const path =
+      today === undefined || after.length === 0 ? "" : `M${today.x},${today.y}${after.join("")}`;
+    return { points, path };
+  });
+  // The real line is the part of the first simulation, the reference, up to today.
+  const realPath =
+    todayIndex === 0 ? "" : (curves[0]?.commands.slice(0, todayIndex + 1).join("") ?? "");
+
+  const todayX = toX(todayIndex);
+  const blurFrom = Math.min(Math.max(todayX - BLUR_FADE, plot.left), plot.right);
+  const visibleXs = xs.slice(window.first, window.last + 1);
+  const todayShown = todayIndex >= window.first && todayIndex <= window.last;
+  const xTicks = placeMonthLabels(
+    {
+      categoryCount: visibleXs.length,
+      todayIndex: todayIndex - window.first,
+      minLabelGap: input.minLabelGap,
+      todayLabelHalfWidth: todayShown ? input.todayLabelHalfWidth : 0,
+    },
+    visibleXs,
+    step,
+    plot,
+  ).map((tick) => ({ ...tick, index: tick.index + window.first }));
+
+  return {
+    xs,
+    step: roundCoordinate(step),
+    todayX,
+    plot,
+    xTicks,
+    yTicks: yScale
+      .ticks(SIMULATION_Y_TICK_TARGET)
+      .filter(Number.isInteger)
+      .map((value) => ({ value, y: toY(value) })),
+    realPath,
+    lines,
+    blur:
+      plot.right - blurFrom > 1
+        ? { from: blurFrom, to: plot.right, faded: todayX - BLUR_FADE > plot.left }
+        : null,
+  };
+}
+
+/**
+ * Months of the round markers drawn at rest on the line at `position` (0 to 3): every 6 months
+ * from today, shifted one month per position so that lines that meet still show each shape, and
+ * the last month. Only the months shown.
+ */
+export function restMarkerMonths(
+  todayIndex: number,
+  lastIndex: number,
+  position: number,
+  window: MonthWindow,
+): number[] {
+  const months: number[] = [];
+  for (
+    let month = todayIndex + REST_MARKER_EVERY + position;
+    month < lastIndex;
+    month += REST_MARKER_EVERY
+  ) {
+    if (month >= window.first && month <= window.last) months.push(month);
+  }
+  if (window.last === lastIndex) months.push(lastIndex);
+  return months;
+}
+
+/**
+ * Vertical positions of the names at the end of the lines, in the order given: centred on their
+ * line, pushed 16 px apart at least, and moved up together when the lowest would pass `bottom`.
+ */
+export function placeEndLabels(ys: readonly number[], bottom: number): number[] {
+  const order = ys.map((y, index) => ({ y, index })).sort((a, b) => a.y - b.y);
+  for (let rank = 1; rank < order.length; rank += 1) {
+    const previous = order[rank - 1];
+    const current = order[rank];
+    if (previous !== undefined && current !== undefined && current.y - previous.y < END_LABEL_GAP)
+      current.y = previous.y + END_LABEL_GAP;
+  }
+  const overflow = Math.max(0, (order.at(-1)?.y ?? 0) - bottom);
+  const placed = new Array<number>(ys.length);
+  for (const item of order) placed[item.index] = item.y - overflow;
+  return placed;
+}
+
+/** The month nearest to a horizontal position in the plot, among the months shown, for the pointer. */
+export function simulationMonthAt(
+  geometry: SimulationGeometry,
+  window: MonthWindow,
+  x: number,
+): number {
+  if (geometry.step === 0) return window.first;
+  const index = window.first + Math.round((x - geometry.plot.left) / geometry.step);
+  return Math.min(Math.max(index, window.first), window.last);
 }

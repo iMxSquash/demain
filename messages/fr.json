@@ -135,6 +135,31 @@
       "planned": "Prévu, daté"
     }
   },
+  "comparisonChart": {
+    "hint": "Les flèches avancent d'un mois, Début et Fin vont aux extrémités, plus et moins zooment sur les mois, Maj avec une flèche déplace la vue, 0 montre tous les mois, Échap masque la lecture. Le tableau de données ci-dessous contient les mêmes valeurs.",
+    "legend": "Mois réels en trait plein, jusqu'à la règle bleue Aujourd'hui. Après elle, sur le flou, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne.",
+    "upToToday": "Jusqu'à aujourd'hui",
+    "simulatedZone": "Simulé",
+    "estimate": "Estimation",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "showAll": "Tout afficher",
+    "zoomGroup": "Zoom, {chart}",
+    "range": "{from} à {to}",
+    "showing": "De {from} à {to}",
+    "everySimulation": "Toutes les simulations",
+    "sharedValue": "{value}, toutes les simulations",
+    "columns": {
+      "month": "Mois",
+      "kind": "Nature"
+    },
+    "kinds": {
+      "realShared": "Réel, commun",
+      "todayShared": "Aujourd'hui, commun",
+      "today": "Aujourd'hui",
+      "simulated": "Simulé"
+    }
+  },
   "accounts": {
     "metaTitle": "Comptes | Demain",
     "title": "Comptes",

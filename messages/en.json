@@ -135,6 +135,31 @@
       "planned": "Planned, dated"
     }
   },
+  "comparisonChart": {
+    "hint": "Arrow keys move one month, Home and End go to the ends, plus and minus zoom on the months, Shift with an arrow moves the view, 0 shows every month, Escape hides the reading. The data table below holds the same values.",
+    "legend": "Real months solid, up to the blue Today rule. After it, on the blur, each simulation by its line, its round markers and its name at the end.",
+    "upToToday": "Up to today",
+    "simulatedZone": "Simulated",
+    "estimate": "Estimate",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "showAll": "Show all",
+    "zoomGroup": "Zoom, {chart}",
+    "range": "{from} to {to}",
+    "showing": "Showing {from} to {to}",
+    "everySimulation": "Every simulation",
+    "sharedValue": "{value}, every simulation",
+    "columns": {
+      "month": "Month",
+      "kind": "Kind"
+    },
+    "kinds": {
+      "realShared": "Real, shared",
+      "todayShared": "Today, shared",
+      "today": "Today",
+      "simulated": "Simulated"
+    }
+  },
   "accounts": {
     "metaTitle": "Accounts | Demain",
     "title": "Accounts",

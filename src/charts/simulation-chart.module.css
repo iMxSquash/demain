@@ -1,0 +1,290 @@
+/* Comparison chart (DESIGN.md section 20, diagram 1). Every colour is an identity token. After
+   today the plot sits on the holographic blur, where everything is ink (`--color-on-holo`); the
+   zoom row, the Today pill, the names at the end, the tooltip and the focus ring stay on the card.
+   Nothing here animates: the comparison charts appear without motion (section 20, "Motion"). */
+
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  /* The round buttons sit optically on the card edge: their 44 px circle is mostly empty. */
+  margin: 0 0 var(--space-2) calc(-1 * var(--space-2));
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  transition-property: background-color;
+}
+
+.showAll {
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:not([aria-disabled="true"]):hover {
+    background: var(--color-control);
+  }
+
+  .showAll:not([aria-disabled="true"]):hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Still focusable when they can do nothing, so the focus never falls to the page; muted text
+   and the cursor say it, never opacity. */
+.iconButton[aria-disabled="true"],
+.showAll[aria-disabled="true"] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.showAll[aria-disabled="true"] {
+  text-decoration: none;
+}
+
+.status {
+  margin-left: var(--space-2);
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.plot {
+  position: relative;
+  border-radius: var(--radius-control);
+  touch-action: pan-y pinch-zoom;
+}
+
+.plot[data-zoomed] {
+  cursor: grab;
+}
+
+.plot[data-zoomed]:active {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* `holo` sets `position: relative`; the blur is placed over the plot from the geometry. */
+.zone {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--radius-control);
+}
+
+/* The blur comes in over the 64 px before the Today rule (BLUR_FADE) and is opaque on it: an
+   eased ramp, plus three faint lobes at different heights in the right half of the fade, for a
+   light organic edge. The lobes stay right of the point where the real line turns to ink. */
+.zone[data-faded="true"] {
+  --fade-mask:
+    radial-gradient(20px 72px at 50px 20%, rgb(0 0 0 / 0.22), transparent),
+    radial-gradient(24px 60px at 46px 60%, rgb(0 0 0 / 0.16), transparent),
+    radial-gradient(18px 52px at 52px 92%, rgb(0 0 0 / 0.2), transparent),
+    linear-gradient(
+      to right,
+      transparent 0,
+      rgb(0 0 0 / 0.08) 12px,
+      rgb(0 0 0 / 0.22) 24px,
+      rgb(0 0 0 / 0.45) 36px,
+      rgb(0 0 0 / 0.75) 48px,
+      rgb(0 0 0 / 0.93) 58px,
+      #000 64px
+    );
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  -webkit-mask-image: var(--fade-mask);
+  mask-image: var(--fade-mask);
+}
+
+/* The glass "Estimate" tag, 8 px right of the Today rule and 8 px from the top. */
+.estimate {
+  position: absolute;
+  top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--gray-0) 55%, transparent);
+  color: var(--color-on-holo);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.svg {
+  position: relative;
+  display: block;
+  overflow: visible;
+}
+
+.svg text {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--color-text-muted);
+}
+
+.grid {
+  stroke: var(--color-divider);
+  stroke-width: 1;
+}
+
+.zero {
+  stroke: var(--color-border-control);
+  stroke-width: 1;
+}
+
+.gridInk {
+  stroke: var(--color-on-holo);
+  stroke-opacity: 0.14;
+  stroke-width: 1;
+}
+
+.zeroInk {
+  stroke: var(--color-on-holo);
+  stroke-width: 1;
+}
+
+.real {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--chart-real) 40%, transparent));
+}
+
+.stopReal {
+  stop-color: var(--chart-real);
+}
+
+.stopInk {
+  stop-color: var(--color-on-holo);
+}
+
+/* No glow on the blur: it would thicken the dashes that tell the simulations apart. */
+.simulated {
+  fill: none;
+  stroke: var(--color-on-holo);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Markers take the colour of their ground: ink on the blur, text on the card. A ring is filled
+   with the ground, so a line never shows through it. */
+.onBlur {
+  --marker-ground: var(--holo-cream);
+  color: var(--color-on-holo);
+}
+
+.onCard {
+  --marker-ground: var(--color-surface);
+  color: var(--color-text);
+}
+
+.readReal {
+  color: var(--chart-real);
+}
+
+.markerFill {
+  fill: currentColor;
+}
+
+.markerRing {
+  fill: var(--marker-ground);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.svg .endName text {
+  fill: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.svg .measure {
+  font-weight: var(--weight-medium);
+  visibility: hidden;
+}
+
+.today {
+  stroke: var(--chart-today);
+  stroke-width: 1.5;
+}
+
+.svg .todayPill {
+  fill: var(--chart-today);
+}
+
+.svg .todayText {
+  fill: var(--color-on-accent);
+  font-weight: var(--weight-medium);
+}
+
+.crosshair {
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  min-width: 180px;
+  max-width: 260px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-text);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-caption);
+  pointer-events: none;
+}
+
+.tip p {
+  margin: 0;
+}
+
+.tipHead {
+  margin-bottom: 2px;
+  font-weight: var(--weight-medium);
+}
+
+.tipHead span {
+  font-weight: var(--weight-regular);
+}
+
+.tipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tipRow b {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.legend {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}

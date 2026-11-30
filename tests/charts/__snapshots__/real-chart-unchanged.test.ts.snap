@@ -1,0 +1,876 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the real chart output is unchanged > builds the same geometry at 311 px 1`] = `
+{
+  "plot": {
+    "bottom": 244,
+    "left": 52,
+    "right": 303,
+    "top": 28,
+  },
+  "series": [
+    {
+      "id": "checking",
+      "plannedPath": "M118.75,209.44L133.44,173.15L148.13,135.14L162.81,144.21L177.5,162.78L192.19,158.68L206.88,140.32L221.56,148.53L236.25,167.97L250.94,175.31L265.63,156.74L280.31,143.34L295,138.59",
+      "points": [
+        {
+          "kind": "real",
+          "x": 60,
+          "y": 148.96,
+        },
+        {
+          "kind": "real",
+          "x": 74.69,
+          "y": 158.46,
+        },
+        {
+          "kind": "real",
+          "x": 89.38,
+          "y": 138.81,
+        },
+        {
+          "kind": "real",
+          "x": 104.06,
+          "y": 153.28,
+        },
+        {
+          "kind": "today",
+          "x": 118.75,
+          "y": 209.44,
+        },
+        {
+          "kind": "planned",
+          "x": 133.44,
+          "y": 173.15,
+        },
+        {
+          "kind": "planned",
+          "x": 148.13,
+          "y": 135.14,
+        },
+        {
+          "kind": "planned",
+          "x": 162.81,
+          "y": 144.21,
+        },
+        {
+          "kind": "planned",
+          "x": 177.5,
+          "y": 162.78,
+        },
+        {
+          "kind": "planned",
+          "x": 192.19,
+          "y": 158.68,
+        },
+        {
+          "kind": "planned",
+          "x": 206.88,
+          "y": 140.32,
+        },
+        {
+          "kind": "planned",
+          "x": 221.56,
+          "y": 148.53,
+        },
+        {
+          "kind": "planned",
+          "x": 236.25,
+          "y": 167.97,
+        },
+        {
+          "kind": "planned",
+          "x": 250.94,
+          "y": 175.31,
+        },
+        {
+          "kind": "planned",
+          "x": 265.63,
+          "y": 156.74,
+        },
+        {
+          "kind": "planned",
+          "x": 280.31,
+          "y": 143.34,
+        },
+        {
+          "kind": "planned",
+          "x": 295,
+          "y": 138.59,
+        },
+      ],
+      "realPath": "M60,148.96L74.69,158.46L89.38,138.81L104.06,153.28L118.75,209.44",
+    },
+    {
+      "id": "savings",
+      "plannedPath": "M118.75,62.56L133.44,60.4L148.13,58.24L162.81,56.08L177.5,53.92L192.19,51.76L206.88,49.6L221.56,47.44L236.25,45.28L250.94,43.12L265.63,40.96L280.31,38.8L295,36.64",
+      "points": [
+        {
+          "kind": "real",
+          "x": 60,
+          "y": 71.2,
+        },
+        {
+          "kind": "real",
+          "x": 74.69,
+          "y": 69.04,
+        },
+        {
+          "kind": "real",
+          "x": 89.38,
+          "y": 66.88,
+        },
+        {
+          "kind": "real",
+          "x": 104.06,
+          "y": 64.72,
+        },
+        {
+          "kind": "today",
+          "x": 118.75,
+          "y": 62.56,
+        },
+        {
+          "kind": "planned",
+          "x": 133.44,
+          "y": 60.4,
+        },
+        {
+          "kind": "planned",
+          "x": 148.13,
+          "y": 58.24,
+        },
+        {
+          "kind": "planned",
+          "x": 162.81,
+          "y": 56.08,
+        },
+        {
+          "kind": "planned",
+          "x": 177.5,
+          "y": 53.92,
+        },
+        {
+          "kind": "planned",
+          "x": 192.19,
+          "y": 51.76,
+        },
+        {
+          "kind": "planned",
+          "x": 206.88,
+          "y": 49.6,
+        },
+        {
+          "kind": "planned",
+          "x": 221.56,
+          "y": 47.44,
+        },
+        {
+          "kind": "planned",
+          "x": 236.25,
+          "y": 45.28,
+        },
+        {
+          "kind": "planned",
+          "x": 250.94,
+          "y": 43.12,
+        },
+        {
+          "kind": "planned",
+          "x": 265.63,
+          "y": 40.96,
+        },
+        {
+          "kind": "planned",
+          "x": 280.31,
+          "y": 38.8,
+        },
+        {
+          "kind": "planned",
+          "x": 295,
+          "y": 36.64,
+        },
+      ],
+      "realPath": "M60,71.2L74.69,69.04L89.38,66.88L104.06,64.72L118.75,62.56",
+    },
+  ],
+  "step": 14.69,
+  "xTicks": [
+    {
+      "anchor": "middle",
+      "index": 8,
+      "x": 177.5,
+    },
+    {
+      "anchor": "end",
+      "index": 16,
+      "x": 303,
+    },
+  ],
+  "xs": [
+    60,
+    74.69,
+    89.38,
+    104.06,
+    118.75,
+    133.44,
+    148.13,
+    162.81,
+    177.5,
+    192.19,
+    206.88,
+    221.56,
+    236.25,
+    250.94,
+    265.63,
+    280.31,
+    295,
+  ],
+  "yTicks": [
+    {
+      "value": -100000,
+      "y": 244,
+    },
+    {
+      "value": 0,
+      "y": 200.8,
+    },
+    {
+      "value": 100000,
+      "y": 157.6,
+    },
+    {
+      "value": 200000,
+      "y": 114.4,
+    },
+    {
+      "value": 300000,
+      "y": 71.2,
+    },
+    {
+      "value": 400000,
+      "y": 28,
+    },
+  ],
+}
+`;
+
+exports[`the real chart output is unchanged > builds the same geometry at 640 px 1`] = `
+{
+  "plot": {
+    "bottom": 244,
+    "left": 52,
+    "right": 632,
+    "top": 28,
+  },
+  "series": [
+    {
+      "id": "checking",
+      "plannedPath": "M201,209.44L236.25,173.15L271.5,135.14L306.75,144.21L342,162.78L377.25,158.68L412.5,140.32L447.75,148.53L483,167.97L518.25,175.31L553.5,156.74L588.75,143.34L624,138.59",
+      "points": [
+        {
+          "kind": "real",
+          "x": 60,
+          "y": 148.96,
+        },
+        {
+          "kind": "real",
+          "x": 95.25,
+          "y": 158.46,
+        },
+        {
+          "kind": "real",
+          "x": 130.5,
+          "y": 138.81,
+        },
+        {
+          "kind": "real",
+          "x": 165.75,
+          "y": 153.28,
+        },
+        {
+          "kind": "today",
+          "x": 201,
+          "y": 209.44,
+        },
+        {
+          "kind": "planned",
+          "x": 236.25,
+          "y": 173.15,
+        },
+        {
+          "kind": "planned",
+          "x": 271.5,
+          "y": 135.14,
+        },
+        {
+          "kind": "planned",
+          "x": 306.75,
+          "y": 144.21,
+        },
+        {
+          "kind": "planned",
+          "x": 342,
+          "y": 162.78,
+        },
+        {
+          "kind": "planned",
+          "x": 377.25,
+          "y": 158.68,
+        },
+        {
+          "kind": "planned",
+          "x": 412.5,
+          "y": 140.32,
+        },
+        {
+          "kind": "planned",
+          "x": 447.75,
+          "y": 148.53,
+        },
+        {
+          "kind": "planned",
+          "x": 483,
+          "y": 167.97,
+        },
+        {
+          "kind": "planned",
+          "x": 518.25,
+          "y": 175.31,
+        },
+        {
+          "kind": "planned",
+          "x": 553.5,
+          "y": 156.74,
+        },
+        {
+          "kind": "planned",
+          "x": 588.75,
+          "y": 143.34,
+        },
+        {
+          "kind": "planned",
+          "x": 624,
+          "y": 138.59,
+        },
+      ],
+      "realPath": "M60,148.96L95.25,158.46L130.5,138.81L165.75,153.28L201,209.44",
+    },
+    {
+      "id": "savings",
+      "plannedPath": "M201,62.56L236.25,60.4L271.5,58.24L306.75,56.08L342,53.92L377.25,51.76L412.5,49.6L447.75,47.44L483,45.28L518.25,43.12L553.5,40.96L588.75,38.8L624,36.64",
+      "points": [
+        {
+          "kind": "real",
+          "x": 60,
+          "y": 71.2,
+        },
+        {
+          "kind": "real",
+          "x": 95.25,
+          "y": 69.04,
+        },
+        {
+          "kind": "real",
+          "x": 130.5,
+          "y": 66.88,
+        },
+        {
+          "kind": "real",
+          "x": 165.75,
+          "y": 64.72,
+        },
+        {
+          "kind": "today",
+          "x": 201,
+          "y": 62.56,
+        },
+        {
+          "kind": "planned",
+          "x": 236.25,
+          "y": 60.4,
+        },
+        {
+          "kind": "planned",
+          "x": 271.5,
+          "y": 58.24,
+        },
+        {
+          "kind": "planned",
+          "x": 306.75,
+          "y": 56.08,
+        },
+        {
+          "kind": "planned",
+          "x": 342,
+          "y": 53.92,
+        },
+        {
+          "kind": "planned",
+          "x": 377.25,
+          "y": 51.76,
+        },
+        {
+          "kind": "planned",
+          "x": 412.5,
+          "y": 49.6,
+        },
+        {
+          "kind": "planned",
+          "x": 447.75,
+          "y": 47.44,
+        },
+        {
+          "kind": "planned",
+          "x": 483,
+          "y": 45.28,
+        },
+        {
+          "kind": "planned",
+          "x": 518.25,
+          "y": 43.12,
+        },
+        {
+          "kind": "planned",
+          "x": 553.5,
+          "y": 40.96,
+        },
+        {
+          "kind": "planned",
+          "x": 588.75,
+          "y": 38.8,
+        },
+        {
+          "kind": "planned",
+          "x": 624,
+          "y": 36.64,
+        },
+      ],
+      "realPath": "M60,71.2L95.25,69.04L130.5,66.88L165.75,64.72L201,62.56",
+    },
+  ],
+  "step": 35.25,
+  "xTicks": [
+    {
+      "anchor": "start",
+      "index": 0,
+      "x": 52,
+    },
+    {
+      "anchor": "middle",
+      "index": 2,
+      "x": 130.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 6,
+      "x": 271.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 8,
+      "x": 342,
+    },
+    {
+      "anchor": "middle",
+      "index": 10,
+      "x": 412.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 12,
+      "x": 483,
+    },
+    {
+      "anchor": "middle",
+      "index": 14,
+      "x": 553.5,
+    },
+    {
+      "anchor": "end",
+      "index": 16,
+      "x": 632,
+    },
+  ],
+  "xs": [
+    60,
+    95.25,
+    130.5,
+    165.75,
+    201,
+    236.25,
+    271.5,
+    306.75,
+    342,
+    377.25,
+    412.5,
+    447.75,
+    483,
+    518.25,
+    553.5,
+    588.75,
+    624,
+  ],
+  "yTicks": [
+    {
+      "value": -100000,
+      "y": 244,
+    },
+    {
+      "value": 0,
+      "y": 200.8,
+    },
+    {
+      "value": 100000,
+      "y": 157.6,
+    },
+    {
+      "value": 200000,
+      "y": 114.4,
+    },
+    {
+      "value": 300000,
+      "y": 71.2,
+    },
+    {
+      "value": 400000,
+      "y": 28,
+    },
+  ],
+}
+`;
+
+exports[`the real chart output is unchanged > builds the same geometry at 1280 px 1`] = `
+{
+  "plot": {
+    "bottom": 244,
+    "left": 52,
+    "right": 1272,
+    "top": 28,
+  },
+  "series": [
+    {
+      "id": "checking",
+      "plannedPath": "M361,209.44L436.25,173.15L511.5,135.14L586.75,144.21L662,162.78L737.25,158.68L812.5,140.32L887.75,148.53L963,167.97L1038.25,175.31L1113.5,156.74L1188.75,143.34L1264,138.59",
+      "points": [
+        {
+          "kind": "real",
+          "x": 60,
+          "y": 148.96,
+        },
+        {
+          "kind": "real",
+          "x": 135.25,
+          "y": 158.46,
+        },
+        {
+          "kind": "real",
+          "x": 210.5,
+          "y": 138.81,
+        },
+        {
+          "kind": "real",
+          "x": 285.75,
+          "y": 153.28,
+        },
+        {
+          "kind": "today",
+          "x": 361,
+          "y": 209.44,
+        },
+        {
+          "kind": "planned",
+          "x": 436.25,
+          "y": 173.15,
+        },
+        {
+          "kind": "planned",
+          "x": 511.5,
+          "y": 135.14,
+        },
+        {
+          "kind": "planned",
+          "x": 586.75,
+          "y": 144.21,
+        },
+        {
+          "kind": "planned",
+          "x": 662,
+          "y": 162.78,
+        },
+        {
+          "kind": "planned",
+          "x": 737.25,
+          "y": 158.68,
+        },
+        {
+          "kind": "planned",
+          "x": 812.5,
+          "y": 140.32,
+        },
+        {
+          "kind": "planned",
+          "x": 887.75,
+          "y": 148.53,
+        },
+        {
+          "kind": "planned",
+          "x": 963,
+          "y": 167.97,
+        },
+        {
+          "kind": "planned",
+          "x": 1038.25,
+          "y": 175.31,
+        },
+        {
+          "kind": "planned",
+          "x": 1113.5,
+          "y": 156.74,
+        },
+        {
+          "kind": "planned",
+          "x": 1188.75,
+          "y": 143.34,
+        },
+        {
+          "kind": "planned",
+          "x": 1264,
+          "y": 138.59,
+        },
+      ],
+      "realPath": "M60,148.96L135.25,158.46L210.5,138.81L285.75,153.28L361,209.44",
+    },
+    {
+      "id": "savings",
+      "plannedPath": "M361,62.56L436.25,60.4L511.5,58.24L586.75,56.08L662,53.92L737.25,51.76L812.5,49.6L887.75,47.44L963,45.28L1038.25,43.12L1113.5,40.96L1188.75,38.8L1264,36.64",
+      "points": [
+        {
+          "kind": "real",
+          "x": 60,
+          "y": 71.2,
+        },
+        {
+          "kind": "real",
+          "x": 135.25,
+          "y": 69.04,
+        },
+        {
+          "kind": "real",
+          "x": 210.5,
+          "y": 66.88,
+        },
+        {
+          "kind": "real",
+          "x": 285.75,
+          "y": 64.72,
+        },
+        {
+          "kind": "today",
+          "x": 361,
+          "y": 62.56,
+        },
+        {
+          "kind": "planned",
+          "x": 436.25,
+          "y": 60.4,
+        },
+        {
+          "kind": "planned",
+          "x": 511.5,
+          "y": 58.24,
+        },
+        {
+          "kind": "planned",
+          "x": 586.75,
+          "y": 56.08,
+        },
+        {
+          "kind": "planned",
+          "x": 662,
+          "y": 53.92,
+        },
+        {
+          "kind": "planned",
+          "x": 737.25,
+          "y": 51.76,
+        },
+        {
+          "kind": "planned",
+          "x": 812.5,
+          "y": 49.6,
+        },
+        {
+          "kind": "planned",
+          "x": 887.75,
+          "y": 47.44,
+        },
+        {
+          "kind": "planned",
+          "x": 963,
+          "y": 45.28,
+        },
+        {
+          "kind": "planned",
+          "x": 1038.25,
+          "y": 43.12,
+        },
+        {
+          "kind": "planned",
+          "x": 1113.5,
+          "y": 40.96,
+        },
+        {
+          "kind": "planned",
+          "x": 1188.75,
+          "y": 38.8,
+        },
+        {
+          "kind": "planned",
+          "x": 1264,
+          "y": 36.64,
+        },
+      ],
+      "realPath": "M60,71.2L135.25,69.04L210.5,66.88L285.75,64.72L361,62.56",
+    },
+  ],
+  "step": 75.25,
+  "xTicks": [
+    {
+      "anchor": "start",
+      "index": 0,
+      "x": 52,
+    },
+    {
+      "anchor": "middle",
+      "index": 1,
+      "x": 135.25,
+    },
+    {
+      "anchor": "middle",
+      "index": 2,
+      "x": 210.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 3,
+      "x": 285.75,
+    },
+    {
+      "anchor": "middle",
+      "index": 5,
+      "x": 436.25,
+    },
+    {
+      "anchor": "middle",
+      "index": 6,
+      "x": 511.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 7,
+      "x": 586.75,
+    },
+    {
+      "anchor": "middle",
+      "index": 8,
+      "x": 662,
+    },
+    {
+      "anchor": "middle",
+      "index": 9,
+      "x": 737.25,
+    },
+    {
+      "anchor": "middle",
+      "index": 10,
+      "x": 812.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 11,
+      "x": 887.75,
+    },
+    {
+      "anchor": "middle",
+      "index": 12,
+      "x": 963,
+    },
+    {
+      "anchor": "middle",
+      "index": 13,
+      "x": 1038.25,
+    },
+    {
+      "anchor": "middle",
+      "index": 14,
+      "x": 1113.5,
+    },
+    {
+      "anchor": "middle",
+      "index": 15,
+      "x": 1188.75,
+    },
+    {
+      "anchor": "end",
+      "index": 16,
+      "x": 1272,
+    },
+  ],
+  "xs": [
+    60,
+    135.25,
+    210.5,
+    285.75,
+    361,
+    436.25,
+    511.5,
+    586.75,
+    662,
+    737.25,
+    812.5,
+    887.75,
+    963,
+    1038.25,
+    1113.5,
+    1188.75,
+    1264,
+  ],
+  "yTicks": [
+    {
+      "value": -100000,
+      "y": 244,
+    },
+    {
+      "value": 0,
+      "y": 200.8,
+    },
+    {
+      "value": 100000,
+      "y": 157.6,
+    },
+    {
+      "value": 200000,
+      "y": 114.4,
+    },
+    {
+      "value": 300000,
+      "y": 71.2,
+    },
+    {
+      "value": 400000,
+      "y": 28,
+    },
+  ],
+}
+`;
+
+exports[`the real chart output is unchanged > renders the real chart view with a horizon of 3 as before 1`] = `"<fieldset class="flex flex-col gap-1"><legend class="mb-1 text-caption font-medium text-text">Horizon</legend><div class="segmented self-start [--n:3]"><label><input type="radio" name="real-chart-horizon" checked="" value="3"/>3 months</label><label><input type="radio" name="real-chart-horizon" value="6"/>6 months</label><label><input type="radio" name="real-chart-horizon" value="12"/>12 months</label></div></fieldset><div class="_root_73ea54"><div role="group" aria-label="Month-end balances" aria-describedby="_R_2_" tabindex="0" class="_plot_73ea54"><svg aria-hidden="true" focusable="false" width="640" height="280" class="_svg_73ea54"><rect class="_zone_73ea54" x="382.29" y="28" width="249.70999999999998" height="216"></rect><g><line x1="52" x2="632" y1="244" y2="244" class="_grid_73ea54"></line><text x="44" y="244" text-anchor="end" dominant-baseline="middle">-€1K</text></g><g><line x1="52" x2="632" y1="200.8" y2="200.8" class="_zero_73ea54"></line><text x="44" y="200.8" text-anchor="end" dominant-baseline="middle">€0</text></g><g><line x1="52" x2="632" y1="157.6" y2="157.6" class="_grid_73ea54"></line><text x="44" y="157.6" text-anchor="end" dominant-baseline="middle">€1K</text></g><g><line x1="52" x2="632" y1="114.4" y2="114.4" class="_grid_73ea54"></line><text x="44" y="114.4" text-anchor="end" dominant-baseline="middle">€2K</text></g><g><line x1="52" x2="632" y1="71.2" y2="71.2" class="_grid_73ea54"></line><text x="44" y="71.2" text-anchor="end" dominant-baseline="middle">€3K</text></g><g><line x1="52" x2="632" y1="28" y2="28" class="_grid_73ea54"></line><text x="44" y="28" text-anchor="end" dominant-baseline="middle">€4K</text></g><text x="52" y="18" visibility="visible">Up to today</text><text x="390.29" y="18" visibility="visible">Planned ahead</text><g class="_lines_73ea54"><g class="_toneprimary_73ea54"><path d="M382.29,209.44L462.86,173.15L543.43,135.14L624,144.21" data-planned="" class="_planned_73ea54 _glow_73ea54"></path><path d="M60,148.96L140.57,158.46L221.14,138.81L301.71,153.28L382.29,209.44" class="_real_73ea54 _glow_73ea54"></path></g><g class="_tonesecondary_73ea54"><path d="M382.29,62.56L462.86,60.4L543.43,58.24L624,56.08" data-planned="" class="_planned_73ea54 _glow_73ea54"></path><path d="M60,71.2L140.57,69.04L221.14,66.88L301.71,64.72L382.29,62.56" class="_real_73ea54 _glow_73ea54"></path></g></g><line class="_today_73ea54" x1="382.29" x2="382.29" y1="28" y2="244"></line><text class="_tonesecondary_73ea54 _seriesLabel_73ea54" x="60" y="61.2">Savings</text><text class="_toneprimary_73ea54 _seriesLabel_73ea54" x="60" y="138.96">Checking</text><text class="_note_73ea54" x="462.86" y="195.15" text-anchor="middle">C64000</text><text x="52" y="266" text-anchor="start">tick-2026-01</text><text x="140.57" y="266" text-anchor="middle">tick-2026-02</text><text x="221.14" y="266" text-anchor="middle">tick-2026-03</text><text x="301.71" y="266" text-anchor="middle">tick-2026-04</text><text x="462.86" y="266" text-anchor="middle">tick-2026-06</text><text x="543.43" y="266" text-anchor="middle">tick-2026-07</text><text x="632" y="266" text-anchor="end">tick-2026-08</text><rect class="_todayPill_73ea54" x="356.29" y="250" width="52" height="22" rx="11"></rect><text class="_todayText_73ea54" x="382.29" y="266" text-anchor="middle">Today</text></svg></div><ul class="_legend_73ea54"><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_real_73ea54"></line></svg>Real</li><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_planned_73ea54"></line></svg>Planned, dated</li><li><svg aria-hidden="true" focusable="false" width="12" height="14"><line x1="6" x2="6" y1="0" y2="14" class="_today_73ea54"></line></svg>Today</li></ul><p id="_R_2_" class="_hint_73ea54">Use the arrow keys.</p><p aria-live="polite" class="_srOnly_73ea54"></p></div><h3 class="text-title font-medium">Month-end totals</h3><div role="region" aria-label="Month-end totals" tabindex="0" class="overflow-x-auto"><table class="w-full border-collapse text-left"><caption class="sr-only">Month-end totals</caption><thead><tr class="border-b border-border-control"><th scope="col" class="py-2 pr-4">Month</th><th scope="col" class="py-2 pl-4 text-right">Checking</th><th scope="col" class="py-2 pl-4 text-right">Savings</th><th scope="col" class="py-2 pl-4">Kind</th></tr></thead><tbody><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-01">label-2026-01</time></th><td class="py-2 pl-4 text-right tabular-nums">C120000</td><td class="py-2 pl-4 text-right tabular-nums">S300000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-02">label-2026-02</time></th><td class="py-2 pl-4 text-right tabular-nums">C98000</td><td class="py-2 pl-4 text-right tabular-nums">S305000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-03">label-2026-03</time></th><td class="py-2 pl-4 text-right tabular-nums">C143500</td><td class="py-2 pl-4 text-right tabular-nums">S310000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-04">label-2026-04</time></th><td class="py-2 pl-4 text-right tabular-nums">C110000</td><td class="py-2 pl-4 text-right tabular-nums">S315000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-05">label-2026-05</time></th><td class="py-2 pl-4 text-right tabular-nums">C-20000</td><td class="py-2 pl-4 text-right tabular-nums">S320000</td><td class="py-2 pl-4">Real, today</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-06">label-2026-06</time></th><td class="py-2 pl-4 text-right tabular-nums">C64000</td><td class="py-2 pl-4 text-right tabular-nums">S325000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-07">label-2026-07</time></th><td class="py-2 pl-4 text-right tabular-nums">C152000</td><td class="py-2 pl-4 text-right tabular-nums">S330000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-08">label-2026-08</time></th><td class="py-2 pl-4 text-right tabular-nums">C131000</td><td class="py-2 pl-4 text-right tabular-nums">S335000</td><td class="py-2 pl-4">Planned, dated</td></tr></tbody></table></div>"`;
+
+exports[`the real chart output is unchanged > renders the real chart view with a horizon of 12 as before 1`] = `"<fieldset class="flex flex-col gap-1"><legend class="mb-1 text-caption font-medium text-text">Horizon</legend><div class="segmented self-start [--n:3]"><label><input type="radio" name="real-chart-horizon" value="3"/>3 months</label><label><input type="radio" name="real-chart-horizon" value="6"/>6 months</label><label><input type="radio" name="real-chart-horizon" checked="" value="12"/>12 months</label></div></fieldset><div class="_root_73ea54"><div role="group" aria-label="Month-end balances" aria-describedby="_R_2_" tabindex="0" class="_plot_73ea54"><svg aria-hidden="true" focusable="false" width="640" height="280" class="_svg_73ea54"><rect class="_zone_73ea54" x="201" y="28" width="431" height="216"></rect><g><line x1="52" x2="632" y1="244" y2="244" class="_grid_73ea54"></line><text x="44" y="244" text-anchor="end" dominant-baseline="middle">-€1K</text></g><g><line x1="52" x2="632" y1="200.8" y2="200.8" class="_zero_73ea54"></line><text x="44" y="200.8" text-anchor="end" dominant-baseline="middle">€0</text></g><g><line x1="52" x2="632" y1="157.6" y2="157.6" class="_grid_73ea54"></line><text x="44" y="157.6" text-anchor="end" dominant-baseline="middle">€1K</text></g><g><line x1="52" x2="632" y1="114.4" y2="114.4" class="_grid_73ea54"></line><text x="44" y="114.4" text-anchor="end" dominant-baseline="middle">€2K</text></g><g><line x1="52" x2="632" y1="71.2" y2="71.2" class="_grid_73ea54"></line><text x="44" y="71.2" text-anchor="end" dominant-baseline="middle">€3K</text></g><g><line x1="52" x2="632" y1="28" y2="28" class="_grid_73ea54"></line><text x="44" y="28" text-anchor="end" dominant-baseline="middle">€4K</text></g><text x="52" y="18" visibility="visible">Up to today</text><text x="209" y="18" visibility="visible">Planned ahead</text><g class="_lines_73ea54"><g class="_toneprimary_73ea54"><path d="M201,209.44L236.25,173.15L271.5,135.14L306.75,144.21L342,162.78L377.25,158.68L412.5,140.32L447.75,148.53L483,167.97L518.25,175.31L553.5,156.74L588.75,143.34L624,138.59" data-planned="" class="_planned_73ea54 _glow_73ea54"></path><path d="M60,148.96L95.25,158.46L130.5,138.81L165.75,153.28L201,209.44" class="_real_73ea54 _glow_73ea54"></path></g><g class="_tonesecondary_73ea54"><path d="M201,62.56L236.25,60.4L271.5,58.24L306.75,56.08L342,53.92L377.25,51.76L412.5,49.6L447.75,47.44L483,45.28L518.25,43.12L553.5,40.96L588.75,38.8L624,36.64" data-planned="" class="_planned_73ea54 _glow_73ea54"></path><path d="M60,71.2L95.25,69.04L130.5,66.88L165.75,64.72L201,62.56" class="_real_73ea54 _glow_73ea54"></path></g></g><line class="_today_73ea54" x1="201" x2="201" y1="28" y2="244"></line><text class="_tonesecondary_73ea54 _seriesLabel_73ea54" x="60" y="61.2">Savings</text><text class="_toneprimary_73ea54 _seriesLabel_73ea54" x="60" y="138.96">Checking</text><text class="_note_73ea54" x="518.25" y="197.31" text-anchor="middle">C59000</text><text x="52" y="266" text-anchor="start">tick-2026-01</text><text x="130.5" y="266" text-anchor="middle">tick-2026-03</text><text x="271.5" y="266" text-anchor="middle">tick-2026-07</text><text x="342" y="266" text-anchor="middle">tick-2026-09</text><text x="412.5" y="266" text-anchor="middle">tick-2026-11</text><text x="483" y="266" text-anchor="middle">tick-2027-01</text><text x="553.5" y="266" text-anchor="middle">tick-2027-03</text><text x="632" y="266" text-anchor="end">tick-2027-05</text><rect class="_todayPill_73ea54" x="175" y="250" width="52" height="22" rx="11"></rect><text class="_todayText_73ea54" x="201" y="266" text-anchor="middle">Today</text></svg></div><ul class="_legend_73ea54"><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_real_73ea54"></line></svg>Real</li><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_planned_73ea54"></line></svg>Planned, dated</li><li><svg aria-hidden="true" focusable="false" width="12" height="14"><line x1="6" x2="6" y1="0" y2="14" class="_today_73ea54"></line></svg>Today</li></ul><p id="_R_2_" class="_hint_73ea54">Use the arrow keys.</p><p aria-live="polite" class="_srOnly_73ea54"></p></div><h3 class="text-title font-medium">Month-end totals</h3><div role="region" aria-label="Month-end totals" tabindex="0" class="overflow-x-auto"><table class="w-full border-collapse text-left"><caption class="sr-only">Month-end totals</caption><thead><tr class="border-b border-border-control"><th scope="col" class="py-2 pr-4">Month</th><th scope="col" class="py-2 pl-4 text-right">Checking</th><th scope="col" class="py-2 pl-4 text-right">Savings</th><th scope="col" class="py-2 pl-4">Kind</th></tr></thead><tbody><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-01">label-2026-01</time></th><td class="py-2 pl-4 text-right tabular-nums">C120000</td><td class="py-2 pl-4 text-right tabular-nums">S300000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-02">label-2026-02</time></th><td class="py-2 pl-4 text-right tabular-nums">C98000</td><td class="py-2 pl-4 text-right tabular-nums">S305000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-03">label-2026-03</time></th><td class="py-2 pl-4 text-right tabular-nums">C143500</td><td class="py-2 pl-4 text-right tabular-nums">S310000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-04">label-2026-04</time></th><td class="py-2 pl-4 text-right tabular-nums">C110000</td><td class="py-2 pl-4 text-right tabular-nums">S315000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-05">label-2026-05</time></th><td class="py-2 pl-4 text-right tabular-nums">C-20000</td><td class="py-2 pl-4 text-right tabular-nums">S320000</td><td class="py-2 pl-4">Real, today</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-06">label-2026-06</time></th><td class="py-2 pl-4 text-right tabular-nums">C64000</td><td class="py-2 pl-4 text-right tabular-nums">S325000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-07">label-2026-07</time></th><td class="py-2 pl-4 text-right tabular-nums">C152000</td><td class="py-2 pl-4 text-right tabular-nums">S330000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-08">label-2026-08</time></th><td class="py-2 pl-4 text-right tabular-nums">C131000</td><td class="py-2 pl-4 text-right tabular-nums">S335000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-09">label-2026-09</time></th><td class="py-2 pl-4 text-right tabular-nums">C88000</td><td class="py-2 pl-4 text-right tabular-nums">S340000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-10">label-2026-10</time></th><td class="py-2 pl-4 text-right tabular-nums">C97500</td><td class="py-2 pl-4 text-right tabular-nums">S345000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-11">label-2026-11</time></th><td class="py-2 pl-4 text-right tabular-nums">C140000</td><td class="py-2 pl-4 text-right tabular-nums">S350000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-12">label-2026-12</time></th><td class="py-2 pl-4 text-right tabular-nums">C121000</td><td class="py-2 pl-4 text-right tabular-nums">S355000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-01">label-2027-01</time></th><td class="py-2 pl-4 text-right tabular-nums">C76000</td><td class="py-2 pl-4 text-right tabular-nums">S360000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-02">label-2027-02</time></th><td class="py-2 pl-4 text-right tabular-nums">C59000</td><td class="py-2 pl-4 text-right tabular-nums">S365000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-03">label-2027-03</time></th><td class="py-2 pl-4 text-right tabular-nums">C102000</td><td class="py-2 pl-4 text-right tabular-nums">S370000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-04">label-2027-04</time></th><td class="py-2 pl-4 text-right tabular-nums">C133000</td><td class="py-2 pl-4 text-right tabular-nums">S375000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-05">label-2027-05</time></th><td class="py-2 pl-4 text-right tabular-nums">C144000</td><td class="py-2 pl-4 text-right tabular-nums">S380000</td><td class="py-2 pl-4">Planned, dated</td></tr></tbody></table></div>"`;
+
+exports[`the real chart output is unchanged > renders the trajectory chart with planned months and the lowest label as before 1`] = `"<div class="_root_73ea54"><div role="group" aria-label="Month-end balances" aria-describedby="_R_0_" tabindex="0" class="_plot_73ea54"><svg aria-hidden="true" focusable="false" width="640" height="280" class="_svg_73ea54"><rect class="_zone_73ea54" x="201" y="28" width="431" height="216"></rect><g><line x1="52" x2="632" y1="244" y2="244" class="_grid_73ea54"></line><text x="44" y="244" text-anchor="end" dominant-baseline="middle">-€1K</text></g><g><line x1="52" x2="632" y1="200.8" y2="200.8" class="_zero_73ea54"></line><text x="44" y="200.8" text-anchor="end" dominant-baseline="middle">€0</text></g><g><line x1="52" x2="632" y1="157.6" y2="157.6" class="_grid_73ea54"></line><text x="44" y="157.6" text-anchor="end" dominant-baseline="middle">€1K</text></g><g><line x1="52" x2="632" y1="114.4" y2="114.4" class="_grid_73ea54"></line><text x="44" y="114.4" text-anchor="end" dominant-baseline="middle">€2K</text></g><g><line x1="52" x2="632" y1="71.2" y2="71.2" class="_grid_73ea54"></line><text x="44" y="71.2" text-anchor="end" dominant-baseline="middle">€3K</text></g><g><line x1="52" x2="632" y1="28" y2="28" class="_grid_73ea54"></line><text x="44" y="28" text-anchor="end" dominant-baseline="middle">€4K</text></g><text x="52" y="18" visibility="visible">Up to today</text><text x="209" y="18" visibility="visible">Planned ahead</text><g class="_lines_73ea54"><g class="_toneprimary_73ea54"><path d="M201,209.44L236.25,173.15L271.5,135.14L306.75,144.21L342,162.78L377.25,158.68L412.5,140.32L447.75,148.53L483,167.97L518.25,175.31L553.5,156.74L588.75,143.34L624,138.59" data-planned="" class="_planned_73ea54 _glow_73ea54"></path><path d="M60,148.96L95.25,158.46L130.5,138.81L165.75,153.28L201,209.44" class="_real_73ea54 _glow_73ea54"></path></g><g class="_tonesecondary_73ea54"><path d="M201,62.56L236.25,60.4L271.5,58.24L306.75,56.08L342,53.92L377.25,51.76L412.5,49.6L447.75,47.44L483,45.28L518.25,43.12L553.5,40.96L588.75,38.8L624,36.64" data-planned="" class="_planned_73ea54 _glow_73ea54"></path><path d="M60,71.2L95.25,69.04L130.5,66.88L165.75,64.72L201,62.56" class="_real_73ea54 _glow_73ea54"></path></g></g><line class="_today_73ea54" x1="201" x2="201" y1="28" y2="244"></line><text class="_tonesecondary_73ea54 _seriesLabel_73ea54" x="60" y="61.2">Savings</text><text class="_toneprimary_73ea54 _seriesLabel_73ea54" x="60" y="138.96">Checking</text><text class="_note_73ea54" x="518.25" y="197.31" text-anchor="middle">Lowest C59000</text><text x="52" y="266" text-anchor="start">tick-2026-01</text><text x="130.5" y="266" text-anchor="middle">tick-2026-03</text><text x="271.5" y="266" text-anchor="middle">tick-2026-07</text><text x="342" y="266" text-anchor="middle">tick-2026-09</text><text x="412.5" y="266" text-anchor="middle">tick-2026-11</text><text x="483" y="266" text-anchor="middle">tick-2027-01</text><text x="553.5" y="266" text-anchor="middle">tick-2027-03</text><text x="632" y="266" text-anchor="end">tick-2027-05</text><rect class="_todayPill_73ea54" x="175" y="250" width="52" height="22" rx="11"></rect><text class="_todayText_73ea54" x="201" y="266" text-anchor="middle">Today</text></svg></div><ul class="_legend_73ea54"><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_real_73ea54"></line></svg>Real</li><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_planned_73ea54"></line></svg>Planned, dated</li><li><svg aria-hidden="true" focusable="false" width="12" height="14"><line x1="6" x2="6" y1="0" y2="14" class="_today_73ea54"></line></svg>Today</li></ul><p id="_R_0_" class="_hint_73ea54">Use the arrow keys.</p><p aria-live="polite" class="_srOnly_73ea54"></p></div>"`;
+
+exports[`the real chart output is unchanged > renders the trajectory chart without a planned part as before 1`] = `"<div class="_root_73ea54"><div role="group" aria-label="Month-end balances" aria-describedby="_R_0_" tabindex="0" class="_plot_73ea54"><svg aria-hidden="true" focusable="false" width="640" height="280" class="_svg_73ea54"><g><line x1="52" x2="632" y1="244" y2="244" class="_grid_73ea54"></line><text x="44" y="244" text-anchor="end" dominant-baseline="middle">-€1K</text></g><g><line x1="52" x2="632" y1="200.8" y2="200.8" class="_zero_73ea54"></line><text x="44" y="200.8" text-anchor="end" dominant-baseline="middle">€0</text></g><g><line x1="52" x2="632" y1="157.6" y2="157.6" class="_grid_73ea54"></line><text x="44" y="157.6" text-anchor="end" dominant-baseline="middle">€1K</text></g><g><line x1="52" x2="632" y1="114.4" y2="114.4" class="_grid_73ea54"></line><text x="44" y="114.4" text-anchor="end" dominant-baseline="middle">€2K</text></g><g><line x1="52" x2="632" y1="71.2" y2="71.2" class="_grid_73ea54"></line><text x="44" y="71.2" text-anchor="end" dominant-baseline="middle">€3K</text></g><g><line x1="52" x2="632" y1="28" y2="28" class="_grid_73ea54"></line><text x="44" y="28" text-anchor="end" dominant-baseline="middle">€4K</text></g><g class="_lines_73ea54"><g class="_toneprimary_73ea54"><path d="M60,148.96L201,158.46L342,138.81L483,153.28L624,209.44" class="_real_73ea54 _glow_73ea54"></path></g><g class="_tonesecondary_73ea54"><path d="M60,71.2L201,69.04L342,66.88L483,64.72L624,62.56" class="_real_73ea54 _glow_73ea54"></path></g></g><line class="_today_73ea54" x1="624" x2="624" y1="28" y2="244"></line><text class="_tonesecondary_73ea54 _seriesLabel_73ea54" x="60" y="61.2">Savings</text><text class="_toneprimary_73ea54 _seriesLabel_73ea54" x="60" y="138.96">Checking</text><text x="52" y="266" text-anchor="start">tick-2026-01</text><text x="201" y="266" text-anchor="middle">tick-2026-02</text><text x="342" y="266" text-anchor="middle">tick-2026-03</text><text x="483" y="266" text-anchor="middle">tick-2026-04</text><rect class="_todayPill_73ea54" x="598" y="250" width="52" height="22" rx="11"></rect><text class="_todayText_73ea54" x="624" y="266" text-anchor="middle">Today</text></svg></div><ul class="_legend_73ea54"><li><svg aria-hidden="true" focusable="false" width="28" height="12" class="_toneprimary_73ea54"><line x1="0" x2="28" y1="6" y2="6" class="_real_73ea54"></line></svg>Real</li><li><svg aria-hidden="true" focusable="false" width="12" height="14"><line x1="6" x2="6" y1="0" y2="14" class="_today_73ea54"></line></svg>Today</li></ul><p id="_R_0_" class="_hint_73ea54">Use the arrow keys.</p><p aria-live="polite" class="_srOnly_73ea54"></p></div>"`;
+
+exports[`the real chart output is unchanged > renders the trajectory table as before 1`] = `"<table class="w-full border-collapse text-left"><caption class="sr-only">Month-end totals</caption><thead><tr class="border-b border-border-control"><th scope="col" class="py-2 pr-4">Month</th><th scope="col" class="py-2 pl-4 text-right">Checking</th><th scope="col" class="py-2 pl-4 text-right">Savings</th><th scope="col" class="py-2 pl-4">Kind</th></tr></thead><tbody><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-01">label-2026-01</time></th><td class="py-2 pl-4 text-right tabular-nums">C120000</td><td class="py-2 pl-4 text-right tabular-nums">S300000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-02">label-2026-02</time></th><td class="py-2 pl-4 text-right tabular-nums">C98000</td><td class="py-2 pl-4 text-right tabular-nums">S305000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-03">label-2026-03</time></th><td class="py-2 pl-4 text-right tabular-nums">C143500</td><td class="py-2 pl-4 text-right tabular-nums">S310000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-04">label-2026-04</time></th><td class="py-2 pl-4 text-right tabular-nums">C110000</td><td class="py-2 pl-4 text-right tabular-nums">S315000</td><td class="py-2 pl-4">Real</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-05">label-2026-05</time></th><td class="py-2 pl-4 text-right tabular-nums">C-20000</td><td class="py-2 pl-4 text-right tabular-nums">S320000</td><td class="py-2 pl-4">Real, today</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-06">label-2026-06</time></th><td class="py-2 pl-4 text-right tabular-nums">C64000</td><td class="py-2 pl-4 text-right tabular-nums">S325000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-07">label-2026-07</time></th><td class="py-2 pl-4 text-right tabular-nums">C152000</td><td class="py-2 pl-4 text-right tabular-nums">S330000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-08">label-2026-08</time></th><td class="py-2 pl-4 text-right tabular-nums">C131000</td><td class="py-2 pl-4 text-right tabular-nums">S335000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-09">label-2026-09</time></th><td class="py-2 pl-4 text-right tabular-nums">C88000</td><td class="py-2 pl-4 text-right tabular-nums">S340000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-10">label-2026-10</time></th><td class="py-2 pl-4 text-right tabular-nums">C97500</td><td class="py-2 pl-4 text-right tabular-nums">S345000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-11">label-2026-11</time></th><td class="py-2 pl-4 text-right tabular-nums">C140000</td><td class="py-2 pl-4 text-right tabular-nums">S350000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2026-12">label-2026-12</time></th><td class="py-2 pl-4 text-right tabular-nums">C121000</td><td class="py-2 pl-4 text-right tabular-nums">S355000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-01">label-2027-01</time></th><td class="py-2 pl-4 text-right tabular-nums">C76000</td><td class="py-2 pl-4 text-right tabular-nums">S360000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-02">label-2027-02</time></th><td class="py-2 pl-4 text-right tabular-nums">C59000</td><td class="py-2 pl-4 text-right tabular-nums">S365000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-03">label-2027-03</time></th><td class="py-2 pl-4 text-right tabular-nums">C102000</td><td class="py-2 pl-4 text-right tabular-nums">S370000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-04">label-2027-04</time></th><td class="py-2 pl-4 text-right tabular-nums">C133000</td><td class="py-2 pl-4 text-right tabular-nums">S375000</td><td class="py-2 pl-4">Planned, dated</td></tr><tr class="border-b border-divider"><th scope="row" class="py-2 pr-4 font-medium"><time dateTime="2027-05">label-2027-05</time></th><td class="py-2 pl-4 text-right tabular-nums">C144000</td><td class="py-2 pl-4 text-right tabular-nums">S380000</td><td class="py-2 pl-4">Planned, dated</td></tr></tbody></table>"`;
