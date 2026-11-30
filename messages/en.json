@@ -140,7 +140,6 @@
     "legend": "Real months solid, up to the blue Today rule. After it, on the blur, each simulation by its line, its round markers and its name at the end.",
     "upToToday": "Up to today",
     "simulatedZone": "Simulated",
-    "today": "Today",
     "estimate": "Estimate",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",

@@ -93,6 +93,8 @@ const MARKER = { rest: 4.5, reading: 5.5 };
 const END_NAME = { marker: 14, text: 23, room: 24 };
 const TIP = { gap: 12 };
 const PAN_STEP = 3;
+// Pixels of a pinch (ctrl and wheel) for one zoom step.
+const WHEEL_ZOOM_STEP = 40;
 
 /** Round markers only (owner): filled disc, ring, half-filled disc, ring with a dot. */
 function Marker({ position, x, y, r }: { position: number; x: number; y: number; r: number }) {
@@ -159,6 +161,8 @@ export function SimulationChart({
   const [simulatedWidth, setSimulatedWidth] = useState(0);
   const [endNames, setEndNames] = useState<string[]>(() => simulations.map((s) => s.label));
   const drag = useRef<{ x: number; view: MonthWindow; moved: boolean } | null>(null);
+  // The months shown are not announced at every month a drag crosses.
+  const [panning, setPanning] = useState(false);
 
   // A new range (another horizon) starts again on every month.
   const [shownCount, setShownCount] = useState(count);
@@ -193,9 +197,10 @@ export function SimulationChart({
   // fit its zone is left out, and a name longer than the right margin ends with an ellipsis.
   const nameKey = simulations.map((entry) => entry.label).join("\n");
   useLayoutEffect(() => {
-    setPillWidth(textWidth(pillTextRef.current) + PILL.padding);
-    setUpToTodayWidth(textWidth(upToTodayRef.current));
-    setSimulatedWidth(textWidth(simulatedRef.current));
+    // The zone labels and the pill exist only while today is shown: keep their last width.
+    if (pillTextRef.current !== null) setPillWidth(textWidth(pillTextRef.current) + PILL.padding);
+    if (upToTodayRef.current !== null) setUpToTodayWidth(textWidth(upToTodayRef.current));
+    if (simulatedRef.current !== null) setSimulatedWidth(textWidth(simulatedRef.current));
     const measure = measureRef.current;
     if (measure === null) return;
     const room = right - END_NAME.room;
@@ -242,16 +247,26 @@ export function SimulationChart({
   // A trackpad pinch (ctrl and wheel) zooms around the pointer; a sideways scroll pans a zoomed
   // view; a plain vertical scroll stays the page's. React wheel listeners are passive, so a
   // native one is needed to prevent the browser zoom.
+  // A gesture sends many small events: they add up to a zoom step or to the width of a month
+  // before the view moves, so a pinch does not jump from one end to the other.
+  const wheel = useRef({ zoom: 0, pan: 0 });
   const handleWheel = useEffectEvent((event: WheelEvent, left: number) => {
     if (event.ctrlKey) {
       event.preventDefault();
+      wheel.current.zoom += event.deltaY;
+      if (Math.abs(wheel.current.zoom) < WHEEL_ZOOM_STEP) return;
       const centre = simulationMonthAt(geometry, view, event.clientX - left);
-      setView(zoomWindow(view, count, event.deltaY > 0 ? "out" : "in", centre));
+      setView(zoomWindow(view, count, wheel.current.zoom > 0 ? "out" : "in", centre));
+      wheel.current.zoom = 0;
       return;
     }
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && zoomed) {
       event.preventDefault();
-      setView(panWindow(view, count, event.deltaX > 0 ? 1 : -1));
+      wheel.current.pan += event.deltaX;
+      const months = geometry.step > 0 ? Math.trunc(wheel.current.pan / geometry.step) : 0;
+      if (months === 0) return;
+      setView(panWindow(view, count, months));
+      wheel.current.pan -= months * geometry.step;
     }
   });
   useEffect(() => {
@@ -322,7 +337,9 @@ export function SimulationChart({
   // Dragging pans a zoomed view; a press without a move reads the month.
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
-    if (current === null) {
+    // A press released outside the plot never sent its pointerup.
+    if (current !== null && event.buttons === 0) drag.current = null;
+    if (drag.current === null || current === null) {
       read(pointerMonth(event), false);
       return;
     }
@@ -331,6 +348,7 @@ export function SimulationChart({
     if (months === 0 && !current.moved) return;
     if (!current.moved) {
       current.moved = true;
+      setPanning(true);
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     setView(panWindow(current.view, count, months));
@@ -339,10 +357,13 @@ export function SimulationChart({
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     drag.current = null;
+    setPanning(false);
     if (current !== null && !current.moved) read(pointerMonth(event), true);
   }
 
-  const reading = cursor === null ? null : readSimulationMonth(data, cursor, text);
+  // A month moved out of view by a pan is not read over the axis or the margin.
+  const cursorShown = cursor !== null && cursor >= view.first && cursor <= view.last;
+  const reading = cursorShown ? readSimulationMonth(data, cursor, text) : null;
   const cursorX = cursor === null ? 0 : (xs[cursor] ?? plot.left);
   const readingOnBlur = cursorX >= fadeMiddle;
   const zoneSplit = Math.min(Math.max(todayX + 1, plot.left), plot.right);
@@ -393,7 +414,7 @@ export function SimulationChart({
         >
           {text.showAll}
         </button>
-        <span aria-live="polite" className={styles.status}>
+        <span aria-live={panning ? "off" : "polite"} className={styles.status}>
           {fillTemplate(zoomed ? text.showing : text.range, range)}
         </span>
       </div>
@@ -407,7 +428,10 @@ export function SimulationChart({
         className={styles.plot}
         data-zoomed={zoomed ? "" : undefined}
         onKeyDown={handleKeyDown}
-        onFocus={() => read(startMonth(), true)}
+        // A click focuses the plot before it reads its month: only the keyboard starts on today.
+        onFocus={() => {
+          if (drag.current === null) read(startMonth(), true);
+        }}
         onBlur={() => setCursor(null)}
         onPointerDown={(event) => {
           if (event.button === 0) drag.current = { x: event.clientX, view, moved: false };
@@ -416,6 +440,7 @@ export function SimulationChart({
         onPointerUp={handlePointerUp}
         onPointerCancel={() => {
           drag.current = null;
+          setPanning(false);
         }}
         onPointerLeave={(event) => {
           if (drag.current === null && !event.currentTarget.matches(":focus")) setCursor(null);
@@ -607,7 +632,7 @@ export function SimulationChart({
             </text>
           ))}
 
-          {cursor === null ? null : (
+          {cursor === null || !cursorShown ? null : (
             <g className={readingOnBlur ? styles.onBlur : styles.onCard}>
               <line
                 className={styles.crosshair}
@@ -641,8 +666,8 @@ export function SimulationChart({
             <p className={styles.tipHead}>
               {reading.month} <span>{reading.kind}</span>
             </p>
-            {reading.rows.map((row) => (
-              <p key={row.label} className={styles.tipRow}>
+            {reading.rows.map((row, position) => (
+              <p key={position} className={styles.tipRow}>
                 <span>{row.label}</span>
                 <b>{row.value}</b>
               </p>

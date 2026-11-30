@@ -1477,6 +1477,7 @@ Diagram 1 follows this section and the references measure for measure, with thes
 - **Today's month is shared only when every simulation ends it on the same value.** A modification dated before the end of the current month can set them apart; the chart and the table then show each value instead of hiding them behind "every simulation" (the kind reads "Today").
 - **The months run edge to edge** on the plot, as in the references, without the 8 px inner padding of section 11.
 - **The keyboard hint is read by assistive technology only**, as in the references; the legend stays visible under the chart.
+- **Gestures add up before the view moves:** 40 px of pinch for one zoom step, the width of a month of sideways scroll for one month, so a trackpad pinch does not jump from one end to the other. The status is not announced while a drag crosses months, a click reads only its month (not today first), and a reading whose month a pan moves out of view is hidden until an arrow brings it back.
 
 ## 21. Open points
 
