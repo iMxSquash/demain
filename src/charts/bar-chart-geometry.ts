@@ -99,7 +99,8 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
   const count = series[0]?.income.length ?? 0;
   const plot = {
     left: margin.left,
-    right: width - margin.right,
+    // A chart with no room yet (a hidden container) draws an empty plot, never negative sizes.
+    right: Math.max(margin.left, width - margin.right),
     top: margin.top,
     bottom: height - margin.bottom,
   };

@@ -292,8 +292,9 @@
 /* ---- Diagram 2, income and expenses per month (bar-chart.tsx). Every bar is on the blur, so
    every mark is ink; a pattern sits on the cream ground of the blur. ---- */
 
-.estimateStart {
-  left: var(--space-2);
+.estimateOver {
+  z-index: 1;
+  pointer-events: none;
 }
 
 .svg .patternGround,

@@ -96,6 +96,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
   const patternId = (name: string) => svgId(reactId, name);
   const plotRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
+  const estimateRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<SVGTextElement>(null);
   const width = useElementWidth(plotRef, FALLBACK_WIDTH);
   const fontsReady = useFontsReady();
@@ -130,11 +131,14 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
     setNames(nameKey.split("\n").map((name) => ellipsize(measure, name, nameRoom)));
   }, [nameKey, nameRoom, fontsReady]);
 
-  // The blur is HTML over the plot, placed after render through the CSSOM: the content security
-  // policy forbids style attributes.
+  // The blur and its tag are HTML over the plot, placed after render through the CSSOM: the
+  // content security policy forbids style attributes.
   useLayoutEffect(() => {
     const zone = zoneRef.current;
-    if (zone === null) return;
+    const estimate = estimateRef.current;
+    if (zone === null || estimate === null) return;
+    estimate.style.left = `${plot.left + ESTIMATE_INSET}px`;
+    estimate.style.top = `${plot.top + ESTIMATE_INSET}px`;
     zone.style.left = `${plot.left}px`;
     zone.style.top = `${plot.top}px`;
     zone.style.width = `${Math.max(0, plot.right - plot.left)}px`;
@@ -184,11 +188,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
         {...plotHandlers}
       >
         {/* Every month shown is simulated: the blur fills the plot. */}
-        <div ref={zoneRef} aria-hidden="true" className={`holo ${styles.zone ?? ""}`}>
-          <span className={`${styles.estimate ?? ""} ${styles.estimateStart ?? ""}`}>
-            {text.estimate}
-          </span>
-        </div>
+        <div ref={zoneRef} aria-hidden="true" className={`holo ${styles.zone ?? ""}`} />
 
         <svg
           aria-hidden="true"
@@ -335,6 +335,15 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
             </text>
           ))}
         </svg>
+
+        {/* Over the bars, as in the references: a tall bar of the first months never hides it. */}
+        <span
+          ref={estimateRef}
+          aria-hidden="true"
+          className={`${styles.estimate ?? ""} ${styles.estimateOver ?? ""}`}
+        >
+          {text.estimate}
+        </span>
 
         <ReadingTip
           reading={reading}

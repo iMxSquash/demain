@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { BarChart, type BarChartProps } from "../../src/charts/bar-chart";
 import { barMonthAt, buildBarGeometry } from "../../src/charts/bar-chart-geometry";
-import type { BarChartData, BarSimulation } from "../../src/charts/bar-chart-types";
+import {
+  readBarMonth,
+  type BarChartData,
+  type BarSimulation,
+} from "../../src/charts/bar-chart-types";
 import { BarTable } from "../../src/charts/bar-table";
 import { moveCursor } from "../../src/charts/cursor";
 
@@ -124,6 +128,43 @@ describe("BarChart", () => {
   });
 });
 
+describe("readBarMonth", () => {
+  it("reads every simulation when grouped, the one shown then the constant pace otherwise", () => {
+    const grouped = readBarMonth(data(3), 1, null, TEXT);
+    const single = readBarMonth(data(3), 1, 2, TEXT);
+    const reference = readBarMonth(data(3), 1, 0, TEXT);
+
+    expect(grouped.rows.map((row) => row.label)).toEqual(NAMES.slice(0, 3));
+    expect(single.rows.map((row) => row.label)).toEqual(["Buy a car", "Constant pace"]);
+    expect(reference.rows.map((row) => row.label)).toEqual(["Constant pace"]);
+    expect(single.rows[0]?.value).toBe("+I2-245000 / -E2-233297");
+    expect(single.announcement).toBe(
+      "label-2026-12, Simulated. Buy a car: income +I2-245000, expenses -E2-233297. " +
+        "Constant pace: income +I0-245000, expenses -E0-231297.",
+    );
+  });
+});
+
+describe("assertBarData", () => {
+  it("refuses no month, a negative amount and an amount that is not an integer", () => {
+    const negative = simulation(0);
+    negative.expenses = [-1, 0, 0, 0];
+    const fraction = simulation(0);
+    fraction.income = [0.5, 0, 0, 0];
+
+    expect(() => renderChart(0)).toThrow(/1 to 4 simulations, got 0/);
+    expect(() =>
+      renderToString(createElement(BarChart, { ...props(1), months: [], simulations: [] })),
+    ).toThrow(/at least one month/);
+    expect(() =>
+      renderToString(createElement(BarChart, { ...props(1), simulations: [negative] })),
+    ).toThrow(/positive integers/);
+    expect(() =>
+      renderToString(createElement(BarChart, { ...props(1), simulations: [fraction] })),
+    ).toThrow(/positive integers/);
+  });
+});
+
 describe("BarTable", () => {
   it("the table has the same rows", () => {
     const markup = renderToString(
@@ -216,5 +257,26 @@ describe("buildBarGeometry", () => {
     // 10 px slots: a 6 px bar, and a tick capped at 95 % of the slot.
     expect(narrow.bars.find((bar) => bar.flow === "income")?.width).toBe(6);
     expect(narrow.ticks[0] && narrow.ticks[0].x2 - narrow.ticks[0].x1).toBe(9.5);
+  });
+
+  it("keeps a single bar at 3 px at least, and draws nothing negative on a plot with no room", () => {
+    const tiny = buildBarGeometry({
+      ...GEOMETRY,
+      width: 52 + 120 + 16,
+      series,
+      shown: 1,
+      window: { first: 0, last: 3 },
+    });
+    const none = buildBarGeometry({
+      ...GEOMETRY,
+      width: 0,
+      series,
+      shown: null,
+      window: { first: 0, last: 3 },
+    });
+
+    expect(tiny.bars.find((bar) => bar.flow === "income")?.width).toBe(3);
+    expect(none.slot).toBe(0);
+    expect(none.bars.every((bar) => bar.width >= 0)).toBe(true);
   });
 });

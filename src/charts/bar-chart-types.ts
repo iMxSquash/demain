@@ -38,7 +38,10 @@ export interface BarChartData {
 export const BAR_PATTERNS = ["solid", "striped", "dotted", "hollow"] as const;
 export type BarPattern = (typeof BAR_PATTERNS)[number] | "hatched";
 
+const isAmount = (value: number) => Number.isSafeInteger(value) && value >= 0;
+
 export function assertBarData({ months, simulations }: BarChartData): void {
+  if (months.length < 1) throw new RangeError("A bar chart needs at least one month");
   if (simulations.length < 1 || simulations.length > MAX_SIMULATED_SERIES) {
     throw new RangeError(
       `A comparison draws 1 to ${MAX_SIMULATED_SERIES} simulations, got ${simulations.length}`,
@@ -54,6 +57,11 @@ export function assertBarData({ months, simulations }: BarChartData): void {
     if (lengths.some((length) => length !== months.length)) {
       throw new RangeError(
         `Simulation ${entry.id} needs ${months.length} months of income and expenses, got ${lengths.join(", ")}`,
+      );
+    }
+    if (!entry.income.every(isAmount) || !entry.expenses.every(isAmount)) {
+      throw new RangeError(
+        `Simulation ${entry.id}: income and expenses are positive integers in minor units`,
       );
     }
   }

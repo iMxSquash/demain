@@ -167,6 +167,9 @@ export function useMonthReading({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Ctrl or Cmd with plus, minus or 0 zooms the page, Alt with an arrow goes back: the
+    // browser's (WCAG 1.4.4).
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const { key } = event;
     if (event.shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
       event.preventDefault();
