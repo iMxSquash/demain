@@ -6,19 +6,20 @@
 
 import { scaleLinear } from "d3-scale";
 
-import type { BarChartData, BarPattern } from "./bar-chart-types";
+import type { BarPattern, BarSimulation } from "./bar-chart-types";
 import { BAR_PATTERNS } from "./bar-chart-types";
 import type { ChartMargin } from "./line-chart-geometry";
 import type { MonthWindow } from "./month-window";
 import { placeMonthLabels, roundCoordinate, type TrajectoryGeometry } from "./trajectory-geometry";
 
 export type BarFlow = "income" | "expenses";
+const FLOWS: readonly BarFlow[] = ["income", "expenses"];
 
 export interface BarGeometryInput {
   width: number;
   height: number;
   margin: ChartMargin;
-  series: readonly Pick<BarChartData["simulations"][number], "income" | "expenses">[];
+  series: readonly Pick<BarSimulation, "income" | "expenses">[];
   /** Position of the simulation shown alone, or null for every simulation grouped. */
   shown: number | null;
   window: MonthWindow;
@@ -30,7 +31,6 @@ export interface BarShape {
   month: number;
   flow: BarFlow;
   pattern: BarPattern;
-  x: number;
   width: number;
   /** Rounded at the outer end, square on the zero line. */
   path: string;
@@ -74,7 +74,7 @@ const OUTLINE_INSET = 0.5;
 function barPath(x: number, width: number, zero: number, end: number): string {
   const r = Math.min(MAX_RADIUS, width / 2, Math.abs(zero - end));
   const inner = end < zero ? end + r : end - r;
-  const p = (value: number) => roundCoordinate(value);
+  const p = roundCoordinate;
   return (
     `M${p(x)},${p(zero)}V${p(inner)}Q${p(x)},${p(end)} ${p(x + r)},${p(end)}` +
     `H${p(x + width - r)}Q${p(x + width)},${p(end)} ${p(x + width)},${p(inner)}V${p(zero)}Z`
@@ -132,12 +132,12 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
   const reference = shown === null || shown === 0 ? undefined : series[0];
 
   for (let month = window.first; month <= window.last; month += 1) {
-    const centre = plot.left + slot * (month - window.first + 0.5);
+    const centre = xs[month] ?? plot.left;
     drawn.forEach((position, rank) => {
       const entry = series[position];
       if (entry === undefined) return;
       const left = centre - groupWidth / 2 + rank * (barWidth + gap);
-      for (const flow of ["income", "expenses"] as const) {
+      for (const flow of FLOWS) {
         const value = entry[flow][month] ?? 0;
         if (value === 0) continue;
         const pattern: BarPattern =
@@ -155,14 +155,13 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
           month,
           flow,
           pattern,
-          x,
           width: drawnWidth,
           path: barPath(x, drawnWidth, zero, end),
         });
       }
     });
     if (reference === undefined) continue;
-    for (const flow of ["income", "expenses"] as const) {
+    for (const flow of FLOWS) {
       const value = reference[flow][month] ?? 0;
       if (value === 0) continue;
       ticks.push({

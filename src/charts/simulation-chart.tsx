@@ -4,7 +4,24 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { formatAxisAmount } from "./axis-format";
 import { fullWindow } from "./month-window";
-import { useMonthReading, useMonthView, ZoomRow, type ZoomText } from "./month-zoom";
+import {
+  AXIS_LABEL_OFFSET,
+  BOTTOM,
+  ESTIMATE_INSET,
+  FALLBACK_WIDTH,
+  HEIGHT,
+  LEFT,
+  MIN_LABEL_GAP,
+  ReadingTip,
+  rightMargin,
+  svgId,
+  TOP,
+  useMonthReading,
+  useMonthView,
+  X_LABEL_BASELINE,
+  ZoomRow,
+  type ZoomText,
+} from "./month-zoom";
 import styles from "./simulation-chart.module.css";
 import { ellipsize, textWidth, useFontsReady } from "./text-measure";
 import {
@@ -45,24 +62,11 @@ export interface SimulationChartProps extends SimulationData {
   text: SimulationChartText;
 }
 
-const TOP = 28;
-const PLOT_HEIGHT = 280;
-const BOTTOM = 36;
-const HEIGHT = TOP + PLOT_HEIGHT + BOTTOM;
-const LEFT = 52;
-// The names at the end live in the right margin, narrower on a small chart.
-const RIGHT = { wide: 120, narrow: 108, below: 560 };
-const FALLBACK_WIDTH = 640;
-const MIN_LABEL_GAP = 52;
-const AXIS_LABEL_OFFSET = 8;
 const ZONE_LABEL = { gap: 6, lift: 10 };
-const X_LABEL_BASELINE = 22;
 const PILL = { top: 8, height: 20, padding: 16 };
-const ESTIMATE_INSET = 8;
 const MARKER = { rest: 4.5, reading: 5.5 };
 // Marker centre and name start, from the right edge of the plot.
 const END_NAME = { marker: 14, text: 23, room: 24 };
-const TIP = { gap: 12 };
 
 /** Round markers only (owner): filled disc, ring, half-filled disc, ring with a dot. */
 function Marker({ position, x, y, r }: { position: number; x: number; y: number; r: number }) {
@@ -80,11 +84,6 @@ function Marker({ position, x, y, r }: { position: number; x: number; y: number;
       {position === 3 ? <circle cx={x} cy={y} r={1.6} className={styles.markerFill} /> : null}
     </g>
   );
-}
-
-// React ids are not valid in every `url(#...)` reference.
-function svgId(id: string, suffix: string): string {
-  return `${id.replace(/[^\w-]/g, "")}-${suffix}`;
 }
 
 /**
@@ -113,7 +112,6 @@ export function SimulationChart({
   const plotRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const estimateRef = useRef<HTMLSpanElement>(null);
-  const tipRef = useRef<HTMLDivElement>(null);
   const pillTextRef = useRef<SVGTextElement>(null);
   const upToTodayRef = useRef<SVGTextElement>(null);
   const simulatedRef = useRef<SVGTextElement>(null);
@@ -128,7 +126,7 @@ export function SimulationChart({
   const [simulatedWidth, setSimulatedWidth] = useState(0);
   const [endNames, setEndNames] = useState<string[]>(() => simulations.map((s) => s.label));
 
-  const right = width < RIGHT.below ? RIGHT.narrow : RIGHT.wide;
+  const right = rightMargin(width);
   const geometry = buildSimulationGeometry({
     width,
     height: HEIGHT,
@@ -177,16 +175,6 @@ export function SimulationChart({
     zone.dataset.faded = String(blur.faded);
     estimate.style.left = `${Math.max(todayX, plot.left) + ESTIMATE_INSET - blur.from}px`;
   }, [blur, plot, todayX]);
-
-  useLayoutEffect(() => {
-    const tip = tipRef.current;
-    if (tip === null || cursor === null) return;
-    const x = xs[cursor] ?? plot.left;
-    const after = x + TIP.gap;
-    const left = after + tip.offsetWidth > width ? x - TIP.gap - tip.offsetWidth : after;
-    tip.style.left = `${Math.max(0, left)}px`;
-    tip.style.top = `${plot.top + ESTIMATE_INSET}px`;
-  }, [cursor, xs, plot, width]);
 
   // Focus starts on today, or on the first month shown when today is out of view.
   const { zoomed, announced, panning, zoom, plotHandlers } = useMonthReading({
@@ -454,19 +442,7 @@ export function SimulationChart({
           )}
         </svg>
 
-        {reading === null ? null : (
-          <div ref={tipRef} className={styles.tip}>
-            <p className={styles.tipHead}>
-              {reading.month} <span>{reading.kind}</span>
-            </p>
-            {reading.rows.map((row, position) => (
-              <p key={position} className={styles.tipRow}>
-                <span>{row.label}</span>
-                <b>{row.value}</b>
-              </p>
-            ))}
-          </div>
-        )}
+        <ReadingTip reading={reading} from={cursorX} to={cursorX} width={width} />
       </div>
 
       <p className={styles.legend}>{text.legend}</p>

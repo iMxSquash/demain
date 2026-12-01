@@ -3,7 +3,12 @@
  * (a client component) and its table (rendered on the server).
  */
 
-import { fillTemplate, MAX_SIMULATED_SERIES, type TrajectoryMonth } from "./trajectory-types";
+import {
+  fillTemplate,
+  MAX_SIMULATED_SERIES,
+  type SimulationReading,
+  type TrajectoryMonth,
+} from "./trajectory-types";
 
 /** One simulation: income and expenses of each month, in minor units, both positive. */
 export interface BarSimulation {
@@ -77,30 +82,24 @@ export function readBarMonth(
   index: number,
   shown: number | null,
   text: BarReadingText,
-) {
+): SimulationReading {
   const positions =
     shown === null ? data.simulations.map((_, position) => position) : [...new Set([shown, 0])];
-  const rows = positions.flatMap((position) => {
+  const rows: SimulationReading["rows"] = [];
+  const spoken: string[] = [];
+  for (const position of positions) {
     const entry = data.simulations[position];
-    return entry === undefined
-      ? []
-      : [
-          {
-            label: entry.label,
-            value: `${entry.incomeLabels[index] ?? ""} / ${entry.expenseLabels[index] ?? ""}`,
-            spoken: fillTemplate(text.reading, {
-              name: entry.label,
-              income: entry.incomeLabels[index] ?? "",
-              expenses: entry.expenseLabels[index] ?? "",
-            }),
-          },
-        ];
-  });
+    if (entry === undefined) continue;
+    const income = entry.incomeLabels[index] ?? "";
+    const expenses = entry.expenseLabels[index] ?? "";
+    rows.push({ label: entry.label, value: `${income} / ${expenses}` });
+    spoken.push(fillTemplate(text.reading, { name: entry.label, income, expenses }));
+  }
   const month = data.months[index]?.label ?? "";
   return {
     month,
     kind: text.simulated,
     rows,
-    announcement: `${month}, ${text.simulated}. ${rows.map((row) => row.spoken).join(". ")}.`,
+    announcement: `${month}, ${text.simulated}. ${spoken.join(". ")}.`,
   };
 }

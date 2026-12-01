@@ -14,7 +14,24 @@ import {
   type BarReadingText,
 } from "./bar-chart-types";
 import { fullWindow } from "./month-window";
-import { useMonthReading, useMonthView, ZoomRow, type ZoomText } from "./month-zoom";
+import {
+  AXIS_LABEL_OFFSET,
+  BOTTOM,
+  ESTIMATE_INSET,
+  FALLBACK_WIDTH,
+  HEIGHT,
+  LEFT,
+  MIN_LABEL_GAP,
+  ReadingTip,
+  rightMargin,
+  svgId,
+  TOP,
+  useMonthReading,
+  useMonthView,
+  X_LABEL_BASELINE,
+  ZoomRow,
+  type ZoomText,
+} from "./month-zoom";
 import styles from "./simulation-chart.module.css";
 import { ellipsize, useFontsReady } from "./text-measure";
 import { fillTemplate } from "./trajectory-types";
@@ -45,18 +62,6 @@ export interface BarChartProps extends BarChartData {
   shownId?: string;
 }
 
-// The plot and margins of diagram 1 (DESIGN.md section 20).
-const TOP = 28;
-const PLOT_HEIGHT = 280;
-const BOTTOM = 36;
-const HEIGHT = TOP + PLOT_HEIGHT + BOTTOM;
-const LEFT = 52;
-const RIGHT = { wide: 120, narrow: 108, below: 560 };
-const FALLBACK_WIDTH = 640;
-const MIN_LABEL_GAP = 52;
-const AXIS_LABEL_OFFSET = 8;
-const X_LABEL_BASELINE = 22;
-const ESTIMATE_INSET = 8;
 // "Income" sits under the Estimate tag, "Expenses" above the bottom of the plot.
 const DIRECT_LABEL = { x: 8, income: 54, expenses: 10 };
 // Names in the right margin: from 14 px under the top, 20 px apart, each after its swatch.
@@ -64,12 +69,6 @@ const DIRECT_LABEL = { x: 8, income: 54, expenses: 10 };
 // both themes.
 const NAMES = { top: 14, gap: 20, x: 10, swatch: { width: 10, height: 12, chip: 2 }, text: 26 };
 const BAND_RADIUS = 4;
-const TIP = { gap: 12 };
-
-// React ids are not valid in every `url(#...)` reference.
-function svgId(id: string, suffix: string): string {
-  return `${id.replace(/[^\w-]/g, "")}-${suffix}`;
-}
 
 /** How a bar or a swatch is painted: ink, a pattern on the cream ground, or the ground alone. */
 function paint(pattern: BarPattern, patternId: (name: string) => string) {
@@ -97,7 +96,6 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
   const patternId = (name: string) => svgId(reactId, name);
   const plotRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
-  const tipRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<SVGTextElement>(null);
   const width = useElementWidth(plotRef, FALLBACK_WIDTH);
   const fontsReady = useFontsReady();
@@ -107,7 +105,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
   const named = shown === null ? simulations : simulations.slice(shown, shown + 1);
   const [names, setNames] = useState<string[]>(() => named.map((entry) => entry.label));
 
-  const right = width < RIGHT.below ? RIGHT.narrow : RIGHT.wide;
+  const right = rightMargin(width);
   const geometry = buildBarGeometry({
     width,
     height: HEIGHT,
@@ -132,8 +130,8 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
     setNames(nameKey.split("\n").map((name) => ellipsize(measure, name, nameRoom)));
   }, [nameKey, nameRoom, fontsReady]);
 
-  // The blur and the tooltip are HTML over the plot, placed after render through the CSSOM: the
-  // content security policy forbids style attributes.
+  // The blur is HTML over the plot, placed after render through the CSSOM: the content security
+  // policy forbids style attributes.
   useLayoutEffect(() => {
     const zone = zoneRef.current;
     if (zone === null) return;
@@ -142,16 +140,6 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
     zone.style.width = `${Math.max(0, plot.right - plot.left)}px`;
     zone.style.height = `${plot.bottom - plot.top}px`;
   }, [plot]);
-
-  useLayoutEffect(() => {
-    const tip = tipRef.current;
-    if (tip === null || cursor === null) return;
-    const x = (xs[cursor] ?? plot.left) + slot / 2;
-    const after = x + TIP.gap;
-    const left = after + tip.offsetWidth > width ? x - slot - TIP.gap - tip.offsetWidth : after;
-    tip.style.left = `${Math.max(0, left)}px`;
-    tip.style.top = `${plot.top + ESTIMATE_INSET}px`;
-  }, [cursor, xs, plot, slot, width]);
 
   const { zoomed, announced, panning, zoom, plotHandlers } = useMonthReading({
     ...monthView,
@@ -165,6 +153,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
   });
 
   const cursorShown = cursor !== null && cursor >= view.first && cursor <= view.last;
+  const cursorX = cursor === null ? 0 : (xs[cursor] ?? plot.left);
   const reading = cursorShown ? readBarMonth(data, cursor, shown, text) : null;
   const shownName = shown === null ? null : simulations[shown]?.label;
   const plotLabel = [label, shownName, fillTemplate(text.range, range)]
@@ -254,7 +243,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
             {cursorShown ? (
               <rect
                 className={styles.band}
-                x={(xs[cursor] ?? plot.left) - slot / 2}
+                x={cursorX - slot / 2}
                 y={plot.top}
                 width={slot}
                 height={plot.bottom - plot.top}
@@ -347,19 +336,12 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
           ))}
         </svg>
 
-        {reading === null ? null : (
-          <div ref={tipRef} className={styles.tip}>
-            <p className={styles.tipHead}>
-              {reading.month} <span>{reading.kind}</span>
-            </p>
-            {reading.rows.map((row) => (
-              <p key={row.label} className={styles.tipRow}>
-                <span>{row.label}</span>
-                <b>{row.value}</b>
-              </p>
-            ))}
-          </div>
-        )}
+        <ReadingTip
+          reading={reading}
+          from={cursorX - slot / 2}
+          to={cursorX + slot / 2}
+          width={width}
+        />
       </div>
 
       <p className={styles.legend}>{shown === null ? text.legendGrouped : text.legendSingle}</p>
