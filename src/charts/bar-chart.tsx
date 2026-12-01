@@ -60,7 +60,9 @@ const ESTIMATE_INSET = 8;
 // "Income" sits under the Estimate tag, "Expenses" above the bottom of the plot.
 const DIRECT_LABEL = { x: 8, income: 54, expenses: 10 };
 // Names in the right margin: from 14 px under the top, 20 px apart, each after its swatch.
-const NAMES = { top: 14, gap: 20, x: 10, swatch: { width: 10, height: 12 }, text: 26 };
+// A swatch sits on a chip of the cream of the blur, so it shows its bars as drawn there, in
+// both themes.
+const NAMES = { top: 14, gap: 20, x: 10, swatch: { width: 10, height: 12, chip: 2 }, text: 26 };
 const BAND_RADIUS = 4;
 const TIP = { gap: 12 };
 
@@ -120,7 +122,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
     from: months[view.first]?.label ?? "",
     to: months[view.last]?.label ?? "",
   };
-  const nameRoom = right - NAMES.text - ESTIMATE_INSET;
+  const nameRoom = right - (shown === null ? NAMES.text : NAMES.x) - ESTIMATE_INSET;
 
   // A name longer than the right margin ends with an ellipsis; the full name stays in its title.
   const nameKey = named.map((entry) => entry.label).join("\n");
@@ -304,14 +306,24 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
               return (
                 <g key={entry.id}>
                   {shown === null ? (
-                    <rect
-                      x={plot.right + NAMES.x}
-                      y={y - NAMES.swatch.height / 2}
-                      width={NAMES.swatch.width}
-                      height={NAMES.swatch.height}
-                      rx={1}
-                      {...paint(BAR_PATTERNS[rank] ?? "solid", patternId)}
-                    />
+                    <g className={styles.onBlur}>
+                      <rect
+                        x={plot.right + NAMES.x - NAMES.swatch.chip}
+                        y={y - NAMES.swatch.height / 2 - NAMES.swatch.chip}
+                        width={NAMES.swatch.width + 2 * NAMES.swatch.chip}
+                        height={NAMES.swatch.height + 2 * NAMES.swatch.chip}
+                        rx={BAND_RADIUS}
+                        className={styles.barHollow}
+                      />
+                      <rect
+                        x={plot.right + NAMES.x}
+                        y={y - NAMES.swatch.height / 2}
+                        width={NAMES.swatch.width}
+                        height={NAMES.swatch.height}
+                        rx={1}
+                        {...paint(BAR_PATTERNS[rank] ?? "solid", patternId)}
+                      />
+                    </g>
                   ) : null}
                   <text x={textX} y={y} dominantBaseline="middle">
                     {names[rank] ?? entry.label}
