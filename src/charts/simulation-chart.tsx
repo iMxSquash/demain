@@ -1,30 +1,10 @@
 "use client";
 
-import { Minus, Plus } from "@phosphor-icons/react/ssr";
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
-import { Icon } from "../components/icon";
 import { formatAxisAmount } from "./axis-format";
-import { moveCursor } from "./cursor";
-import {
-  canZoomIn,
-  fullWindow,
-  isZoomed,
-  panWindow,
-  showMonth,
-  zoomWindow,
-  type MonthWindow,
-  type ZoomDirection,
-} from "./month-window";
+import { fullWindow } from "./month-window";
+import { useMonthReading, useMonthView, ZoomRow, type ZoomText } from "./month-zoom";
 import styles from "./simulation-chart.module.css";
 import { textWidth, useFontsReady } from "./text-measure";
 import {
@@ -46,21 +26,12 @@ import {
 } from "./trajectory-types";
 import { useElementWidth } from "./use-element-width";
 
-export interface SimulationChartText extends SimulationKindText {
+export interface SimulationChartText extends SimulationKindText, ZoomText {
   upToToday: string;
   /** Zone label after today. */
   simulatedZone: string;
   /** The tag on the blur. */
   estimate: string;
-  zoomIn: string;
-  zoomOut: string;
-  showAll: string;
-  /** Name of the zoom controls, with `{chart}`. */
-  zoomGroup: string;
-  /** The months shown, with `{from}` and `{to}`. */
-  range: string;
-  /** The months shown once zoomed, with `{from}` and `{to}`. */
-  showing: string;
   legend: string;
 }
 
@@ -92,9 +63,6 @@ const MARKER = { rest: 4.5, reading: 5.5 };
 // Marker centre and name start, from the right edge of the plot.
 const END_NAME = { marker: 14, text: 23, room: 24 };
 const TIP = { gap: 12 };
-const PAN_STEP = 3;
-// Pixels of a pinch (ctrl and wheel) for one zoom step.
-const WHEEL_ZOOM_STEP = 40;
 
 /** Round markers only (owner): filled disc, ring, half-filled disc, ring with a dot. */
 function Marker({ position, x, y, r }: { position: number; x: number; y: number; r: number }) {
@@ -153,24 +121,12 @@ export function SimulationChart({
   const width = useElementWidth(plotRef, FALLBACK_WIDTH);
   const fontsReady = useFontsReady();
 
-  const [view, setView] = useState<MonthWindow>(() => fullWindow(count));
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [announced, setAnnounced] = useState("");
+  const monthView = useMonthView(count);
+  const { view, setView, cursor } = monthView;
   const [pillWidth, setPillWidth] = useState(0);
   const [upToTodayWidth, setUpToTodayWidth] = useState(0);
   const [simulatedWidth, setSimulatedWidth] = useState(0);
   const [endNames, setEndNames] = useState<string[]>(() => simulations.map((s) => s.label));
-  const drag = useRef<{ x: number; view: MonthWindow; moved: boolean } | null>(null);
-  // The months shown are not announced at every month a drag crosses.
-  const [panning, setPanning] = useState(false);
-
-  // A new range (another horizon) starts again on every month.
-  const [shownCount, setShownCount] = useState(count);
-  if (shownCount !== count) {
-    setShownCount(count);
-    setView(fullWindow(count));
-    setCursor(null);
-  }
 
   const right = width < RIGHT.below ? RIGHT.narrow : RIGHT.wide;
   const geometry = buildSimulationGeometry({
@@ -185,7 +141,6 @@ export function SimulationChart({
     todayLabelHalfWidth: pillWidth / 2,
   });
   const { plot, xs, todayX, blur } = geometry;
-  const zoomed = isZoomed(view, count);
   const todayShown = todayIndex >= view.first && todayIndex <= view.last;
   const fadeMiddle = todayX - BLUR_FADE / 2;
   const range = {
@@ -244,122 +199,16 @@ export function SimulationChart({
     tip.style.top = `${plot.top + ESTIMATE_INSET}px`;
   }, [cursor, xs, plot, width]);
 
-  // A trackpad pinch (ctrl and wheel) zooms around the pointer; a sideways scroll pans a zoomed
-  // view; a plain vertical scroll stays the page's. React wheel listeners are passive, so a
-  // native one is needed to prevent the browser zoom.
-  // A gesture sends many small events: they add up to a zoom step or to the width of a month
-  // before the view moves, so a pinch does not jump from one end to the other.
-  const wheel = useRef({ zoom: 0, pan: 0 });
-  const handleWheel = useEffectEvent((event: WheelEvent, left: number) => {
-    if (event.ctrlKey) {
-      event.preventDefault();
-      wheel.current.zoom += event.deltaY;
-      if (Math.abs(wheel.current.zoom) < WHEEL_ZOOM_STEP) return;
-      const centre = simulationMonthAt(geometry, view, event.clientX - left);
-      setView(zoomWindow(view, count, wheel.current.zoom > 0 ? "out" : "in", centre));
-      wheel.current.zoom = 0;
-      return;
-    }
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && zoomed) {
-      event.preventDefault();
-      wheel.current.pan += event.deltaX;
-      const months = geometry.step > 0 ? Math.trunc(wheel.current.pan / geometry.step) : 0;
-      if (months === 0) return;
-      setView(panWindow(view, count, months));
-      wheel.current.pan -= months * geometry.step;
-    }
-  });
-  useEffect(() => {
-    const element = plotRef.current;
-    if (element === null) return;
-    const listener = (event: WheelEvent) =>
-      handleWheel(event, element.getBoundingClientRect().left);
-    element.addEventListener("wheel", listener, { passive: false });
-    return () => element.removeEventListener("wheel", listener);
-  }, []);
-
-  function read(index: number, announce: boolean) {
-    setCursor(index);
-    setView((shown) => showMonth(shown, index));
-    if (announce) setAnnounced(readSimulationMonth(data, index, text).announcement);
-  }
-
-  function zoom(direction: ZoomDirection) {
-    setView((shown) => zoomWindow(shown, count, direction, cursor ?? undefined));
-  }
-
   // Focus starts on today, or on the first month shown when today is out of view.
-  function startMonth(): number {
-    return cursor ?? (todayShown ? todayIndex : view.first);
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const { key } = event;
-    if (event.shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
-      event.preventDefault();
-      setView(panWindow(view, count, key === "ArrowRight" ? PAN_STEP : -PAN_STEP));
-      return;
-    }
-    if (key === "+" || key === "=") {
-      event.preventDefault();
-      zoom("in");
-      return;
-    }
-    if (key === "-" || key === "_") {
-      event.preventDefault();
-      zoom("out");
-      return;
-    }
-    if (key === "0") {
-      event.preventDefault();
-      setView(fullWindow(count));
-      return;
-    }
-    if (key === "Escape") {
-      setCursor(null);
-      return;
-    }
-    const next = moveCursor(key, startMonth(), lastIndex);
-    if (next === null) return;
-    // The arrows would otherwise scroll the page.
-    event.preventDefault();
-    read(next, true);
-  }
-
-  function pointerMonth(event: PointerEvent<HTMLDivElement>): number {
-    return simulationMonthAt(
-      geometry,
-      view,
-      event.clientX - event.currentTarget.getBoundingClientRect().left,
-    );
-  }
-
-  // Dragging pans a zoomed view; a press without a move reads the month.
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    const current = drag.current;
-    // A press released outside the plot never sent its pointerup.
-    if (current !== null && event.buttons === 0) drag.current = null;
-    if (drag.current === null || current === null) {
-      read(pointerMonth(event), false);
-      return;
-    }
-    if (!zoomed || geometry.step === 0) return;
-    const months = Math.round((current.x - event.clientX) / geometry.step);
-    if (months === 0 && !current.moved) return;
-    if (!current.moved) {
-      current.moved = true;
-      setPanning(true);
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    setView(panWindow(current.view, count, months));
-  }
-
-  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
-    const current = drag.current;
-    drag.current = null;
-    setPanning(false);
-    if (current !== null && !current.moved) read(pointerMonth(event), true);
-  }
+  const { zoomed, announced, panning, zoom, plotHandlers } = useMonthReading({
+    ...monthView,
+    count,
+    plotRef,
+    step: geometry.step,
+    monthAt: (x) => simulationMonthAt(geometry, view, x),
+    startMonth: () => cursor ?? (todayShown ? todayIndex : view.first),
+    announcement: (index) => readSimulationMonth(data, index, text).announcement,
+  });
 
   // A month moved out of view by a pan is not read over the axis or the margin.
   const cursorShown = cursor !== null && cursor >= view.first && cursor <= view.last;
@@ -378,46 +227,18 @@ export function SimulationChart({
   const showSimulated =
     todayShown && todayIndex < view.last && simulatedWidth + ZONE_LABEL.gap <= plot.right - todayX;
 
-  function zoomButton(direction: ZoomDirection, enabled: boolean) {
-    return (
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label={direction === "in" ? text.zoomIn : text.zoomOut}
-        // Not `disabled`: the focus would fall to the page when the last step makes it useless.
-        aria-disabled={enabled ? undefined : true}
-        onClick={() => {
-          if (enabled) zoom(direction);
-        }}
-      >
-        <Icon icon={direction === "in" ? Plus : Minus} />
-      </button>
-    );
-  }
-
   return (
     <div className={styles.root}>
-      <div
-        role="group"
-        aria-label={fillTemplate(text.zoomGroup, { chart: label })}
-        className={styles.zoom}
-      >
-        {zoomButton("out", zoomed)}
-        {zoomButton("in", canZoomIn(view))}
-        <button
-          type="button"
-          className={styles.showAll}
-          aria-disabled={zoomed ? undefined : true}
-          onClick={() => {
-            if (zoomed) setView(fullWindow(count));
-          }}
-        >
-          {text.showAll}
-        </button>
-        <span aria-live={panning ? "off" : "polite"} className={styles.status}>
-          {fillTemplate(zoomed ? text.showing : text.range, range)}
-        </span>
-      </div>
+      <ZoomRow
+        label={label}
+        view={view}
+        count={count}
+        range={range}
+        panning={panning}
+        text={text}
+        onZoom={zoom}
+        onShowAll={() => setView(fullWindow(count))}
+      />
 
       <div
         ref={plotRef}
@@ -427,24 +248,7 @@ export function SimulationChart({
         tabIndex={0}
         className={styles.plot}
         data-zoomed={zoomed ? "" : undefined}
-        onKeyDown={handleKeyDown}
-        // A click focuses the plot before it reads its month: only the keyboard starts on today.
-        onFocus={() => {
-          if (drag.current === null) read(startMonth(), true);
-        }}
-        onBlur={() => setCursor(null)}
-        onPointerDown={(event) => {
-          if (event.button === 0) drag.current = { x: event.clientX, view, moved: false };
-        }}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          drag.current = null;
-          setPanning(false);
-        }}
-        onPointerLeave={(event) => {
-          if (drag.current === null && !event.currentTarget.matches(":focus")) setCursor(null);
-        }}
+        {...plotHandlers}
       >
         {/* Every simulation is an estimate: the blur after today, clipped to the plot. */}
         <div ref={zoneRef} aria-hidden="true" className={`holo ${styles.zone ?? ""}`}>
