@@ -20,3 +20,15 @@ export function useFontsReady(): boolean {
 export function textWidth(node: SVGTextElement | null): number {
   return node === null ? 0 : Math.ceil(node.getComputedTextLength());
 }
+
+/** `text` as it fits in `room` pixels, cut with an ellipsis, measured with a hidden text node. */
+export function ellipsize(measure: SVGTextElement, text: string, room: number): string {
+  measure.textContent = text;
+  if (measure.getComputedTextLength() <= room) return text;
+  let cut = text;
+  while (cut.length > 1 && measure.getComputedTextLength() > room) {
+    cut = cut.slice(0, -1);
+    measure.textContent = `${cut.trimEnd()}…`;
+  }
+  return measure.textContent;
+}

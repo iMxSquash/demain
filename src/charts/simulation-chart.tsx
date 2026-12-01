@@ -6,7 +6,7 @@ import { formatAxisAmount } from "./axis-format";
 import { fullWindow } from "./month-window";
 import { useMonthReading, useMonthView, ZoomRow, type ZoomText } from "./month-zoom";
 import styles from "./simulation-chart.module.css";
-import { textWidth, useFontsReady } from "./text-measure";
+import { ellipsize, textWidth, useFontsReady } from "./text-measure";
 import {
   BLUR_FADE,
   buildSimulationGeometry,
@@ -159,18 +159,7 @@ export function SimulationChart({
     const measure = measureRef.current;
     if (measure === null) return;
     const room = right - END_NAME.room;
-    setEndNames(
-      nameKey.split("\n").map((name) => {
-        measure.textContent = name;
-        if (measure.getComputedTextLength() <= room) return name;
-        let cut = name;
-        while (cut.length > 1 && measure.getComputedTextLength() > room) {
-          cut = cut.slice(0, -1);
-          measure.textContent = `${cut.trimEnd()}…`;
-        }
-        return measure.textContent;
-      }),
-    );
+    setEndNames(nameKey.split("\n").map((name) => ellipsize(measure, name, room)));
   }, [text.today, text.upToToday, text.simulatedZone, nameKey, right, fontsReady, todayShown]);
 
   // The blur and the tooltip are HTML over the plot, placed from the geometry after render:

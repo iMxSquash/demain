@@ -160,6 +160,15 @@
       "simulated": "Simulé"
     }
   },
+  "incomeExpenseChart": {
+    "title": "Revenus et dépenses par mois",
+    "legendGrouped": "Revenus au-dessus de zéro, dépenses en dessous. Chaque simulation par le motif de ses barres et son nom à droite : pleine, rayée, pointillée, puis contour.",
+    "legendSingle": "Revenus au-dessus de zéro, pleins. Dépenses sous zéro, hachurées. Un trait : le même mois au rythme constant.",
+    "income": "Revenus",
+    "expenses": "Dépenses",
+    "reading": "{name} : revenus {income}, dépenses {expenses}",
+    "fromDay": "depuis le {day}"
+  },
   "accounts": {
     "metaTitle": "Comptes | Demain",
     "title": "Comptes",

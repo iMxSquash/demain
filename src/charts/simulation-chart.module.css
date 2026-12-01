@@ -288,3 +288,51 @@
   font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
+
+/* ---- Diagram 2, income and expenses per month (bar-chart.tsx). Every bar is on the blur, so
+   every mark is ink; a pattern sits on the cream ground of the blur. ---- */
+
+.estimateStart {
+  left: var(--space-2);
+}
+
+.svg .patternGround,
+.barHollow {
+  fill: var(--holo-cream);
+}
+
+.patternLine {
+  stroke: var(--color-on-holo);
+  stroke-width: 2;
+}
+
+.patternDot {
+  fill: var(--color-on-holo);
+}
+
+/* Every bar but a solid one has a 1 px ink outline, so its edge reads on the cream. */
+.barOutline {
+  stroke: var(--color-on-holo);
+  stroke-width: 1;
+}
+
+.tick {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.band {
+  fill: currentColor;
+  fill-opacity: 0.1;
+}
+
+/* Ink with a 4 px cream halo, so a bar under it never cuts the word. */
+.svg .directLabel {
+  fill: currentColor;
+  font-weight: var(--weight-medium);
+  paint-order: stroke;
+  stroke: var(--holo-cream);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}

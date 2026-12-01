@@ -160,6 +160,15 @@
       "simulated": "Simulated"
     }
   },
+  "incomeExpenseChart": {
+    "title": "Income and expenses per month",
+    "legendGrouped": "Income above zero, expenses below. Each simulation by the pattern of its bars and its name on the right: filled, striped, dotted, then outlined.",
+    "legendSingle": "Income above zero, filled. Expenses below zero, hatched. A tick: the same month in the constant pace.",
+    "income": "Income",
+    "expenses": "Expenses",
+    "reading": "{name}: income {income}, expenses {expenses}",
+    "fromDay": "from {day}"
+  },
   "accounts": {
     "metaTitle": "Accounts | Demain",
     "title": "Accounts",
