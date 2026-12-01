@@ -390,4 +390,28 @@ describe("monthlyIncomeAndExpenses", () => {
     expect(months.map((row) => row.month)).toEqual(["2026-12", "2027-01", "2027-02", "2027-03"]);
     expect(months[0]).toEqual({ month: "2026-12", income: 0, expenses: 1000 });
   });
+
+  it("stops on the last month of the calendar", () => {
+    const range = { from: "9999-11-01", to: "9999-12-31" };
+    // No days: the months come from the range, and the day fixture cannot step past 9999.
+    const result = simulation([]);
+
+    const months = monthlyIncomeAndExpenses(
+      result,
+      [checking],
+      options({ today: "9999-11-15", range, savingsDate: "9999-12-31" }),
+    );
+
+    expect(months.map((row) => row.month)).toEqual(["9999-11", "9999-12"]);
+  });
+
+  it("refuses a range start that is not a calendar date", () => {
+    expect(() =>
+      monthlyIncomeAndExpenses(
+        noBalances,
+        [checking],
+        options({ range: { from: "2026-02-31", to: RANGE_TO } }),
+      ),
+    ).toThrow(new RangeError("Range start expects a calendar date, got 2026-02-31"));
+  });
 });

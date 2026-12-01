@@ -168,14 +168,18 @@ export function monthlyIncomeAndExpenses(
   options: IndicatorOptions,
 ): MonthIncomeAndExpenses[] {
   const { range, today } = options;
+  assertCalendarDate("Range start", range.from);
   assertCalendarDate("Range end", range.to);
   assertDateInRange("Today", today, range);
   const { counted } = countedAccounts(accounts, options);
 
   const byMonth = new Map<string, MonthIncomeAndExpenses>();
   const lastMonth = monthOf(range.to);
-  for (let date = today; monthOf(date) <= lastMonth; date = addMonths(date, 1)) {
-    byMonth.set(monthOf(date), { month: monthOf(date), income: 0, expenses: 0 });
+  // Stops on the last month itself: past the last supported year, `addMonths` returns its input.
+  for (let date = today; ; date = addMonths(date, 1)) {
+    const month = monthOf(date);
+    byMonth.set(month, { month, income: 0, expenses: 0 });
+    if (month >= lastMonth) break;
   }
   for (const flow of result.flows) {
     if (!flow.external || flow.date < today || flow.date > range.to) continue;
