@@ -62,7 +62,7 @@ const Y_TICK_TARGET = 4;
 const FLAT_AXIS_MAX = 1;
 const COORDINATE_DIGITS = 2;
 
-function roundCoordinate(value: number): number {
+export function roundCoordinate(value: number): number {
   const factor = 10 ** COORDINATE_DIGITS;
   return Math.round(value * factor) / factor;
 }
@@ -92,12 +92,13 @@ function overlaps(a: Span, b: Span): boolean {
 // The last month of the horizon is labeled first, then the first month, then
 // months counted from today outwards at a steady rhythm. A label is kept only
 // if the span it really covers, once anchored, clears the Today pill and the
-// labels already placed. The first and last labels align on the plot edges.
-function placeMonthLabels(
+// labels already placed. The first and last labels align on the plot edges. Today's month is
+// left to the Today pill, unless `labelToday` (a chart without the pill).
+export function placeMonthLabels(
   input: Pick<
     TrajectoryGeometryInput,
     "categoryCount" | "todayIndex" | "minLabelGap" | "todayLabelHalfWidth"
-  >,
+  > & { labelToday?: boolean },
   xs: readonly number[],
   step: number,
   plot: TrajectoryGeometry["plot"],
@@ -113,7 +114,11 @@ function placeMonthLabels(
 
   const placed: { index: number; x: number; anchor: LabelAnchor; span: Span }[] = [];
   for (const index of [lastIndex, 0, ...rhythm]) {
-    if (index === todayIndex || placed.some((label) => label.index === index)) continue;
+    if (
+      (index === todayIndex && input.labelToday !== true) ||
+      placed.some((label) => label.index === index)
+    )
+      continue;
     const anchor: LabelAnchor = index === 0 ? "start" : index === lastIndex ? "end" : "middle";
     const x =
       anchor === "start" ? plot.left : anchor === "end" ? plot.right : (xs[index] ?? plot.left);

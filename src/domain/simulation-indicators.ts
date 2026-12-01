@@ -3,7 +3,7 @@
 // real views (ADR-011). Pure: "today", the rates and the data are arguments.
 
 import { isCalendarDate, type AccountKind } from "./account";
-import { addDays } from "./calendar-date";
+import { addDays, addMonths } from "./calendar-date";
 import { convertAmount, type ExchangeRate } from "./exchange-rate";
 import type { DailyBalance } from "./projection";
 import type { DateRange } from "./recurrence";
@@ -147,6 +147,49 @@ export function computeIndicators(
     externalOutflows,
     missingRates,
   };
+}
+
+export interface MonthIncomeAndExpenses {
+  month: string;
+  /** Inflows from outside the user's accounts. */
+  income: number;
+  /** Outflows to outside the user's accounts, as a positive sum. */
+  expenses: number;
+}
+
+/**
+ * Income and expenses of each month from today's month to the range end (diagram 2 of the
+ * comparison), today's month counted from today. A transfer between the user's accounts is
+ * neither (D10). Accounts and conversion are those of the indicators.
+ */
+export function monthlyIncomeAndExpenses(
+  result: SimulationResult,
+  accounts: readonly IndicatorAccount[],
+  options: IndicatorOptions,
+): MonthIncomeAndExpenses[] {
+  const { range, today } = options;
+  assertCalendarDate("Range start", range.from);
+  assertCalendarDate("Range end", range.to);
+  assertDateInRange("Today", today, range);
+  const { counted } = countedAccounts(accounts, options);
+
+  const byMonth = new Map<string, MonthIncomeAndExpenses>();
+  const lastMonth = monthOf(range.to);
+  // Stops on the last month itself: past the last supported year, `addMonths` returns its input.
+  for (let date = today; ; date = addMonths(date, 1)) {
+    const month = monthOf(date);
+    byMonth.set(month, { month, income: 0, expenses: 0 });
+    if (month >= lastMonth) break;
+  }
+  for (const flow of result.flows) {
+    if (!flow.external || flow.date < today || flow.date > range.to) continue;
+    const account = counted.get(flow.accountId);
+    const row = byMonth.get(monthOf(flow.date));
+    if (account === undefined || row === undefined) continue;
+    if (flow.amount > 0) row.income += account.convert(flow.amount);
+    else row.expenses += account.convert(-flow.amount);
+  }
+  return [...byMonth.values()];
 }
 
 /** Scenario minus reference: positive means the scenario costs more (D10). */

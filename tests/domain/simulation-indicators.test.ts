@@ -6,6 +6,7 @@ import type { DailyBalance, FlowSource } from "../../src/domain/projection";
 import type { SimulatedFlow, SimulationResult } from "../../src/domain/simulation";
 import {
   computeIndicators,
+  monthlyIncomeAndExpenses,
   totalCost,
   type IndicatorAccount,
   type IndicatorOptions,
@@ -324,5 +325,93 @@ describe("totalCost", () => {
 
     expect(totalCost(scenario, reference)).toBe(50000);
     expect(totalCost(reference, reference)).toBe(0);
+  });
+});
+
+describe("monthlyIncomeAndExpenses", () => {
+  const noBalances = simulation(days({ [CHECKING]: constant(0) }));
+  const withFlows = (flows: SimulatedFlow[]) => ({ ...noBalances, flows });
+
+  it("income and expenses per month count external flows only", () => {
+    const result = withFlows([
+      flow({ date: "2026-12-12", amount: 250000 }),
+      flow({ date: "2026-12-20", amount: -4000 }),
+      flow({ date: "2027-01-05", amount: -1500 }),
+      flow({ date: "2027-01-28", amount: 250000 }),
+      flow({ date: "2027-01-30", amount: -30000, external: false }),
+      flow({ date: "2027-03-31", amount: -999 }),
+    ]);
+
+    const months = monthlyIncomeAndExpenses(result, [checking], options());
+
+    expect(months).toEqual([
+      { month: "2026-12", income: 250000, expenses: 4000 },
+      { month: "2027-01", income: 250000, expenses: 1500 },
+      { month: "2027-02", income: 0, expenses: 0 },
+      { month: "2027-03", income: 0, expenses: 999 },
+    ]);
+  });
+
+  it("a transfer to savings is neither income nor expense", () => {
+    const result = withFlows([
+      flow({ date: "2027-01-15", amount: -20000, external: false }),
+      flow({ accountId: SAVINGS, date: "2027-01-15", amount: 20000, external: false }),
+    ]);
+
+    const months = monthlyIncomeAndExpenses(result, [checking, savings], options());
+
+    expect(months[1]).toEqual({ month: "2027-01", income: 0, expenses: 0 });
+  });
+
+  it("converts each flow at the rate of today and leaves out accounts without rate or archived", () => {
+    const result = withFlows([
+      flow({ accountId: US_CHECKING, date: "2027-02-01", amount: 10000 }),
+      flow({ accountId: US_CHECKING, date: "2027-02-02", amount: -5 }),
+      flow({ accountId: US_CHECKING, date: "2027-02-03", amount: -5 }),
+      flow({ accountId: CHF_SAVINGS, date: "2027-02-04", amount: -5000 }),
+      flow({ accountId: ARCHIVED, date: "2027-02-05", amount: -7000 }),
+    ]);
+
+    const months = monthlyIncomeAndExpenses(result, [usChecking, chfSavings, archived], options());
+
+    // 5 USD cents give 5 EUR cents on their own, twice: not 9 cents from a sum of 10.
+    expect(months[2]).toEqual({ month: "2027-02", income: 9200, expenses: 10 });
+  });
+
+  it("today's month counts from today and nothing after the range end", () => {
+    const result = withFlows([
+      flow({ date: "2026-12-09", amount: -100 }),
+      flow({ date: TODAY, amount: -1000 }),
+      flow({ date: "2027-04-01", amount: -400 }),
+    ]);
+
+    const months = monthlyIncomeAndExpenses(result, [checking], options());
+
+    expect(months.map((row) => row.month)).toEqual(["2026-12", "2027-01", "2027-02", "2027-03"]);
+    expect(months[0]).toEqual({ month: "2026-12", income: 0, expenses: 1000 });
+  });
+
+  it("stops on the last month of the calendar", () => {
+    const range = { from: "9999-11-01", to: "9999-12-31" };
+    // No days: the months come from the range, and the day fixture cannot step past 9999.
+    const result = simulation([]);
+
+    const months = monthlyIncomeAndExpenses(
+      result,
+      [checking],
+      options({ today: "9999-11-15", range, savingsDate: "9999-12-31" }),
+    );
+
+    expect(months.map((row) => row.month)).toEqual(["9999-11", "9999-12"]);
+  });
+
+  it("refuses a range start that is not a calendar date", () => {
+    expect(() =>
+      monthlyIncomeAndExpenses(
+        noBalances,
+        [checking],
+        options({ range: { from: "2026-02-31", to: RANGE_TO } }),
+      ),
+    ).toThrow(new RangeError("Range start expects a calendar date, got 2026-02-31"));
   });
 });
