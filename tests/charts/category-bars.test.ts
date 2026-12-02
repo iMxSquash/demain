@@ -274,7 +274,7 @@ describe("CategoryTable", () => {
       "Food",
       "Leisure",
       "Uncategorized",
-      "Other Utilities, Telecom",
+      "Other : Utilities, Telecom",
     ]);
     expect(markup.match(/<td[^>]*>/g)).toHaveLength(28);
     expect(markup).toContain("-€9,509.79");

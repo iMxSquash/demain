@@ -104,14 +104,14 @@ export function CategoryBars({
             className="holo rounded-control p-4"
           >
             <p className="mb-3 flex items-center justify-between gap-2">
-              <span className="min-w-0 font-medium">{simulation.label}</span>
+              <span className="min-w-0 font-medium break-words">{simulation.label}</span>
               <span className={estimateClass}>{text.estimate}</span>
             </p>
             {/* The rows share the columns of the list, so a short amount never widens a bar track. */}
             <ul className="grid grid-cols-[7.5em_minmax(0,1fr)_auto] gap-2 text-caption">
               {rows.map((row) => (
                 <li key={row.key} className="col-span-3 grid grid-cols-subgrid items-center">
-                  <span data-category-name="" title={row.label} className="truncate">
+                  <span data-category-name="" className="break-words">
                     {row.label}
                   </span>
                   {/* An SVG width, since the content security policy refuses style attributes. */}
@@ -184,9 +184,13 @@ export function CategoryTable({
               <th scope="row" className="py-2 pr-4 align-top font-medium">
                 {row.label}
                 {row.otherNames !== null ? (
-                  <span className="block text-caption font-regular text-text-muted">
-                    {row.otherNames}
-                  </span>
+                  <>
+                    {/* Read as "Other: Utilities, Telecom" rather than one run of words. */}
+                    <span className="sr-only">: </span>
+                    <span className="block text-caption font-regular text-text-muted">
+                      {row.otherNames}
+                    </span>
+                  </>
                 ) : null}
               </th>
               {simulations.map((entry, index) => (
