@@ -6,6 +6,7 @@ import type { DailyBalance, FlowSource } from "../../src/domain/projection";
 import type { SimulatedFlow, SimulationResult } from "../../src/domain/simulation";
 import {
   computeIndicators,
+  expensesByCategory,
   monthlyIncomeAndExpenses,
   totalCost,
   type IndicatorAccount,
@@ -413,5 +414,88 @@ describe("monthlyIncomeAndExpenses", () => {
         options({ range: { from: "2026-02-31", to: RANGE_TO } }),
       ),
     ).toThrow(new RangeError("Range start expects a calendar date, got 2026-02-31"));
+  });
+});
+
+describe("expensesByCategory", () => {
+  const FOOD = 11;
+  const HOUSING = 12;
+  const LEISURE = 13;
+  const noBalances = simulation(days({ [CHECKING]: constant(0) }));
+  const withFlows = (flows: SimulatedFlow[]) => ({ ...noBalances, flows });
+
+  it("sums external outflows by category, uncategorized apart", () => {
+    const result = withFlows([
+      flow({ date: "2026-12-12", amount: -4000, categoryId: FOOD }),
+      flow({ date: "2027-01-12", amount: -2500, categoryId: FOOD }),
+      flow({ date: "2027-01-15", amount: -700, categoryId: null }),
+      flow({ date: "2027-01-28", amount: 250000, categoryId: null }),
+      flow({ date: "2027-01-30", amount: -30000, categoryId: HOUSING, external: false }),
+      flow({ date: "2026-12-09", amount: -100, categoryId: FOOD }),
+      flow({ date: "2027-04-01", amount: -400, categoryId: FOOD }),
+      flow({ date: RANGE_TO, amount: -50, categoryId: null }),
+    ]);
+
+    const expenses = expensesByCategory(result, [checking], options());
+
+    expect(expenses).toEqual([
+      { categoryId: FOOD, amount: 6500 },
+      { categoryId: null, amount: 750 },
+    ]);
+  });
+
+  it("estimated, planned and simulated flows all count", () => {
+    const result = withFlows([
+      flow({ amount: -1000, categoryId: LEISURE, source: TRANSACTION }),
+      flow({
+        amount: -2000,
+        categoryId: LEISURE,
+        source: { kind: "occurrence", plannedItemId: 3, nominalDate: "2026-12-15" },
+      }),
+      flow({ amount: -3000, categoryId: LEISURE, source: { kind: "estimate", categoryId: LEISURE } }),
+      flow({ amount: -4000, categoryId: LEISURE, source: { kind: "modification", modificationId: 9 } }),
+    ]);
+
+    expect(expensesByCategory(result, [checking], options())).toEqual([
+      { categoryId: LEISURE, amount: 10000 },
+    ]);
+  });
+
+  it("sorted by amount", () => {
+    const result = withFlows([
+      flow({ amount: -500, categoryId: LEISURE }),
+      flow({ amount: -900, categoryId: null }),
+      flow({ amount: -900, categoryId: HOUSING }),
+      flow({ amount: -900, categoryId: FOOD }),
+      flow({ amount: -2000, categoryId: LEISURE }),
+    ]);
+
+    // Largest first; a tie goes by category id, uncategorized last.
+    expect(expensesByCategory(result, [checking], options())).toEqual([
+      { categoryId: LEISURE, amount: 2500 },
+      { categoryId: FOOD, amount: 900 },
+      { categoryId: HOUSING, amount: 900 },
+      { categoryId: null, amount: 900 },
+    ]);
+  });
+
+  it("converts each flow at the rate of today and leaves out accounts without rate or archived", () => {
+    const result = withFlows([
+      flow({ accountId: US_CHECKING, amount: -5, categoryId: FOOD }),
+      flow({ accountId: US_CHECKING, amount: -5, categoryId: FOOD }),
+      flow({ accountId: CHF_SAVINGS, amount: -5000, categoryId: FOOD }),
+      flow({ accountId: ARCHIVED, amount: -7000, categoryId: FOOD }),
+    ]);
+
+    const expenses = expensesByCategory(result, [usChecking, chfSavings, archived], options());
+
+    // 5 USD cents give 5 EUR cents on their own, twice: not 9 cents from a sum of 10.
+    expect(expenses).toEqual([{ categoryId: FOOD, amount: 10 }]);
+  });
+
+  it("refuses a today outside the range", () => {
+    expect(() =>
+      expensesByCategory(noBalances, [checking], options({ today: "2027-04-02" })),
+    ).toThrow(new RangeError("Today 2027-04-02 is outside the range 2026-12-01 to 2027-03-31"));
   });
 });
