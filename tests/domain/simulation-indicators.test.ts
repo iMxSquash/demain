@@ -426,7 +426,7 @@ describe("expensesByCategory", () => {
 
   it("sums external outflows by category, uncategorized apart", () => {
     const result = withFlows([
-      flow({ date: "2026-12-12", amount: -4000, categoryId: FOOD }),
+      flow({ date: TODAY, amount: -4000, categoryId: FOOD }),
       flow({ date: "2027-01-12", amount: -2500, categoryId: FOOD }),
       flow({ date: "2027-01-15", amount: -700, categoryId: null }),
       flow({ date: "2027-01-28", amount: 250000, categoryId: null }),
@@ -489,8 +489,8 @@ describe("expensesByCategory", () => {
 
   it("converts each flow at the rate of today and leaves out accounts without rate or archived", () => {
     const result = withFlows([
-      flow({ accountId: US_CHECKING, amount: -5, categoryId: FOOD }),
-      flow({ accountId: US_CHECKING, amount: -5, categoryId: FOOD }),
+      flow({ accountId: US_CHECKING, date: "2027-02-02", amount: -5, categoryId: FOOD }),
+      flow({ accountId: US_CHECKING, date: "2027-02-03", amount: -5, categoryId: FOOD }),
       flow({ accountId: CHF_SAVINGS, amount: -5000, categoryId: FOOD }),
       flow({ accountId: ARCHIVED, amount: -7000, categoryId: FOOD }),
     ]);
@@ -499,6 +499,29 @@ describe("expensesByCategory", () => {
 
     // 5 USD cents give 5 EUR cents on their own, twice: not 9 cents from a sum of 10.
     expect(expenses).toEqual([{ categoryId: FOOD, amount: 10 }]);
+  });
+
+  it("leaves out a category whose outflows convert to nothing", () => {
+    // At 0.40 EUR to the dollar, 1 USD cent is worth 0.4 EUR cent, which rounds to 0.
+    const cheapDollar: ExchangeRate[] = [
+      { date: "2026-12-05", base: "USD", quote: "EUR", rate: 40_000_000 },
+    ];
+    const result = withFlows([
+      flow({ amount: -900, categoryId: FOOD }),
+      flow({ accountId: US_CHECKING, amount: -1, categoryId: LEISURE }),
+    ]);
+
+    expect(
+      expensesByCategory(result, [checking, usChecking], options({ rates: cheapDollar })),
+    ).toEqual([{ categoryId: FOOD, amount: 900 }]);
+  });
+
+  it("counts the range end when today is the range end", () => {
+    const result = withFlows([flow({ date: RANGE_TO, amount: -300, categoryId: FOOD })]);
+
+    expect(expensesByCategory(result, [checking], options({ today: RANGE_TO }))).toEqual([
+      { categoryId: FOOD, amount: 300 },
+    ]);
   });
 
   it("refuses a today outside the range", () => {

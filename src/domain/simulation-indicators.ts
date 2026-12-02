@@ -225,9 +225,13 @@ export function expensesByCategory(
     byCategory.set(flow.categoryId, sum + account.convert(-flow.amount));
   }
   const idOrder = (id: number | null) => id ?? Number.POSITIVE_INFINITY;
-  return [...byCategory]
-    .map(([categoryId, amount]) => ({ categoryId, amount }))
-    .sort((a, b) => b.amount - a.amount || idOrder(a.categoryId) - idOrder(b.categoryId));
+  return (
+    [...byCategory]
+      .map(([categoryId, amount]) => ({ categoryId, amount }))
+      // Cents of another currency can round to nothing: such a category has no expense.
+      .filter((row) => row.amount > 0)
+      .sort((a, b) => b.amount - a.amount || idOrder(a.categoryId) - idOrder(b.categoryId))
+  );
 }
 
 /** Scenario minus reference: positive means the scenario costs more (D10). */
