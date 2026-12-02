@@ -30,7 +30,7 @@ export interface CategoryRow {
 }
 
 // Seven rows fit a block on a phone without a scroll (DESIGN.md section 20).
-export const SHOWN_CATEGORIES = 6;
+const SHOWN_CATEGORIES = 6;
 // Domain of a scale with nothing but zeros, so that it still has one.
 const FLAT_MAX = 1;
 

@@ -1494,7 +1494,7 @@ Diagram 1 follows this section and the references measure for measure, with thes
 - A category absent from a simulation is a zero row there, so the rows line up from block to block.
 - When only one category is left after the first 6, it keeps its own row instead of an Other of one (seven rows at most either way).
 - A tie in the order goes by category id, uncategorized last, as `expensesByCategory`.
-- The blocks and the table are server components with percent widths, no SVG and no `useElementWidth`, since nothing in them depends on the pixel width.
+- The blocks and the table are server components: each bar is an SVG rect with a percentage width (a style attribute would be refused by the content security policy), so nothing depends on the pixel width and there is no `useElementWidth`.
 
 ## 21. Open points
 

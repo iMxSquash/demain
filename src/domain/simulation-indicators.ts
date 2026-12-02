@@ -58,6 +58,12 @@ function assertDateInRange(label: string, date: string, range: DateRange): void 
   }
 }
 
+function assertRangeAndToday(range: DateRange, today: string): void {
+  assertCalendarDate("Range start", range.from);
+  assertCalendarDate("Range end", range.to);
+  assertDateInRange("Today", today, range);
+}
+
 /**
  * The active accounts whose currency has a rate on today, each with its converter, and the
  * currencies left out. Every account converts at the same date, so a missing rate is the same
@@ -99,9 +105,7 @@ export function computeIndicators(
   options: IndicatorOptions,
 ): SimulationIndicators {
   const { range, today, savingsDate } = options;
-  assertCalendarDate("Range start", range.from);
-  assertCalendarDate("Range end", range.to);
-  assertDateInRange("Today", today, range);
+  assertRangeAndToday(range, today);
   assertDateInRange("Savings date", savingsDate, range);
   const { counted, missingRates } = countedAccounts(accounts, options);
   const dayOn = dayLookup(result);
@@ -168,9 +172,7 @@ export function monthlyIncomeAndExpenses(
   options: IndicatorOptions,
 ): MonthIncomeAndExpenses[] {
   const { range, today } = options;
-  assertCalendarDate("Range start", range.from);
-  assertCalendarDate("Range end", range.to);
-  assertDateInRange("Today", today, range);
+  assertRangeAndToday(range, today);
   const { counted } = countedAccounts(accounts, options);
 
   const byMonth = new Map<string, MonthIncomeAndExpenses>();
@@ -211,9 +213,7 @@ export function expensesByCategory(
   options: IndicatorOptions,
 ): CategoryExpenses[] {
   const { range, today } = options;
-  assertCalendarDate("Range start", range.from);
-  assertCalendarDate("Range end", range.to);
-  assertDateInRange("Today", today, range);
+  assertRangeAndToday(range, today);
   const { counted } = countedAccounts(accounts, options);
 
   const byCategory = new Map<number | null, number>();

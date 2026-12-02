@@ -228,7 +228,9 @@ describe("CategoryBars", () => {
     const row = ["Housing", "Transport", "Family", "Food", "Leisure", "Uncategorized", "Other"];
 
     expect(names).toEqual([...row, ...row, ...row, ...row]);
-    expect(markup).toContain("width:77.1%");
+    expect(markup).toContain('width="77.1%"');
+    // The content security policy refuses style attributes from the server.
+    expect(markup).not.toContain("style=");
     expect(markup).toContain("-€12,437.82");
   });
 

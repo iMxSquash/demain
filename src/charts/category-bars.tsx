@@ -31,6 +31,9 @@ export interface CategoryBarsProps {
   text: CategoryBarsText;
 }
 
+// Fully rounded ends (owner, 29 Nov 2026).
+const BAR_HEIGHT = 10;
+
 interface LabelledCategoryRow extends CategoryRow {
   label: string;
   /** Grouped category names for the Other row, joined by ", ". */
@@ -100,7 +103,7 @@ export function CategoryBars({
               <span className="min-w-0 font-medium">{simulation.label}</span>
               <span className={estimateClass}>{text.estimate}</span>
             </p>
-            <ul className="m-0 grid list-none gap-2 p-0">
+            <ul className="grid gap-2">
               {rows.map((row) => (
                 <li
                   key={row.key}
@@ -109,12 +112,21 @@ export function CategoryBars({
                   <span data-category-name="" title={row.label} className="truncate">
                     {row.label}
                   </span>
-                  <span aria-hidden="true" className={styles.categoryBarTrack}>
-                    <span
-                      className={styles.categoryBarFill}
-                      style={{ width: `${row.widths[simulationIndex] ?? 0}%` }}
+                  {/* An SVG width, since the content security policy refuses style attributes. */}
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    width="100%"
+                    height={BAR_HEIGHT}
+                    className="block"
+                  >
+                    <rect
+                      width={`${row.widths[simulationIndex] ?? 0}%`}
+                      height={BAR_HEIGHT}
+                      rx={BAR_HEIGHT / 2}
+                      fill="currentColor"
                     />
-                  </span>
+                  </svg>
                   <span className="whitespace-nowrap tabular-nums">
                     {formatExpense(row.amounts[simulationIndex] ?? 0, currency, locale)}
                   </span>
