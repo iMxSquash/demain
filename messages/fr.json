@@ -169,6 +169,15 @@
     "reading": "{name} : revenus {income}, dépenses {expenses}",
     "fromDay": "depuis le {day}"
   },
+  "categoryChart": {
+    "title": "Dépenses par catégorie",
+    "intro": "Du {from} au {to}. Les 6 catégories au montant le plus élevé dans une simulation, dans cet ordre, puis Autres.",
+    "uncategorized": "Sans catégorie",
+    "other": "Autres",
+    "group": "{name}, dépenses par catégorie, estimation",
+    "caption": "Dépenses par catégorie, tableau de données",
+    "category": "Catégorie"
+  },
   "accounts": {
     "metaTitle": "Comptes | Demain",
     "title": "Comptes",

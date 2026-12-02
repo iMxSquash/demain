@@ -58,6 +58,12 @@ function assertDateInRange(label: string, date: string, range: DateRange): void 
   }
 }
 
+function assertRangeAndToday(range: DateRange, today: string): void {
+  assertCalendarDate("Range start", range.from);
+  assertCalendarDate("Range end", range.to);
+  assertDateInRange("Today", today, range);
+}
+
 /**
  * The active accounts whose currency has a rate on today, each with its converter, and the
  * currencies left out. Every account converts at the same date, so a missing rate is the same
@@ -99,9 +105,7 @@ export function computeIndicators(
   options: IndicatorOptions,
 ): SimulationIndicators {
   const { range, today, savingsDate } = options;
-  assertCalendarDate("Range start", range.from);
-  assertCalendarDate("Range end", range.to);
-  assertDateInRange("Today", today, range);
+  assertRangeAndToday(range, today);
   assertDateInRange("Savings date", savingsDate, range);
   const { counted, missingRates } = countedAccounts(accounts, options);
   const dayOn = dayLookup(result);
@@ -168,9 +172,7 @@ export function monthlyIncomeAndExpenses(
   options: IndicatorOptions,
 ): MonthIncomeAndExpenses[] {
   const { range, today } = options;
-  assertCalendarDate("Range start", range.from);
-  assertCalendarDate("Range end", range.to);
-  assertDateInRange("Today", today, range);
+  assertRangeAndToday(range, today);
   const { counted } = countedAccounts(accounts, options);
 
   const byMonth = new Map<string, MonthIncomeAndExpenses>();
@@ -190,6 +192,46 @@ export function monthlyIncomeAndExpenses(
     else row.expenses += account.convert(-flow.amount);
   }
   return [...byMonth.values()];
+}
+
+export interface CategoryExpenses {
+  /** Null: uncategorized, a category like the others (D1). */
+  categoryId: number | null;
+  /** Outflows to outside the user's accounts, as a positive sum. */
+  amount: number;
+}
+
+/**
+ * Expenses of each category from today to the range end (diagram 3 of the comparison), every flow
+ * counted whatever its source: real, planned, estimated or simulated. A transfer between the
+ * user's accounts is not an expense (D10). Accounts and conversion are those of the indicators.
+ * Largest first; a tie goes by category id, uncategorized last.
+ */
+export function expensesByCategory(
+  result: SimulationResult,
+  accounts: readonly IndicatorAccount[],
+  options: IndicatorOptions,
+): CategoryExpenses[] {
+  const { range, today } = options;
+  assertRangeAndToday(range, today);
+  const { counted } = countedAccounts(accounts, options);
+
+  const byCategory = new Map<number | null, number>();
+  for (const flow of result.flows) {
+    if (!flow.external || flow.amount >= 0 || flow.date < today || flow.date > range.to) continue;
+    const account = counted.get(flow.accountId);
+    if (account === undefined) continue;
+    const sum = byCategory.get(flow.categoryId) ?? 0;
+    byCategory.set(flow.categoryId, sum + account.convert(-flow.amount));
+  }
+  const idOrder = (id: number | null) => id ?? Number.POSITIVE_INFINITY;
+  return (
+    [...byCategory]
+      .map(([categoryId, amount]) => ({ categoryId, amount }))
+      // Cents of another currency can round to nothing: such a category has no expense.
+      .filter((row) => row.amount > 0)
+      .sort((a, b) => b.amount - a.amount || idOrder(a.categoryId) - idOrder(b.categoryId))
+  );
 }
 
 /** Scenario minus reference: positive means the scenario costs more (D10). */
