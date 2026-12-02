@@ -1389,9 +1389,9 @@ A card (`h2` "Income and expenses per month"). **Every simulation grouped by def
 
 A card (`h2` "Expenses by category"), muted line "From 29 Nov 2026 to 30 Nov 2028. The 6 categories with the largest amount in any simulation, in that order, then Other."
 
-- **Small multiples, one group per simulation** (proposed), two columns from 640 px of container, one below. Each group is a block on the blur (`holo`, `rounded-control`, padding 16, not interactive): the name of the simulation in medium and the "Estimate" pill on one row, then one row per category: the category name (7.5 em), an ink bar 10 px tall with fully rounded ends (owner, 29 Nov 2026), and the amount, 8 px apart. The groups name their simulation, so the bars need no pattern.
-- **One order for every group** (proposed): by the largest amount any compared simulation spends in the category, so that a category a draft adds or raises (the loan of Buy a car in Transport) is not hidden in Other, and the rows line up from group to group. Inside a group the bars are therefore not ranked by their own amount (Transport sits above Family in the constant pace). All bars share one scale.
-- **Six categories, then "Other"** (proposed): seven rows fit a group on a phone without a scroll; "Other" sums the rest and its table row names them ("Utilities, Telecom"). "Uncategorized" is a category like the others (D1).
+- **Small multiples, one group per simulation** (owner, 1 Dec 2026), two columns from 640 px of container, one below. Each group is a block on the blur (`holo`, `rounded-control`, padding 16, not interactive): the name of the simulation in medium and the "Estimate" pill on one row, then one row per category: the category name (7.5 em), an ink bar 10 px tall with fully rounded ends (owner, 29 Nov 2026), and the amount, 8 px apart. The groups name their simulation, so the bars need no pattern.
+- **One order for every group** (owner, 1 Dec 2026): by the largest amount any compared simulation spends in the category, so that a category a draft adds or raises (the loan of Buy a car in Transport) is not hidden in Other, and the rows line up from group to group. Inside a group the bars are therefore not ranked by their own amount (Transport sits above Family in the constant pace). All bars share one scale.
+- **Six categories, then "Other"** (owner, 1 Dec 2026): seven rows fit a group on a phone without a scroll; "Other" sums the rest and its table row names them ("Utilities, Telecom"). "Uncategorized" is a category like the others (D1).
 - **No pie** (issue #239): angles need colour to be told apart and are hard to compare.
 - **Table:** Category, then one column per simulation, the same seven rows.
 
@@ -1487,13 +1487,22 @@ Diagram 1 follows this section and the references measure for measure, with thes
 - Income counts every inflow from outside the user's accounts, interest and a received loan principal included (DOMAIN, "income the inflows from outside").
 - The zoom row, the wheel, the drag and the keyboard reading are shared with diagram 1 (`src/charts/month-zoom.tsx`).
 
+### As built (#242)
+
+- The shape follows the owner decision of 1 Dec 2026 (small multiples, one block per simulation), not the shape of the issue (one group per category with a patterned bar per simulation).
+- The 6 categories, Other and the shared order are computed in the chart geometry (`buildCategoryRows`), not in the domain, and `expensesByCategory` keeps the signature of the issue.
+- A category absent from a simulation is a zero row there, so the rows line up from block to block.
+- When only one category is left after the first 6, it keeps its own row instead of an Other of one (seven rows at most either way).
+- A tie in the order goes by category id, uncategorized last, as `expensesByCategory`.
+- The blocks and the table are server components with percent widths, no SVG and no `useElementWidth`, since nothing in them depends on the pixel width.
+
 ## 21. Open points
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
-- **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the small multiples of diagram 3 and their order, the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there. Sections 6 and 18 keep their interim wording on the tab bar until Simulations lands.
+- **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there. Sections 6 and 18 keep their interim wording on the tab bar until Simulations lands.
 
 - **Calendar:** the owner approved the rendered references of section 18 on 24 Nov 2026 and answered open question 9 of DECISIONS.md (the navigation, the due count on a phone, the Overdue pill, the labels by type, the dedicated page of "Link a transaction"). What remains: the "Link a transaction" page itself is to be validated on `components.html`; its route and the default date range of its filters are not decided; whether its account select may widen the list to the other accounts of the same currency is to be confirmed (DECISIONS.md, open question 11); and section 6 and the ROADMAP row "Phone layout details" keep the interim wording until #173 lands and updates them. Section 4 should name amber as "needs attention" when its colour rules are next edited (open question 10).
 
