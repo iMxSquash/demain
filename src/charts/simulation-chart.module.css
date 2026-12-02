@@ -337,3 +337,23 @@
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+
+/* ---- Diagram 3, expenses by category (category-bars.tsx). ---- */
+
+/* The Estimate tag sits in the heading row of each block rather than over a plot. */
+.estimateInline {
+  position: static;
+  flex-shrink: 0;
+}
+
+.categoryBarTrack {
+  display: block;
+  height: 10px;
+}
+
+.categoryBarFill {
+  display: block;
+  height: 100%;
+  background: var(--color-on-holo);
+  border-radius: var(--radius-pill);
+}

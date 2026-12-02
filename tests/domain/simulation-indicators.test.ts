@@ -452,8 +452,16 @@ describe("expensesByCategory", () => {
         categoryId: LEISURE,
         source: { kind: "occurrence", plannedItemId: 3, nominalDate: "2026-12-15" },
       }),
-      flow({ amount: -3000, categoryId: LEISURE, source: { kind: "estimate", categoryId: LEISURE } }),
-      flow({ amount: -4000, categoryId: LEISURE, source: { kind: "modification", modificationId: 9 } }),
+      flow({
+        amount: -3000,
+        categoryId: LEISURE,
+        source: { kind: "estimate", categoryId: LEISURE },
+      }),
+      flow({
+        amount: -4000,
+        categoryId: LEISURE,
+        source: { kind: "modification", modificationId: 9 },
+      }),
     ]);
 
     expect(expensesByCategory(result, [checking], options())).toEqual([

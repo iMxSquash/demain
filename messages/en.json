@@ -169,6 +169,15 @@
     "reading": "{name}: income {income}, expenses {expenses}",
     "fromDay": "from {day}"
   },
+  "categoryChart": {
+    "title": "Expenses by category",
+    "intro": "From {from} to {to}. The 6 categories with the largest amount in any simulation, in that order, then Other.",
+    "uncategorized": "Uncategorized",
+    "other": "Other",
+    "group": "{name}, expenses by category, estimate",
+    "caption": "Expenses by category, data table",
+    "category": "Category"
+  },
   "accounts": {
     "metaTitle": "Accounts | Demain",
     "title": "Accounts",
