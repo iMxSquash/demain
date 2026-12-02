@@ -234,6 +234,14 @@ describe("CategoryBars", () => {
     expect(markup).toContain("-€12,437.82");
   });
 
+  it("every amount column reserves the widest amount of every block, so bar tracks match", () => {
+    const ghosts = markup.match(/<span aria-hidden="true" class="invisible[^"]*">[^<]*</g) ?? [];
+
+    // 4 blocks of 7 rows, each holding a hidden copy of the widest amount of the chart.
+    expect(ghosts).toHaveLength(28);
+    expect(ghosts.every((ghost) => ghost.endsWith(">-€16,128.00<"))).toBe(true);
+  });
+
   it("refuses a category without a name", () => {
     const unnamed = { ...props(), categoryNames: { [HOUSING]: "Housing" } };
 

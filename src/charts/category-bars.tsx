@@ -87,6 +87,10 @@ export function CategoryBars({
   text,
 }: CategoryBarsProps) {
   const rows = buildLabelledRows(simulations, categoryNames, text);
+  // Digits are tabular, so the longest label is the widest.
+  const widest = rows
+    .flatMap((row) => row.amounts.map((amount) => formatExpense(amount, currency, locale)))
+    .reduce((a, b) => (b.length > a.length ? b : a), "");
   const estimateClass = `${styles.estimate ?? ""} ${styles.estimateInline ?? ""}`;
 
   return (
@@ -103,12 +107,10 @@ export function CategoryBars({
               <span className="min-w-0 font-medium">{simulation.label}</span>
               <span className={estimateClass}>{text.estimate}</span>
             </p>
-            <ul className="grid gap-2">
+            {/* The rows share the columns of the list, so a short amount never widens a bar track. */}
+            <ul className="grid grid-cols-[7.5em_minmax(0,1fr)_auto] gap-2 text-caption">
               {rows.map((row) => (
-                <li
-                  key={row.key}
-                  className="grid grid-cols-[7.5em_minmax(0,1fr)_auto] items-center gap-2 text-caption"
-                >
+                <li key={row.key} className="col-span-3 grid grid-cols-subgrid items-center">
                   <span data-category-name="" title={row.label} className="truncate">
                     {row.label}
                   </span>
@@ -127,8 +129,15 @@ export function CategoryBars({
                       fill="currentColor"
                     />
                   </svg>
-                  <span className="whitespace-nowrap tabular-nums">
-                    {formatExpense(row.amounts[simulationIndex] ?? 0, currency, locale)}
+                  {/* The widest amount, hidden in the same cell, gives every block the same
+                      amount column and so the same bar track: one scale across blocks. */}
+                  <span className="grid justify-items-end whitespace-nowrap tabular-nums">
+                    <span className="col-start-1 row-start-1">
+                      {formatExpense(row.amounts[simulationIndex] ?? 0, currency, locale)}
+                    </span>
+                    <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+                      {widest}
+                    </span>
                   </span>
                 </li>
               ))}
