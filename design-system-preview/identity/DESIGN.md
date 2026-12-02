@@ -1495,6 +1495,9 @@ Diagram 1 follows this section and the references measure for measure, with thes
 - When only one category is left after the first 6, it keeps its own row instead of an Other of one (seven rows at most either way).
 - A tie in the order goes by category id, uncategorized last, as `expensesByCategory`.
 - The blocks and the table are server components: each bar is an SVG rect with a percentage width (a style attribute would be refused by the content security policy), so nothing depends on the pixel width and there is no `useElementWidth`.
+- One bar track for every row and every block: the rows of a block share the columns of its list (`subgrid`), and every amount cell holds a hidden copy of the widest amount of the chart, so a percentage gives the same length everywhere. The reference CSS sizes the amount column per row, which drew a 75 % bar at about 80 % next to a shorter amount.
+- Category and simulation names wrap rather than being cut, as in the reference, since a cut name in a block that is not focusable could not be read in full by keyboard or touch.
+- The table follows the table of diagram 2 (`BarTable`), on the same page: column headings in body text, row headings in medium, rows of about 38 px. The reference draws label-style uppercase muted headings, regular row headings and 48 px rows. To be aligned with the owner, for both tables at once.
 
 ## 21. Open points
 
