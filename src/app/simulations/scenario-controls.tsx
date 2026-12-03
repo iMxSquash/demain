@@ -8,7 +8,7 @@ import { useFormStatus } from "react-dom";
 
 import { Button } from "../../components/button";
 import { Icon } from "../../components/icon";
-import { MAX_LABEL_LENGTH } from "../../domain/modification-parameters";
+import { MAX_LABEL_LENGTH } from "../../domain/modification-label";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { Modal } from "../modal";
 import { useFocusFirstError } from "../use-focus-first-error";
