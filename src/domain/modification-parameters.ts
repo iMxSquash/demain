@@ -15,8 +15,8 @@ import type {
   SavingsGoal,
   SubscriptionChange,
 } from "./modification";
+import { MAX_LABEL_LENGTH } from "./modification-label";
 
-const MAX_LABEL_LENGTH = 80;
 const MAX_LOAN_MONTHS = 600;
 const MAX_RATE_BP = 10000;
 const MIN_BUDGET_CHANGE_BP = -10000;

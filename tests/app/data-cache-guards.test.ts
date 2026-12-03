@@ -35,6 +35,9 @@ function calls(code: string[], pattern: RegExp): boolean {
 describe("data cache guards", () => {
   it("finds the server actions it is meant to check", () => {
     expect(SERVER_ACTION_MODULES.length).toBeGreaterThan(AUTH_ACTIONS.size);
+    expect(SERVER_ACTION_MODULES.map(({ relative }) => relative)).toContain(
+      "src/app/simulations/actions.ts",
+    );
   });
 
   it("refreshes the cached data in every server action module that opens the database", () => {

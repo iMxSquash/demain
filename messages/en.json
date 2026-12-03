@@ -432,6 +432,41 @@
       "unavailable": "This occurrence cannot take a transaction any more."
     }
   },
+  "simulations": {
+    "metaTitle": "Simulations | Demain",
+    "title": "Simulations",
+    "settingsLink": "Estimation settings",
+    "newName": "Name of the new scenario",
+    "newHint": "1 to 80 characters. For example Buy a car.",
+    "create": "Create scenario",
+    "caption": "Simulations",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "modifications": "Modifications",
+      "actions": "Actions"
+    },
+    "reference": "Constant pace",
+    "status": {
+      "reference": "Reference",
+      "draft": "Draft",
+      "validated": "Validated on {date}"
+    },
+    "modificationSummary": "{count, plural, =0 {No modification} one {# modification} other {# modifications}}",
+    "referenceSummary": "No modification. Always compared first.",
+    "empty": "No scenario yet. Name one above to try a change without touching your plan.",
+    "copyName": "{name} (copy)",
+    "keepIt": "Keep it",
+    "renameLabel": "Rename {name}",
+    "renameField": "Name",
+    "rename": "Rename",
+    "duplicateLabel": "Duplicate {name}",
+    "deleteLabel": "Delete {name}",
+    "deleteTitle": "Delete {name}?",
+    "delete": "Delete",
+    "deleteDraft": "{count, plural, =0 {The scenario is deleted.} one {The scenario and its modification are deleted.} other {The scenario and its # modifications are deleted.}} Nothing real changes.",
+    "deleteValidated": "{count, plural, =0 {The scenario is deleted.} one {The scenario and its modification are deleted.} other {The scenario and its # modifications are deleted.}} {planned, plural, =0 {It created no planned item.} one {The planned item it created stays, without a link to the scenario.} other {The # planned items it created stay, without a link to the scenario.}}"
+  },
   "calendar": {
     "metaTitle": "Calendar lines | Demain",
     "metaTitleMonth": "Calendar lines, {month} | Demain",
@@ -1595,6 +1630,9 @@
     "scenarioCannotBeValidated": "The scenario cannot be validated: correct or remove the modifications listed",
     "scenarioMissing": "The scenario does not exist",
     "scenarioNameInvalid": "A scenario name has 1 to 80 characters",
+    "scenarioRenamed": "Scenario renamed.",
+    "scenarioDuplicated": "{name} is a new draft.",
+    "scenarioDeleted": "Scenario deleted.",
     "modificationMissing": "The modification does not exist",
     "modificationLabelInvalid": "A modification name has 1 to 80 characters",
     "modificationParametersInvalid": "The values of this modification are not valid",

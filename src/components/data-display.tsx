@@ -23,6 +23,8 @@ interface DataTableProps {
   /** Keeps the caption for assistive technology only, when a heading above already says it. */
   hideCaption?: boolean;
   children: ReactNode;
+  /** Shown in the card under the table, such as the empty state of a list that keeps a fixed row. */
+  after?: ReactNode;
 }
 
 /**
@@ -34,6 +36,7 @@ export function DataTable({
   regionLabel = caption,
   hideCaption = false,
   children,
+  after,
 }: DataTableProps) {
   return (
     <div className="rounded-card bg-surface p-4 @3xl:p-6">
@@ -44,6 +47,7 @@ export function DataTable({
           {children}
         </table>
       </div>
+      {after}
     </div>
   );
 }

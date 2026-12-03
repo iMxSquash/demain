@@ -432,6 +432,41 @@
       "unavailable": "Cette occurrence ne peut plus recevoir de transaction."
     }
   },
+  "simulations": {
+    "metaTitle": "Simulations | Demain",
+    "title": "Simulations",
+    "settingsLink": "Réglages de l'estimation",
+    "newName": "Nom du nouveau scénario",
+    "newHint": "De 1 à 80 caractères. Par exemple Acheter une voiture.",
+    "create": "Créer le scénario",
+    "caption": "Simulations",
+    "columns": {
+      "name": "Nom",
+      "status": "Statut",
+      "modifications": "Modifications",
+      "actions": "Actions"
+    },
+    "reference": "Rythme constant",
+    "status": {
+      "reference": "Référence",
+      "draft": "Brouillon",
+      "validated": "Validé le {date}"
+    },
+    "modificationSummary": "{count, plural, =0 {Aucune modification} one {# modification} other {# modifications}}",
+    "referenceSummary": "Aucune modification. Toujours comparé en premier.",
+    "empty": "Aucun scénario pour l'instant. Nommez-en un ci-dessus pour essayer un changement sans toucher à votre plan.",
+    "copyName": "{name} (copie)",
+    "keepIt": "Le garder",
+    "renameLabel": "Renommer {name}",
+    "renameField": "Nom",
+    "rename": "Renommer",
+    "duplicateLabel": "Dupliquer {name}",
+    "deleteLabel": "Supprimer {name}",
+    "deleteTitle": "Supprimer {name} ?",
+    "delete": "Supprimer",
+    "deleteDraft": "{count, plural, =0 {Le scénario est supprimé.} one {Le scénario et sa modification sont supprimés.} other {Le scénario et ses # modifications sont supprimés.}} Rien de réel ne change.",
+    "deleteValidated": "{count, plural, =0 {Le scénario est supprimé.} one {Le scénario et sa modification sont supprimés.} other {Le scénario et ses # modifications sont supprimés.}} {planned, plural, =0 {Il n'a créé aucun élément planifié.} one {L'élément planifié qu'il a créé reste, sans lien avec le scénario.} other {Les # éléments planifiés qu'il a créés restent, sans lien avec le scénario.}}"
+  },
   "calendar": {
     "metaTitle": "Lignes du calendrier | Demain",
     "metaTitleMonth": "Lignes du calendrier, {month} | Demain",
@@ -1595,6 +1630,9 @@
     "scenarioCannotBeValidated": "Le scénario ne peut pas être validé : corrigez ou supprimez les modifications listées",
     "scenarioMissing": "Le scénario n'existe pas",
     "scenarioNameInvalid": "Le nom d'un scénario compte de 1 à 80 caractères",
+    "scenarioRenamed": "Scénario renommé.",
+    "scenarioDuplicated": "{name} est un nouveau brouillon.",
+    "scenarioDeleted": "Scénario supprimé.",
     "modificationMissing": "La modification n'existe pas",
     "modificationLabelInvalid": "Le nom d'une modification compte de 1 à 80 caractères",
     "modificationParametersInvalid": "Les valeurs de cette modification ne sont pas valides",
