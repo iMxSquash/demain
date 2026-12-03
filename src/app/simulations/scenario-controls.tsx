@@ -175,8 +175,8 @@ export interface ScenarioActionsProps {
 type OpenDialog = "rename" | "delete" | null;
 
 /**
- * Rename (drafts only), Duplicate and Delete. On a validated row the place of Rename stays
- * empty, so the other icons keep their column from row to row (DESIGN 19).
+ * Rename (drafts only), Duplicate and Delete. In the table, the place of Rename stays empty on a
+ * validated row, so the other icons keep their column from row to row (DESIGN 19).
  */
 export function ScenarioActions({ id, name, isDraft, deleteMessage, align }: ScenarioActionsProps) {
   const t = useTranslations("simulations");
@@ -192,9 +192,10 @@ export function ScenarioActions({ id, name, isDraft, deleteMessage, align }: Sce
           label={t("renameLabel", { name })}
           onClick={() => setOpen("rename")}
         />
-      ) : (
+      ) : align === "end" ? (
+        // Only the table keeps the place, so the icons stay in their columns (DESIGN 19).
         <span aria-hidden="true" className="size-11 flex-none" />
-      )}
+      ) : null}
       <form action={duplicateScenarioAction.bind(null, id)}>
         <DuplicateButton label={t("duplicateLabel", { name })} />
       </form>

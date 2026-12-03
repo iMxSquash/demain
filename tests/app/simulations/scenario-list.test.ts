@@ -91,7 +91,7 @@ describe("the scenario list", () => {
   it.each([
     ["en", en],
     ["fr", fr],
-  ] as const)("has every text of the page and its dialogs in %s", (locale, messages) => {
+  ] as const)("every key exists in English and in French: %s", (locale, messages) => {
     const t = createTranslator({
       locale,
       messages,
@@ -101,7 +101,27 @@ describe("the scenario list", () => {
       },
     });
 
+    const feedback = createTranslator({
+      locale,
+      messages,
+      namespace: "feedback",
+      onError: (error) => {
+        throw error;
+      },
+    });
     const texts = [
+      feedback("scenarioRenamed"),
+      feedback("scenarioDuplicated", { name: "Buy a car (copy)" }),
+      feedback("scenarioDeleted"),
+      t("metaTitle"),
+      t("caption"),
+      t("columns.name"),
+      t("columns.status"),
+      t("columns.modifications"),
+      t("columns.actions"),
+      t("renameField"),
+      t("rename"),
+      t("delete"),
       t("title"),
       t("settingsLink"),
       t("newName"),

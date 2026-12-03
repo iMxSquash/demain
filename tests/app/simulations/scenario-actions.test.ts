@@ -112,7 +112,7 @@ describe("scenario actions", () => {
   });
 
   it.each(["", "   ", "x".repeat(81)])(
-    "refuses the name %j on its field and keeps what was typed",
+    "refuses an empty name on its field: %j, and keeps what was typed",
     async (typed) => {
       const state = await createScenarioAction(null, nameForm(typed));
 
@@ -226,6 +226,30 @@ describe("scenario actions", () => {
 
     expect(flashed()).toMatchObject({ kind: "error", ref: { key: "scenarioMissing" } });
     expect(holder.refreshData).not.toHaveBeenCalled();
+  });
+
+  it("every action calls refreshData once after writing", async () => {
+    const { id } = createScenario(db, "Buy a car", "2026-11-01");
+    const writes: [string, () => Promise<unknown>][] = [
+      ["create", () => createScenarioAction(null, nameForm("Move out")).catch(() => undefined)],
+      ["rename", () => renameScenarioAction(id, null, nameForm("New car"))],
+      ["duplicate", () => duplicateScenarioAction(id).catch(() => undefined)],
+      ["delete", () => deleteScenarioAction(id)],
+    ];
+
+    const counts = [];
+    for (const [name, write] of writes) {
+      holder.refreshData.mockClear();
+      await write();
+      counts.push([name, holder.refreshData.mock.calls.length]);
+    }
+
+    expect(counts).toEqual([
+      ["create", 1],
+      ["rename", 1],
+      ["duplicate", 1],
+      ["delete", 1],
+    ]);
   });
 
   it("changes nothing without a session", async () => {
