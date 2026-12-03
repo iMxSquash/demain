@@ -16,7 +16,7 @@ import type {
   SubscriptionChange,
 } from "./modification";
 
-const MAX_LABEL_LENGTH = 80;
+export const MAX_LABEL_LENGTH = 80;
 const MAX_LOAN_MONTHS = 600;
 const MAX_RATE_BP = 10000;
 const MIN_BUDGET_CHANGE_BP = -10000;
