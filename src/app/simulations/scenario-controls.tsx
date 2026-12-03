@@ -20,14 +20,16 @@ import {
 } from "./actions";
 import type { ScenarioNameState } from "./scenario-name";
 
-/** The name field, with the rule of the server: 1 to 80 characters once trimmed. */
-function NameInput({ id, defaultValue }: { id: string; defaultValue: string }) {
+/**
+ * The name field, with the rule of the server: 1 to 80 characters once trimmed. The other props
+ * are the hint and error links that `FormField` adds.
+ */
+function NameInput(props: Omit<ComponentPropsWithoutRef<"input">, "name" | "className">) {
   return (
     <input
-      id={id}
+      {...props}
       name="name"
       type="text"
-      defaultValue={defaultValue}
       required
       maxLength={MAX_LABEL_LENGTH}
       autoComplete="off"
@@ -113,7 +115,14 @@ function KeepItButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("simulations");
 
   return (
-    <Button type="button" variant="secondary" autoFocus onClick={onClick}>
+    <Button
+      type="button"
+      variant="secondary"
+      // The native attribute: `showModal()` runs after React's own autoFocus and would otherwise
+      // focus the first control, the name field of the rename dialog.
+      ref={(node) => node?.setAttribute("autofocus", "")}
+      onClick={onClick}
+    >
       {t("keepIt")}
     </Button>
   );
@@ -159,6 +168,8 @@ export interface ScenarioActionsProps {
   isDraft: boolean;
   /** The sentence of the delete dialog, written on the server with the counts. */
   deleteMessage: string;
+  /** Right-aligned in the table, left-aligned in the phone rows. */
+  align: "start" | "end";
 }
 
 type OpenDialog = "rename" | "delete" | null;
@@ -167,13 +178,13 @@ type OpenDialog = "rename" | "delete" | null;
  * Rename (drafts only), Duplicate and Delete. On a validated row the place of Rename stays
  * empty, so the other icons keep their column from row to row (DESIGN 19).
  */
-export function ScenarioActions({ id, name, isDraft, deleteMessage }: ScenarioActionsProps) {
+export function ScenarioActions({ id, name, isDraft, deleteMessage, align }: ScenarioActionsProps) {
   const t = useTranslations("simulations");
   const [open, setOpen] = useState<OpenDialog>(null);
   const close = () => setOpen(null);
 
   return (
-    <span className="inline-flex gap-1">
+    <div className={`flex gap-1 ${align === "end" ? "justify-end" : "justify-start"}`}>
       {isDraft ? (
         <IconButton
           type="button"
@@ -209,6 +220,6 @@ export function ScenarioActions({ id, name, isDraft, deleteMessage }: ScenarioAc
           </div>
         </form>
       </Modal>
-    </span>
+    </div>
   );
 }

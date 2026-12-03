@@ -94,7 +94,8 @@ interface ListItem {
   count: string;
   /** The phone line: "3 modifications". */
   summary: string;
-  actions: ReactNode;
+  /** Null for the reference, which has no action. */
+  actions: ((align: "start" | "end") => ReactNode) | null;
 }
 
 async function ScenarioList() {
@@ -131,8 +132,9 @@ async function ScenarioList() {
         : t("status.validated", { date: formatCalendarDate(row.validatedAt, locale) }),
     count: row.modificationCount === 0 ? common("none") : String(row.modificationCount),
     summary: t("modificationSummary", { count: row.modificationCount }),
-    actions: (
+    actions: (align) => (
       <ScenarioActions
+        align={align}
         id={row.id}
         name={row.name}
         isDraft={row.status === "draft"}
@@ -168,7 +170,7 @@ async function ScenarioList() {
                   <Pill>{item.status}</Pill>
                 </td>
                 <td className="text-right tabular-nums">{item.count}</td>
-                <td className="text-right">{item.actions}</td>
+                <td>{item.actions?.("end")}</td>
               </tr>
             ))}
           </tbody>
@@ -183,7 +185,7 @@ async function ScenarioList() {
                 <Pill>{item.status}</Pill>
                 <span className="text-caption text-text-muted">{item.summary}</span>
               </p>
-              {item.actions === null ? null : <div className="mt-1">{item.actions}</div>}
+              {item.actions === null ? null : <div className="mt-1">{item.actions("start")}</div>}
             </li>
           ))}
         </ul>
