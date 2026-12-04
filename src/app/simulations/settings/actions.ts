@@ -55,7 +55,7 @@ export async function setEstimateOverrideAction(
   try {
     const outcome = withDatabase((db) => {
       const parsed = parseOverrides(formData, loadEstimationSettings(db, today).rows, translate);
-      if (parsed.ok) {
+      if (parsed.ok && parsed.overrides.length > 0) {
         // One transaction: a line refused by the ledger leaves every other line as it was.
         db.transaction((tx) => {
           for (const override of parsed.overrides) setEstimateOverride(tx, override);

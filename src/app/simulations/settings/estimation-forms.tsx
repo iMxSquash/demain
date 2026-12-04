@@ -24,6 +24,8 @@ import type { EstimateRowText } from "./estimate-rows";
 
 const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
 const TH_CLASS = "px-2 pb-2 text-label font-medium uppercase text-text-muted";
+// A cell of the wide table; under 640 px the cells are stacked blocks.
+const TD_CLASS = "@min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2";
 const ESTIMATE_PILL_CLASS = `${chartStyles.estimate ?? ""} ${chartStyles.estimateInline ?? ""}`;
 
 const WINDOW_OPTIONS: readonly ChipOption[] = ESTIMATION_WINDOWS.map((choice) => ({
@@ -171,6 +173,8 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
         <EmptyState>{t("empty")}</EmptyState>
       ) : (
         <>
+          {/* Enter in a field submits the first submit button of the form: this one saves, not a Reset. */}
+          <button type="submit" tabIndex={-1} aria-hidden="true" className="sr-only" />
           <div
             role="region"
             aria-label={t("tableCaption")}
@@ -223,7 +227,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                       key={row.key}
                       className="block border-t border-divider py-3 first:border-t-0 first:pt-0 @min-[640px]:table-row @min-[640px]:border-t @min-[640px]:py-0 @min-[640px]:transition-colors @min-[640px]:first:border-t @min-[640px]:hover:bg-surface-sunken"
                     >
-                      <td className="block @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 @min-[640px]:whitespace-nowrap">
+                      <td className={`block ${TD_CLASS} @min-[640px]:whitespace-nowrap`}>
                         <span className="hidden @min-[640px]:inline">{row.account}</span>
                         <div className="@min-[640px]:hidden">
                           <p className="font-medium">
@@ -243,7 +247,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                         </div>
                       </td>
 
-                      <td className="hidden @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 @min-[640px]:whitespace-nowrap">
+                      <td className={`hidden ${TD_CLASS} @min-[640px]:whitespace-nowrap`}>
                         {row.category}
                       </td>
 
@@ -252,7 +256,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                       </td>
 
                       <td
-                        className={`hidden text-right tabular-nums @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 ${
+                        className={`hidden text-right tabular-nums ${TD_CLASS} ${
                           row.notEnoughHistory
                             ? "text-text-muted @min-[640px]:min-w-24"
                             : "@min-[640px]:whitespace-nowrap"
@@ -261,7 +265,9 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                         {row.average}
                       </td>
 
-                      <td className="mt-2 mb-3 flex items-center justify-between gap-3 @min-[640px]:my-0 @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 @min-[640px]:text-right @min-[640px]:whitespace-nowrap">
+                      <td
+                        className={`mt-2 mb-3 flex items-center justify-between gap-3 @min-[640px]:my-0 ${TD_CLASS} @min-[640px]:text-right @min-[640px]:whitespace-nowrap`}
+                      >
                         <span className="@min-[640px]:hidden">{t("columns.estimate")}</span>
                         <span
                           className={`inline-flex items-center gap-2 tabular-nums ${
@@ -273,7 +279,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                         </span>
                       </td>
 
-                      <td className="block @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 @min-[640px]:py-2">
+                      <td className={`block ${TD_CLASS} @min-[640px]:py-2`}>
                         <div className="flex flex-col gap-1 @min-[640px]:w-34">
                           <label
                             htmlFor={inputId}
@@ -333,8 +339,8 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                       <td
                         className={
                           row.overridden
-                            ? "mt-1 block @min-[640px]:mt-0 @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 @min-[640px]:whitespace-nowrap"
-                            : "hidden @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2"
+                            ? `mt-1 block @min-[640px]:mt-0 ${TD_CLASS} @min-[640px]:whitespace-nowrap`
+                            : `hidden ${TD_CLASS}`
                         }
                       >
                         {row.overridden ? (

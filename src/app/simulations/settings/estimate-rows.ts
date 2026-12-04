@@ -34,7 +34,7 @@ export function overrideFieldName(line: LineIdentity): string {
 }
 
 /** The keys of `simulations.settings` that a row reads. */
-export type RowTranslate = (
+type RowTranslate = (
   key:
     | "monthsUsed"
     | "monthsUsedSince"
@@ -65,7 +65,7 @@ export interface EstimateRowText {
 }
 
 /** Spending is shown as what leaves the account, without a "-0". */
-function signed(spending: number, currency: string, locale: string): string {
+export function formatSpending(spending: number, currency: string, locale: string): string {
   return formatAmount(spending === 0 ? 0 : -spending, currency, locale);
 }
 
@@ -93,8 +93,8 @@ export function describeEstimateRow(
     monthsUsed: months,
     average: notEnoughHistory
       ? t("notEnoughHistory")
-      : signed(row.averageSpending, currency, locale),
-    estimate: hasEstimate ? signed(row.monthlySpending, currency, locale) : t("noEstimate"),
+      : formatSpending(row.averageSpending, currency, locale),
+    estimate: hasEstimate ? formatSpending(row.monthlySpending, currency, locale) : t("noEstimate"),
     notEnoughHistory,
     overridden: row.overridden,
     overrideValue: row.overridden ? formatEditableAmount(row.monthlySpending, currency) : "",
@@ -108,7 +108,7 @@ export interface OverrideFormState {
   values: Record<string, string>;
 }
 
-export type ParsedOverrides =
+type ParsedOverrides =
   { ok: true; overrides: EstimateOverride[] } | { ok: false; state: OverrideFormState };
 
 /**

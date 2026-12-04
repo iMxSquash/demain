@@ -13,11 +13,10 @@ import {
   SkeletonRegion,
   SkeletonRows,
 } from "../../../components/skeleton";
-import { formatAmount } from "../../../domain/money";
 import { todayIn } from "../../../i18n/dates";
 import { requireSession } from "../../auth/session";
 import { readEstimationSettings } from "../data";
-import { describeEstimateRow } from "./estimate-rows";
+import { describeEstimateRow, formatSpending } from "./estimate-rows";
 import { EstimateLinesForm, EstimationWindowForm } from "./estimation-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -94,12 +93,7 @@ async function EstimationSettingsContent() {
   const rows = settings.rows.map((row) =>
     describeEstimateRow(row, settings.window, (key, values) => t(key, values), locale),
   );
-  // Spending is shown as what leaves the accounts, without a "-0".
-  const formattedTotal = formatAmount(
-    settings.total.amount === 0 ? 0 : -settings.total.amount,
-    settings.total.currency,
-    locale,
-  );
+  const formattedTotal = formatSpending(settings.total.amount, settings.total.currency, locale);
   // Remounts the overrides form when the stored overrides change after a save or reset.
   const overridesKey = rows.map((row) => `${row.key}:${row.overrideValue}`).join("|");
 
