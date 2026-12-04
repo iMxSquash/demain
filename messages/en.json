@@ -68,6 +68,7 @@
     "more": "More",
     "moreLabel": "Other pages",
     "links": {
+      "imports": "Imports",
       "balances": "Balances",
       "categories": "Categories",
       "rules": "Rules",
@@ -86,6 +87,7 @@
     "accounts": "Accounts",
     "imports": "Imports",
     "planned": "Planned",
+    "simulations": "Simulations",
     "toCategorize": "To categorize",
     "queueCount": "{count, plural, one {# transaction} other {# transactions}}",
     "settings": "Settings",

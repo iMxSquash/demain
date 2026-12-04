@@ -158,6 +158,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Simulations joins the navigation (#244, DESIGN.md section 19, "Way in"). The phone tab bar is now Overview, Calendar, Accounts, Simulations (`ArrowsSplit`); Imports leaves it and becomes the first row of the More list of `/settings` (`TrayArrowDown`). The wide sidebar keeps Imports and lists Simulations after Planned. `/simulations` and its sub-pages mark Simulations as the current page. Translation keys `navigation.simulations` and `settings.links.imports`.
+
 - Prettier formats the code (#195): `prettier` as a dev dependency with `printWidth: 100` as the only option, `npm run format` and `npm run format:check`, and a Format step in the CI after Lint. Markdown, migrations and generated files are not formatted (`.prettierignore`).
 - Notice after saving a transfer whose surplus fits nowhere (DESIGN.md section 10, "Above the ceiling"): it now names the source account that keeps the amount and the account whose ceiling is reached ("EUR 100.00 stays in Current: Savings B is full"), instead of a generic sentence. The split is still computed by the server.
 - Transactions leaves the phone tab bar for the More list of `/settings`, to make room for Calendar (#173). The tab bar is now Overview, Calendar, Accounts, Imports; the wide sidebar keeps Transactions, after Calendar.

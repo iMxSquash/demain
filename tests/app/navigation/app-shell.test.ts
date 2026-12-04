@@ -82,19 +82,44 @@ describe("app shell navigation", () => {
   });
 
   // Contract: the phone tab bar and the wide sidebar share one list. An item that only the sidebar
-  // shows (Transactions, Planned, To categorize, Settings) sits in an element whose class
+  // shows (Transactions, Imports, Planned, To pay, To categorize, Settings) sits in an element whose class
   // contains `wideOnly` (its `li`, or the `ul` of the foot); the CSS module hides it under 900 px.
   // The tab bar is therefore the links of the navigation that are not inside a `wideOnly` element.
-  it("lists Overview, Calendar, Accounts and Imports in the phone tab bar", async () => {
+  it("the phone tab bar holds Overview, Calendar, Accounts and Simulations", async () => {
     const html = await renderShell("/", 3);
 
     expect(linksOf(phoneNavOf(html)).map(({ href, text }) => [href, text])).toEqual([
       ["/", "Overview"],
       ["/calendar", "Calendar"],
       ["/accounts", "Accounts"],
-      ["/imports", "Imports"],
+      ["/simulations", "Simulations"],
     ]);
   });
+
+  it("the sidebar lists Simulations after Planned", async () => {
+    const html = await renderShell("/", 3);
+
+    const hrefs = linksOf(navOf(html)).map((link) => link.href);
+    expect(hrefs.indexOf("/simulations")).toBe(hrefs.indexOf("/planned") + 1);
+  });
+
+  it.each(["/simulations", "/simulations/3", "/simulations/settings"])(
+    "a scenario page marks Simulations current (%s)",
+    async (path) => {
+      const html = await renderShell(path);
+
+      expect(
+        linksOf(phoneNavOf(html))
+          .filter((link) => link.isCurrent)
+          .map((link) => link.href),
+      ).toEqual(["/simulations"]);
+      expect(
+        linksOf(navOf(html))
+          .filter((link) => link.isCurrent)
+          .map((link) => link.href),
+      ).toEqual(["/simulations"]);
+    },
+  );
 
   it("keeps Transactions out of the phone tab bar and in the wide sidebar", async () => {
     const html = await renderShell("/", 3);
@@ -113,6 +138,7 @@ describe("app shell navigation", () => {
       ["/accounts", "Accounts"],
       ["/imports", "Imports"],
       ["/planned", "Planned"],
+      ["/simulations", "Simulations"],
       ["/planned/due", "To pay2, 2 due"],
       ["/categories", "To categorize3, 3 transactions"],
       ["/settings", "Settings"],

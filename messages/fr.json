@@ -68,6 +68,7 @@
     "more": "Plus",
     "moreLabel": "Autres pages",
     "links": {
+      "imports": "Imports",
       "balances": "Soldes",
       "categories": "Catégories",
       "rules": "Règles",
@@ -86,6 +87,7 @@
     "accounts": "Comptes",
     "imports": "Imports",
     "planned": "Prévu",
+    "simulations": "Simulations",
     "toCategorize": "À catégoriser",
     "queueCount": "{count, plural, one {# transaction} other {# transactions}}",
     "settings": "Réglages",
