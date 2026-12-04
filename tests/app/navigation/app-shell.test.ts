@@ -103,11 +103,16 @@ describe("app shell navigation", () => {
     expect(hrefs.indexOf("/simulations")).toBe(hrefs.indexOf("/planned") + 1);
   });
 
-  it.each(["/simulations", "/simulations/3"])(
+  it.each(["/simulations", "/simulations/3", "/simulations/settings"])(
     "a scenario page marks Simulations current (%s)",
     async (path) => {
       const html = await renderShell(path);
 
+      expect(
+        linksOf(phoneNavOf(html))
+          .filter((link) => link.isCurrent)
+          .map((link) => link.href),
+      ).toEqual(["/simulations"]);
       expect(
         linksOf(navOf(html))
           .filter((link) => link.isCurrent)

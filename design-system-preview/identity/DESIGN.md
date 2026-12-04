@@ -1012,10 +1012,9 @@ Opened by the button "Link a transaction" of an occurrence (owner, 24 Nov 2026: 
 | Accounts | `Wallet` | |
 | Imports | `TrayArrowDown` | |
 | Planned | `Repeat` (new, section 7) | The way in of section 17, now also from the sidebar |
+| Simulations | `ArrowsSplit` | Added in #244 (section 19, "Way in") |
 | To pay | `Receipt` (new, section 7) | With a count badge: the number of occurrences in "Due" |
 | To categorize | `Tray` | Kept from section 6, with its count (the issue's list omits it; placed at the end of the queues, approved as rendered on 24 Nov 2026) |
-
-Simulations (`ArrowsSplit`) sits between Planned and To pay since #244 (section 19, "Way in").
 
 Settings stays at the foot (`GearSix`).
 
@@ -1509,7 +1508,7 @@ These need action before the related work lands in `src/` (details in DECISIONS.
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
 
-- **Calendar:** the owner approved the rendered references of section 18 on 24 Nov 2026 and answered open question 9 of DECISIONS.md (the navigation, the due count on a phone, the Overdue pill, the labels by type, the dedicated page of "Link a transaction"). What remains: the "Link a transaction" page itself is to be validated on `components.html`; its route and the default date range of its filters are not decided; whether its account select may widen the list to the other accounts of the same currency is to be confirmed (DECISIONS.md, open question 11); and section 6 and the ROADMAP row "Phone layout details" keep the interim wording until #173 lands and updates them. Section 4 should name amber as "needs attention" when its colour rules are next edited (open question 10).
+- **Calendar:** the owner approved the rendered references of section 18 on 24 Nov 2026 and answered open question 9 of DECISIONS.md (the navigation, the due count on a phone, the Overdue pill, the labels by type, the dedicated page of "Link a transaction"). What remains: the "Link a transaction" page itself is to be validated on `components.html`; its route and the default date range of its filters are not decided; whether its account select may widen the list to the other accounts of the same currency is to be confirmed (DECISIONS.md, open question 11). Section 4 should name amber as "needs attention" when its colour rules are next edited (open question 10).
 
 - **Planned items:** the way in on a phone, the fields that cannot change after creation, the limits DOMAIN does not give (months, weeks, window in days), the category of a planned item, and whether a cancelled item can be resumed are listed in DECISIONS.md, "Open questions for the owner", items 4 to 8 (item 4 is answered for the calendar link by #173 Q1). The owner also validates the rendered references of section 17 on `components.html`.
 

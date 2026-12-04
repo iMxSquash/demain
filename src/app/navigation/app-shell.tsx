@@ -24,8 +24,9 @@ import { NavLink } from "./nav-link";
 
 // One list for both layouts (DESIGN sections 18 and 19, "Navigation" and "Way in"). The phone tab
 // bar holds the items that are not `wideOnly`: Overview, Calendar, Accounts and Simulations. The
-// sidebar shows all of them, then the queue and Settings. On a phone, Imports, Transactions and To
-// pay are rows of the More list of /settings, and Planned is reached from the calendar header.
+// sidebar shows all of them, then To pay, To categorize and Settings. On a phone, Imports,
+// Transactions and To pay are rows of the More list of /settings, and Planned is reached from the
+// calendar header.
 const TABS = [
   { href: "/", key: "overview", icon: ChartLine },
   { href: "/calendar", key: "calendar", icon: CalendarBlank },
