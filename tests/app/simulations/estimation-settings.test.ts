@@ -19,11 +19,15 @@ import {
   overrideFieldName,
 } from "../../../src/app/simulations/settings/estimate-rows";
 import { checkAmountSyntax, isAmountDraft } from "../../../src/domain/amount-syntax";
+import { messageRef } from "../../../src/domain/message";
 import { createAccount } from "../../../src/ledger/accounts";
 import { createCategory } from "../../../src/ledger/categories";
 import { saveExchangeRate, setReferenceCurrency } from "../../../src/ledger/exchange-rates";
 import { getEstimateLines } from "../../../src/ledger/simulation";
-import { getSimulationSettings } from "../../../src/ledger/simulation-settings";
+import {
+  getSimulationSettings,
+  SimulationSettingsError,
+} from "../../../src/ledger/simulation-settings";
 import { createTransaction } from "../../../src/ledger/transactions";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { translateKey } from "../translate-key";
@@ -35,6 +39,7 @@ const holder = vi.hoisted(() => ({
   jar: new Map<string, string>(),
   refreshData: vi.fn(),
   requireSession: vi.fn(async () => undefined),
+  setEstimateOverride: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -50,6 +55,11 @@ vi.mock("next-intl/server", () => ({ getTimeZone: async () => "UTC" }));
 vi.mock("../../../src/app/translator", () => ({ getTranslator: async () => translateKey }));
 vi.mock("../../../src/app/data-cache", () => ({ refreshData: holder.refreshData }));
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: holder.requireSession }));
+vi.mock("../../../src/ledger/simulation-settings", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../../src/ledger/simulation-settings")>();
+  holder.setEstimateOverride.mockImplementation(original.setEstimateOverride);
+  return { ...original, setEstimateOverride: holder.setEstimateOverride };
+});
 vi.mock("../../../src/storage/with-database", () => ({
   withDatabase: <T>(work: (db: AppDatabase) => T): T => work(holder.db as AppDatabase),
 }));
@@ -178,13 +188,52 @@ describe("estimation settings", () => {
     expect(flashed()).toMatchObject({ kind: "success", ref: { key: "estimateOverrideRemoved" } });
   });
 
-  it("accepts zero as an override", async () => {
+  it("accepts zero as an override and shows it without a sign", async () => {
     await setEstimateOverrideAction(null, formOf({ [overrideFieldName(young)]: "0" }));
 
     expect(lineOf(young.accountId, young.categoryId)).toMatchObject({
       overridden: true,
       monthlySpending: 0,
     });
+    const settings = loadEstimationSettings(db, TODAY);
+    const row = settings.rows.find((candidate) => candidate.accountId === young.accountId);
+    if (row === undefined) throw new Error("The line of the young account is missing");
+    expect(describeEstimateRow(row, settings.window, t, "en")).toMatchObject({
+      estimate: "€0.00",
+      overrideValue: "0.00",
+    });
+  });
+
+  it("writes no line when the ledger refuses one of them, and keeps what was typed", async () => {
+    const real = holder.setEstimateOverride.getMockImplementation();
+    holder.setEstimateOverride
+      .mockImplementationOnce((...args: unknown[]) => real?.(...args))
+      .mockImplementationOnce(() => {
+        throw new SimulationSettingsError("refused", messageRef("estimateOverrideAccountArchived"));
+      });
+    const fields = { [overrideFieldName(food)]: "50", [overrideFieldName(young)]: "10" };
+
+    const state = await setEstimateOverrideAction(null, formOf(fields));
+
+    expect(state).toEqual({ fields: {}, values: fields });
+    expect(lineOf(food.accountId, food.categoryId)?.overridden).toBe(false);
+    expect(holder.refreshData).not.toHaveBeenCalled();
+    expect(flashed()).toMatchObject({
+      kind: "error",
+      ref: { key: "estimateOverrideAccountArchived" },
+    });
+  });
+
+  it("writes nothing without a session", async () => {
+    holder.requireSession.mockRejectedValue(new Error("no session"));
+    const fields = { window: "6", [overrideFieldName(food)]: "50", reset: lineKey(food) };
+
+    await expect(setEstimationWindowAction(formOf(fields))).rejects.toThrow("no session");
+    await expect(setEstimateOverrideAction(null, formOf(fields))).rejects.toThrow("no session");
+    await expect(removeEstimateOverrideAction(formOf(fields))).rejects.toThrow("no session");
+
+    expect(getSimulationSettings(db)).toEqual({ window: 3, overrides: [] });
+    holder.requireSession.mockResolvedValue(undefined);
   });
 
   it("says that nothing was saved when every field is empty", async () => {

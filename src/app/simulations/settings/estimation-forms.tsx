@@ -164,7 +164,11 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
         <p className="text-caption">{t("estimateNote")}</p>
         {total.missingCurrencies.length > 0 ? (
           <p className="mt-1 text-caption">
-            {t("missingCurrencies", { currencies: total.missingCurrencies.join(", ") })}
+            {t("missingCurrencies", {
+              currencies: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+                total.missingCurrencies,
+              ),
+            })}
           </p>
         ) : null}
       </div>

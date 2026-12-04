@@ -67,7 +67,14 @@ export async function setEstimateOverrideAction(
     saved = outcome.overrides.length;
   } catch (error) {
     await flashError(describeFailure(error));
-    return null;
+    // The typed values come back, since React resets the form after an action.
+    const values = Object.fromEntries(
+      [...formData].filter(
+        (entry): entry is [string, string] =>
+          entry[0].startsWith("override-") && typeof entry[1] === "string",
+      ),
+    );
+    return { fields: {}, values };
   }
 
   if (saved === 0) {
