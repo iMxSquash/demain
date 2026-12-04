@@ -86,11 +86,13 @@ export async function setEstimateOverrideAction(
   return null;
 }
 
-/** The "Reset" button of a line: it posts the whole form, and only its own key is read. */
-export async function removeEstimateOverrideAction(formData: FormData): Promise<void> {
+/**
+ * The "Reset" button of a line, bound to its key: React replaces the name and value of a button
+ * that has its own action, so the key cannot travel as a field. The posted fields are ignored.
+ */
+export async function removeEstimateOverrideAction(key: string): Promise<void> {
   await requireSession();
-  const typed = formData.get("reset");
-  const line = typeof typed === "string" ? parseLineKey(typed) : null;
+  const line = typeof key === "string" ? parseLineKey(key) : null;
   if (line === null) {
     await flashError(messageRef("nothingSaved"));
     return;

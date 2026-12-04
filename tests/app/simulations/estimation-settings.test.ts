@@ -175,10 +175,8 @@ describe("estimation settings", () => {
     expect(holder.refreshData).toHaveBeenCalledTimes(1);
     expect(flashed()).toMatchObject({ kind: "success", ref: { key: "estimateOverridesSaved" } });
 
-    // Reset posts the whole form: only the line of the pressed button is removed.
-    await removeEstimateOverrideAction(
-      formOf({ [overrideFieldName(food)]: "250,50", reset: lineKey(food) }),
-    );
+    // Reset is bound to the key of its line: only that line is removed.
+    await removeEstimateOverrideAction(lineKey(food));
 
     expect(lineOf(food.accountId, food.categoryId)).toMatchObject({
       overridden: false,
@@ -226,11 +224,11 @@ describe("estimation settings", () => {
 
   it("writes nothing without a session", async () => {
     holder.requireSession.mockRejectedValue(new Error("no session"));
-    const fields = { window: "6", [overrideFieldName(food)]: "50", reset: lineKey(food) };
+    const fields = { window: "6", [overrideFieldName(food)]: "50" };
 
     await expect(setEstimationWindowAction(formOf(fields))).rejects.toThrow("no session");
     await expect(setEstimateOverrideAction(null, formOf(fields))).rejects.toThrow("no session");
-    await expect(removeEstimateOverrideAction(formOf(fields))).rejects.toThrow("no session");
+    await expect(removeEstimateOverrideAction(lineKey(food))).rejects.toThrow("no session");
 
     expect(getSimulationSettings(db)).toEqual({ window: 3, overrides: [] });
     holder.requireSession.mockResolvedValue(undefined);
@@ -245,7 +243,7 @@ describe("estimation settings", () => {
   });
 
   it("refuses a reset that names no line", async () => {
-    await removeEstimateOverrideAction(formOf({ reset: "1-food" }));
+    await removeEstimateOverrideAction("1-food");
 
     expect(holder.refreshData).not.toHaveBeenCalled();
     expect(flashed()).toMatchObject({ kind: "error", ref: { key: "nothingSaved" } });

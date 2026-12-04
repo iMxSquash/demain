@@ -2,7 +2,7 @@
 
 import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import chartStyles from "../../../charts/simulation-chart.module.css";
@@ -27,6 +27,11 @@ const TH_CLASS = "px-2 pb-2 text-label font-medium uppercase text-text-muted";
 // A cell of the wide table; under 640 px the cells are stacked blocks.
 const TD_CLASS = "@min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2";
 const ESTIMATE_PILL_CLASS = `${chartStyles.estimate ?? ""} ${chartStyles.estimateInline ?? ""}`;
+
+// A save or a reset remounts the form with the stored values, which drops the focus to the page:
+// set on submit, it sends the focus back to "Save overrides" once the new form is mounted.
+let refocusAfterSubmit = false;
+const SAVE_ID = "save-overrides";
 
 const WINDOW_OPTIONS: readonly ChipOption[] = ESTIMATION_WINDOWS.map((choice) => ({
   value: String(choice),
@@ -90,18 +95,16 @@ function ResetOverrideButton({
   label: string;
   ariaLabel: string;
 }) {
-  const { pending, data } = useFormStatus();
-  const isResetting = pending && data?.get("reset") === rowKey;
+  const { pending, action } = useFormStatus();
+  const reset = useMemo(() => removeEstimateOverrideAction.bind(null, rowKey), [rowKey]);
 
   return (
     <Button
       type="submit"
       variant="link"
-      name="reset"
-      value={rowKey}
-      formAction={removeEstimateOverrideAction}
+      formAction={reset}
       aria-label={ariaLabel}
-      pending={isResetting}
+      pending={pending && action === reset}
       className="-ml-2 @min-[640px]:ml-0"
     >
       {label}
@@ -132,10 +135,19 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
   const [state, formAction, isPending] = useActionState(setEstimateOverrideAction, null);
   const formRef = useFocusFirstError(state);
 
+  useEffect(() => {
+    // A refused save keeps the focus on its first invalid field (`useFocusFirstError`).
+    if (refocusAfterSubmit && state === null) document.getElementById(SAVE_ID)?.focus();
+    refocusAfterSubmit = false;
+  }, [state]);
+
   return (
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={() => {
+        refocusAfterSubmit = true;
+      }}
       noValidate
       aria-labelledby="estimate-lines-heading"
       className={CARD_CLASS}
@@ -231,7 +243,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                       key={row.key}
                       className="block border-t border-divider py-3 first:border-t-0 first:pt-0 @min-[640px]:table-row @min-[640px]:border-t @min-[640px]:py-0 @min-[640px]:transition-colors @min-[640px]:first:border-t @min-[640px]:hover:bg-surface-sunken"
                     >
-                      <td className={`block ${TD_CLASS} @min-[640px]:whitespace-nowrap`}>
+                      <td className={`block ${TD_CLASS}`}>
                         <span className="hidden @min-[640px]:inline">{row.account}</span>
                         <div className="@min-[640px]:hidden">
                           <p className="font-medium">
@@ -251,18 +263,14 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                         </div>
                       </td>
 
-                      <td className={`hidden ${TD_CLASS} @min-[640px]:whitespace-nowrap`}>
-                        {row.category}
-                      </td>
+                      <td className={`hidden ${TD_CLASS}`}>{row.category}</td>
 
-                      <td className="hidden @min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:min-w-24 @min-[640px]:px-2">
-                        {row.monthsUsed}
-                      </td>
+                      <td className={`hidden ${TD_CLASS}`}>{row.monthsUsed}</td>
 
                       <td
                         className={`hidden text-right tabular-nums ${TD_CLASS} ${
                           row.notEnoughHistory
-                            ? "text-text-muted @min-[640px]:min-w-24"
+                            ? "text-text-muted"
                             : "@min-[640px]:whitespace-nowrap"
                         }`}
                       >
@@ -367,6 +375,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
 
           <div className="mt-4">
             <Button
+              id={SAVE_ID}
               type="submit"
               pending={isPending}
               pendingLabel={common("pending")}
