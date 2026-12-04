@@ -200,12 +200,12 @@ These tokens have no utility; they are read by CSS (modules, the `holo` utility,
   - the selected item raised on white with `aria-current="page"`;
   - "To categorize" with its count;
   - Settings at the foot;
-  - Imports stays in the sidebar, and Simulations is added when it lands (owner, 26 Nov 2026, #217 D15).
+  - Imports stays in the sidebar, and Simulations follows Planned (owner, 26 Nov 2026, #217 D15; order in section 19, "Way in").
 - **Navigation, narrow:**
   - the logo and a round "Add transaction" button at the top;
   - a floating tab bar at the bottom, four destinations (Overview, Calendar, Accounts, Simulations), in a 343 px pill track with 52 px items and the selected item in ink.
-  - **Until Simulations (M3) exists:** the tab bar holds Overview, Calendar, Accounts and Imports (owner, 12 Nov 2026; Calendar took the place of Transactions with #173). When Simulations lands, its tab (icon `ArrowsSplit`) takes the place of Imports, and Imports becomes the first row of the More list of `/settings`, with its icon `TrayArrowDown` (owner, 26 Nov 2026, #217 D15).
-  - **The other pages on a phone** (owner, 12 Nov 2026): a 44 px icon button with `GearSix` and the label "Settings" sits in the top bar next to "Add transaction". `/settings` ends with a "More" list of the pages that have no tab: Transactions, Balances, Categories, Rules, Currencies, Backup, Security, each with its icon.
+  - The Simulations tab (icon `ArrowsSplit`) took the place of Imports (owner, 26 Nov 2026, #217 D15).
+  - **The other pages on a phone** (owner, 12 Nov 2026): a 44 px icon button with `GearSix` and the label "Settings" sits in the top bar next to "Add transaction". `/settings` ends with a "More" list of the pages that have no tab: Imports, Transactions, To pay, Balances, Categories, Rules, Currencies, Backup, Security, each with its icon (Imports first, with `TrayArrowDown`, #217 D15).
 - **Settings** (`/settings`, owner, 12 Nov 2026): one page that holds Appearance (the theme setting of section 3) and Language, then links to Security and Backup. Both controls live on this page only. Sign out sits at the end of this page, an interim place until the owner decides one.
 
   Use a container query on the app frame, not a media query.
@@ -1000,7 +1000,7 @@ Opened by the button "Link a transaction" of an occurrence (owner, 24 Nov 2026: 
 
 ### Navigation
 
-**Decided by the owner.** The lists below come from the owner's answers on GitHub: issue #173, comment "Owner answers (19 Nov 2026)", Q1 (sidebar, tab bar, Transactions in the More list, a link to `/planned` in the calendar header), and issue #178, item 4 of its body (the sidebar entry of To pay with a count badge and a row in the More list); the due count on a phone was answered on 24 Nov 2026 (DECISIONS.md, open question 9). Section 6 and the ROADMAP row "Phone layout details" still carry their interim wording until #173 lands and updates the ROADMAP; this file does not edit them, and for the calendar the text below supersedes them once it is implemented.
+**Decided by the owner.** The lists below come from the owner's answers on GitHub: issue #173, comment "Owner answers (19 Nov 2026)", Q1 (sidebar, tab bar, Transactions in the More list, a link to `/planned` in the calendar header), and issue #178, item 4 of its body (the sidebar entry of To pay with a count badge and a row in the More list); the due count on a phone was answered on 24 Nov 2026 (DECISIONS.md, open question 9). Section 6 and the ROADMAP row "Phone layout details" were updated when #173 landed, and again when Simulations joined the navigation (#244, section 19, "Way in").
 
 **Wide sidebar** (container 900 px and more; 208 px column, items as section 6: 44 px, `px-3`, `gap-2.5`, icon and label, the current one raised on `surface` with `aria-current="page"`). Order:
 
@@ -1015,11 +1015,13 @@ Opened by the button "Link a transaction" of an occurrence (owner, 24 Nov 2026: 
 | To pay | `Receipt` (new, section 7) | With a count badge: the number of occurrences in "Due" |
 | To categorize | `Tray` | Kept from section 6, with its count (the issue's list omits it; placed at the end of the queues, approved as rendered on 24 Nov 2026) |
 
+Simulations (`ArrowsSplit`) sits between Planned and To pay since #244 (section 19, "Way in").
+
 Settings stays at the foot (`GearSix`).
 
 **Count badge** (section 8, "text on control"; the markup it was missing): `inline-flex items-center justify-center ml-auto min-w-6 rounded-pill bg-control px-2 py-0.5 text-caption font-medium text-text tabular-nums`, a status and not a target (no 44 px). The text is the number; a visually hidden word follows it so that the link reads "To pay, 3 due" (and "To categorize, 4"). The brand board draws a 28 px badge in `text-label`; this one is 13 px, as asked by the issue, and the board is the one to follow when they are unified.
 
-**Phone tab bar**: Overview, Calendar, Accounts, Imports (until Simulations lands, section 6), in the 343 px pill track with 52 px items (section 6), the current one in ink. Their icons are `ChartLine`, `CalendarBlank`, `Wallet`, `TrayArrowDown`. **Transactions** and **To pay** are rows of the "More" list at the end of `/settings`, each with its icon; the "To pay" row carries the count badge. The Settings button of the top bar gets no badge, and neither does the tab bar. The due count on a phone is the link "To pay (n)" of the calendar header, next to "Planned items" (owner, 24 Nov 2026): the number is visible, and the name says it in words ("To pay, 3 due"). The row of "To pay" in the More list keeps its count badge. **Planned** has no tab and no row: the link "Planned items" of the calendar header stays its way in (#173 Q1).
+**Phone tab bar**: Overview, Calendar, Accounts, Simulations (section 19, "Way in"), in the 343 px pill track with 52 px items (section 6), the current one in ink. Their icons are `ChartLine`, `CalendarBlank`, `Wallet`, `ArrowsSplit`. **Imports** (the first row, #244), **Transactions** and **To pay** are rows of the "More" list at the end of `/settings`, each with its icon; the "To pay" row carries the count badge. The Settings button of the top bar gets no badge, and neither does the tab bar. The due count on a phone is the link "To pay (n)" of the calendar header, next to "Planned items" (owner, 24 Nov 2026): the number is visible, and the name says it in words ("To pay, 3 due"). The row of "To pay" in the More list keeps its count badge. **Planned** has no tab and no row: the link "Planned items" of the calendar header stays its way in (#173 Q1).
 
 What the older texts say. Section 6: "the tab bar holds Overview, Transactions, Accounts and Imports (owner, 12 Nov 2026). Calendar takes the place of Transactions and Simulations the place of Imports when they land", and the More list is "Balances, Categories, Rules, Currencies, Backup, Security". ROADMAP, "Phone layout details": "a floating tab bar (Overview, Transactions, Accounts, Imports until Calendar and Simulations land) and the other pages in the More list of `/settings`". Both are interim wording: the owner's comments of 19 Nov 2026 on #173 and #178 give the final lists above, with Transactions and To pay in the More list. Section 6 and the ROADMAP row were updated when #173 landed; nothing here is a second decision.
 
@@ -1108,7 +1110,7 @@ The references use one synthetic today, **29 Nov 2026**, so that every "after to
 - **Phone tab bar:** Overview, Calendar, Accounts, Simulations, with `ChartLine`, `CalendarBlank`, `Wallet`, `ArrowsSplit`, in the 343 px pill track with 52 px items of section 6, the current one in ink. Simulations takes the place of Imports.
 - **More list of `/settings`:** Imports becomes its first row, with `TrayArrowDown`, before Transactions and To pay; the other rows keep their order.
 - **Wide sidebar:** Simulations is added after Planned, with `ArrowsSplit`: Overview, Calendar, Transactions, Accounts, Imports, Planned, Simulations, To pay, To categorize, then Settings at the foot. Imports stays (section 6). The order of `src/app/navigation/app-shell.tsx` is kept, with one entry added.
-- These lists replace, once Simulations lands, the interim wording of section 6 ("Until Simulations (M3) exists") and of section 18 ("Phone tab bar").
+- These lists replaced the interim wording of sections 6 and 18 when Simulations joined the navigation (#244).
 
 ### The list
 
@@ -1505,7 +1507,7 @@ These need action before the related work lands in `src/` (details in DECISIONS.
 
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
-- **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there. Sections 6 and 18 keep their interim wording on the tab bar until Simulations lands.
+- **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
 
 - **Calendar:** the owner approved the rendered references of section 18 on 24 Nov 2026 and answered open question 9 of DECISIONS.md (the navigation, the due count on a phone, the Overdue pill, the labels by type, the dedicated page of "Link a transaction"). What remains: the "Link a transaction" page itself is to be validated on `components.html`; its route and the default date range of its filters are not decided; whether its account select may widen the list to the other accounts of the same currency is to be confirmed (DECISIONS.md, open question 11); and section 6 and the ROADMAP row "Phone layout details" keep the interim wording until #173 lands and updates them. Section 4 should name amber as "needs attention" when its colour rules are next edited (open question 10).
 

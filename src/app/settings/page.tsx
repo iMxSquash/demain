@@ -12,6 +12,7 @@ import {
   Scales,
   ShieldCheck,
   Tag,
+  TrayArrowDown,
 } from "@phosphor-icons/react/ssr";
 
 import { Button } from "../../components/button";
@@ -31,6 +32,7 @@ import { ThemeSwitcher } from "../theme/theme-switcher";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
 
 const MORE_LINKS = [
+  { href: "/imports", key: "imports", icon: TrayArrowDown },
   { href: "/transactions", key: "transactions", icon: ArrowsDownUp },
   { href: TO_PAY_ROUTE, key: "toPay", icon: Receipt },
   { href: "/balances", key: "balances", icon: Scales },

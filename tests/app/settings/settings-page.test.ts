@@ -147,7 +147,7 @@ describe("settings page", () => {
     ]);
   });
 
-  it("links to the eight pages of the More list, each with a name and an icon", async () => {
+  it("the More list starts with Imports, then links to the eight other pages, each with a name and an icon", async () => {
     openSession(false);
 
     const html = await renderSettings();
@@ -159,6 +159,7 @@ describe("settings page", () => {
       hasIcon: (match[2] ?? "").includes("<svg"),
     }));
     expect(links).toEqual([
+      { href: "/imports", text: "Imports", hasIcon: true },
       { href: "/transactions", text: "Transactions", hasIcon: true },
       {
         href: "/planned/due",

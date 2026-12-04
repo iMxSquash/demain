@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import {
   ArrowsDownUp,
+  ArrowsSplit,
   CalendarBlank,
   ChartLine,
   GearSix,
@@ -21,17 +22,18 @@ import { TO_PAY_ROUTE } from "../planned/routes";
 import styles from "./app-shell.module.css";
 import { NavLink } from "./nav-link";
 
-// One list for both layouts (DESIGN section 18, "Navigation"). The phone tab bar holds the items
-// that are not `wideOnly`: Overview, Calendar, Accounts and Imports (Simulations replaces Imports
-// in M3). The sidebar shows all of them, then the queue and Settings. On a phone, Transactions is
-// a row of the More list of /settings, To pay too, and Planned is reached from the calendar header.
+// One list for both layouts (DESIGN sections 18 and 19, "Navigation" and "Way in"). The phone tab
+// bar holds the items that are not `wideOnly`: Overview, Calendar, Accounts and Simulations. The
+// sidebar shows all of them, then the queue and Settings. On a phone, Imports, Transactions and To
+// pay are rows of the More list of /settings, and Planned is reached from the calendar header.
 const TABS = [
   { href: "/", key: "overview", icon: ChartLine },
   { href: "/calendar", key: "calendar", icon: CalendarBlank },
   { href: "/transactions", key: "transactions", icon: ArrowsDownUp, wideOnly: true },
   { href: "/accounts", key: "accounts", icon: Wallet },
-  { href: "/imports", key: "imports", icon: TrayArrowDown },
+  { href: "/imports", key: "imports", icon: TrayArrowDown, wideOnly: true },
   { href: "/planned", key: "planned", icon: Repeat, wideOnly: true },
+  { href: "/simulations", key: "simulations", icon: ArrowsSplit },
 ] as const;
 
 const QUEUE_HREF = "/categories";
