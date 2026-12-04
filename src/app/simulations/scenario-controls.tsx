@@ -67,9 +67,9 @@ export function NewScenarioForm() {
   );
 }
 
-const ICON_BUTTON_CLASS =
+export const ICON_BUTTON_CLASS =
   "inline-grid size-11 flex-none place-items-center rounded-full transition-colors";
-const ICON_TONE_CLASS = {
+export const ICON_TONE_CLASS = {
   neutral: "text-text hover:bg-control",
   negative: "text-negative hover:bg-negative-tint",
 } as const;
@@ -81,7 +81,7 @@ type IconButtonProps = Omit<ComponentPropsWithoutRef<"button">, "className" | "c
 };
 
 /** A 44 px icon button of DESIGN section 8; its label names the action and the scenario. */
-function IconButton({ icon, label, tone = "neutral", ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, tone = "neutral", ...rest }: IconButtonProps) {
   return (
     <button
       {...rest}
@@ -111,7 +111,7 @@ function DuplicateButton({ label }: { label: string }) {
 }
 
 /** "Keep it" takes the first focus: the safe answer comes first (DESIGN 8). */
-function KeepItButton({ onClick }: { onClick: () => void }) {
+export function KeepItButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("simulations");
 
   return (
@@ -168,8 +168,10 @@ export interface ScenarioActionsProps {
   isDraft: boolean;
   /** The sentence of the delete dialog, written on the server with the counts. */
   deleteMessage: string;
-  /** Right-aligned in the table, left-aligned in the phone rows. */
+  /** Right-aligned in the table, left-aligned in the phone rows and on the scenario page. */
   align: "start" | "end";
+  /** On the page of the scenario: a delete goes back to the list. */
+  leaveOnDelete?: boolean;
 }
 
 type OpenDialog = "rename" | "delete" | null;
@@ -178,7 +180,14 @@ type OpenDialog = "rename" | "delete" | null;
  * Rename (drafts only), Duplicate and Delete. In the table, the place of Rename stays empty on a
  * validated row, so the other icons keep their column from row to row (DESIGN 19).
  */
-export function ScenarioActions({ id, name, isDraft, deleteMessage, align }: ScenarioActionsProps) {
+export function ScenarioActions({
+  id,
+  name,
+  isDraft,
+  deleteMessage,
+  align,
+  leaveOnDelete = false,
+}: ScenarioActionsProps) {
   const t = useTranslations("simulations");
   const [open, setOpen] = useState<OpenDialog>(null);
   const close = () => setOpen(null);
@@ -211,7 +220,10 @@ export function ScenarioActions({ id, name, isDraft, deleteMessage, align }: Sce
         <RenameForm id={id} name={name} onDone={close} />
       </Modal>
       <Modal isOpen={open === "delete"} onClose={close} title={t("deleteTitle", { name })}>
-        <form action={deleteScenarioAction.bind(null, id)} className="flex flex-col gap-4">
+        <form
+          action={deleteScenarioAction.bind(null, id, leaveOnDelete)}
+          className="flex flex-col gap-4"
+        >
           <p>{deleteMessage}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <KeepItButton onClick={close} />

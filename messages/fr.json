@@ -511,6 +511,98 @@
       "notEnoughHistory": "Historique insuffisant",
       "noEstimate": "Aucune estimation",
       "uncategorized": "Sans catégorie"
+    },
+    "editor": {
+      "metaTitle": "Scénario | Demain",
+      "back": "Simulations",
+      "readOnly": "Lecture seule. Ses changements sont maintenant des éléments planifiés.",
+      "modificationsHeading": "Modifications",
+      "empty": "Aucune modification pour l'instant. Ajoutez-en une pour voir comment elle change les mois à venir.",
+      "add": "Ajouter une modification",
+      "moveUp": "Monter {label}",
+      "moveDown": "Descendre {label}",
+      "edit": "Modifier {label}",
+      "delete": "Supprimer {label}",
+      "deleteTitle": "Supprimer {label} ?",
+      "deleteMessage": "La modification est supprimée de {scenario}. Rien de réel ne change.",
+      "deleteLifeEvent": "{count, plural, =0 {L'événement de vie est supprimé de {scenario}.} one {L'événement de vie et sa modification sont supprimés de {scenario}.} other {L'événement de vie et ses # modifications sont supprimés de {scenario}.}}",
+      "moved": "{label} déplacé en position {position}.",
+      "problemLabel": "Problème :",
+      "problemEffect": "Cette modification n'applique rien tant qu'elle n'est pas modifiée.",
+      "plannedHeading": "Éléments planifiés créés",
+      "plannedNone": "Il ne reste aucun élément planifié de ce scénario.",
+      "plannedDetail": "{schedule}, {account}",
+      "oneOffPurchaseSummary": "{amount} le {date}, {account}",
+      "oneOffPurchaseSummaryCategory": "{amount} le {date}, {account}, {category}",
+      "archivedOption": "{name} (archivé)",
+      "types": {
+        "subscription_change": {
+          "name": "Changement d'abonnement",
+          "description": "Remplace ou arrête un abonnement, ou en ajoute un."
+        },
+        "one_off_purchase": {
+          "name": "Achat ponctuel",
+          "description": "Ajoute une sortie à une date.",
+          "newTitle": "Nouvel achat ponctuel",
+          "add": "Ajouter l'achat ponctuel",
+          "save": "Enregistrer l'achat ponctuel"
+        },
+        "loan": {
+          "name": "Prêt",
+          "description": "Ajoute le capital reçu et les mensualités."
+        },
+        "income_change": {
+          "name": "Changement de revenu",
+          "description": "Change ou arrête un revenu, ou en ajoute un."
+        },
+        "savings_goal": {
+          "name": "Objectif d'épargne",
+          "description": "Ajoute des virements mensuels vers un compte d'épargne."
+        },
+        "interest_projection": {
+          "name": "Projection d'intérêts",
+          "description": "Ajoute les intérêts d'un compte d'épargne."
+        },
+        "category_budget_change": {
+          "name": "Changement de budget de catégorie",
+          "description": "Change l'estimation d'une catégorie."
+        },
+        "life_event": {
+          "name": "Événement de vie",
+          "description": "Regroupe des modifications qui s'appliquent ensemble."
+        }
+      },
+      "problems": {
+        "accountMissing": "le compte de cette modification n'existe plus.",
+        "accountArchived": "un compte de cette modification est archivé.",
+        "categoryMissing": "la catégorie de cette modification n'existe plus.",
+        "plannedItemMissing": "l'élément planifié de cette modification n'existe plus.",
+        "plannedItemKind": "l'élément planifié de cette modification n'est plus du bon type, il ne peut donc pas être changé ici.",
+        "accountKind": "le compte de cette modification n'est pas un compte d'épargne.",
+        "dateNotAfterToday": "sa date est passée. Choisissez une date après aujourd'hui.",
+        "startMonthPassed": "son mois de départ est passé. Choisissez ce mois-ci ou un mois suivant.",
+        "parametersInvalid": "cette modification ne peut pas être lue. Modifiez-la ou supprimez-la.",
+        "lifeEventEmpty": "un événement de vie contient au moins une modification. Ajoutez-en une à cet événement.",
+        "goalUnreachable": "l'objectif ne peut pas être atteint : les plafonds du compte d'épargne et de ses comptes de débordement sont trop bas.",
+        "plannedItemEnded": "le revenu se termine avant la date d'effet, il ne peut donc pas être augmenté à cette date."
+      },
+      "form": {
+        "newMetaTitle": "Nouvelle modification | Demain",
+        "editMetaTitle": "Modifier une modification | Demain",
+        "editTitle": "Modifier {label}",
+        "label": "Libellé",
+        "labelHint": "De 1 à 80 caractères. Le nom de l'élément planifié qu'elle crée.",
+        "account": "Compte",
+        "category": "Catégorie",
+        "noCategory": "Aucune catégorie",
+        "date": "Date",
+        "dateHint": "Après aujourd'hui.",
+        "amount": "Montant",
+        "amountHint": "Sans signe. C'est une dépense.",
+        "adding": "Ajout…",
+        "saving": "Enregistrement…",
+        "cancel": "Annuler"
+      }
     }
   },
   "calendar": {
@@ -1691,7 +1783,14 @@
     "estimationWindowSaved": "Fenêtre d'estimation enregistrée.",
     "estimateOverridesSaved": "Remplacements enregistrés.",
     "estimateOverrideRemoved": "Remplacement supprimé.",
-    "estimateOverridesEmpty": "Rien n'a été enregistré : saisissez un montant dans au moins un champ de remplacement."
+    "estimateOverridesEmpty": "Rien n'a été enregistré : saisissez un montant dans au moins un champ de remplacement.",
+    "modificationAdded": "{label} ajouté.",
+    "modificationSaved": "{label} enregistré.",
+    "modificationDeleted": "Modification supprimée.",
+    "modificationDateNotAfterToday": "Choisissez une date après aujourd'hui",
+    "modificationAccountRequired": "Choisissez un compte actif",
+    "modificationCategoryRequired": "Choisissez une catégorie active, ou aucune catégorie",
+    "modificationAmountPositive": "Saisissez un montant supérieur à zéro"
   },
   "auth": {
     "signOut": "Se déconnecter",

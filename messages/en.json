@@ -511,6 +511,98 @@
       "notEnoughHistory": "Not enough history",
       "noEstimate": "No estimate",
       "uncategorized": "Uncategorized"
+    },
+    "editor": {
+      "metaTitle": "Scenario | Demain",
+      "back": "Simulations",
+      "readOnly": "Read only. Its changes are now planned items.",
+      "modificationsHeading": "Modifications",
+      "empty": "No modification yet. Add one to see how it changes the months ahead.",
+      "add": "Add a modification",
+      "moveUp": "Move {label} up",
+      "moveDown": "Move {label} down",
+      "edit": "Edit {label}",
+      "delete": "Delete {label}",
+      "deleteTitle": "Delete {label}?",
+      "deleteMessage": "The modification is deleted from {scenario}. Nothing real changes.",
+      "deleteLifeEvent": "{count, plural, =0 {The life event is deleted from {scenario}.} one {The life event and its modification are deleted from {scenario}.} other {The life event and its # modifications are deleted from {scenario}.}}",
+      "moved": "{label} moved to position {position}.",
+      "problemLabel": "Problem:",
+      "problemEffect": "This modification applies nothing until it is edited.",
+      "plannedHeading": "Planned items created",
+      "plannedNone": "No planned item from this scenario is left.",
+      "plannedDetail": "{schedule}, {account}",
+      "oneOffPurchaseSummary": "{amount} on {date}, {account}",
+      "oneOffPurchaseSummaryCategory": "{amount} on {date}, {account}, {category}",
+      "archivedOption": "{name} (archived)",
+      "types": {
+        "subscription_change": {
+          "name": "Subscription change",
+          "description": "Replaces or stops a subscription, or adds one."
+        },
+        "one_off_purchase": {
+          "name": "One-off purchase",
+          "description": "Adds one outflow on a date.",
+          "newTitle": "New one-off purchase",
+          "add": "Add one-off purchase",
+          "save": "Save one-off purchase"
+        },
+        "loan": {
+          "name": "Loan",
+          "description": "Adds the principal received and the monthly payments."
+        },
+        "income_change": {
+          "name": "Income change",
+          "description": "Changes or ends an income, or adds one."
+        },
+        "savings_goal": {
+          "name": "Savings goal",
+          "description": "Adds monthly transfers to a savings account."
+        },
+        "interest_projection": {
+          "name": "Interest projection",
+          "description": "Adds the interest of a savings account."
+        },
+        "category_budget_change": {
+          "name": "Category budget change",
+          "description": "Changes the estimate of one category."
+        },
+        "life_event": {
+          "name": "Life event",
+          "description": "Groups modifications that apply together."
+        }
+      },
+      "problems": {
+        "accountMissing": "the account of this modification no longer exists.",
+        "accountArchived": "an account of this modification is archived.",
+        "categoryMissing": "the category of this modification no longer exists.",
+        "plannedItemMissing": "the planned item of this modification no longer exists.",
+        "plannedItemKind": "the planned item of this modification is no longer of the right kind, so it cannot be changed here.",
+        "accountKind": "the account of this modification is not a savings account.",
+        "dateNotAfterToday": "its date has passed. Choose a date after today.",
+        "startMonthPassed": "its start month has passed. Choose this month or a later one.",
+        "parametersInvalid": "this modification cannot be read. Edit it, or delete it.",
+        "lifeEventEmpty": "a life event needs at least one modification. Add one to this event.",
+        "goalUnreachable": "the target cannot be reached: the ceilings of the savings account and its overflow accounts are too low.",
+        "plannedItemEnded": "the income ends before the effective date, so it cannot be raised then."
+      },
+      "form": {
+        "newMetaTitle": "New modification | Demain",
+        "editMetaTitle": "Edit modification | Demain",
+        "editTitle": "Edit {label}",
+        "label": "Label",
+        "labelHint": "1 to 80 characters. The name of the planned item it creates.",
+        "account": "Account",
+        "category": "Category",
+        "noCategory": "No category",
+        "date": "Date",
+        "dateHint": "After today.",
+        "amount": "Amount",
+        "amountHint": "Without a sign. It is an expense.",
+        "adding": "Adding…",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      }
     }
   },
   "calendar": {
@@ -1691,7 +1783,14 @@
     "estimationWindowSaved": "Estimation window saved.",
     "estimateOverridesSaved": "Overrides saved.",
     "estimateOverrideRemoved": "Override removed.",
-    "estimateOverridesEmpty": "Nothing was saved: type an amount in at least one override field."
+    "estimateOverridesEmpty": "Nothing was saved: type an amount in at least one override field.",
+    "modificationAdded": "{label} added.",
+    "modificationSaved": "{label} saved.",
+    "modificationDeleted": "Modification deleted.",
+    "modificationDateNotAfterToday": "Choose a date after today",
+    "modificationAccountRequired": "Choose an active account",
+    "modificationCategoryRequired": "Choose an active category, or no category",
+    "modificationAmountPositive": "Enter an amount greater than zero"
   },
   "auth": {
     "signOut": "Sign out",

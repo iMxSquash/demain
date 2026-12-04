@@ -20,6 +20,8 @@ import { flashError, flashSuccess } from "../feedback/flash";
 import { getTranslator } from "../translator";
 import { scenarioPath, type ScenarioNameState } from "./scenario-name";
 
+const SIMULATIONS_PATH = "/simulations";
+
 function readName(formData: FormData): string {
   const value = formData.get("name");
   return typeof value === "string" ? value : "";
@@ -98,8 +100,11 @@ export async function duplicateScenarioAction(id: number): Promise<void> {
   redirect(scenarioPath(copy.id));
 }
 
-/** Runs after the confirm dialog. The planned items the scenario created stay (D14). */
-export async function deleteScenarioAction(id: number): Promise<void> {
+/**
+ * Runs after the confirm dialog. The planned items the scenario created stay (D14). From the page
+ * of the scenario, `leave` goes back to the list, since that page no longer exists.
+ */
+export async function deleteScenarioAction(id: number, leave = false): Promise<void> {
   await requireSession();
   try {
     withDatabase((db) => deleteScenario(db, id));
@@ -110,4 +115,5 @@ export async function deleteScenarioAction(id: number): Promise<void> {
 
   refreshData();
   await flashSuccess("scenarioDeleted");
+  if (leave === true) redirect(SIMULATIONS_PATH);
 }
