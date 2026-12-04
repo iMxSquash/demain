@@ -467,7 +467,15 @@
     "deleteTitle": "Supprimer {name} ?",
     "delete": "Supprimer",
     "deleteDraft": "{count, plural, =0 {Le scénario est supprimé.} one {Le scénario et sa modification sont supprimés.} other {Le scénario et ses # modifications sont supprimés.}} Rien de réel ne change.",
-    "deleteValidated": "{count, plural, =0 {Le scénario est supprimé.} one {Le scénario et sa modification sont supprimés.} other {Le scénario et ses # modifications sont supprimés.}} {planned, plural, =0 {Il n'a créé aucun élément planifié.} one {L'élément planifié qu'il a créé reste, sans lien avec le scénario.} other {Les # éléments planifiés qu'il a créés restent, sans lien avec le scénario.}}"
+    "deleteValidated": "{count, plural, =0 {Le scénario est supprimé.} one {Le scénario et sa modification sont supprimés.} other {Le scénario et ses # modifications sont supprimés.}} {planned, plural, =0 {Il n'a créé aucun élément planifié.} one {L'élément planifié qu'il a créé reste, sans lien avec le scénario.} other {Les # éléments planifiés qu'il a créés restent, sans lien avec le scénario.}}",
+    "settings": {
+      "monthsUsed": "{count, plural, one {# mois} other {# mois}}",
+      "monthsUsedSince": "{count, plural, one {# mois} other {# mois}}, depuis l'ouverture le {date}",
+      "noMonth": "Aucun",
+      "notEnoughHistory": "Historique insuffisant",
+      "noEstimate": "Aucune estimation",
+      "uncategorized": "Sans catégorie"
+    }
   },
   "calendar": {
     "metaTitle": "Lignes du calendrier | Demain",
@@ -1643,7 +1651,11 @@
     "lifeEventFull": "Un événement de vie contient {max} modifications au plus",
     "estimationWindowInvalid": "La fenêtre d'estimation est de 3, 6 ou 12 mois",
     "estimateOverrideAmountInvalid": "Le montant mensuel doit être un entier positif ou nul en unités mineures",
-    "estimateOverrideAccountArchived": "Ce compte est archivé : son estimation ne peut plus être modifiée"
+    "estimateOverrideAccountArchived": "Ce compte est archivé : son estimation ne peut plus être modifiée",
+    "estimationWindowSaved": "Fenêtre d'estimation enregistrée.",
+    "estimateOverridesSaved": "Remplacements enregistrés.",
+    "estimateOverrideRemoved": "Remplacement supprimé.",
+    "estimateOverridesEmpty": "Rien n'a été enregistré : saisissez un montant dans au moins un champ de remplacement."
   },
   "auth": {
     "signOut": "Se déconnecter",

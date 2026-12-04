@@ -467,7 +467,15 @@
     "deleteTitle": "Delete {name}?",
     "delete": "Delete",
     "deleteDraft": "{count, plural, =0 {The scenario is deleted.} one {The scenario and its modification are deleted.} other {The scenario and its # modifications are deleted.}} Nothing real changes.",
-    "deleteValidated": "{count, plural, =0 {The scenario is deleted.} one {The scenario and its modification are deleted.} other {The scenario and its # modifications are deleted.}} {planned, plural, =0 {It created no planned item.} one {The planned item it created stays, without a link to the scenario.} other {The # planned items it created stay, without a link to the scenario.}}"
+    "deleteValidated": "{count, plural, =0 {The scenario is deleted.} one {The scenario and its modification are deleted.} other {The scenario and its # modifications are deleted.}} {planned, plural, =0 {It created no planned item.} one {The planned item it created stays, without a link to the scenario.} other {The # planned items it created stay, without a link to the scenario.}}",
+    "settings": {
+      "monthsUsed": "{count, plural, one {# month} other {# months}}",
+      "monthsUsedSince": "{count, plural, one {# month} other {# months}}, since the opening on {date}",
+      "noMonth": "None",
+      "notEnoughHistory": "Not enough history",
+      "noEstimate": "No estimate",
+      "uncategorized": "Uncategorized"
+    }
   },
   "calendar": {
     "metaTitle": "Calendar lines | Demain",
@@ -1643,7 +1651,11 @@
     "lifeEventFull": "A life event holds {max} modifications at most",
     "estimationWindowInvalid": "The estimation window is 3, 6 or 12 months",
     "estimateOverrideAmountInvalid": "The monthly amount must be an integer of zero or more in minor units",
-    "estimateOverrideAccountArchived": "This account is archived: its estimate can no longer be changed"
+    "estimateOverrideAccountArchived": "This account is archived: its estimate can no longer be changed",
+    "estimationWindowSaved": "Estimation window saved.",
+    "estimateOverridesSaved": "Overrides saved.",
+    "estimateOverrideRemoved": "Override removed.",
+    "estimateOverridesEmpty": "Nothing was saved: type an amount in at least one override field."
   },
   "auth": {
     "signOut": "Sign out",

@@ -5,6 +5,7 @@ import { addDays } from "../../src/domain/calendar-date";
 import {
   estimatedFlows,
   estimateLines,
+  estimateTotal,
   spreadEvenly,
   type EstimateAccount,
   type EstimateLine,
@@ -486,5 +487,38 @@ describe("estimatedFlows", () => {
     expect(() =>
       estimatedFlows([line(2200)], [], { from: TODAY, to: "2026-12-32" }, TODAY),
     ).toThrow(RangeError);
+  });
+});
+
+describe("estimateTotal", () => {
+  // 1 EUR is worth 1.08 USD; the CHF rate starts after today, so it is not known yet.
+  const RATES = [
+    { date: "2026-11-30", base: "EUR", quote: "USD", rate: 108_000_000 },
+    { date: "2026-12-20", base: "EUR", quote: "CHF", rate: 94_000_000 },
+  ];
+
+  it("converts each line at the latest known rate and names the currencies without one", () => {
+    const total = estimateTotal(
+      [
+        { monthlySpending: 41_200, currency: "EUR" },
+        { monthlySpending: 10_000, currency: "USD" },
+        { monthlySpending: 5_000, currency: "GBP" },
+        { monthlySpending: 7_000, currency: "CHF" },
+        { monthlySpending: 3_000, currency: "GBP" },
+      ],
+      "EUR",
+      RATES,
+      TODAY,
+    );
+
+    // 100.00 USD is 92.592... EUR, rounded on its own line.
+    expect(total).toEqual({ total: 41_200 + 9_259, missingCurrencies: ["CHF", "GBP"] });
+  });
+
+  it("does not name the currency of a line that estimates nothing", () => {
+    expect(estimateTotal([{ monthlySpending: 0, currency: "GBP" }], "EUR", RATES, TODAY)).toEqual({
+      total: 0,
+      missingCurrencies: [],
+    });
   });
 });
