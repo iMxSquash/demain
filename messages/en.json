@@ -537,8 +537,7 @@
       "archivedOption": "{name} (archived)",
       "types": {
         "subscription_change": {
-          "name": "Subscription change",
-          "description": "Replaces or stops a subscription, or adds one."
+          "name": "Subscription change"
         },
         "one_off_purchase": {
           "name": "One-off purchase",
@@ -548,28 +547,22 @@
           "save": "Save one-off purchase"
         },
         "loan": {
-          "name": "Loan",
-          "description": "Adds the principal received and the monthly payments."
+          "name": "Loan"
         },
         "income_change": {
-          "name": "Income change",
-          "description": "Changes or ends an income, or adds one."
+          "name": "Income change"
         },
         "savings_goal": {
-          "name": "Savings goal",
-          "description": "Adds monthly transfers to a savings account."
+          "name": "Savings goal"
         },
         "interest_projection": {
-          "name": "Interest projection",
-          "description": "Adds the interest of a savings account."
+          "name": "Interest projection"
         },
         "category_budget_change": {
-          "name": "Category budget change",
-          "description": "Changes the estimate of one category."
+          "name": "Category budget change"
         },
         "life_event": {
-          "name": "Life event",
-          "description": "Groups modifications that apply together."
+          "name": "Life event"
         }
       },
       "problems": {
@@ -1789,7 +1782,7 @@
     "modificationDeleted": "Modification deleted.",
     "modificationDateNotAfterToday": "Choose a date after today",
     "modificationAccountRequired": "Choose an active account",
-    "modificationCategoryRequired": "Choose an active category, or no category",
+    "modificationCategoryRequired": "Choose a category, or no category",
     "modificationAmountPositive": "Enter an amount greater than zero"
   },
   "auth": {

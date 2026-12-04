@@ -16,9 +16,9 @@ export type { EditorTranslate } from "./modification-registry";
 
 // What the scenario page shows, worded on the server in the language of the request.
 
-export const newModificationPath = (scenarioId: number, type: string) =>
+const newModificationPath = (scenarioId: number, type: string) =>
   `${scenarioPath(scenarioId)}/modifications/new?type=${type}`;
-export const editModificationPath = (scenarioId: number, modificationId: number) =>
+const editModificationPath = (scenarioId: number, modificationId: number) =>
   `${scenarioPath(scenarioId)}/modifications/${modificationId}/edit`;
 
 export interface ModificationRow {
@@ -116,14 +116,14 @@ export function addMenuItems(scenarioId: number, t: EditorTranslate): MenuItem[]
   }));
 }
 
-export interface CreatedItem {
+interface CreatedItem {
   id: number;
   name: string;
   /** "Monthly on day 15, Current account". */
   detail: string;
 }
 
-const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
+export const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
 
 /** The planned items a validated scenario created, each a link to its edit page (D14). */
 export function PlannedItemsCreated({ items }: { items: readonly CreatedItem[] }) {

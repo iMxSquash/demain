@@ -16,7 +16,7 @@ import { accountTextOf, scheduleText } from "../../planned/planned-item-view";
 import { readComparison, readScenarioPage, type ScenarioPageData } from "../data";
 import { ScenarioActions } from "../scenario-controls";
 import { AddModificationMenu, ModificationList } from "./modification-list";
-import { addMenuItems, modificationRows, PlannedItemsCreated } from "./scenario-view";
+import { addMenuItems, CARD_CLASS, modificationRows, PlannedItemsCreated } from "./scenario-view";
 
 // A static title: the name would need the database before the session is checked.
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
 /** The comparison that reports the problems of a draft: the default horizon (D12). */
 const PROBLEM_HORIZON = { kind: "months", months: 12 } as const;
 

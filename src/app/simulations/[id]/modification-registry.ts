@@ -46,8 +46,14 @@ export interface ModificationFormState {
   values: FormValues;
 }
 
-export type FormRead =
-  { ok: true; parameters: unknown } | { ok: false; field: string; ref: MessageRef };
+/** A form refused on one of its fields. */
+export interface FieldRefusal {
+  ok: false;
+  field: string;
+  ref: MessageRef;
+}
+
+export type FormRead = { ok: true; parameters: unknown } | FieldRefusal;
 
 /** The `simulations.editor` translator. */
 export type EditorTranslate = (key: string, values?: Record<string, string | number>) => string;
@@ -92,7 +98,10 @@ function activeAccount(formData: FormData, name: string, { accounts }: FormLooku
   return accounts.find((account) => account.id === id && !account.archived);
 }
 
-/** Null for "No category"; undefined when the chosen category is unknown or archived. */
+/**
+ * Null for "No category"; undefined when the chosen category is unknown. An archived one is kept:
+ * the form offers it only when it is already stored, and it applies as any other (D6).
+ */
 function optionalCategory(
   formData: FormData,
   name: string,
@@ -101,7 +110,7 @@ function optionalCategory(
   const typed = text(formData, name);
   if (typed === "") return null;
   const id = idOf(typed);
-  return categories.find((category) => category.id === id && !category.archived)?.id;
+  return categories.find((category) => category.id === id)?.id;
 }
 
 function amountOf(typed: string, currency: string): number | MessageRef {
@@ -205,8 +214,7 @@ export function readModificationForm(
   formData: FormData,
   lookups: FormLookups,
   today: string,
-):
-  { ok: true; label: string; parameters: unknown } | { ok: false; field: string; ref: MessageRef } {
+): { ok: true; label: string; parameters: unknown } | FieldRefusal {
   const label = modificationLabelSchema.safeParse(formData.get("label"));
   if (!label.success)
     return { ok: false, field: "label", ref: messageRef("modificationLabelInvalid") };

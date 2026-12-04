@@ -41,6 +41,7 @@ interface RowProps {
   isFirst: boolean;
   isLast: boolean;
   onMove: (id: number, direction: Direction) => void;
+  onDelete: (id: number) => void;
 }
 
 function MoveButton({
@@ -63,7 +64,7 @@ function MoveButton({
   );
 }
 
-function RowActions({ row, isFirst, isLast, onMove }: Omit<RowProps, "isDraft">) {
+function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "isDraft">) {
   const t = useTranslations("simulations.editor");
   const simulations = useTranslations("simulations");
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -96,7 +97,14 @@ function RowActions({ row, isFirst, isLast, onMove }: Omit<RowProps, "isDraft">)
           <p>{row.deleteMessage}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <KeepItButton onClick={close} />
-            <Button type="submit" variant="destructive" onClick={close}>
+            <Button
+              type="submit"
+              variant="destructive"
+              onClick={() => {
+                onDelete(row.id);
+                close();
+              }}
+            >
               {simulations("delete")}
             </Button>
           </div>
@@ -106,7 +114,7 @@ function RowActions({ row, isFirst, isLast, onMove }: Omit<RowProps, "isDraft">)
   );
 }
 
-function Row({ row, isDraft, isFirst, isLast, onMove }: RowProps) {
+function Row({ row, isDraft, isFirst, isLast, onMove, onDelete }: RowProps) {
   const t = useTranslations("simulations.editor");
 
   return (
@@ -129,7 +137,13 @@ function Row({ row, isDraft, isFirst, isLast, onMove }: RowProps) {
             : null}
         </div>
         {isDraft ? (
-          <RowActions row={row} isFirst={isFirst} isLast={isLast} onMove={onMove} />
+          <RowActions
+            row={row}
+            isFirst={isFirst}
+            isLast={isLast}
+            onMove={onMove}
+            onDelete={onDelete}
+          />
         ) : null}
       </div>
       {row.children.length === 0 ? null : (
@@ -137,6 +151,7 @@ function Row({ row, isDraft, isFirst, isLast, onMove }: RowProps) {
           rows={row.children}
           isDraft={isDraft}
           onMove={onMove}
+          onDelete={onDelete}
           className="mt-3 border-l border-divider pl-4 @min-[640px]:ml-0 @min-[640px]:pl-6"
         />
       )}
@@ -148,13 +163,13 @@ function Rows({
   rows,
   isDraft,
   onMove,
+  onDelete,
   className = "",
 }: {
   rows: readonly ModificationRow[];
   isDraft: boolean;
-  onMove: RowProps["onMove"];
   className?: string;
-}) {
+} & Pick<RowProps, "onMove" | "onDelete">) {
   return (
     <ol className={className}>
       {rows.map((row, index) => (
@@ -165,16 +180,21 @@ function Rows({
           isFirst={index === 0}
           isLast={index === rows.length - 1}
           onMove={onMove}
+          onDelete={onDelete}
         />
       ))}
     </ol>
   );
 }
 
+type PendingAction =
+  | { kind: "move"; id: number; direction: Direction; index: number }
+  | { kind: "delete"; id: number };
+
 /**
  * The modifications in the order they apply (D5). After a move the focus stays on the same button
  * of the moved row, or on the other one once the row reaches an end, and a polite status says
- * where it went.
+ * where it went. After a delete, whose trigger is gone, the focus goes to "Add a modification".
  */
 export function ModificationList({
   rows,
@@ -184,20 +204,25 @@ export function ModificationList({
   isDraft: boolean;
 }) {
   const t = useTranslations("simulations.editor");
-  const moving = useRef<{ id: number; direction: Direction } | null>(null);
+  const pending = useRef<PendingAction | null>(null);
   const [status, setStatus] = useState("");
 
-  // The rows change once the move is saved: React moves the row, which can drop the focus.
+  // The rows change once the action is saved: React moves or removes the row, which drops the focus.
   useEffect(() => {
-    const move = moving.current;
-    if (move === null) return;
-    const place = placeOf(rows, move.id);
-    if (place === null) return;
-    moving.current = null;
-    const other: Direction = move.direction === "up" ? "down" : "up";
+    const action = pending.current;
+    if (action === null) return;
+    pending.current = null;
+    const place = placeOf(rows, action.id);
+    if (action.kind === "delete") {
+      if (place === null) document.querySelector<HTMLElement>("#add-modification")?.focus();
+      return;
+    }
+    // A refused move leaves the row where it was: nothing to announce.
+    if (place === null || place.index === action.index) return;
+    const other: Direction = action.direction === "up" ? "down" : "up";
     (
-      document.getElementById(moveButtonId(move.id, move.direction)) ??
-      document.getElementById(moveButtonId(move.id, other))
+      document.getElementById(moveButtonId(action.id, action.direction)) ??
+      document.getElementById(moveButtonId(action.id, other))
     )?.focus();
     const row = place.siblings[place.index]!;
     setStatus(t("moved", { label: row.label, position: place.index + 1 }));
@@ -209,7 +234,10 @@ export function ModificationList({
         rows={rows}
         isDraft={isDraft}
         onMove={(id, direction) => {
-          moving.current = { id, direction };
+          pending.current = { kind: "move", id, direction, index: placeOf(rows, id)?.index ?? -1 };
+        }}
+        onDelete={(id) => {
+          pending.current = { kind: "delete", id };
         }}
       />
       {/* Present and empty from the first render: a polite region created with its text is often
@@ -241,6 +269,7 @@ export function AddModificationMenu({ items }: { items: readonly MenuItem[] }) {
       }}
     >
       <summary
+        id="add-modification"
         className={`${buttonClass("primary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >
         {t("add")}

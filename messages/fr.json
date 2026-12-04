@@ -537,8 +537,7 @@
       "archivedOption": "{name} (archivé)",
       "types": {
         "subscription_change": {
-          "name": "Changement d'abonnement",
-          "description": "Remplace ou arrête un abonnement, ou en ajoute un."
+          "name": "Changement d'abonnement"
         },
         "one_off_purchase": {
           "name": "Achat ponctuel",
@@ -548,28 +547,22 @@
           "save": "Enregistrer l'achat ponctuel"
         },
         "loan": {
-          "name": "Prêt",
-          "description": "Ajoute le capital reçu et les mensualités."
+          "name": "Prêt"
         },
         "income_change": {
-          "name": "Changement de revenu",
-          "description": "Change ou arrête un revenu, ou en ajoute un."
+          "name": "Changement de revenu"
         },
         "savings_goal": {
-          "name": "Objectif d'épargne",
-          "description": "Ajoute des virements mensuels vers un compte d'épargne."
+          "name": "Objectif d'épargne"
         },
         "interest_projection": {
-          "name": "Projection d'intérêts",
-          "description": "Ajoute les intérêts d'un compte d'épargne."
+          "name": "Projection d'intérêts"
         },
         "category_budget_change": {
-          "name": "Changement de budget de catégorie",
-          "description": "Change l'estimation d'une catégorie."
+          "name": "Changement de budget de catégorie"
         },
         "life_event": {
-          "name": "Événement de vie",
-          "description": "Regroupe des modifications qui s'appliquent ensemble."
+          "name": "Événement de vie"
         }
       },
       "problems": {
@@ -1789,7 +1782,7 @@
     "modificationDeleted": "Modification supprimée.",
     "modificationDateNotAfterToday": "Choisissez une date après aujourd'hui",
     "modificationAccountRequired": "Choisissez un compte actif",
-    "modificationCategoryRequired": "Choisissez une catégorie active, ou aucune catégorie",
+    "modificationCategoryRequired": "Choisissez une catégorie, ou aucune catégorie",
     "modificationAmountPositive": "Saisissez un montant supérieur à zéro"
   },
   "auth": {

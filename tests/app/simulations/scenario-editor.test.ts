@@ -12,7 +12,9 @@ import {
   addModificationAction,
   deleteModificationAction,
   moveModificationAction,
+  updateModificationAction,
 } from "../../../src/app/simulations/[id]/modification-actions";
+import type { ModificationType } from "../../../src/domain/modification";
 import {
   AddModificationMenu,
   ModificationList,
@@ -226,6 +228,46 @@ describe("the scenario editor", () => {
     expect(labels()).toEqual(["Table"]);
     expect(flashed()).toMatchObject({ kind: "success", ref: { key: "modificationDeleted" } });
     expect(holder.refreshData).toHaveBeenCalledOnce();
+  });
+
+  it("edits a purchase and refuses what the form cannot send", async () => {
+    const sofa = purchase("Sofa");
+    const other = createScenario(db, "Other", "2026-11-01").id;
+    const typed = (values: Record<string, string> = {}) =>
+      purchaseForm({
+        label: "Sofa",
+        accountId: String(accountId),
+        date: "2027-02-01",
+        amount: "75",
+        categoryId: "",
+        ...values,
+      });
+
+    await expect(updateModificationAction(scenarioId, sofa.id, null, typed())).rejects.toThrow(
+      `redirect:/simulations/${scenarioId}`,
+    );
+    expect(getScenario(db, scenarioId).modifications[0]?.parameters).toMatchObject({
+      date: "2027-02-01",
+      amount: 7_500,
+    });
+    expect(flashed()).toMatchObject({ kind: "success", ref: { key: "modificationSaved" } });
+
+    // The modification belongs to another scenario than the one of the URL.
+    await expect(updateModificationAction(other, sofa.id, null, typed())).resolves.toMatchObject({
+      message: "modificationMissing",
+    });
+    // A type without a form, or no type at all.
+    for (const type of ["loan", "__proto__"])
+      await expect(
+        addModificationAction(scenarioId, type as ModificationType, null, typed()),
+      ).resolves.toMatchObject({ message: "modificationParametersInvalid" });
+    // An archived account is refused on its field.
+    db.update(accounts).set({ archived: true }).run();
+    await expect(
+      addModificationAction(scenarioId, "one_off_purchase", null, typed()),
+    ).resolves.toMatchObject({ field: "accountId", message: "modificationAccountRequired" });
+
+    expect(labels()).toEqual(["Sofa"]);
   });
 
   it("a validated scenario shows no edit control and links its planned items", () => {

@@ -25,6 +25,7 @@ import { loadFormLookups } from "../data";
 import {
   formOf,
   readModificationForm,
+  type FieldRefusal,
   type FormValues,
   type ModificationFormState,
 } from "./modification-registry";
@@ -42,30 +43,23 @@ function describeFailure(error: unknown): MessageRef {
   return messageRef("nothingSaved");
 }
 
-class FieldRefusal extends Error {
-  constructor(
-    readonly field: string,
-    readonly ref: MessageRef,
-  ) {
-    super(`Refused on ${field}: ${ref.key}`);
-  }
-}
+type Saved = { ok: true; label: string } | FieldRefusal;
 
 /** A refusal on a field is told under it; any other one in a toast and above Save. */
-async function toFormState(error: unknown, values: FormValues): Promise<ModificationFormState> {
+async function toFormState(
+  outcome: FieldRefusal | { error: unknown },
+  values: FormValues,
+): Promise<ModificationFormState> {
   const translate = await getTranslator();
-  if (error instanceof FieldRefusal)
-    return { field: error.field, message: translate(error.ref), values };
-  const ref = describeFailure(error);
-  if (ref.key === "modificationLabelInvalid")
-    return { field: "label", message: translate(ref), values };
+  if ("field" in outcome) return { field: outcome.field, message: translate(outcome.ref), values };
+  const ref = describeFailure(outcome.error);
   await flashError(ref);
   return { message: translate(ref), values };
 }
 
 /**
  * Reads the form with the rule of the browser, then writes through the ledger, which checks the
- * schema of the type again. Returns the label saved.
+ * schema of the type again.
  */
 function saveForm(
   db: AppDatabase,
@@ -73,7 +67,7 @@ function saveForm(
   formData: FormData,
   today: string,
   write: (input: { label: string; parameters: unknown }) => void,
-): string {
+): Saved {
   const entry = formOf(type);
   if (entry === undefined)
     throw new ScenarioValidationError(
@@ -81,9 +75,9 @@ function saveForm(
       messageRef("modificationParametersInvalid"),
     );
   const read = readModificationForm(entry, formData, loadFormLookups(db), today);
-  if (!read.ok) throw new FieldRefusal(read.field, read.ref);
+  if (!read.ok) return read;
   write(read);
-  return read.label;
+  return { ok: true, label: read.label };
 }
 
 async function readToday(): Promise<string> {
@@ -98,20 +92,21 @@ export async function addModificationAction(
 ): Promise<ModificationFormState | null> {
   await requireSession();
   const today = await readToday();
-  let label: string;
+  let saved: Saved;
   try {
     // `saveForm` refuses a type without a form, which a forged request could send.
-    label = withDatabase((db) =>
+    saved = withDatabase((db) =>
       saveForm(db, type, formData, today, (input) =>
         addModification(db, scenarioId, { type, ...input }),
       ),
     );
   } catch (error) {
-    return toFormState(error, valuesOf(formData));
+    return toFormState({ error }, valuesOf(formData));
   }
+  if (!saved.ok) return toFormState(saved, valuesOf(formData));
 
   refreshData();
-  await flashSuccess("modificationAdded", { label });
+  await flashSuccess("modificationAdded", { label: saved.label });
   // redirect throws, so it stays outside the try block.
   redirect(scenarioPath(scenarioId));
 }
@@ -125,9 +120,9 @@ export async function updateModificationAction(
 ): Promise<ModificationFormState | null> {
   await requireSession();
   const today = await readToday();
-  let label: string;
+  let saved: Saved;
   try {
-    label = withDatabase((db) => {
+    saved = withDatabase((db) => {
       const stored = getScenario(db, scenarioId).modifications.find(
         ({ id }) => id === modificationId,
       );
@@ -141,11 +136,12 @@ export async function updateModificationAction(
       );
     });
   } catch (error) {
-    return toFormState(error, valuesOf(formData));
+    return toFormState({ error }, valuesOf(formData));
   }
+  if (!saved.ok) return toFormState(saved, valuesOf(formData));
 
   refreshData();
-  await flashSuccess("modificationSaved", { label });
+  await flashSuccess("modificationSaved", { label: saved.label });
   redirect(scenarioPath(scenarioId));
 }
 
