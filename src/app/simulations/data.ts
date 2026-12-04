@@ -1,12 +1,21 @@
 import type { MessageRef } from "../../domain/message";
 import { ComparisonValidationError, type Comparison } from "../../domain/simulation-comparison";
 import {
+  estimateTotal,
+  type EstimateLine,
+  type EstimationWindow,
+} from "../../domain/variable-estimate";
+import { listAccounts } from "../../ledger/accounts";
+import { listCategories } from "../../ledger/categories";
+import { getReferenceCurrency, listExchangeRates } from "../../ledger/exchange-rates";
+import {
   getScenario,
   listScenarios,
   ScenarioValidationError,
   type ScenarioSummary,
 } from "../../ledger/scenarios";
 import { getComparison, getEstimateLines } from "../../ledger/simulation";
+import { getSimulationSettings } from "../../ledger/simulation-settings";
 import type { AppDatabase } from "../../storage/database";
 import { withDatabase } from "../../storage/with-database";
 import { tagDataRead } from "../data-cache";
@@ -40,6 +49,54 @@ export async function readEstimateLines(today: string) {
   "use cache";
   tagDataRead();
   return withDatabase((db) => getEstimateLines(db, today));
+}
+
+/** An estimate line with what the settings page names it by. */
+export interface EstimateRow extends EstimateLine {
+  accountName: string;
+  currency: string;
+  /** For "since the opening on ..." when the account is younger than the window (D2). */
+  openingDate: string;
+  /** Null for the uncategorized spending of the account (D1). */
+  categoryName: string | null;
+}
+
+export interface EstimationSettings {
+  window: EstimationWindow;
+  rows: EstimateRow[];
+  /** The monthly estimates in the reference currency, without the currencies that have no rate. */
+  total: { amount: number; currency: string; missingCurrencies: string[] };
+}
+
+export function loadEstimationSettings(db: AppDatabase, today: string): EstimationSettings {
+  const accounts = new Map(listAccounts(db, { includeArchived: true }).map((a) => [a.id, a]));
+  const categories = new Map(
+    listCategories(db, { includeArchived: true }).map(({ id, name }) => [id, name]),
+  );
+  // Lines exist for active accounts only, so their account is always found.
+  const rows = getEstimateLines(db, today).map((line) => {
+    const account = accounts.get(line.accountId)!;
+    return {
+      ...line,
+      accountName: account.name,
+      currency: account.currency,
+      openingDate: account.openingDate,
+      categoryName: line.categoryId === null ? null : (categories.get(line.categoryId) ?? null),
+    };
+  });
+  const currency = getReferenceCurrency(db);
+  const { total, missingCurrencies } = estimateTotal(rows, currency, listExchangeRates(db), today);
+  return {
+    window: getSimulationSettings(db).window,
+    rows,
+    total: { amount: total, currency, missingCurrencies },
+  };
+}
+
+export async function readEstimationSettings(today: string): Promise<EstimationSettings> {
+  "use cache";
+  tagDataRead();
+  return withDatabase((db) => loadEstimationSettings(db, today));
 }
 
 /** A row of the list: the modifications counted with the children of a life event (DESIGN 19). */

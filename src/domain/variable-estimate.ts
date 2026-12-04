@@ -1,5 +1,6 @@
 import { isCalendarDate } from "./account";
 import { addDays, addMonths, clampedDate, daysInMonth, parseDate } from "./calendar-date";
+import { convertAmount, type ExchangeRate } from "./exchange-rate";
 import { divideRound } from "./money";
 import type { DateRange } from "./recurrence";
 import type { EnteredTransactionKind } from "./transaction";
@@ -164,6 +165,31 @@ export function estimateLines(
         overridden: override !== undefined,
       };
     });
+}
+
+/**
+ * The monthly estimated spending of every line in the reference currency (DOMAIN, Estimated variable
+ * spending): each line converted at the latest rate known on `today` and rounded on its own, as the
+ * indicators of D10 are. A line in a currency without a known rate is left out and its currency
+ * named; a line that estimates nothing names nothing.
+ */
+export function estimateTotal(
+  lines: readonly { monthlySpending: number; currency: string }[],
+  referenceCurrency: string,
+  rates: readonly ExchangeRate[],
+  today: string,
+): { total: number; missingCurrencies: string[] } {
+  assertCalendarDate(today, "estimateTotal");
+  let total = 0;
+  const missing = new Set<string>();
+  for (const { monthlySpending, currency } of lines) {
+    assertMonthlyAmount(monthlySpending, "estimateTotal");
+    if (monthlySpending === 0) continue;
+    const converted = convertAmount(monthlySpending, currency, referenceCurrency, today, rates);
+    if (converted === null) missing.add(currency);
+    else total += converted;
+  }
+  return { total, missingCurrencies: [...missing].sort() };
 }
 
 function lastDayOfMonth(date: string): string {
