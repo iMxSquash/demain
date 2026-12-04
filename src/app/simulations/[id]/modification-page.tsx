@@ -26,7 +26,7 @@ export type FormPageTarget =
 /** The frame shows at once; the back link and the form wait for the database. */
 export function ModificationFormPage({ children }: { children: ReactNode }) {
   return (
-    <main className="@container mx-auto flex max-w-180 flex-col p-4 sm:p-8">
+    <main className="@container mx-auto flex max-w-196 flex-col p-4 sm:p-8">
       <Suspense fallback={<ModificationFormLoading />}>{children}</Suspense>
     </main>
   );
