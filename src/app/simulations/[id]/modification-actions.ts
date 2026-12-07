@@ -59,16 +59,22 @@ async function toFormState(
 
 const INCOMPLETE: GoalPreview = { kind: "incomplete" };
 
-/** Where a savings goal is evaluated: its scenario, and its stored id or null while it is new. */
+const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
+
+/**
+ * Where a savings goal is evaluated: its scenario, its stored id or null while it is new, and the
+ * life event a new one is added to.
+ */
 interface GoalPlace {
   scenarioId: number;
   modificationId: number | null;
+  parentId: number | null;
 }
 
 /** The result of the savings goal typed, at its place in the scenario; incomplete while unreadable. */
 function goalPreviewOf(
   db: AppDatabase,
-  { scenarioId, modificationId }: GoalPlace,
+  { scenarioId, modificationId, parentId }: GoalPlace,
   formData: FormData,
   lookups: FormLookups,
   today: string,
@@ -78,7 +84,15 @@ function goalPreviewOf(
   try {
     // The schema of the type has accepted the parameters.
     const parameters = read.parameters as SavingsGoal["parameters"];
-    return loadGoalPreview(db, scenarioId, modificationId, parameters, lookups.accounts, today);
+    return loadGoalPreview(
+      db,
+      scenarioId,
+      modificationId,
+      parentId,
+      parameters,
+      lookups.accounts,
+      today,
+    );
   } catch (error) {
     if (error instanceof ScenarioValidationError) return INCOMPLETE;
     throw error;
@@ -133,8 +147,13 @@ export async function addModificationAction(
   try {
     // `saveForm` refuses a type without a form, which a forged request could send.
     saved = withDatabase((db) =>
-      saveForm(db, type, formData, today, { scenarioId, modificationId: null }, (input) =>
-        addModification(db, scenarioId, { type, ...input }),
+      saveForm(
+        db,
+        type,
+        formData,
+        today,
+        { scenarioId, modificationId: null, parentId: null },
+        (input) => addModification(db, scenarioId, { type, ...input }),
       ),
     );
   } catch (error) {
@@ -168,7 +187,8 @@ export async function updateModificationAction(
           `Modification ${modificationId} is not in scenario ${scenarioId}`,
           messageRef("modificationMissing"),
         );
-      return saveForm(db, stored.type, formData, today, { scenarioId, modificationId }, (input) =>
+      const place = { scenarioId, modificationId, parentId: stored.parentId };
+      return saveForm(db, stored.type, formData, today, place, (input) =>
         updateModification(db, modificationId, input),
       );
     });
@@ -189,17 +209,18 @@ export async function updateModificationAction(
 export async function previewSavingsGoalAction(
   scenarioId: number,
   modificationId: number | null,
+  parentId: number | null,
   formData: FormData,
 ): Promise<GoalPreview> {
   await requireSession();
   // Bound in the browser, so read again here.
-  const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
-  if (!isId(scenarioId) || (modificationId !== null && !isId(modificationId))) return INCOMPLETE;
+  const isOptionalId = (value: unknown) => value === null || isId(value);
+  if (!isId(scenarioId) || !isOptionalId(modificationId) || !isOptionalId(parentId))
+    return INCOMPLETE;
   if (!(formData instanceof FormData)) return INCOMPLETE;
   const today = await readToday();
-  return withDatabase((db) =>
-    goalPreviewOf(db, { scenarioId, modificationId }, formData, loadFormLookups(db), today),
-  );
+  const place = { scenarioId, modificationId, parentId };
+  return withDatabase((db) => goalPreviewOf(db, place, formData, loadFormLookups(db), today));
 }
 
 /** The list announces the new position itself: only a refusal is a toast. */

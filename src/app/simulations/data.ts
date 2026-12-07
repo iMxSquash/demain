@@ -228,12 +228,13 @@ const DRAFT_ID = 0;
 
 /**
  * What a savings goal does in its scenario (D8): the draft takes the place of the stored goal, or
- * comes last when it is new. Refuses an unknown scenario with `ScenarioValidationError`.
+ * comes last when it is new: last of the scenario, or of its life event. Refuses an unknown scenario with `ScenarioValidationError`.
  */
 export function loadGoalPreview(
   db: AppDatabase,
   scenarioId: number,
   modificationId: number | null,
+  parentId: number | null,
   parameters: SavingsGoal["parameters"],
   accounts: readonly AccountLookup[],
   today: string,
@@ -252,19 +253,21 @@ export function loadGoalPreview(
     type: "savings_goal",
     parameters,
   });
+  const nextPosition = (list: readonly Modification[]) =>
+    Math.max(0, ...list.map(({ position }) => position)) + 1;
   const place = (modification: Modification): Modification => {
     if (modification.id === modificationId) return draft(modification.position);
     if (modification.type !== "life_event") return modification;
-    return {
-      ...modification,
-      children: modification.children.map((child) =>
-        child.id === modificationId ? draft(child.position) : child,
-      ),
-    };
+    const children = modification.children.map((child) =>
+      child.id === modificationId ? draft(child.position) : child,
+    );
+    // A new goal added to an event is its last child (owner, 7 Dec 2026).
+    if (modificationId === null && modification.id === parentId)
+      children.push(draft(nextPosition(modification.children)));
+    return { ...modification, children };
   };
   const placed = modifications.map(place);
-  if (modificationId === null)
-    placed.push(draft(Math.max(0, ...modifications.map(({ position }) => position)) + 1));
+  if (modificationId === null && parentId === null) placed.push(draft(nextPosition(modifications)));
 
   const horizonEnd = horizonRange({ kind: "months", months: GOAL_PREVIEW_MONTHS }, today).to;
   const to = mode.kind === "target" && mode.targetDate > horizonEnd ? mode.targetDate : horizonEnd;

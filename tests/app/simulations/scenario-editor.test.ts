@@ -725,7 +725,7 @@ describe("the scenario editor", () => {
       const { jeune } = livrets(0);
 
       // The draft is evaluated at its place: last while it is new, at its own once saved.
-      const preview = await previewSavingsGoalAction(scenarioId, null, goalForm(jeune));
+      const preview = await previewSavingsGoalAction(scenarioId, null, null, goalForm(jeune));
       expect(preview).toMatchObject({
         kind: "result",
         status: "reached",
@@ -747,15 +747,25 @@ describe("the scenario editor", () => {
         mode: { kind: "target", targetAmount: 300_000, targetDate: "2027-03-15" },
       });
       await expect(
-        previewSavingsGoalAction(scenarioId, stored!.id, goalForm(jeune)),
+        previewSavingsGoalAction(scenarioId, stored!.id, null, goalForm(jeune)),
       ).resolves.toEqual(preview);
       // A target date on the day of the first transfer is accepted (owner, 7 Dec 2026).
       await expect(
-        previewSavingsGoalAction(scenarioId, null, goalForm(jeune, { targetDate: "2027-01-15" })),
+        previewSavingsGoalAction(
+          scenarioId,
+          null,
+          null,
+          goalForm(jeune, { targetDate: "2027-01-15" }),
+        ),
       ).resolves.toMatchObject({ kind: "result", transferCount: 1 });
       // Past the longest horizon of a comparison, the search is not run while typing.
       await expect(
-        previewSavingsGoalAction(scenarioId, null, goalForm(jeune, { targetDate: "2037-01-15" })),
+        previewSavingsGoalAction(
+          scenarioId,
+          null,
+          null,
+          goalForm(jeune, { targetDate: "2037-01-15" }),
+        ),
       ).resolves.toEqual({ kind: "incomplete" });
 
       const values = {
@@ -779,7 +789,7 @@ describe("the scenario editor", () => {
       const { jeune } = livrets(2_290_000);
       const typed = goalForm(jeune, { targetAmount: "30000" });
 
-      const preview = await previewSavingsGoalAction(scenarioId, null, typed);
+      const preview = await previewSavingsGoalAction(scenarioId, null, null, typed);
       expect(preview).toMatchObject({ kind: "result", status: "unreachable", transferCount: 0 });
 
       const markup = renderForm(
@@ -836,6 +846,36 @@ describe("the scenario editor", () => {
           message: "modificationSavingsAccountRequired",
         });
       expect(labels()).toEqual([]);
+    });
+
+    it("a new goal inside a life event is evaluated as its last child", async () => {
+      // Room for 100.00 only: the goal evaluated first takes it.
+      const jeune = savings("Livret Jeune", 150_000, { depositCeiling: 160_000 });
+      const event = addModification(db, scenarioId, {
+        type: "life_event",
+        label: "Moving house",
+        parameters: {},
+      });
+      addModification(db, scenarioId, {
+        type: "savings_goal",
+        label: "Other goal",
+        parameters: {
+          sourceAccountId: accountId,
+          savingsAccountId: jeune,
+          firstTransferDate: "2027-01-15",
+          mode: { kind: "monthly", amount: 10_000, endDate: null },
+        },
+      });
+      const typed = goalForm(jeune, { targetAmount: "1600", targetDate: "2027-01-15" });
+
+      await expect(
+        previewSavingsGoalAction(scenarioId, null, event.id, typed),
+      ).resolves.toMatchObject({ kind: "result", status: "reached", transferCount: 1 });
+      // At the end of the scenario, the other goal fills the ceiling first: nothing is left to do.
+      await expect(previewSavingsGoalAction(scenarioId, null, null, typed)).resolves.toMatchObject({
+        kind: "result",
+        status: "alreadyReached",
+      });
     });
   });
 

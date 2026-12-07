@@ -102,11 +102,17 @@ export async function ModificationFormContent({
     ? addModificationAction.bind(null, scenarioId, typeKey)
     : updateModificationAction.bind(null, scenarioId, stored.id);
   const fieldsProps: FieldsProps = { lookups, today };
+  const parentId = stored?.parentId ?? null;
   if (typeKey === "category_budget_change")
     fieldsProps.estimates = withDatabase((db) => loadLineEstimates(db, today));
   if (typeKey === "savings_goal") {
     const modificationId = stored?.id ?? null;
-    fieldsProps.previewGoal = previewSavingsGoalAction.bind(null, scenarioId, modificationId);
+    fieldsProps.previewGoal = previewSavingsGoalAction.bind(
+      null,
+      scenarioId,
+      modificationId,
+      parentId,
+    );
     // Computed here too, so that the page shows it without JavaScript.
     fieldsProps.goalPreview =
       stored?.valid === true
@@ -116,6 +122,7 @@ export async function ModificationFormContent({
               db,
               scenarioId,
               modificationId,
+              parentId,
               stored.parameters as SavingsGoal["parameters"],
               data.accounts,
               today,
