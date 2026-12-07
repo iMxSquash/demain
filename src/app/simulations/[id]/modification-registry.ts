@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
-import { z } from "zod";
+import type { z } from "zod";
 
+import { isCalendarDate } from "../../../domain/account";
 import { parseUnsignedAmount } from "../../../domain/amount-syntax";
 import { messageRef, type MessageRef } from "../../../domain/message";
 import { MODIFICATION_TYPES, type ModificationType } from "../../../domain/modification";
@@ -137,17 +138,19 @@ function firstActiveAccount(accounts: readonly AccountLookup[]): string {
 /** The date typed in a field, refused unless after today (D7). */
 function dateAfterToday(formData: FormData, name: string, today: string): string | FieldRefusal {
   const date = text(formData, name);
-  return z.iso.date().safeParse(date).success && date > today
+  return isCalendarDate(date) && date > today
     ? date
     : { ok: false, field: name, ref: messageRef("modificationDateNotAfterToday") };
 }
 
-function amountOf(typed: string, currency: string): number | MessageRef {
+/** The amount field, without a sign, in minor units of the currency, refused unless above zero. */
+function amountField(formData: FormData, currency: string): number | FieldRefusal {
+  const refused = (ref: MessageRef): FieldRefusal => ({ ok: false, field: "amount", ref });
   try {
-    const amount = parseUnsignedAmount(typed, currency);
-    return amount > 0 ? amount : messageRef("modificationAmountPositive");
+    const amount = parseUnsignedAmount(text(formData, "amount"), currency);
+    return amount > 0 ? amount : refused(messageRef("modificationAmountPositive"));
   } catch (error) {
-    if (error instanceof MoneyParseError) return error.ref;
+    if (error instanceof MoneyParseError) return refused(error.ref);
     throw error;
   }
 }
@@ -189,8 +192,8 @@ const oneOffPurchase: ModificationEntry = {
       return { ok: false, field: "accountId", ref: messageRef("modificationAccountRequired") };
     const date = dateAfterToday(formData, "date", today);
     if (typeof date !== "string") return date;
-    const amount = amountOf(text(formData, "amount"), account.currency);
-    if (typeof amount !== "number") return { ok: false, field: "amount", ref: amount };
+    const amount = amountField(formData, account.currency);
+    if (typeof amount !== "number") return amount;
     const categoryId = optionalCategory(formData, "categoryId", lookups);
     if (categoryId === undefined)
       return { ok: false, field: "categoryId", ref: messageRef("modificationCategoryRequired") };
@@ -222,15 +225,27 @@ const oneOffPurchase: ModificationEntry = {
 
 type Target = z.infer<typeof subscriptionChangeParameters>["target"];
 
-/** The values of a target: an existing item, or a new one with its account and category. */
-function targetValues(target: Target): FormValues {
-  return target.kind === "existing"
-    ? { target: String(target.plannedItemId), accountId: "", categoryId: "" }
-    : {
-        target: NEW_TARGET,
-        accountId: String(target.accountId),
-        categoryId: target.categoryId === null ? "" : String(target.categoryId),
-      };
+/**
+ * The values of a target: an existing item, or a new one with its account and category. An item
+ * since deleted, or no longer of the kind, has no option to show: the form starts on a new target.
+ */
+function targetValues(
+  target: Target,
+  kind: PlannedItemLookup["kind"],
+  { accounts, targets }: FormLookups,
+): FormValues {
+  if (target.kind === "new")
+    return {
+      target: NEW_TARGET,
+      accountId: String(target.accountId),
+      categoryId: target.categoryId === null ? "" : String(target.categoryId),
+    };
+  const known = targets.some((item) => item.id === target.plannedItemId && item.kind === kind);
+  return {
+    target: known ? String(target.plannedItemId) : NEW_TARGET,
+    accountId: firstActiveAccount(accounts),
+    categoryId: "",
+  };
 }
 
 /** The amounts of a target are in the currency of its item's account, or of the chosen one. */
@@ -254,7 +269,9 @@ function emptyTargetValues(
   kind: PlannedItemLookup["kind"],
   today: string,
 ): FormValues {
-  const first = targets.find((item) => item.kind === kind && isTargetOffered(item, today));
+  const first = targets.find(
+    (item) => item.kind === kind && isTargetOffered(item, today, accounts),
+  );
   return {
     target: first === undefined ? NEW_TARGET : String(first.id),
     accountId: firstActiveAccount(accounts),
@@ -291,7 +308,9 @@ function readTarget(
   const id = idOf(typed);
   const item = lookups.targets.find(
     (candidate) =>
-      candidate.id === id && candidate.kind === kind && isTargetOffered(candidate, today),
+      candidate.id === id &&
+      candidate.kind === kind &&
+      isTargetOffered(candidate, today, lookups.accounts),
   );
   const currency = lookups.accounts.find((account) => account.id === item?.accountId)?.currency;
   if (item === undefined || currency === undefined)
@@ -299,37 +318,27 @@ function readTarget(
   return { ok: true, target: { kind: "existing", plannedItemId: item.id }, currency };
 }
 
-function amountField(formData: FormData, currency: string): number | FieldRefusal {
-  const amount = amountOf(text(formData, "amount"), currency);
-  return typeof amount === "number" ? amount : { ok: false, field: "amount", ref: amount };
-}
-
-/** "New subscription, ..., Current account, Transport": a new target names where it is planned. */
-function withPlace(
-  summary: string,
+/**
+ * The summary of a target: `line` words it with the name of the target and the currency of its
+ * account; a new target then names where it is planned ("New subscription, ..., Current account,
+ * Transport"). Null when the item or the account is unknown.
+ */
+function targetSummary(
   target: Target,
-  { accounts, categories, t }: SummaryContext,
+  newName: string,
+  { accounts, categories, targets, t }: SummaryContext,
+  line: (name: string, currency: string) => string,
 ): string | null {
-  if (target.kind === "existing") return summary;
-  const account = accounts.get(target.accountId);
+  const item = target.kind === "existing" ? targets.get(target.plannedItemId) : undefined;
+  const accountId = target.kind === "new" ? target.accountId : item?.accountId;
+  const account = accountId === undefined ? undefined : accounts.get(accountId);
   if (account === undefined) return null;
+  const summary = line(item?.name ?? newName, account.currency);
+  if (target.kind === "existing") return summary;
   const category = target.categoryId === null ? undefined : categories.get(target.categoryId);
   return category === undefined
     ? t("summaryPlace", { summary, account: account.name })
     : t("summaryPlaceCategory", { summary, account: account.name, category: category.name });
-}
-
-/** The name of an existing target, or the words of a new one; null for an unknown item. */
-function targetName(target: Target, newName: string, context: SummaryContext): string | null {
-  return target.kind === "new"
-    ? newName
-    : (context.targets.get(target.plannedItemId)?.name ?? null);
-}
-
-function currencyOf(target: Target, { accounts, targets }: SummaryContext): string | undefined {
-  const accountId =
-    target.kind === "new" ? target.accountId : targets.get(target.plannedItemId)?.accountId;
-  return accountId === undefined ? undefined : accounts.get(accountId)?.currency;
 }
 
 const SUBSCRIPTION_MODES: readonly string[] = ["monthly", "yearly", "none"];
@@ -345,7 +354,7 @@ const subscriptionChange: ModificationEntry = {
   valuesOf: (parameters, lookups) => {
     const parsed = subscriptionChangeParameters.parse(parameters);
     return {
-      ...targetValues(parsed.target),
+      ...targetValues(parsed.target, "expense", lookups),
       mode: parsed.mode,
       amount: editableAmount(
         parsed.mode === "none" ? undefined : parsed.amount,
@@ -382,20 +391,21 @@ const subscriptionChange: ModificationEntry = {
   summary: (parameters, context) => {
     const parsed = subscriptionChangeParameters.safeParse(parameters);
     if (!parsed.success) return null;
-    const { target, startDate } = parsed.data;
-    const name = targetName(target, context.t("form.newSubscription"), context);
-    const currency = currencyOf(target, context);
-    if (name === null || currency === undefined) return null;
-    const date = formatCalendarDate(startDate, context.locale);
-    const summary =
-      parsed.data.mode === "none"
-        ? context.t("subscriptionSummary.none", { target: name, date })
-        : context.t(`subscriptionSummary.${parsed.data.mode}`, {
-            target: name,
-            date,
-            amount: signedAmount(-parsed.data.amount, currency, context.locale),
-          });
-    return withPlace(summary, target, context);
+    const { data } = parsed;
+    const date = formatCalendarDate(data.startDate, context.locale);
+    return targetSummary(
+      data.target,
+      context.t("form.newSubscription"),
+      context,
+      (name, currency) =>
+        data.mode === "none"
+          ? context.t("subscriptionSummary.none", { target: name, date })
+          : context.t(`subscriptionSummary.${data.mode}`, {
+              target: name,
+              date,
+              amount: signedAmount(-data.amount, currency, context.locale),
+            }),
+    );
   },
 };
 
@@ -409,9 +419,11 @@ const incomeChange: ModificationEntry = {
   }),
   valuesOf: (parameters, lookups) => {
     const { target, change, effectiveDate } = incomeChangeParameters.parse(parameters);
+    const values = targetValues(target, "income", lookups);
     return {
-      ...targetValues(target),
-      change: change.kind,
+      ...values,
+      // A new income is never ended, so the chip that stays offered is chosen.
+      change: values.target === NEW_TARGET ? "amount" : change.kind,
       amount: editableAmount(change.kind === "end" ? undefined : change.amount, target, lookups),
       effectiveDate,
     };
@@ -445,19 +457,16 @@ const incomeChange: ModificationEntry = {
     const parsed = incomeChangeParameters.safeParse(parameters);
     if (!parsed.success) return null;
     const { target, change, effectiveDate } = parsed.data;
-    const name = targetName(target, context.t("form.newIncome"), context);
-    const currency = currencyOf(target, context);
-    if (name === null || currency === undefined) return null;
     const date = formatCalendarDate(effectiveDate, context.locale);
-    const summary =
+    return targetSummary(target, context.t("form.newIncome"), context, (name, currency) =>
       change.kind === "end"
         ? context.t("incomeSummary.end", { target: name, date })
         : context.t(target.kind === "new" ? "incomeSummary.new" : "incomeSummary.amount", {
             target: name,
             date,
             amount: signedAmount(change.amount, currency, context.locale),
-          });
-    return withPlace(summary, target, context);
+          }),
+    );
   },
 };
 

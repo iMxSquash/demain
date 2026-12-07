@@ -9,7 +9,7 @@ export const NEW_TARGET = "new";
 
 export interface PlannedItemLookup extends Pick<
   PlannedItem,
-  "id" | "name" | "kind" | "accountId" | "categoryId" | "startDate" | "endDate" | "cancelled"
+  "id" | "name" | "kind" | "accountId" | "startDate" | "endDate" | "cancelled"
 > {
   versions: readonly Pick<
     PlannedItemVersion,
@@ -17,9 +17,20 @@ export interface PlannedItemLookup extends Pick<
   >[];
 }
 
-/** Offered by the forms: neither cancelled nor ended before today (owner, 7 Dec 2026). */
-export function isTargetOffered(item: PlannedItemLookup, today: string): boolean {
-  return !item.cancelled && (item.endDate === null || item.endDate >= today);
+/**
+ * Offered by the forms: neither cancelled nor ended before today (owner, 7 Dec 2026), on an active
+ * account, since a change of an item on an archived account applies nothing (D6).
+ */
+export function isTargetOffered(
+  item: PlannedItemLookup,
+  today: string,
+  accounts: readonly { id: number; archived: boolean }[],
+): boolean {
+  return (
+    !item.cancelled &&
+    (item.endDate === null || item.endDate >= today) &&
+    accounts.some((account) => account.id === item.accountId && !account.archived)
+  );
 }
 
 /** A figure with its sign, as DESIGN section 19 shows it once saved: "-€9.99", "+€2,450.00". */

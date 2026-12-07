@@ -51,9 +51,13 @@ function useChoice(name: string) {
   const { values, resultCount } = use(FieldContext);
   const posted = values[name] ?? "";
   const [choice, setChoice] = useState({ value: posted, resultCount });
-  if (choice.resultCount !== resultCount) setChoice({ value: posted, resultCount });
   const value = choice.resultCount === resultCount ? choice.value : posted;
   return [value, (next: string) => setChoice({ value: next, resultCount })] as const;
+}
+
+interface FormResult {
+  state: ModificationFormState | null;
+  resultCount: number;
 }
 
 const FULL_WIDTH_CLASS = "@min-[640px]:col-span-2";
@@ -87,18 +91,19 @@ export function ModificationForm({
 }: ModificationFormProps) {
   const t = useTranslations("simulations.editor.form");
   const common = useTranslations("common");
-  const [resultCount, setResultCount] = useState(0);
-  const [state, formAction, isPending] = useActionState(
-    async (previous: ModificationFormState | null, formData: FormData) => {
-      const result = await action(previous, formData);
-      setResultCount((count) => count + 1);
-      return result;
-    },
-    null,
+  // The count moves with the result in one update: a separate setState after the await would
+  // commit first and remount the controls with the values from before the post.
+  const [{ state, resultCount }, formAction, isPending] = useActionState(
+    async (previous: FormResult, formData: FormData) => ({
+      state: await action(previous.state, formData),
+      resultCount: previous.resultCount + 1,
+    }),
+    { state: null, resultCount: 0 },
   );
   const formRef = useFocusFirstError(state);
   const values = state?.values ?? initialValues;
-  const label = useField("label");
+  // Read from the state: this component renders the context, so `useField` would see the default.
+  const labelError = state?.field === "label" ? state.message : undefined;
   const hasOwnField = state?.field !== undefined;
 
   return (
@@ -111,7 +116,7 @@ export function ModificationForm({
       >
         <FieldContext value={{ values, state, resultCount }}>
           <div className={FULL_WIDTH_CLASS}>
-            <FormField id="label" label={t("label")} hint={t("labelHint")} error={label.error}>
+            <FormField id="label" label={t("label")} hint={t("labelHint")} error={labelError}>
               <input
                 id="label"
                 name="label"
@@ -167,13 +172,11 @@ function options(
     ));
 }
 
-/** Account, date after today, amount without a sign and an optional category (D7). */
-export function OneOffPurchaseFields({ lookups }: FieldsProps) {
+/** An account and an optional category: an archived one shows only when it is the stored one. */
+function AccountCategoryFields({ lookups }: Pick<FieldsProps, "lookups">) {
   const t = useTranslations("simulations.editor");
   const archivedName = (name: string) => t("archivedOption", { name });
   const account = useField("accountId");
-  const date = useField("date");
-  const amount = useField("amount");
   const category = useField("categoryId");
 
   return (
@@ -189,17 +192,18 @@ export function OneOffPurchaseFields({ lookups }: FieldsProps) {
           {options(lookups.categories, category.control.defaultValue, archivedName)}
         </Select>
       </FormField>
-      <FormField id="date" label={t("form.date")} hint={t("form.dateHint")} error={date.error}>
-        <DatePicker key={date.key} {...date.control} required />
-      </FormField>
-      <FormField
-        id="amount"
-        label={t("form.amount")}
-        hint={t("form.amountHint")}
-        error={amount.error}
-      >
-        <AmountInput {...amount.control} className={CONTROL_CLASS} required />
-      </FormField>
+    </>
+  );
+}
+
+/** Account, date after today, amount without a sign and an optional category (D7). */
+export function OneOffPurchaseFields({ lookups }: FieldsProps) {
+  const t = useTranslations("simulations.editor.form");
+  return (
+    <>
+      <AccountCategoryFields lookups={lookups} />
+      <DateField name="date" label={t("date")} hint={t("dateHint")} />
+      <AmountField label={t("amount")} hint={t("amountHint")} />
     </>
   );
 }
@@ -218,7 +222,9 @@ function useTargetOptions(
   const locale = useLocale();
   return lookups.targets
     .filter(
-      (item) => item.kind === kind && (isTargetOffered(item, today) || String(item.id) === current),
+      (item) =>
+        item.kind === kind &&
+        (isTargetOffered(item, today, lookups.accounts) || String(item.id) === current),
     )
     .map((item) => {
       const version = versionInEffectAt(item.versions, today);
@@ -257,12 +263,8 @@ function TargetFields({
   target: string;
   onTargetChange: (target: string) => void;
 }) {
-  const t = useTranslations("simulations.editor");
-  const archivedName = (name: string) => t("archivedOption", { name });
   const isHydrated = useIsHydrated();
   const field = useField("target");
-  const account = useField("accountId");
-  const category = useField("categoryId");
   const targetOptions = useTargetOptions({ lookups, today }, kind, field.control.defaultValue);
 
   return (
@@ -279,21 +281,7 @@ function TargetFields({
           </Select>
         </FormField>
       </div>
-      {target === NEW_TARGET || !isHydrated ? (
-        <>
-          <FormField id="accountId" label={t("form.account")} error={account.error}>
-            <Select key={account.key} {...account.control}>
-              {options(lookups.accounts, account.control.defaultValue, archivedName)}
-            </Select>
-          </FormField>
-          <FormField id="categoryId" label={t("form.category")} optional error={category.error}>
-            <Select key={category.key} {...category.control}>
-              <option value="">{t("form.noCategory")}</option>
-              {options(lookups.categories, category.control.defaultValue, archivedName)}
-            </Select>
-          </FormField>
-        </>
-      ) : null}
+      {target === NEW_TARGET || !isHydrated ? <AccountCategoryFields lookups={lookups} /> : null}
     </>
   );
 }
@@ -302,7 +290,7 @@ function AmountField({ label, hint }: { label: string; hint: string }) {
   const amount = useField("amount");
   return (
     <FormField id="amount" label={label} hint={hint} error={amount.error}>
-      <AmountInput {...amount.control} className={CONTROL_CLASS} required />
+      <AmountInput key={amount.key} {...amount.control} className={CONTROL_CLASS} required />
     </FormField>
   );
 }
@@ -338,6 +326,7 @@ export function SubscriptionChangeFields(props: FieldsProps) {
       />
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
+          key={modeField.key}
           id="mode"
           legend={t("becomes")}
           name="mode"
@@ -384,6 +373,7 @@ export function IncomeChangeFields(props: FieldsProps) {
       />
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
+          key={changeField.key}
           id="change"
           legend={t("change")}
           name="change"

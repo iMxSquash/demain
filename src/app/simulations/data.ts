@@ -158,7 +158,6 @@ export function loadFormLookups(db: AppDatabase): FormLookups {
     name: item.name,
     kind: item.kind,
     accountId: item.accountId,
-    categoryId: item.categoryId,
     startDate: item.startDate,
     endDate: item.endDate,
     cancelled: item.cancelled,

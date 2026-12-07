@@ -27,6 +27,7 @@ import {
 } from "../../../src/app/simulations/[id]/scenario-view";
 import { decodeFlash, FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
 import { loadFormLookups } from "../../../src/app/simulations/data";
+import { formOf } from "../../../src/app/simulations/[id]/modification-registry";
 import {
   IncomeChangeFields,
   ModificationForm,
@@ -37,6 +38,7 @@ import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { addModification, createScenario, getScenario } from "../../../src/ledger/scenarios";
 import { getComparison } from "../../../src/ledger/simulation";
 import { accounts, modifications, scenarios } from "../../../src/storage/schema";
+import { eq } from "drizzle-orm";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { translateKey } from "../translate-key";
 
@@ -521,5 +523,49 @@ describe("the scenario editor", () => {
       effectiveDate: "2027-02-01",
     });
     expect(rowsOf()[0]?.summary).toBe("Salary, new amount from Feb 1, 2027, +€2,600.00");
+  });
+
+  it("refuses a target whose account is archived", async () => {
+    const travel = createAccount(db, {
+      name: "Travel card",
+      kind: "checking",
+      currency: "EUR",
+      openingDate: "2026-01-01",
+      openingBalance: 0,
+    }).id;
+    const card = plannedItem({ name: "Card fee", accountId: travel });
+    // Archived directly: the ledger refuses to archive an account with a planned item still running.
+    db.update(accounts).set({ archived: true }).run();
+    db.update(accounts).set({ archived: false }).where(eq(accounts.id, accountId)).run();
+
+    await expect(
+      addModificationAction(
+        scenarioId,
+        "subscription_change",
+        null,
+        purchaseForm({
+          label: "Card fee",
+          target: String(card),
+          mode: "none",
+          startDate: "2027-01-05",
+        }),
+      ),
+    ).resolves.toMatchObject({ field: "target", message: "modificationSubscriptionRequired" });
+    expect(formOf("subscription_change")?.emptyValues(loadFormLookups(db), TODAY).target).toBe(
+      "new",
+    );
+  });
+
+  it("a stored target since deleted is shown as a new one", () => {
+    const values = formOf("income_change")?.valuesOf(
+      {
+        target: { kind: "existing", plannedItemId: 999 },
+        change: { kind: "end" },
+        effectiveDate: "2027-03-01",
+      },
+      loadFormLookups(db),
+    );
+
+    expect(values).toMatchObject({ target: "new", accountId: String(accountId), change: "amount" });
   });
 });
