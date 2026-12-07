@@ -41,6 +41,7 @@ import {
   CategoryBudgetChangeFields,
   IncomeChangeFields,
   InterestProjectionFields,
+  LifeEventFields,
   LoanFields,
   OneOffPurchaseFields,
   SavingsGoalFields,
@@ -874,6 +875,15 @@ const categoryBudgetChange: ModificationEntry = {
   },
 };
 
+const lifeEvent: ModificationEntry = {
+  Fields: LifeEventFields,
+  emptyValues: () => ({}),
+  valuesOf: () => ({}),
+  read: () => ({ ok: true, parameters: {} }),
+  // Its row counts its children instead (scenario-view).
+  summary: () => null,
+};
+
 const MODIFICATION_FORMS: Partial<Record<ModificationType, ModificationEntry>> = {
   subscription_change: subscriptionChange,
   one_off_purchase: oneOffPurchase,
@@ -882,6 +892,7 @@ const MODIFICATION_FORMS: Partial<Record<ModificationType, ModificationEntry>> =
   savings_goal: savingsGoal,
   interest_projection: interestProjection,
   category_budget_change: categoryBudgetChange,
+  life_event: lifeEvent,
 };
 
 /** The entry of a type read from a URL or a stored row; undefined for a type without a form. */

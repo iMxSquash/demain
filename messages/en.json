@@ -599,7 +599,11 @@
           "save": "Save category budget change"
         },
         "life_event": {
-          "name": "Life event"
+          "name": "Life event",
+          "description": "Groups modifications that apply together.",
+          "newTitle": "New life event",
+          "add": "Add life event",
+          "save": "Save life event"
         }
       },
       "problems": {
@@ -726,7 +730,9 @@
         "percent": "Percent",
         "percentHint": "Lower 100 % means no more spending on this line.",
         "newMonthlyAmount": "New monthly amount",
-        "monthlyAmountHint": "Without a sign. Zero means no spending on this line."
+        "monthlyAmountHint": "Without a sign. Zero means no spending on this line.",
+        "labelHintEvent": "1 to 80 characters. For example Moving house.",
+        "lifeEventHint": "A life event groups 1 to 20 modifications that apply together. Add them from the scenario page."
       },
       "loanSummary": "{principal} over {months} months at {rate} %, received {date}, paid from {account}",
       "goalSummary": {
@@ -742,7 +748,10 @@
         "lower": "{category}, {account}, lower by {percent} % from {month}",
         "raise": "{category}, {account}, raise by {percent} % from {month}",
         "amount": "{category}, {account}, {amount} a month from {month}"
-      }
+      },
+      "lifeEventSummary": "{count, plural, one {# modification, applied together} other {# modifications, applied together}}",
+      "addToEvent": "Add to this event",
+      "addToEventName": ", {label}"
     }
   },
   "calendar": {

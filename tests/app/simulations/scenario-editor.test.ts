@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import {
   addModificationAction,
+  addToLifeEventAction,
   deleteModificationAction,
   moveModificationAction,
   previewSavingsGoalAction,
@@ -36,6 +37,7 @@ import {
   CategoryBudgetChangeFields,
   IncomeChangeFields,
   InterestProjectionFields,
+  LifeEventFields,
   LoanFields,
   ModificationForm,
   SavingsGoalFields,
@@ -301,8 +303,8 @@ describe("the scenario editor", () => {
     await expect(updateModificationAction(other, sofa.id, null, typed())).resolves.toMatchObject({
       message: "modificationMissing",
     });
-    // A type without a form, or no type at all.
-    for (const type of ["life_event", "__proto__"])
+    // No type at all.
+    for (const type of ["__proto__"])
       await expect(
         addModificationAction(scenarioId, type as ModificationType, null, typed()),
       ).resolves.toMatchObject({ message: "modificationParametersInvalid" });
@@ -365,7 +367,7 @@ describe("the scenario editor", () => {
     expect(markup).toContain("This modification applies nothing until it is edited.");
   });
 
-  it("the menu lists only the types whose form exists", () => {
+  it("the menu lists every type, the life event last", () => {
     const markup = render(
       createElement(AddModificationMenu, { items: addMenuItems(scenarioId, t) }),
     );
@@ -378,11 +380,12 @@ describe("the scenario editor", () => {
       "savings_goal",
       "interest_projection",
       "category_budget_change",
+      "life_event",
     ])
       expect(markup).toContain(`href="/simulations/${scenarioId}/modifications/new?type=${type}"`);
     expect(markup).toContain("One-off purchase");
     expect(markup).toContain("<details");
-    expect(markup).not.toMatch(/Life event/);
+    expect(markup).toContain('id="add-modification"');
   });
 
   it("adds a yearly change of an existing subscription", async () => {
@@ -1177,6 +1180,159 @@ describe("the scenario editor", () => {
       const markup = renderBudget(values);
       expect(markup).toMatch(/<option value="2026-11" selected="">/);
       expect(markup).not.toContain('value="2026-09"');
+    });
+  });
+
+  describe("life events", () => {
+    const lifeEvent = (label = "Moving house") =>
+      addModification(db, scenarioId, { type: "life_event", label, parameters: {} });
+    const child = (parentId: number, label: string) =>
+      addModification(db, scenarioId, {
+        type: "one_off_purchase",
+        label,
+        parentId,
+        parameters: { accountId, date: "2027-01-15", amount: 120_000, categoryId: null },
+      });
+    const vanForm = () =>
+      purchaseForm({
+        label: "Van",
+        accountId: String(accountId),
+        date: "2027-01-15",
+        amount: "300",
+        categoryId: "",
+      });
+    const childrenOf = (parentId: number) =>
+      getScenario(db, scenarioId)
+        .modifications.filter((modification) => modification.parentId === parentId)
+        .map(({ label }) => label);
+
+    it("adds a life event, then a one-off purchase inside it", async () => {
+      const markup = renderForm(
+        LifeEventFields,
+        { label: "" },
+        { lookups: loadFormLookups(db), today: TODAY },
+      );
+      expect(markup).toContain(
+        "A life event groups 1 to 20 modifications that apply together. Add them from the scenario page.",
+      );
+
+      await expect(
+        addModificationAction(
+          scenarioId,
+          "life_event",
+          null,
+          purchaseForm({ label: "Moving house" }),
+        ),
+      ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+      const [event] = getScenario(db, scenarioId).modifications;
+      expect(event).toMatchObject({ type: "life_event", label: "Moving house", parameters: {} });
+
+      await expect(
+        addToLifeEventAction(scenarioId, event!.id, "one_off_purchase", null, vanForm()),
+      ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+      expect(childrenOf(event!.id)).toEqual(["Van"]);
+      expect(rowsOf()).toMatchObject([
+        {
+          label: "Moving house",
+          typeText: "Life event",
+          summary: "1 modification, applied together",
+          problems: [],
+          children: [{ label: "Van", typeText: "One-off purchase" }],
+        },
+      ]);
+
+      // The server checks the parent again: not a life event, another scenario, or a nested event.
+      const sofa = purchase("Sofa");
+      await expect(
+        addToLifeEventAction(scenarioId, sofa.id, "one_off_purchase", null, vanForm()),
+      ).resolves.toMatchObject({ message: "modificationParentNotLifeEvent" });
+      const other = createScenario(db, "Other", "2026-11-01").id;
+      await expect(
+        addToLifeEventAction(other, event!.id, "one_off_purchase", null, vanForm()),
+      ).resolves.toMatchObject({ message: "modificationMissing" });
+      await expect(
+        addToLifeEventAction(scenarioId, event!.id, "life_event", null, vanForm()),
+      ).resolves.toMatchObject({ message: "lifeEventNested" });
+      expect(childrenOf(event!.id)).toEqual(["Van"]);
+    });
+
+    it("the menu of a life event has no Life event", () => {
+      const event = lifeEvent();
+      child(event.id, "Van");
+
+      const [row] = rowsOf();
+      expect(row?.addItems?.map(({ href }) => href)).toEqual(
+        [
+          "subscription_change",
+          "one_off_purchase",
+          "loan",
+          "income_change",
+          "savings_goal",
+          "interest_projection",
+          "category_budget_change",
+        ].map(
+          (type) => `/simulations/${scenarioId}/modifications/new?type=${type}&parent=${event.id}`,
+        ),
+      );
+      expect(row?.children[0]?.addItems).toBeNull();
+
+      const markup = render(createElement(ModificationList, { isDraft: true, rows: rowsOf() }));
+      expect(markup).toContain('Add to this event<span class="sr-only">, Moving house</span>');
+      expect(markup).not.toContain("type=life_event");
+      // Only the menu of the page carries the id the focus returns to after a delete.
+      expect(markup).not.toContain('id="add-modification"');
+    });
+
+    it("moving a child keeps it inside its event", async () => {
+      const event = lifeEvent();
+      const van = child(event.id, "Van");
+      const boxes = child(event.id, "Boxes");
+      purchase("Sofa");
+
+      await moveModificationAction(boxes.id, "up");
+      expect(childrenOf(event.id)).toEqual(["Boxes", "Van"]);
+      // Already last among its siblings: it does not leave the event.
+      await moveModificationAction(van.id, "down");
+      expect(childrenOf(event.id)).toEqual(["Boxes", "Van"]);
+      expect(labels()).toEqual(["Moving house", "Boxes", "Van", "Sofa"]);
+
+      const markup = render(createElement(ModificationList, { isDraft: true, rows: rowsOf() }));
+      expect(markup).not.toContain('aria-label="Move Boxes up"');
+      expect(markup).toContain('aria-label="Move Boxes down"');
+      expect(markup).not.toContain('aria-label="Move Van down"');
+    });
+
+    it("deleting the event deletes its children after confirmation", async () => {
+      const event = lifeEvent();
+      child(event.id, "Van");
+      child(event.id, "Boxes");
+
+      const [row] = rowsOf();
+      expect(row?.deleteMessage).toBe(
+        "The life event and its 2 modifications are deleted from Buy a car.",
+      );
+      expect(labels()).toHaveLength(3);
+
+      await deleteModificationAction(event.id);
+
+      expect(labels()).toEqual([]);
+      expect(flashed()).toMatchObject({ kind: "success", ref: { key: "modificationDeleted" } });
+    });
+
+    it("a 21st child is refused", async () => {
+      const event = lifeEvent();
+      for (let index = 1; index < 20; index += 1) child(event.id, `Item ${index}`);
+      expect(rowsOf()[0]?.addItems).not.toBeNull();
+      child(event.id, "Item 20");
+
+      // At 20 the menu disappears, and the server refuses a forged 21st.
+      expect(rowsOf()[0]?.addItems).toBeNull();
+      const markup = render(createElement(ModificationList, { isDraft: true, rows: rowsOf() }));
+      expect(markup).not.toContain("Add to this event");
+      await expect(
+        addToLifeEventAction(scenarioId, event.id, "one_off_purchase", null, vanForm()),
+      ).resolves.toMatchObject({ message: "lifeEventFull" });
+      expect(childrenOf(event.id)).toHaveLength(20);
     });
   });
 });

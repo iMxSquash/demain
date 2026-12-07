@@ -135,25 +135,27 @@ async function readToday(): Promise<string> {
   return todayIn(await getTimeZone(), new Date());
 }
 
-export async function addModificationAction(
+/** Adds at the end of the scenario, or of the life event `parentId`, which the ledger checks. */
+async function add(
   scenarioId: number,
+  parentId: number | null,
   type: ModificationType,
-  _previous: ModificationFormState | null,
   formData: FormData,
 ): Promise<ModificationFormState | null> {
   await requireSession();
   const today = await readToday();
   let saved: Saved;
   try {
+    // Bound in the browser, so read again here; the ledger checks the event itself.
+    if (parentId !== null && !isId(parentId))
+      throw new ScenarioValidationError(
+        `Parent ${String(parentId)} is not an id`,
+        messageRef("modificationMissing"),
+      );
     // `saveForm` refuses a type without a form, which a forged request could send.
     saved = withDatabase((db) =>
-      saveForm(
-        db,
-        type,
-        formData,
-        today,
-        { scenarioId, modificationId: null, parentId: null },
-        (input) => addModification(db, scenarioId, { type, ...input }),
+      saveForm(db, type, formData, today, { scenarioId, modificationId: null, parentId }, (input) =>
+        addModification(db, scenarioId, { type, parentId, ...input }),
       ),
     );
   } catch (error) {
@@ -165,6 +167,25 @@ export async function addModificationAction(
   await flashSuccess("modificationAdded", { label: saved.label });
   // redirect throws, so it stays outside the try block.
   redirect(scenarioPath(scenarioId));
+}
+
+export async function addModificationAction(
+  scenarioId: number,
+  type: ModificationType,
+  _previous: ModificationFormState | null,
+  formData: FormData,
+): Promise<ModificationFormState | null> {
+  return add(scenarioId, null, type, formData);
+}
+
+export async function addToLifeEventAction(
+  scenarioId: number,
+  parentId: number,
+  type: ModificationType,
+  _previous: ModificationFormState | null,
+  formData: FormData,
+): Promise<ModificationFormState | null> {
+  return add(scenarioId, parentId, type, formData);
 }
 
 /** The type comes from the stored row, never from the form. */

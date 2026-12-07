@@ -72,6 +72,9 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
 
   return (
     <div className="mt-2 flex flex-wrap gap-1 @min-[640px]:mt-0">
+      {row.addItems === null ? null : (
+        <AddModificationMenu items={row.addItems} event={row.label} />
+      )}
       {isFirst ? <Slot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
       {isLast ? <Slot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
       {row.editHref === null ? (
@@ -250,17 +253,26 @@ export function ModificationList({
 }
 
 /**
- * The primary of the page: a native disclosure holding one link per type whose form exists, so
- * that it works without JavaScript; Escape closes it and returns the focus (DESIGN 19).
+ * The primary of the page, or "Add to this event" in the row of a life event: a native disclosure
+ * holding one link per type whose form exists, so that it works without JavaScript; Escape closes
+ * it and returns the focus (DESIGN 19).
  */
-export function AddModificationMenu({ items }: { items: readonly MenuItem[] }) {
+export function AddModificationMenu({
+  items,
+  event,
+}: {
+  items: readonly MenuItem[];
+  /** The label of the life event the links add to. */
+  event?: string;
+}) {
   const t = useTranslations("simulations.editor");
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const isPageMenu = event === undefined;
 
   return (
     <details
       ref={detailsRef}
-      className="relative mt-4"
+      className={isPageMenu ? "relative mt-4" : "relative"}
       onKeyDown={(event) => {
         const details = detailsRef.current;
         if (event.key !== "Escape" || details === null || !details.open) return;
@@ -268,14 +280,30 @@ export function AddModificationMenu({ items }: { items: readonly MenuItem[] }) {
         details.querySelector("summary")?.focus();
       }}
     >
+      {/* The focus target after a delete: only the menu of the page carries it. */}
       <summary
-        id="add-modification"
-        className={`${buttonClass("primary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+        id={isPageMenu ? "add-modification" : undefined}
+        className={`${buttonClass(isPageMenu ? "primary" : "secondary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >
-        {t("add")}
+        {isPageMenu ? (
+          t("add")
+        ) : (
+          <>
+            {t("addToEvent")}
+            <span className="sr-only">{t("addToEventName", { label: event })}</span>
+          </>
+        )}
         <Icon icon={CaretDown} />
       </summary>
-      <ul className="absolute left-0 z-10 mt-1.5 w-full rounded-control border border-divider bg-surface p-1.5 shadow-overlay @min-[640px]:w-80">
+      <ul
+        className={`absolute left-0 z-10 mt-1.5 rounded-control border border-divider bg-surface p-1.5 shadow-overlay ${
+          isPageMenu
+            ? "w-full @min-[640px]:w-80"
+            : // Under a button narrower than the list: the width of the card on a phone, aligned
+              // on the right edge of the row once the actions sit there.
+              "w-80 max-w-[calc(100vw-4rem)] @min-[640px]:right-0 @min-[640px]:left-auto"
+        }`}
+      >
         {items.map((item) => (
           <li key={item.href}>
             <Link

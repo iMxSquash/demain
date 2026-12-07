@@ -21,6 +21,7 @@ import {
 import { scenarioPath } from "../scenario-name";
 import {
   addModificationAction,
+  addToLifeEventAction,
   previewSavingsGoalAction,
   updateModificationAction,
 } from "./modification-actions";
@@ -36,8 +37,17 @@ const CREATES_NO_PLANNED_ITEM: ReadonlySet<ModificationType> = new Set([
   "category_budget_change",
 ]);
 
+/** A new modification goes at the end of the scenario, or of the life event `parentId`. */
 export type FormPageTarget =
-  { kind: "new"; type: string } | { kind: "edit"; modificationId: number };
+  { kind: "new"; type: string; parentId: number | null } | { kind: "edit"; modificationId: number };
+
+function labelHintOf(
+  type: ModificationType,
+  t: Awaited<ReturnType<typeof getTranslations<"simulations.editor">>>,
+): string | undefined {
+  if (type === "life_event") return t("form.labelHintEvent");
+  return CREATES_NO_PLANNED_ITEM.has(type) ? t("form.labelHintScenario") : undefined;
+}
 
 /** The frame shows at once; the back link and the form wait for the database. */
 export function ModificationFormPage({ children }: { children: ReactNode }) {
@@ -90,6 +100,14 @@ export async function ModificationFormContent({
   const form = type === undefined ? undefined : formOf(type);
   if (form === undefined || (target.kind === "edit" && stored === undefined)) notFound();
   const typeKey = type as ModificationType;
+  const parentId = target.kind === "new" ? target.parentId : (stored?.parentId ?? null);
+  // The back link names the event of a child (DESIGN section 19). Only a life event holds
+  // children, never another one (D7): the ledger refuses the rest again on save.
+  const parent =
+    parentId === null
+      ? undefined
+      : scenario.modifications.find(({ id }) => id === parentId && id !== stored?.id);
+  if (parentId !== null && (parent?.type !== "life_event" || typeKey === "life_event")) notFound();
   const lookups = { accounts: data.accounts, categories: data.categories, targets: data.targets };
   const today = todayIn(await getTimeZone(), new Date());
 
@@ -98,11 +116,12 @@ export async function ModificationFormContent({
     isNew || !stored.valid
       ? { ...form.emptyValues(lookups, today), label: stored?.label ?? "" }
       : { ...form.valuesOf(stored.parameters, lookups), label: stored.label };
-  const action = isNew
-    ? addModificationAction.bind(null, scenarioId, typeKey)
-    : updateModificationAction.bind(null, scenarioId, stored.id);
+  const action = !isNew
+    ? updateModificationAction.bind(null, scenarioId, stored.id)
+    : parentId === null
+      ? addModificationAction.bind(null, scenarioId, typeKey)
+      : addToLifeEventAction.bind(null, scenarioId, parentId, typeKey);
   const fieldsProps: FieldsProps = { lookups, today };
-  const parentId = stored?.parentId ?? null;
   if (typeKey === "category_budget_change")
     fieldsProps.estimates = withDatabase((db) => loadLineEstimates(db, today));
   if (typeKey === "savings_goal") {
@@ -139,7 +158,7 @@ export async function ModificationFormContent({
           className="inline-flex min-h-11 items-center gap-1 rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2"
         >
           <Icon icon={CaretLeft} />
-          {scenario.name}
+          {parent?.label ?? scenario.name}
         </Link>
       </div>
       <h1 className="mb-4 text-heading font-medium @min-[640px]:mb-6">
@@ -151,7 +170,7 @@ export async function ModificationFormContent({
         submitLabel={typed(`types.${typeKey}.${isNew ? "add" : "save"}`)}
         pendingLabel={t(isNew ? "form.adding" : "form.saving")}
         cancelHref={scenarioPath(scenarioId)}
-        labelHint={CREATES_NO_PLANNED_ITEM.has(typeKey) ? t("form.labelHintScenario") : undefined}
+        labelHint={labelHintOf(typeKey, t)}
       >
         {createElement(form.Fields, fieldsProps)}
       </ModificationForm>
