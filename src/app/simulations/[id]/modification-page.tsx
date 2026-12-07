@@ -1,6 +1,6 @@
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getTimeZone, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -9,6 +9,7 @@ import { createElement, Suspense, type ReactNode } from "react";
 import { Icon } from "../../../components/icon";
 import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../components/skeleton";
 import type { ModificationType } from "../../../domain/modification";
+import { todayIn } from "../../../i18n/dates";
 import { withDatabase } from "../../../storage/with-database";
 import { requireSession } from "../../auth/session";
 import { loadScenarioPage, type ScenarioPageData } from "../data";
@@ -74,12 +75,13 @@ export async function ModificationFormContent({
   const form = type === undefined ? undefined : formOf(type);
   if (form === undefined || (target.kind === "edit" && stored === undefined)) notFound();
   const typeKey = type as ModificationType;
-  const lookups = { accounts: data.accounts, categories: data.categories };
+  const lookups = { accounts: data.accounts, categories: data.categories, targets: data.targets };
+  const today = todayIn(await getTimeZone(), new Date());
 
   const isNew = stored === undefined;
   const initialValues =
     isNew || !stored.valid
-      ? { ...form.emptyValues(lookups), label: stored?.label ?? "" }
+      ? { ...form.emptyValues(lookups, today), label: stored?.label ?? "" }
       : { ...form.valuesOf(stored.parameters, lookups), label: stored.label };
   const action = isNew
     ? addModificationAction.bind(null, scenarioId, typeKey)
@@ -106,7 +108,7 @@ export async function ModificationFormContent({
         pendingLabel={t(isNew ? "form.adding" : "form.saving")}
         cancelHref={scenarioPath(scenarioId)}
       >
-        {createElement(form.Fields, { lookups })}
+        {createElement(form.Fields, { lookups, today })}
       </ModificationForm>
     </>
   );

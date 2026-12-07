@@ -26,10 +26,19 @@ import {
   type EditorTranslate,
 } from "../../../src/app/simulations/[id]/scenario-view";
 import { decodeFlash, FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
+import { loadFormLookups } from "../../../src/app/simulations/data";
+import { formOf } from "../../../src/app/simulations/[id]/modification-registry";
+import {
+  IncomeChangeFields,
+  ModificationForm,
+} from "../../../src/app/simulations/[id]/modification-form";
 import { createAccount } from "../../../src/ledger/accounts";
+import type { PlannedItemInput } from "../../../src/domain/planned-item";
+import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { addModification, createScenario, getScenario } from "../../../src/ledger/scenarios";
 import { getComparison } from "../../../src/ledger/simulation";
 import { accounts, modifications, scenarios } from "../../../src/storage/schema";
+import { eq } from "drizzle-orm";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { translateKey } from "../translate-key";
 
@@ -107,11 +116,22 @@ describe("the scenario editor", () => {
     modificationRows({
       scenario: getScenario(db, scenarioId),
       problems,
-      accounts: [{ id: accountId, name: "Checking", currency: "EUR", archived: false }],
-      categories: [],
+      ...loadFormLookups(db),
       t,
       locale: "en",
     });
+  const plannedItem = (overrides: Partial<PlannedItemInput> = {}) =>
+    createPlannedItem(db, {
+      name: "Phone plan",
+      kind: "expense",
+      accountId,
+      startDate: "2026-06-05",
+      repetition: { kind: "monthly_on_day", day: 5 },
+      amount: -1_999,
+      ...overrides,
+    }).id;
+  const salary = () =>
+    plannedItem({ name: "Salary", kind: "income", amount: 245_000, startDate: "2026-06-01" });
   const comparisonOptions = () => ({
     scenarioIds: [scenarioId],
     choice: { kind: "months", months: 12 } as const,
@@ -325,11 +345,227 @@ describe("the scenario editor", () => {
       createElement(AddModificationMenu, { items: addMenuItems(scenarioId, t) }),
     );
 
-    expect(markup).toContain(
-      `href="/simulations/${scenarioId}/modifications/new?type=one_off_purchase"`,
-    );
+    for (const type of ["subscription_change", "one_off_purchase", "income_change"])
+      expect(markup).toContain(`href="/simulations/${scenarioId}/modifications/new?type=${type}"`);
     expect(markup).toContain("One-off purchase");
     expect(markup).toContain("<details");
-    expect(markup).not.toMatch(/Loan|Life event|Savings goal|Subscription change/);
+    expect(markup).not.toMatch(/Loan|Life event|Savings goal/);
+  });
+
+  it("adds a yearly change of an existing subscription", async () => {
+    const phone = plannedItem();
+    const typed = (values: Record<string, string> = {}) =>
+      purchaseForm({
+        label: "New phone plan",
+        target: String(phone),
+        accountId: "",
+        categoryId: "",
+        mode: "yearly",
+        amount: "129.90",
+        startDate: "2027-01-05",
+        ...values,
+      });
+
+    // An income is not a subscription, and an unknown id is no target.
+    for (const target of [String(salary()), "999", "new-ish"])
+      await expect(
+        addModificationAction(scenarioId, "subscription_change", null, typed({ target })),
+      ).resolves.toMatchObject({ field: "target", message: "modificationSubscriptionRequired" });
+
+    await expect(
+      addModificationAction(scenarioId, "subscription_change", null, typed()),
+    ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+
+    expect(getScenario(db, scenarioId).modifications[0]).toMatchObject({
+      label: "New phone plan",
+      type: "subscription_change",
+      parameters: {
+        target: { kind: "existing", plannedItemId: phone },
+        mode: "yearly",
+        amount: 12_990,
+        startDate: "2027-01-05",
+      },
+    });
+    expect(rowsOf()).toMatchObject([
+      { summary: "Phone plan, yearly from Jan 5, 2027, -€129.90", problems: [] },
+    ]);
+  });
+
+  it("None hides and ignores the amount", async () => {
+    const phone = plannedItem();
+
+    await expect(
+      addModificationAction(
+        scenarioId,
+        "subscription_change",
+        null,
+        purchaseForm({
+          label: "Stop the phone",
+          target: String(phone),
+          accountId: "",
+          categoryId: "",
+          mode: "none",
+          amount: "not an amount",
+          startDate: "2027-01-05",
+        }),
+      ),
+    ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+
+    const [stored] = getScenario(db, scenarioId).modifications;
+    expect(stored?.parameters).toEqual({
+      target: { kind: "existing", plannedItemId: phone },
+      mode: "none",
+      startDate: "2027-01-05",
+    });
+    expect(rowsOf()[0]?.summary).toBe("Phone plan, stops from Jan 5, 2027");
+  });
+
+  it("a new subscription needs an account", async () => {
+    const typed = {
+      label: "Car insurance",
+      target: "new",
+      accountId: "",
+      categoryId: "",
+      mode: "monthly",
+      amount: "62",
+      startDate: "2027-01-15",
+    };
+
+    await expect(
+      addModificationAction(scenarioId, "subscription_change", null, purchaseForm(typed)),
+    ).resolves.toEqual({
+      field: "accountId",
+      message: "modificationAccountRequired",
+      values: typed,
+    });
+
+    await expect(
+      addModificationAction(
+        scenarioId,
+        "subscription_change",
+        null,
+        purchaseForm({ ...typed, accountId: String(accountId) }),
+      ),
+    ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+    expect(getScenario(db, scenarioId).modifications[0]?.parameters).toEqual({
+      target: { kind: "new", accountId, categoryId: null },
+      mode: "monthly",
+      amount: 6_200,
+      startDate: "2027-01-15",
+    });
+    expect(rowsOf()[0]?.summary).toBe(
+      "New subscription, monthly from Jan 15, 2027, -€62.00, Checking",
+    );
+  });
+
+  it("End is not offered for a new income", async () => {
+    type FormProps = ComponentProps<typeof ModificationForm>;
+    const props: Omit<FormProps, "children"> = {
+      action: async () => null,
+      initialValues: { label: "", target: "new", change: "amount" },
+      submitLabel: "Add income change",
+      pendingLabel: "Adding…",
+      cancelHref: "/",
+    };
+    const fields = createElement(IncomeChangeFields, {
+      lookups: loadFormLookups(db),
+      today: TODAY,
+    });
+    const markup = render(createElement(ModificationForm, props as FormProps, fields));
+    expect(markup).toContain('value="amount"');
+    expect(markup).not.toContain('value="end"');
+    expect(markup).toContain("A new income repeats monthly on the day of the effective date.");
+
+    // A forged request is refused on the field.
+    await expect(
+      addModificationAction(
+        scenarioId,
+        "income_change",
+        null,
+        purchaseForm({
+          label: "Side job",
+          target: "new",
+          accountId: String(accountId),
+          categoryId: "",
+          change: "end",
+          amount: "",
+          effectiveDate: "2027-03-01",
+        }),
+      ),
+    ).resolves.toMatchObject({ field: "change", message: "modificationIncomeEndNew" });
+    expect(labels()).toEqual([]);
+  });
+
+  it("refuses an amount with a third decimal on its field", async () => {
+    const pay = salary();
+    const typed = (amount: string) =>
+      purchaseForm({
+        label: "Salary raise",
+        target: String(pay),
+        accountId: "",
+        categoryId: "",
+        change: "amount",
+        amount,
+        effectiveDate: "2027-02-01",
+      });
+
+    await expect(
+      addModificationAction(scenarioId, "income_change", null, typed("2600.005")),
+    ).resolves.toMatchObject({ field: "amount", message: "amountTooManyDecimals" });
+    expect(labels()).toEqual([]);
+
+    await expect(
+      addModificationAction(scenarioId, "income_change", null, typed("2600")),
+    ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+    expect(getScenario(db, scenarioId).modifications[0]?.parameters).toEqual({
+      target: { kind: "existing", plannedItemId: pay },
+      change: { kind: "amount", amount: 260_000 },
+      effectiveDate: "2027-02-01",
+    });
+    expect(rowsOf()[0]?.summary).toBe("Salary, new amount from Feb 1, 2027, +€2,600.00");
+  });
+
+  it("refuses a target whose account is archived", async () => {
+    const travel = createAccount(db, {
+      name: "Travel card",
+      kind: "checking",
+      currency: "EUR",
+      openingDate: "2026-01-01",
+      openingBalance: 0,
+    }).id;
+    const card = plannedItem({ name: "Card fee", accountId: travel });
+    // Archived directly: the ledger refuses to archive an account with a planned item still running.
+    db.update(accounts).set({ archived: true }).run();
+    db.update(accounts).set({ archived: false }).where(eq(accounts.id, accountId)).run();
+
+    await expect(
+      addModificationAction(
+        scenarioId,
+        "subscription_change",
+        null,
+        purchaseForm({
+          label: "Card fee",
+          target: String(card),
+          mode: "none",
+          startDate: "2027-01-05",
+        }),
+      ),
+    ).resolves.toMatchObject({ field: "target", message: "modificationSubscriptionRequired" });
+    expect(formOf("subscription_change")?.emptyValues(loadFormLookups(db), TODAY).target).toBe(
+      "new",
+    );
+  });
+
+  it("a stored target since deleted is shown as a new one", () => {
+    const values = formOf("income_change")?.valuesOf(
+      {
+        target: { kind: "existing", plannedItemId: 999 },
+        change: { kind: "end" },
+        effectiveDate: "2027-03-01",
+      },
+      loadFormLookups(db),
+    );
+
+    expect(values).toMatchObject({ target: "new", accountId: String(accountId), change: "amount" });
   });
 });

@@ -535,9 +535,26 @@
       "oneOffPurchaseSummary": "{amount} on {date}, {account}",
       "oneOffPurchaseSummaryCategory": "{amount} on {date}, {account}, {category}",
       "archivedOption": "{name} (archived)",
+      "targetOption": "{name}, {schedule}, {amount}",
+      "subscriptionSummary": {
+        "monthly": "{target}, monthly from {date}, {amount}",
+        "yearly": "{target}, yearly from {date}, {amount}",
+        "none": "{target}, stops from {date}"
+      },
+      "incomeSummary": {
+        "amount": "{target}, new amount from {date}, {amount}",
+        "new": "{target}, monthly from {date}, {amount}",
+        "end": "{target}, ends from {date}"
+      },
+      "summaryPlace": "{summary}, {account}",
+      "summaryPlaceCategory": "{summary}, {account}, {category}",
       "types": {
         "subscription_change": {
-          "name": "Subscription change"
+          "name": "Subscription change",
+          "description": "Replaces or stops an expense that repeats.",
+          "newTitle": "New subscription change",
+          "add": "Add subscription change",
+          "save": "Save subscription change"
         },
         "one_off_purchase": {
           "name": "One-off purchase",
@@ -550,7 +567,11 @@
           "name": "Loan"
         },
         "income_change": {
-          "name": "Income change"
+          "name": "Income change",
+          "description": "Changes or ends an income, or adds one.",
+          "newTitle": "New income change",
+          "add": "Add income change",
+          "save": "Save income change"
         },
         "savings_goal": {
           "name": "Savings goal"
@@ -592,6 +613,29 @@
         "dateHint": "After today.",
         "amount": "Amount",
         "amountHint": "Without a sign. It is an expense.",
+        "subscription": "Subscription",
+        "newSubscription": "New subscription",
+        "becomes": "Becomes",
+        "becomesHint": "From the start date, every occurrence is replaced. None stops it.",
+        "modes": {
+          "monthly": "Monthly",
+          "yearly": "Yearly",
+          "none": "None"
+        },
+        "startDate": "Start date",
+        "startDateHint": "After today. Monthly repeats on this day, Yearly on this date.",
+        "income": "Income",
+        "newIncome": "New income",
+        "change": "Change",
+        "changes": {
+          "amount": "New amount",
+          "end": "End"
+        },
+        "newIncomeHint": "A new income repeats monthly on the day of the effective date.",
+        "newAmount": "New amount",
+        "incomeAmountHint": "Without a sign. It is an income.",
+        "effectiveDate": "Effective date",
+        "effectiveDateHint": "After today. From this date, every occurrence takes the new amount, or stops.",
         "adding": "Adding…",
         "saving": "Saving…",
         "cancel": "Cancel"
@@ -1783,7 +1827,10 @@
     "modificationDateNotAfterToday": "Choose a date after today",
     "modificationAccountRequired": "Choose an active account",
     "modificationCategoryRequired": "Choose a category, or no category",
-    "modificationAmountPositive": "Enter an amount greater than zero"
+    "modificationAmountPositive": "Enter an amount greater than zero",
+    "modificationSubscriptionRequired": "Choose a subscription",
+    "modificationIncomeRequired": "Choose an income",
+    "modificationIncomeEndNew": "A new income cannot end: choose a new amount"
   },
   "auth": {
     "signOut": "Sign out",
