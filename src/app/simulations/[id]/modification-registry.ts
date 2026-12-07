@@ -1,21 +1,38 @@
 import type { ComponentType } from "react";
 import type { z } from "zod";
 
-import { isCalendarDate } from "../../../domain/account";
-import { parseUnsignedAmount } from "../../../domain/amount-syntax";
+import { isCalendarDate, type AccountKind } from "../../../domain/account";
 import { messageRef, type MessageRef } from "../../../domain/message";
 import { MODIFICATION_TYPES, type ModificationType } from "../../../domain/modification";
 import {
   incomeChangeParameters,
+  loanParameters,
   modificationLabelSchema,
   oneOffPurchaseParameters,
+  savingsGoalParameters,
   subscriptionChangeParameters,
 } from "../../../domain/modification-parameters";
-import { formatAmount, formatEditableAmount, MoneyParseError } from "../../../domain/money";
+import { formatAmount, formatEditableAmount } from "../../../domain/money";
+import { formatTolerancePercent } from "../../../domain/planned-item";
+import type { GoalOutcome } from "../../../domain/simulation";
 import { formatCalendarDate } from "../../../i18n/dates";
 import {
+  activeAccount,
+  amountField,
+  dateAfterToday,
+  firstSavingsAccount,
+  GOAL_MODES,
+  idOf,
+  PRINCIPAL_ARRIVES,
+  readLoanTerms,
+  text,
+  type FormFields,
+} from "./form-reading";
+import {
   IncomeChangeFields,
+  LoanFields,
   OneOffPurchaseFields,
+  SavingsGoalFields,
   SubscriptionChangeFields,
 } from "./modification-form";
 import {
@@ -33,6 +50,7 @@ import {
 export interface AccountLookup {
   id: number;
   name: string;
+  kind: AccountKind;
   currency: string;
   archived: boolean;
 }
@@ -53,12 +71,39 @@ export interface FormLookups {
 /** The typed text of each field, by its name. */
 export type FormValues = Record<string, string>;
 
+/**
+ * What a savings goal does from today's balances and estimates (D8), as the form shows it: computed
+ * by the server, since it runs the whole scenario. Incomplete while a field cannot be read.
+ */
+export type GoalPreview =
+  | { kind: "incomplete" }
+  | {
+      kind: "result";
+      status: GoalOutcome["status"];
+      monthlyAmount: number;
+      /** The transfers in the evaluated range, with their first and last dates. */
+      transferCount: number;
+      firstDate: string | null;
+      lastDate: string | null;
+      unplacedTotal: number;
+      /** Of the source account: the transfers and what stays there. */
+      currency: string;
+      /** Of the savings account: the target amount. */
+      savingsCurrency: string;
+      sourceName: string;
+      savingsName: string;
+      /** Null in monthly mode. */
+      targetAmount: number | null;
+    };
+
 /** The answer of a refused form. React resets the form after an action, so the typed values come back. */
 export interface ModificationFormState {
   /** Set when the refusal is about one field; otherwise the notice is a toast and a line above Save. */
   field?: string;
   message: string;
   values: FormValues;
+  /** The result of a savings goal, for the page without JavaScript. */
+  goal?: GoalPreview;
 }
 
 /** A form refused on one of its fields. */
@@ -85,6 +130,10 @@ export interface FieldsProps {
   lookups: FormLookups;
   /** The targets offered depend on it. */
   today: string;
+  /** The result of a savings goal for the values the form starts with. */
+  goalPreview?: GoalPreview;
+  /** Computes it again for the values typed, at the place of the goal in its scenario. */
+  previewGoal?: (formData: FormData) => Promise<GoalPreview>;
 }
 
 interface ModificationEntry {
@@ -99,29 +148,12 @@ interface ModificationEntry {
   summary(parameters: unknown, context: SummaryContext): string | null;
 }
 
-function text(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
-
-/** A positive integer id typed in a field, or null. */
-function idOf(value: string): number | null {
-  return /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value))
-    ? Number(value)
-    : null;
-}
-
-function activeAccount(formData: FormData, name: string, { accounts }: FormLookups) {
-  const id = idOf(text(formData, name));
-  return accounts.find((account) => account.id === id && !account.archived);
-}
-
 /**
  * Null for "No category"; undefined when the chosen category is unknown. An archived one is kept:
  * the form offers it only when it is already stored, and it applies as any other (D6).
  */
 function optionalCategory(
-  formData: FormData,
+  formData: FormFields,
   name: string,
   { categories }: FormLookups,
 ): number | null | undefined {
@@ -133,26 +165,6 @@ function optionalCategory(
 
 function firstActiveAccount(accounts: readonly AccountLookup[]): string {
   return String(accounts.find((account) => !account.archived)?.id ?? "");
-}
-
-/** The date typed in a field, refused unless after today (D7). */
-function dateAfterToday(formData: FormData, name: string, today: string): string | FieldRefusal {
-  const date = text(formData, name);
-  return isCalendarDate(date) && date > today
-    ? date
-    : { ok: false, field: name, ref: messageRef("modificationDateNotAfterToday") };
-}
-
-/** The amount field, without a sign, in minor units of the currency, refused unless above zero. */
-function amountField(formData: FormData, currency: string): number | FieldRefusal {
-  const refused = (ref: MessageRef): FieldRefusal => ({ ok: false, field: "amount", ref });
-  try {
-    const amount = parseUnsignedAmount(text(formData, "amount"), currency);
-    return amount > 0 ? amount : refused(messageRef("modificationAmountPositive"));
-  } catch (error) {
-    if (error instanceof MoneyParseError) return refused(error.ref);
-    throw error;
-  }
 }
 
 /** The first field the schema refuses, by the first key of its path. */
@@ -187,12 +199,12 @@ const oneOffPurchase: ModificationEntry = {
     };
   },
   read: (formData, lookups, today) => {
-    const account = activeAccount(formData, "accountId", lookups);
+    const account = activeAccount(formData, "accountId", lookups.accounts);
     if (account === undefined)
       return { ok: false, field: "accountId", ref: messageRef("modificationAccountRequired") };
     const date = dateAfterToday(formData, "date", today);
     if (typeof date !== "string") return date;
-    const amount = amountField(formData, account.currency);
+    const amount = amountField(formData, "amount", account.currency);
     if (typeof amount !== "number") return amount;
     const categoryId = optionalCategory(formData, "categoryId", lookups);
     if (categoryId === undefined)
@@ -293,7 +305,7 @@ function readTarget(
 ): { ok: true; target: Target; currency: string } | FieldRefusal {
   const typed = text(formData, "target");
   if (typed === NEW_TARGET) {
-    const account = activeAccount(formData, "accountId", lookups);
+    const account = activeAccount(formData, "accountId", lookups.accounts);
     if (account === undefined)
       return { ok: false, field: "accountId", ref: messageRef("modificationAccountRequired") };
     const categoryId = optionalCategory(formData, "categoryId", lookups);
@@ -377,7 +389,7 @@ const subscriptionChange: ModificationEntry = {
     if (!SUBSCRIPTION_MODES.includes(mode))
       return { ok: false, field: "mode", ref: messageRef("modificationParametersInvalid") };
     // None posts no amount: the field may still hold one, typed before the chip changed.
-    const amount = mode === "none" ? undefined : amountField(formData, target.currency);
+    const amount = mode === "none" ? undefined : amountField(formData, "amount", target.currency);
     if (typeof amount === "object") return amount;
     const startDate = dateAfterToday(formData, "startDate", today);
     if (typeof startDate !== "string") return startDate;
@@ -445,7 +457,7 @@ const incomeChange: ModificationEntry = {
         return { ok: false, field: "change", ref: messageRef("modificationIncomeEndNew") };
       change = { kind };
     } else if (kind === "amount") {
-      const amount = amountField(formData, target.currency);
+      const amount = amountField(formData, "amount", target.currency);
       if (typeof amount !== "number") return amount;
       change = { kind, amount };
     } else return { ok: false, field: "change", ref: messageRef("modificationParametersInvalid") };
@@ -470,10 +482,223 @@ const incomeChange: ModificationEntry = {
   },
 };
 
+const PERCENT_DECIMALS = 2;
+
+/** A rate in basis points as the summaries show it: 490 is "4.90", formatted from its exact decimal. */
+function formatPercentRate(basisPoints: number, locale: string): string {
+  const format = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: PERCENT_DECIMALS,
+    maximumFractionDigits: PERCENT_DECIMALS,
+  });
+  return format.format(`${basisPoints}E-${PERCENT_DECIMALS}` as `${number}`);
+}
+
+const loan: ModificationEntry = {
+  Fields: LoanFields,
+  emptyValues: ({ accounts }) => ({
+    principal: "",
+    months: "",
+    annualRate: "",
+    receivedOn: "",
+    accountId: firstActiveAccount(accounts),
+    categoryId: "",
+    principalArrives: "",
+    principalAccountId: firstActiveAccount(accounts),
+  }),
+  valuesOf: (parameters, { accounts }) => {
+    const parsed = loanParameters.parse(parameters);
+    const currency = accounts.find(({ id }) => id === parsed.paymentAccountId)?.currency;
+    return {
+      principal: currency === undefined ? "" : formatEditableAmount(parsed.principal, currency),
+      months: String(parsed.months),
+      annualRate: formatTolerancePercent(parsed.annualRateBp),
+      receivedOn: parsed.receivedOn,
+      accountId: String(parsed.paymentAccountId),
+      categoryId: parsed.categoryId === null ? "" : String(parsed.categoryId),
+      principalArrives: parsed.principalAccountId === null ? "" : PRINCIPAL_ARRIVES,
+      principalAccountId: String(parsed.principalAccountId ?? parsed.paymentAccountId),
+    };
+  },
+  read: (formData, lookups, today) => {
+    const terms = readLoanTerms(formData, lookups.accounts, today);
+    if (!terms.ok) return terms;
+    const categoryId = optionalCategory(formData, "categoryId", lookups);
+    if (categoryId === undefined)
+      return { ok: false, field: "categoryId", ref: messageRef("modificationCategoryRequired") };
+    // Unticked, the account that would receive the principal is ignored: instalments (D7).
+    let principalAccountId: number | null = null;
+    if (text(formData, "principalArrives") === PRINCIPAL_ARRIVES) {
+      const account = activeAccount(formData, "principalAccountId", lookups.accounts);
+      if (account === undefined)
+        return {
+          ok: false,
+          field: "principalAccountId",
+          ref: messageRef("modificationAccountRequired"),
+        };
+      principalAccountId = account.id;
+    }
+    const { principal, months, annualRateBp, receivedOn, paymentAccount } = terms;
+    return schemaRead(loanParameters, {
+      principal,
+      months,
+      annualRateBp,
+      receivedOn,
+      paymentAccountId: paymentAccount.id,
+      principalAccountId,
+      categoryId,
+    });
+  },
+  summary: (parameters, { accounts, t, locale }) => {
+    const parsed = loanParameters.safeParse(parameters);
+    if (!parsed.success) return null;
+    const { principal, months, annualRateBp, receivedOn, paymentAccountId } = parsed.data;
+    const account = accounts.get(paymentAccountId);
+    if (account === undefined) return null;
+    return t("loanSummary", {
+      principal: formatAmount(principal, account.currency, locale),
+      months,
+      rate: formatPercentRate(annualRateBp, locale),
+      date: formatCalendarDate(receivedOn, locale),
+      account: account.name,
+    });
+  },
+};
+
+/** The date of a goal that must fall on or after its first transfer, or a refusal on its field. */
+function dateFromFirstTransfer(
+  formData: FormData,
+  name: string,
+  firstTransferDate: string,
+  ref: MessageRef,
+): string | FieldRefusal {
+  const date = text(formData, name);
+  return isCalendarDate(date) && date >= firstTransferDate ? date : { ok: false, field: name, ref };
+}
+
+const savingsGoal: ModificationEntry = {
+  Fields: SavingsGoalFields,
+  emptyValues: ({ accounts }) => {
+    const source = firstActiveAccount(accounts);
+    return {
+      sourceAccountId: source,
+      savingsAccountId: firstSavingsAccount(accounts, source),
+      firstTransferDate: "",
+      mode: "monthly",
+      amount: "",
+      endDate: "",
+      targetAmount: "",
+      targetDate: "",
+    };
+  },
+  valuesOf: (parameters, { accounts }) => {
+    const { sourceAccountId, savingsAccountId, firstTransferDate, mode } =
+      savingsGoalParameters.parse(parameters);
+    const currencyOf = (accountId: number) => accounts.find(({ id }) => id === accountId)?.currency;
+    const editable = (amount: number, currency: string | undefined) =>
+      currency === undefined ? "" : formatEditableAmount(amount, currency);
+    return {
+      sourceAccountId: String(sourceAccountId),
+      savingsAccountId: String(savingsAccountId),
+      firstTransferDate,
+      mode: mode.kind,
+      amount: mode.kind === "monthly" ? editable(mode.amount, currencyOf(sourceAccountId)) : "",
+      endDate: mode.kind === "monthly" ? (mode.endDate ?? "") : "",
+      targetAmount:
+        mode.kind === "target" ? editable(mode.targetAmount, currencyOf(savingsAccountId)) : "",
+      targetDate: mode.kind === "target" ? mode.targetDate : "",
+    };
+  },
+  read: (formData, { accounts }, today) => {
+    const source = activeAccount(formData, "sourceAccountId", accounts);
+    if (source === undefined)
+      return {
+        ok: false,
+        field: "sourceAccountId",
+        ref: messageRef("modificationAccountRequired"),
+      };
+    // The two rules the schema checks without naming a field, checked here on theirs.
+    const savings = activeAccount(formData, "savingsAccountId", accounts);
+    if (savings === undefined || savings.kind !== "savings" || savings.id === source.id)
+      return {
+        ok: false,
+        field: "savingsAccountId",
+        ref: messageRef("modificationSavingsAccountRequired"),
+      };
+    const firstTransferDate = dateAfterToday(formData, "firstTransferDate", today);
+    if (typeof firstTransferDate !== "string") return firstTransferDate;
+    const kind = text(formData, "mode");
+    if (!(GOAL_MODES as readonly string[]).includes(kind))
+      return { ok: false, field: "mode", ref: messageRef("modificationParametersInvalid") };
+    let mode: z.infer<typeof savingsGoalParameters>["mode"];
+    if (kind === "monthly") {
+      // The other mode posts its fields too: they are ignored.
+      const amount = amountField(formData, "amount", source.currency);
+      if (typeof amount !== "number") return amount;
+      const endDate =
+        text(formData, "endDate") === ""
+          ? null
+          : dateFromFirstTransfer(
+              formData,
+              "endDate",
+              firstTransferDate,
+              messageRef("modificationEndDateBeforeFirstTransfer"),
+            );
+      if (typeof endDate === "object" && endDate !== null) return endDate;
+      mode = { kind, amount, endDate };
+    } else {
+      const targetAmount = amountField(formData, "targetAmount", savings.currency);
+      if (typeof targetAmount !== "number") return targetAmount;
+      const targetDate = dateFromFirstTransfer(
+        formData,
+        "targetDate",
+        firstTransferDate,
+        messageRef("modificationTargetDateBeforeFirstTransfer"),
+      );
+      if (typeof targetDate !== "string") return targetDate;
+      mode = { kind: "target", targetAmount, targetDate };
+    }
+    return schemaRead(savingsGoalParameters, {
+      sourceAccountId: source.id,
+      savingsAccountId: savings.id,
+      firstTransferDate,
+      mode,
+    });
+  },
+  summary: (parameters, { accounts, t, locale }) => {
+    const parsed = savingsGoalParameters.safeParse(parameters);
+    if (!parsed.success) return null;
+    const { sourceAccountId, savingsAccountId, firstTransferDate, mode } = parsed.data;
+    const source = accounts.get(sourceAccountId);
+    const savings = accounts.get(savingsAccountId);
+    if (source === undefined || savings === undefined) return null;
+    const values = {
+      source: source.name,
+      savings: savings.name,
+      date: formatCalendarDate(firstTransferDate, locale),
+    };
+    if (mode.kind === "target")
+      return t("goalSummary.target", {
+        ...values,
+        amount: formatAmount(mode.targetAmount, savings.currency, locale),
+        targetDate: formatCalendarDate(mode.targetDate, locale),
+      });
+    const amount = formatAmount(mode.amount, source.currency, locale);
+    return mode.endDate === null
+      ? t("goalSummary.monthly", { ...values, amount })
+      : t("goalSummary.monthlyUntil", {
+          ...values,
+          amount,
+          endDate: formatCalendarDate(mode.endDate, locale),
+        });
+  },
+};
+
 const MODIFICATION_FORMS: Partial<Record<ModificationType, ModificationEntry>> = {
   subscription_change: subscriptionChange,
   one_off_purchase: oneOffPurchase,
+  loan,
   income_change: incomeChange,
+  savings_goal: savingsGoal,
 };
 
 /** The entry of a type read from a URL or a stored row; undefined for a type without a form. */

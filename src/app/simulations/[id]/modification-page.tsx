@@ -8,15 +8,19 @@ import { createElement, Suspense, type ReactNode } from "react";
 
 import { Icon } from "../../../components/icon";
 import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../components/skeleton";
-import type { ModificationType } from "../../../domain/modification";
+import type { ModificationType, SavingsGoal } from "../../../domain/modification";
 import { todayIn } from "../../../i18n/dates";
 import { withDatabase } from "../../../storage/with-database";
 import { requireSession } from "../../auth/session";
-import { loadScenarioPage, type ScenarioPageData } from "../data";
+import { loadGoalPreview, loadScenarioPage, type ScenarioPageData } from "../data";
 import { scenarioPath } from "../scenario-name";
-import { addModificationAction, updateModificationAction } from "./modification-actions";
+import {
+  addModificationAction,
+  previewSavingsGoalAction,
+  updateModificationAction,
+} from "./modification-actions";
 import { ModificationForm } from "./modification-form";
-import { formOf } from "./modification-registry";
+import { formOf, type FieldsProps } from "./modification-registry";
 
 // The pages of the modification forms (DESIGN section 19): the frame of section 17, a card of at
 // most 720 px, the back link named after the scenario.
@@ -86,6 +90,26 @@ export async function ModificationFormContent({
   const action = isNew
     ? addModificationAction.bind(null, scenarioId, typeKey)
     : updateModificationAction.bind(null, scenarioId, stored.id);
+  const fieldsProps: FieldsProps = { lookups, today };
+  if (typeKey === "savings_goal") {
+    const modificationId = stored?.id ?? null;
+    fieldsProps.previewGoal = previewSavingsGoalAction.bind(null, scenarioId, modificationId);
+    // Computed here too, so that the page shows it without JavaScript.
+    fieldsProps.goalPreview =
+      stored?.valid === true
+        ? withDatabase((db) =>
+            // A valid stored goal has passed its schema.
+            loadGoalPreview(
+              db,
+              scenarioId,
+              modificationId,
+              stored.parameters as SavingsGoal["parameters"],
+              data.accounts,
+              today,
+            ),
+          )
+        : { kind: "incomplete" };
+  }
 
   return (
     <>
@@ -108,7 +132,7 @@ export async function ModificationFormContent({
         pendingLabel={t(isNew ? "form.adding" : "form.saving")}
         cancelHref={scenarioPath(scenarioId)}
       >
-        {createElement(form.Fields, { lookups, today })}
+        {createElement(form.Fields, fieldsProps)}
       </ModificationForm>
     </>
   );

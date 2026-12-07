@@ -564,7 +564,11 @@
           "save": "Save one-off purchase"
         },
         "loan": {
-          "name": "Loan"
+          "name": "Loan",
+          "description": "Adds a loan or instalments, and their payments.",
+          "newTitle": "New loan",
+          "add": "Add loan",
+          "save": "Save loan"
         },
         "income_change": {
           "name": "Income change",
@@ -574,7 +578,11 @@
           "save": "Save income change"
         },
         "savings_goal": {
-          "name": "Savings goal"
+          "name": "Savings goal",
+          "description": "Moves money to a savings account each month.",
+          "newTitle": "New savings goal",
+          "add": "Add savings goal",
+          "save": "Save savings goal"
         },
         "interest_projection": {
           "name": "Interest projection"
@@ -638,7 +646,61 @@
         "effectiveDateHint": "After today. From this date, every occurrence takes the new amount, or stops.",
         "adding": "Adding…",
         "saving": "Saving…",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "principal": "Principal",
+        "principalHint": "Without a sign. The amount borrowed.",
+        "months": "Duration, in months",
+        "monthsHint": "A whole number from 1 to 600.",
+        "annualRate": "Annual rate, in percent",
+        "annualRateHint": "From 0 to 100, with 2 decimals at most.",
+        "receivedOn": "Date received",
+        "receivedOnHint": "After today. The first payment falls a month later, on the same day.",
+        "paidFrom": "Paid from",
+        "paymentsCategory": "Category of the payments",
+        "principalArrives": "The principal arrives on an account",
+        "principalArrivesHint": "Leave it unticked for a purchase paid in instalments.",
+        "receivingAccount": "Account that receives it",
+        "regularPayment": "Regular payment",
+        "eachMonth": "Each month",
+        "payments": "Payments",
+        "paymentsValue": "{count}, from {date}",
+        "lastPayment": "Last payment",
+        "interestTotal": "Interest in all",
+        "paymentWaiting": "Complete the principal, the duration, the rate and the date received to see the payment.",
+        "from": "From",
+        "toSavings": "To, the savings account",
+        "toSavingsHint": "Savings accounts only, other than From.",
+        "firstTransfer": "First transfer",
+        "firstTransferHint": "After today. Transfers repeat monthly on this day.",
+        "goal": "Goal",
+        "goalModes": {
+          "monthly": "Monthly amount",
+          "target": "Target"
+        },
+        "amountPerMonth": "Amount per month",
+        "goalAmountHint": "Without a sign. It goes to the savings account.",
+        "endDate": "End date",
+        "endDateHint": "Leave it empty to go on to the end of each simulation.",
+        "targetAmount": "Target amount",
+        "targetAmountHint": "The total of the savings account and its overflow accounts on the target date.",
+        "targetDate": "Target date",
+        "targetDateHint": "The day of the first transfer or later.",
+        "estimate": "Estimate",
+        "goalWaiting": "Complete the accounts, the first transfer, the target amount and the target date to see the monthly amount.",
+        "goalNeeded": "Monthly amount needed",
+        "perMonth": "{amount} a month",
+        "goalTransfers": "{count, plural, =1 {1 transfer, on {first}} other {# transfers, from {first} to {last}}}, from today’s balances and estimates.",
+        "goalUnplaced": "{amount} stays in {source}: the ceilings leave no room for it.",
+        "goalAlreadyReached": "Already reached: no transfer is needed.",
+        "goalUnreachable": "Unreachable: the ceilings of {savings} and its overflow accounts stay below {amount}.",
+        "goalLeftOver": "Left in the source account",
+        "goalLeftOverText": "{transfers} The ceilings of {savings} and its overflow accounts leave this part in {source}."
+      },
+      "loanSummary": "{principal} over {months} months at {rate} %, received {date}, paid from {account}",
+      "goalSummary": {
+        "monthly": "{amount} a month from {source} to {savings}, from {date}",
+        "monthlyUntil": "{amount} a month from {source} to {savings}, from {date} to {endDate}",
+        "target": "{amount} in {savings} by {targetDate}, monthly from {source} from {date}"
       }
     }
   },
@@ -1830,7 +1892,12 @@
     "modificationAmountPositive": "Enter an amount greater than zero",
     "modificationSubscriptionRequired": "Choose a subscription",
     "modificationIncomeRequired": "Choose an income",
-    "modificationIncomeEndNew": "A new income cannot end: choose a new amount"
+    "modificationIncomeEndNew": "A new income cannot end: choose a new amount",
+    "modificationRateInvalid": "Enter a rate from 0 to 100 percent, with 2 decimals at most",
+    "modificationLoanMonthsInvalid": "Enter a whole number of months, from 1 to 600",
+    "modificationSavingsAccountRequired": "Choose a savings account other than the source account",
+    "modificationTargetDateBeforeFirstTransfer": "Choose a target date on the day of the first transfer or after",
+    "modificationEndDateBeforeFirstTransfer": "Choose an end date on the day of the first transfer or after, or leave it empty"
   },
   "auth": {
     "signOut": "Sign out",

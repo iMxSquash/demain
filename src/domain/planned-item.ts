@@ -422,16 +422,27 @@ const TOLERANCE_PERCENT_DRAFT = /^(\d{0,3})(?:[.,](\d{0,2}))?$/;
 const MAX_TOLERANCE_PERCENT = MAX_TOLERANCE_BP / BASIS_POINTS_PER_PERCENT;
 
 /**
+ * A percentage from 0 to 100 with two decimals at most ("5", "2,5", "5.25") in basis points (500,
+ * 250, 525), by string handling so that it is never a float (DOMAIN invariant 1); null otherwise.
+ * The rule of a tolerance and of a rate (DESIGN section 19).
+ */
+export function percentToBasisPoints(text: string): number | null {
+  const match = TOLERANCE_PERCENT.exec(text.trim());
+  if (match === null) return null;
+  const [, whole = "", decimals = ""] = match;
+  const basisPoints =
+    Number(whole) * BASIS_POINTS_PER_PERCENT + Number(decimals.padEnd(PERCENT_DECIMALS, "0"));
+  return basisPoints <= MAX_TOLERANCE_BP ? basisPoints : null;
+}
+
+/**
  * Reads a tolerance typed as a percentage ("5", "2,5", "2.5") into basis points (500, 250, 250)
  * by string handling, so that no percentage is ever a float (DOMAIN invariant 1). At most two
  * decimals, from 0 to 100.
  */
 export function parseTolerancePercent(text: string): number {
-  const match = TOLERANCE_PERCENT.exec(text.trim());
-  const [, whole = "", decimals = ""] = match ?? [];
-  const basisPoints =
-    Number(whole) * BASIS_POINTS_PER_PERCENT + Number(decimals.padEnd(PERCENT_DECIMALS, "0"));
-  if (match !== null && basisPoints <= MAX_TOLERANCE_BP) return basisPoints;
+  const basisPoints = percentToBasisPoints(text);
+  if (basisPoints !== null) return basisPoints;
   return refuse(
     "matchAmountToleranceBp",
     `The tolerance "${text}" is not a percentage from 0 to 100 with two decimals at most`,
