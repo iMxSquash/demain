@@ -18,6 +18,7 @@ import {
 import {
   comparisonChartData,
   costWords,
+  goalSources,
   unplacedByAccount,
 } from "../../../src/app/simulations/compare/view";
 import { lastCompleteMonth } from "../../../src/domain/synthesis";
@@ -310,6 +311,29 @@ describe("the unplaced surplus of savings goals", () => {
     ];
 
     expect(unplacedByAccount(goals, modifications)).toEqual([{ accountId: 4, amount: 3_500 }]);
+  });
+});
+
+describe("the source accounts of savings goals", () => {
+  it("reads every savings goal, a child of a life event included, and nothing else", () => {
+    const goal = (id: number, sourceAccountId: unknown) => ({
+      id,
+      type: "savings_goal",
+      parameters: { sourceAccountId },
+    });
+
+    expect(
+      goalSources([
+        goal(1, 4),
+        { id: 2, type: "life_event", parameters: {} },
+        goal(3, 7),
+        goal(5, "not a number"),
+        { id: 6, type: "savings_goal", parameters: null },
+      ]),
+    ).toEqual([
+      { id: 1, sourceAccountId: 4 },
+      { id: 3, sourceAccountId: 7 },
+    ]);
   });
 });
 

@@ -121,11 +121,19 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
   const parsed = parseCompareQuery(query, today, scenarios);
   const errors: Partial<Record<CompareErrorField, string>> = {};
   for (const error of parsed.errors) errors[error.field] ??= compareErrorText(error, t, locale);
-  const result =
-    parsed.request === null ? null : await readComparison({ ...parsed.request, today });
-  // A scenario deleted or validated since the list was read: refused by the comparison itself.
+  const { request } = parsed;
+  const [result, pages, chart] =
+    request === null
+      ? [null, [], null]
+      : await Promise.all([
+          readComparison({ ...request, today }),
+          Promise.all(request.scenarioIds.map((id) => readScenarioPage(id))),
+          readChartMonths(today),
+        ]);
+  // A scenario deleted or validated since the list was read: refused, never half drawn.
   if (result?.ok === false) errors.scenarios = feedback(result.error.key, result.error.values);
-  const comparison = result?.ok ? result.comparison : null;
+  else if (pages.some((page) => page === null)) errors.scenarios = feedback("scenarioMissing");
+  const comparison = result?.ok && errors.scenarios === undefined ? result.comparison : null;
 
   const form = (
     <section className={CARD_CLASS}>
@@ -137,7 +145,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
       />
     </section>
   );
-  if (comparison === null) {
+  if (comparison === null || chart === null) {
     return (
       <div className="mt-4 flex flex-col gap-4">
         {Object.keys(errors).length === 0 ? (
@@ -148,12 +156,8 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
     );
   }
 
-  const pages = await Promise.all(
-    comparison.simulations.flatMap(({ scenarioId }) =>
-      scenarioId === null ? [] : [readScenarioPage(scenarioId)],
-    ),
-  );
-  const { months: realMonths, referenceCurrency } = await readChartMonths(today);
+  const { months: realMonths, referenceCurrency } = chart;
+  const draftPages = pages.filter((page) => page !== null);
   const date = (value: string) => formatCalendarDate(value, locale);
   const { range } = comparison;
 
@@ -168,7 +172,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
       </p>
       <MissingRates
         comparison={comparison}
-        pages={pages}
+        pages={draftPages}
         referenceCurrency={referenceCurrency}
         t={t}
         locale={locale}
@@ -191,7 +195,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
       />
       <Indicators
         comparison={comparison}
-        pages={pages}
+        pages={draftPages}
         currency={referenceCurrency}
         locale={locale}
       />
@@ -208,7 +212,7 @@ async function MissingRates({
   locale,
 }: {
   comparison: Comparison;
-  pages: readonly (ScenarioPageData | null)[];
+  pages: readonly ScenarioPageData[];
   referenceCurrency: string;
   t: Translator;
   locale: string;
@@ -216,7 +220,8 @@ async function MissingRates({
   const missing = comparison.simulations[0]?.indicators.missingRates ?? [];
   if (missing.length === 0) return null;
   const editor = await getTranslations("simulations.editor");
-  const accounts = pages.find((page) => page !== null)?.accounts ?? [];
+  // Every page holds every account; the indicators leave archived accounts out, so do the names.
+  const accounts = pages[0]?.accounts ?? [];
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
 
   return (
@@ -345,7 +350,7 @@ async function Indicators({
   locale,
 }: {
   comparison: Comparison;
-  pages: readonly (ScenarioPageData | null)[];
+  pages: readonly ScenarioPageData[];
   currency: string;
   locale: string;
 }) {
@@ -357,9 +362,7 @@ async function Indicators({
   const date = (value: string) => formatCalendarDate(value, locale);
   const translateEditor = (key: string, values?: Record<string, string | number>) =>
     editor(key as "metaTitle", values);
-  const pageOf = new Map(
-    pages.flatMap((page) => (page === null ? [] : [[page.scenario.id, page] as const])),
-  );
+  const pageOf = new Map(pages.map((page) => [page.scenario.id, page]));
   const { simulations, range } = comparison;
   const none = <span className="text-text-muted">{t("indicators.none")}</span>;
 

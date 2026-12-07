@@ -20,6 +20,7 @@ import {
   duplicateScenarioAction,
   renameScenarioAction,
 } from "./actions";
+import { COMPARE_PATH } from "./compare/compare-form";
 import type { ScenarioNameState } from "./scenario-name";
 
 /**
@@ -204,8 +205,9 @@ export function ScenarioActions({
     <div className={`flex flex-wrap gap-1 ${align === "end" ? "justify-end" : "justify-start"}`}>
       {isDraft ? (
         <Link
-          href={`/simulations/compare?s=${id}`}
+          href={`${COMPARE_PATH}?s=${id}`}
           aria-label={t("compareLabel", { name })}
+          // Only the scenario page leaves on delete, and there "Compare" is a secondary button.
           className={leaveOnDelete ? `${SECONDARY_LINK_CLASS} ${PAGE_COMPARE_CLASS}` : LINK_CLASS}
         >
           {t("compareAction")}

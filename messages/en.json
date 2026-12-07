@@ -522,7 +522,6 @@
         "estimate": "Estimate",
         "caption": "Indicators from {from} to {to}, one column per simulation",
         "regionLabel": "Indicators",
-        "indicator": "Indicator",
         "reference": "Reference",
         "draft": "Draft",
         "finalBalance": "Final balance",

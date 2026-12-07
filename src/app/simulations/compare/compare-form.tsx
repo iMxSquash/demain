@@ -1,6 +1,5 @@
 "use client";
 
-import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -10,12 +9,11 @@ import { Checkbox } from "../../../components/checkbox";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { Pill } from "../../../components/data-display";
 import { DatePicker } from "../../../components/date-picker";
-import { Icon } from "../../../components/icon";
 import { useIsHydrated } from "../../../components/use-is-hydrated";
 import { customEndBounds, horizonRange, parseHorizon } from "../../../domain/horizon";
 import { MAX_COMPARED_SCENARIOS } from "../../../domain/simulation-comparison";
 import { formatCalendarDate } from "../../../i18n/dates";
-import { FormField } from "../../form-field";
+import { FieldError, FormField } from "../../form-field";
 import type { CompareErrorField, CompareFormValues } from "./query";
 
 export const COMPARE_PATH = "/simulations/compare";
@@ -31,20 +29,6 @@ export interface CompareFormProps {
   values: CompareFormValues;
   /** The text after "Error:" of each refused field, already in the language of the request. */
   errors: Partial<Record<CompareErrorField, string>>;
-}
-
-function FieldError({ id, message }: { id: string; message: string }) {
-  const common = useTranslations("common");
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="flex items-start gap-2 text-caption font-medium text-negative"
-    >
-      <Icon icon={WarningCircle} />
-      <span>{common("error", { message })}</span>
-    </p>
-  );
 }
 
 /**

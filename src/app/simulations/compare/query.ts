@@ -6,6 +6,7 @@
 import { isCalendarDate } from "../../../domain/account";
 import {
   customEndBounds,
+  DEFAULT_PRESET,
   horizonRange,
   parseHorizon,
   type HorizonChoice,
@@ -51,7 +52,7 @@ export interface ParsedCompare {
   request: CompareRequest | null;
 }
 
-const DEFAULT_HORIZON = "12";
+const DEFAULT_HORIZON = String(DEFAULT_PRESET);
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 /** The first value of a parameter; the empty string a GET form sends for an empty field is absent. */

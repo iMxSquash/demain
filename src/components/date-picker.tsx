@@ -471,10 +471,10 @@ export function DatePicker({
                               aria-label={formatFullCalendarDate(date, locale)}
                               onClick={() => choose(date)}
                               className={`${DAY_BASE_CLASS} ${
-                                isOutside
-                                  ? "cursor-not-allowed text-text-muted line-through"
-                                  : isChosen
-                                    ? "bg-primary font-medium text-on-primary"
+                                isChosen
+                                  ? `bg-primary font-medium text-on-primary ${isOutside ? "line-through" : ""}`
+                                  : isOutside
+                                    ? "cursor-not-allowed text-text-muted line-through"
                                     : isToday
                                       ? "text-accent ring-[1.5px] ring-inset ring-accent hover:bg-control"
                                       : "text-text hover:bg-control"
