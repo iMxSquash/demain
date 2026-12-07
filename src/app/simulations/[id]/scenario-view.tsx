@@ -7,9 +7,8 @@ import { scenarioPath } from "../scenario-name";
 import {
   FORM_TYPES,
   formOf,
-  type AccountLookup,
-  type CategoryLookup,
   type EditorTranslate,
+  type FormLookups,
 } from "./modification-registry";
 
 export type { EditorTranslate } from "./modification-registry";
@@ -55,19 +54,19 @@ export function modificationRows({
   problems,
   accounts,
   categories,
+  targets,
   t,
   locale,
-}: {
+}: FormLookups & {
   scenario: ScenarioDetail;
   problems: readonly ModificationProblem[];
-  accounts: readonly AccountLookup[];
-  categories: readonly CategoryLookup[];
   t: EditorTranslate;
   locale: string;
 }): ModificationRow[] {
   const context = {
     accounts: new Map(accounts.map((account) => [account.id, account])),
     categories: new Map(categories.map((category) => [category.id, category])),
+    targets: new Map(targets.map((item) => [item.id, item])),
     t,
     locale,
   };

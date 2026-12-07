@@ -15,7 +15,11 @@ import {
   type ScenarioDetail,
   type ScenarioSummary,
 } from "../../ledger/scenarios";
-import { getPlannedItem, type PlannedItemWithDetails } from "../../ledger/planned-items";
+import {
+  getPlannedItem,
+  listPlannedItems,
+  type PlannedItemWithDetails,
+} from "../../ledger/planned-items";
 import { getComparison, getEstimateLines } from "../../ledger/simulation";
 import { getSimulationSettings } from "../../ledger/simulation-settings";
 import type { AppDatabase } from "../../storage/database";
@@ -141,7 +145,7 @@ export async function readScenarioRows(): Promise<ScenarioRow[]> {
   return withDatabase(loadScenarioRows);
 }
 
-/** Every account and category, by what the modification forms and summaries show. */
+/** Every account, category and planned item, by what the modification forms and summaries show. */
 export function loadFormLookups(db: AppDatabase): FormLookups {
   const accounts = listAccounts(db, { includeArchived: true }).map(
     ({ id, name, currency, archived }) => ({ id, name, currency, archived }),
@@ -149,7 +153,23 @@ export function loadFormLookups(db: AppDatabase): FormLookups {
   const categories = listCategories(db, { includeArchived: true }).map(
     ({ id, name, archived }) => ({ id, name, archived }),
   );
-  return { accounts, categories };
+  const targets = listPlannedItems(db, { includeCancelled: true }).map((item) => ({
+    id: item.id,
+    name: item.name,
+    kind: item.kind,
+    accountId: item.accountId,
+    categoryId: item.categoryId,
+    startDate: item.startDate,
+    endDate: item.endDate,
+    cancelled: item.cancelled,
+    versions: item.versions.map(({ effectiveFrom, repetitionKind, repetitionValue, amount }) => ({
+      effectiveFrom,
+      repetitionKind,
+      repetitionValue,
+      amount,
+    })),
+  }));
+  return { accounts, categories, targets };
 }
 
 export interface ScenarioPageData extends FormLookups {

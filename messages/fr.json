@@ -535,9 +535,26 @@
       "oneOffPurchaseSummary": "{amount} le {date}, {account}",
       "oneOffPurchaseSummaryCategory": "{amount} le {date}, {account}, {category}",
       "archivedOption": "{name} (archivé)",
+      "targetOption": "{name}, {schedule}, {amount}",
+      "subscriptionSummary": {
+        "monthly": "{target}, mensuel à partir du {date}, {amount}",
+        "yearly": "{target}, annuel à partir du {date}, {amount}",
+        "none": "{target}, arrêté à partir du {date}"
+      },
+      "incomeSummary": {
+        "amount": "{target}, nouveau montant à partir du {date}, {amount}",
+        "new": "{target}, mensuel à partir du {date}, {amount}",
+        "end": "{target}, arrêté à partir du {date}"
+      },
+      "summaryPlace": "{summary}, {account}",
+      "summaryPlaceCategory": "{summary}, {account}, {category}",
       "types": {
         "subscription_change": {
-          "name": "Changement d'abonnement"
+          "name": "Changement d'abonnement",
+          "description": "Remplace ou arrête une dépense qui se répète.",
+          "newTitle": "Nouveau changement d'abonnement",
+          "add": "Ajouter le changement d'abonnement",
+          "save": "Enregistrer le changement d'abonnement"
         },
         "one_off_purchase": {
           "name": "Achat ponctuel",
@@ -550,7 +567,11 @@
           "name": "Prêt"
         },
         "income_change": {
-          "name": "Changement de revenu"
+          "name": "Changement de revenu",
+          "description": "Change ou arrête un revenu, ou en ajoute un.",
+          "newTitle": "Nouveau changement de revenu",
+          "add": "Ajouter le changement de revenu",
+          "save": "Enregistrer le changement de revenu"
         },
         "savings_goal": {
           "name": "Objectif d'épargne"
@@ -592,6 +613,29 @@
         "dateHint": "Après aujourd'hui.",
         "amount": "Montant",
         "amountHint": "Sans signe. C'est une dépense.",
+        "subscription": "Abonnement",
+        "newSubscription": "Nouvel abonnement",
+        "becomes": "Devient",
+        "becomesHint": "À partir de la date de début, chaque occurrence est remplacée. « Aucun » l'arrête.",
+        "modes": {
+          "monthly": "Mensuel",
+          "yearly": "Annuel",
+          "none": "Aucun"
+        },
+        "startDate": "Date de début",
+        "startDateHint": "Après aujourd'hui. « Mensuel » se répète ce jour-là, « Annuel » à cette date.",
+        "income": "Revenu",
+        "newIncome": "Nouveau revenu",
+        "change": "Changement",
+        "changes": {
+          "amount": "Nouveau montant",
+          "end": "Fin"
+        },
+        "newIncomeHint": "Un nouveau revenu se répète tous les mois le jour de la date d'effet.",
+        "newAmount": "Nouveau montant",
+        "incomeAmountHint": "Sans signe. C'est un revenu.",
+        "effectiveDate": "Date d'effet",
+        "effectiveDateHint": "Après aujourd'hui. À partir de cette date, chaque occurrence prend le nouveau montant, ou s'arrête.",
         "adding": "Ajout…",
         "saving": "Enregistrement…",
         "cancel": "Annuler"
@@ -1783,7 +1827,10 @@
     "modificationDateNotAfterToday": "Choisissez une date après aujourd'hui",
     "modificationAccountRequired": "Choisissez un compte actif",
     "modificationCategoryRequired": "Choisissez une catégorie, ou aucune catégorie",
-    "modificationAmountPositive": "Saisissez un montant supérieur à zéro"
+    "modificationAmountPositive": "Saisissez un montant supérieur à zéro",
+    "modificationSubscriptionRequired": "Choisissez un abonnement",
+    "modificationIncomeRequired": "Choisissez un revenu",
+    "modificationIncomeEndNew": "Un nouveau revenu ne peut pas s'arrêter : choisissez un nouveau montant"
   },
   "auth": {
     "signOut": "Se déconnecter",
