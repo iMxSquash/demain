@@ -1,4 +1,7 @@
+import { horizonRange } from "../../domain/horizon";
 import type { MessageRef } from "../../domain/message";
+import type { Modification, SavingsGoal } from "../../domain/modification";
+import { evaluateScenario } from "../../domain/simulation";
 import { ComparisonValidationError, type Comparison } from "../../domain/simulation-comparison";
 import {
   estimateTotal,
@@ -11,6 +14,7 @@ import { getReferenceCurrency, listExchangeRates } from "../../ledger/exchange-r
 import {
   getScenario,
   listScenarios,
+  loadScenarioModifications,
   ScenarioValidationError,
   type ScenarioDetail,
   type ScenarioSummary,
@@ -20,12 +24,12 @@ import {
   listPlannedItems,
   type PlannedItemWithDetails,
 } from "../../ledger/planned-items";
-import { getComparison, getEstimateLines } from "../../ledger/simulation";
+import { getComparison, getEstimateLines, loadSimulationData } from "../../ledger/simulation";
 import { getSimulationSettings } from "../../ledger/simulation-settings";
 import type { AppDatabase } from "../../storage/database";
 import { withDatabase } from "../../storage/with-database";
 import { tagDataRead } from "../data-cache";
-import type { FormLookups } from "./[id]/modification-registry";
+import type { AccountLookup, FormLookups, GoalPreview } from "./[id]/modification-registry";
 
 // The cached readers of the simulation pages (ADR-023). Plain data only: the arguments are the
 // cache key. Today is an argument, so the entry of yesterday is not served once the day changes.
@@ -148,7 +152,7 @@ export async function readScenarioRows(): Promise<ScenarioRow[]> {
 /** Every account, category and planned item, by what the modification forms and summaries show. */
 export function loadFormLookups(db: AppDatabase): FormLookups {
   const accounts = listAccounts(db, { includeArchived: true }).map(
-    ({ id, name, currency, archived }) => ({ id, name, currency, archived }),
+    ({ id, name, kind, currency, archived }) => ({ id, name, kind, currency, archived }),
   );
   const categories = listCategories(db, { includeArchived: true }).map(
     ({ id, name, archived }) => ({ id, name, archived }),
@@ -197,4 +201,71 @@ export async function readScenarioPage(id: number): Promise<ScenarioPageData | n
   "use cache";
   tagDataRead();
   return withDatabase((db) => loadScenarioPage(db, id));
+}
+
+/** A goal is evaluated over 24 months at least, and up to its target date (owner, 7 Dec 2026). */
+const GOAL_PREVIEW_MONTHS = 24;
+/** The id of a goal not saved yet: stored ids are positive. */
+const DRAFT_ID = 0;
+
+/**
+ * What a savings goal does in its scenario (D8): the draft takes the place of the stored goal, or
+ * comes last when it is new. Refuses an unknown scenario with `ScenarioValidationError`.
+ */
+export function loadGoalPreview(
+  db: AppDatabase,
+  scenarioId: number,
+  modificationId: number | null,
+  parameters: SavingsGoal["parameters"],
+  accounts: readonly AccountLookup[],
+  today: string,
+): GoalPreview {
+  const { modifications } = loadScenarioModifications(db, scenarioId);
+  const draftId = modificationId ?? DRAFT_ID;
+  const draft = (position: number): SavingsGoal => ({
+    id: draftId,
+    position,
+    label: "",
+    type: "savings_goal",
+    parameters,
+  });
+  const place = (modification: Modification): Modification => {
+    if (modification.id === modificationId) return draft(modification.position);
+    if (modification.type !== "life_event") return modification;
+    return {
+      ...modification,
+      children: modification.children.map((child) =>
+        child.id === modificationId ? draft(child.position) : child,
+      ),
+    };
+  };
+  const placed = modifications.map(place);
+  if (modificationId === null)
+    placed.push(draft(Math.max(0, ...modifications.map(({ position }) => position)) + 1));
+
+  const { mode } = parameters;
+  const horizonEnd = horizonRange({ kind: "months", months: GOAL_PREVIEW_MONTHS }, today).to;
+  const to = mode.kind === "target" && mode.targetDate > horizonEnd ? mode.targetDate : horizonEnd;
+  const { input } = loadSimulationData(db, today, to);
+  const { goals } = evaluateScenario({ ...input, range: { from: today, to } }, placed);
+  const outcome = goals.find((goal) => goal.modificationId === draftId);
+  const source = accounts.find(({ id }) => id === parameters.sourceAccountId);
+  const savings = accounts.find(({ id }) => id === parameters.savingsAccountId);
+  // An invalid goal has no outcome, only a problem: the form says why on the field.
+  if (outcome === undefined || source === undefined || savings === undefined)
+    return { kind: "incomplete" };
+  const { transfers } = outcome;
+  return {
+    kind: "result",
+    status: outcome.status,
+    monthlyAmount: outcome.monthlyAmount,
+    transferCount: transfers.length,
+    firstDate: transfers[0]?.date ?? null,
+    lastDate: transfers.at(-1)?.date ?? null,
+    unplacedTotal: outcome.unplacedTotal,
+    currency: source.currency,
+    sourceName: source.name,
+    savingsName: savings.name,
+    targetAmount: mode.kind === "target" ? mode.targetAmount : null,
+  };
 }

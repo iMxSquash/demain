@@ -564,7 +564,11 @@
           "save": "Enregistrer l'achat ponctuel"
         },
         "loan": {
-          "name": "Prêt"
+          "name": "Prêt",
+          "description": "Ajoute un prêt ou un paiement en plusieurs fois, et ses échéances.",
+          "newTitle": "Nouveau prêt",
+          "add": "Ajouter le prêt",
+          "save": "Enregistrer le prêt"
         },
         "income_change": {
           "name": "Changement de revenu",
@@ -574,7 +578,11 @@
           "save": "Enregistrer le changement de revenu"
         },
         "savings_goal": {
-          "name": "Objectif d'épargne"
+          "name": "Objectif d'épargne",
+          "description": "Verse chaque mois une somme sur un compte d’épargne.",
+          "newTitle": "Nouvel objectif d’épargne",
+          "add": "Ajouter l’objectif d’épargne",
+          "save": "Enregistrer l’objectif d’épargne"
         },
         "interest_projection": {
           "name": "Projection d'intérêts"
@@ -638,7 +646,61 @@
         "effectiveDateHint": "Après aujourd'hui. À partir de cette date, chaque occurrence prend le nouveau montant, ou s'arrête.",
         "adding": "Ajout…",
         "saving": "Enregistrement…",
-        "cancel": "Annuler"
+        "cancel": "Annuler",
+        "principal": "Capital",
+        "principalHint": "Sans signe. La somme empruntée.",
+        "months": "Durée, en mois",
+        "monthsHint": "Un nombre entier de 1 à 600.",
+        "annualRate": "Taux annuel, en pourcent",
+        "annualRateHint": "De 0 à 100, avec 2 décimales au plus.",
+        "receivedOn": "Date de réception",
+        "receivedOnHint": "Après aujourd’hui. La première échéance tombe un mois plus tard, le même jour.",
+        "paidFrom": "Payé depuis",
+        "paymentsCategory": "Catégorie des échéances",
+        "principalArrives": "Le capital arrive sur un compte",
+        "principalArrivesHint": "Laissez décoché pour un achat payé en plusieurs fois.",
+        "receivingAccount": "Compte qui le reçoit",
+        "regularPayment": "Échéance",
+        "eachMonth": "Chaque mois",
+        "payments": "Échéances",
+        "paymentsValue": "{count}, à partir du {date}",
+        "lastPayment": "Dernière échéance",
+        "interestTotal": "Intérêts au total",
+        "paymentWaiting": "Complétez le capital, la durée, le taux et la date de réception pour voir l’échéance.",
+        "from": "Depuis",
+        "toSavings": "Vers, le compte d’épargne",
+        "toSavingsHint": "Comptes d’épargne seulement, autres que Depuis.",
+        "firstTransfer": "Premier virement",
+        "firstTransferHint": "Après aujourd’hui. Les virements se répètent chaque mois ce jour-là.",
+        "goal": "Objectif",
+        "goalModes": {
+          "monthly": "Montant mensuel",
+          "target": "Cible"
+        },
+        "amountPerMonth": "Montant par mois",
+        "goalAmountHint": "Sans signe. Il va sur le compte d’épargne.",
+        "endDate": "Date de fin",
+        "endDateHint": "Laissez vide pour continuer jusqu’à la fin de chaque simulation.",
+        "targetAmount": "Montant cible",
+        "targetAmountHint": "Le total du compte d’épargne et de ses comptes de débordement à la date cible.",
+        "targetDate": "Date cible",
+        "targetDateHint": "Le jour du premier virement ou après.",
+        "estimate": "Estimation",
+        "goalWaiting": "Complétez les comptes, le premier virement, le montant cible et la date cible pour voir le montant mensuel.",
+        "goalNeeded": "Montant mensuel nécessaire",
+        "perMonth": "{amount} par mois",
+        "goalTransfers": "{count, plural, one {1 virement, le {first}} other {# virements, du {first} au {last}}}, d’après les soldes et les estimations d’aujourd’hui.",
+        "goalUnplaced": "{amount} reste sur {source} : les plafonds ne lui laissent pas de place.",
+        "goalAlreadyReached": "Déjà atteint : aucun virement n’est nécessaire.",
+        "goalUnreachable": "Inatteignable : les plafonds de {savings} et de ses comptes de débordement restent sous {amount}.",
+        "goalLeftOver": "Reste sur le compte source",
+        "goalLeftOverText": "{transfers} Les plafonds de {savings} et de ses comptes de débordement laissent cette part sur {source}."
+      },
+      "loanSummary": "{principal} sur {months} mois à {rate} %, reçu le {date}, payé depuis {account}",
+      "goalSummary": {
+        "monthly": "{amount} par mois de {source} vers {savings}, à partir du {date}",
+        "monthlyUntil": "{amount} par mois de {source} vers {savings}, du {date} au {endDate}",
+        "target": "{amount} sur {savings} au {targetDate}, chaque mois depuis {source} à partir du {date}"
       }
     }
   },
@@ -1830,7 +1892,12 @@
     "modificationAmountPositive": "Saisissez un montant supérieur à zéro",
     "modificationSubscriptionRequired": "Choisissez un abonnement",
     "modificationIncomeRequired": "Choisissez un revenu",
-    "modificationIncomeEndNew": "Un nouveau revenu ne peut pas s'arrêter : choisissez un nouveau montant"
+    "modificationIncomeEndNew": "Un nouveau revenu ne peut pas s'arrêter : choisissez un nouveau montant",
+    "modificationRateInvalid": "Saisissez un taux de 0 à 100 pourcent, avec 2 décimales au plus",
+    "modificationLoanMonthsInvalid": "Saisissez un nombre entier de mois, de 1 à 600",
+    "modificationSavingsAccountRequired": "Choisissez un compte d’épargne autre que le compte source",
+    "modificationTargetDateBeforeFirstTransfer": "Choisissez une date cible le jour du premier virement ou après",
+    "modificationEndDateBeforeFirstTransfer": "Choisissez une date de fin le jour du premier virement ou après, ou laissez-la vide"
   },
   "auth": {
     "signOut": "Se déconnecter",

@@ -21,12 +21,13 @@ import { refreshData } from "../../data-cache";
 import { flashError, flashSuccess } from "../../feedback/flash";
 import { getTranslator } from "../../translator";
 import { scenarioPath } from "../scenario-name";
-import { loadFormLookups } from "../data";
+import { loadFormLookups, loadGoalPreview } from "../data";
 import {
   formOf,
   readModificationForm,
   type FieldRefusal,
   type FormValues,
+  type GoalPreview,
   type ModificationFormState,
 } from "./modification-registry";
 
@@ -43,29 +44,57 @@ function describeFailure(error: unknown): MessageRef {
   return messageRef("nothingSaved");
 }
 
-type Saved = { ok: true; label: string } | FieldRefusal;
+type Saved = { ok: true; label: string } | (FieldRefusal & { goal?: GoalPreview });
 
 /** A refusal on a field is told under it; any other one in a toast and above Save. */
 async function toFormState(
-  outcome: FieldRefusal | { error: unknown },
+  outcome: (FieldRefusal & { goal?: GoalPreview }) | { error: unknown },
   values: FormValues,
 ): Promise<ModificationFormState> {
   const translate = await getTranslator();
-  if ("field" in outcome) return { field: outcome.field, message: translate(outcome.ref), values };
+  if ("field" in outcome) {
+    const { field, ref, goal } = outcome;
+    return { field, message: translate(ref), values, ...(goal === undefined ? {} : { goal }) };
+  }
   const ref = describeFailure(outcome.error);
   await flashError(ref);
   return { message: translate(ref), values };
 }
 
+const INCOMPLETE: GoalPreview = { kind: "incomplete" };
+
+/** The result of the savings goal typed, at its place in the scenario; incomplete while unreadable. */
+function goalPreviewOf(
+  db: AppDatabase,
+  scenarioId: number,
+  modificationId: number | null,
+  formData: FormData,
+  today: string,
+): GoalPreview {
+  const lookups = loadFormLookups(db);
+  const read = formOf("savings_goal")?.read(formData, lookups, today);
+  if (read === undefined || !read.ok) return INCOMPLETE;
+  try {
+    // The schema has accepted the parameters.
+    const parameters = read.parameters as Parameters<typeof loadGoalPreview>[3];
+    return loadGoalPreview(db, scenarioId, modificationId, parameters, lookups.accounts, today);
+  } catch (error) {
+    if (error instanceof ScenarioValidationError) return INCOMPLETE;
+    throw error;
+  }
+}
+
 /**
  * Reads the form with the rule of the browser, then writes through the ledger, which checks the
- * schema of the type again.
+ * schema of the type again. A refused savings goal carries its result, for the page without
+ * JavaScript.
  */
 function saveForm(
   db: AppDatabase,
   type: ModificationType,
   formData: FormData,
   today: string,
+  place: { scenarioId: number; modificationId: number | null },
   write: (input: { label: string; parameters: unknown }) => void,
 ): Saved {
   const entry = formOf(type);
@@ -75,7 +104,13 @@ function saveForm(
       messageRef("modificationParametersInvalid"),
     );
   const read = readModificationForm(entry, formData, loadFormLookups(db), today);
-  if (!read.ok) return read;
+  if (!read.ok)
+    return type === "savings_goal"
+      ? {
+          ...read,
+          goal: goalPreviewOf(db, place.scenarioId, place.modificationId, formData, today),
+        }
+      : read;
   write(read);
   return { ok: true, label: read.label };
 }
@@ -96,7 +131,7 @@ export async function addModificationAction(
   try {
     // `saveForm` refuses a type without a form, which a forged request could send.
     saved = withDatabase((db) =>
-      saveForm(db, type, formData, today, (input) =>
+      saveForm(db, type, formData, today, { scenarioId, modificationId: null }, (input) =>
         addModification(db, scenarioId, { type, ...input }),
       ),
     );
@@ -131,7 +166,7 @@ export async function updateModificationAction(
           `Modification ${modificationId} is not in scenario ${scenarioId}`,
           messageRef("modificationMissing"),
         );
-      return saveForm(db, stored.type, formData, today, (input) =>
+      return saveForm(db, stored.type, formData, today, { scenarioId, modificationId }, (input) =>
         updateModification(db, modificationId, input),
       );
     });
@@ -143,6 +178,24 @@ export async function updateModificationAction(
   refreshData();
   await flashSuccess("modificationSaved", { label: saved.label });
   redirect(scenarioPath(scenarioId));
+}
+
+/**
+ * Read only: the result of the savings goal being typed, for its form (owner, 7 Dec 2026). Writes
+ * nothing, so nothing to refresh; a form that cannot be read yet gives the waiting sentence.
+ */
+export async function previewSavingsGoalAction(
+  scenarioId: number,
+  modificationId: number | null,
+  formData: FormData,
+): Promise<GoalPreview> {
+  await requireSession();
+  // Bound in the browser, so read again here.
+  const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
+  if (!isId(scenarioId) || (modificationId !== null && !isId(modificationId))) return INCOMPLETE;
+  if (!(formData instanceof FormData)) return INCOMPLETE;
+  const today = await readToday();
+  return withDatabase((db) => goalPreviewOf(db, scenarioId, modificationId, formData, today));
 }
 
 /** The list announces the new position itself: only a refusal is a toast. */

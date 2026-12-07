@@ -12,6 +12,7 @@ import {
   addModificationAction,
   deleteModificationAction,
   moveModificationAction,
+  previewSavingsGoalAction,
   updateModificationAction,
 } from "../../../src/app/simulations/[id]/modification-actions";
 import type { ModificationType } from "../../../src/domain/modification";
@@ -30,8 +31,11 @@ import { loadFormLookups } from "../../../src/app/simulations/data";
 import { formOf } from "../../../src/app/simulations/[id]/modification-registry";
 import {
   IncomeChangeFields,
+  LoanFields,
   ModificationForm,
+  SavingsGoalFields,
 } from "../../../src/app/simulations/[id]/modification-form";
+import type { FieldsProps } from "../../../src/app/simulations/[id]/modification-registry";
 import { createAccount } from "../../../src/ledger/accounts";
 import type { PlannedItemInput } from "../../../src/domain/planned-item";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
@@ -84,6 +88,23 @@ function render(node: ReactNode): string {
       node,
     ),
   );
+}
+
+/** A form of the editor with the given fields, as the page renders it before it is interactive. */
+function renderForm(
+  Fields: (props: FieldsProps) => ReactNode,
+  initialValues: Record<string, string>,
+  props: FieldsProps,
+): string {
+  type FormProps = ComponentProps<typeof ModificationForm>;
+  const frame: Omit<FormProps, "children"> = {
+    action: async () => null,
+    initialValues,
+    submitLabel: "Add",
+    pendingLabel: "Adding…",
+    cancelHref: "/",
+  };
+  return render(createElement(ModificationForm, frame as FormProps, createElement(Fields, props)));
 }
 
 function purchaseForm(values: Record<string, string>): FormData {
@@ -277,7 +298,7 @@ describe("the scenario editor", () => {
       message: "modificationMissing",
     });
     // A type without a form, or no type at all.
-    for (const type of ["loan", "__proto__"])
+    for (const type of ["interest_projection", "__proto__"])
       await expect(
         addModificationAction(scenarioId, type as ModificationType, null, typed()),
       ).resolves.toMatchObject({ message: "modificationParametersInvalid" });
@@ -345,11 +366,17 @@ describe("the scenario editor", () => {
       createElement(AddModificationMenu, { items: addMenuItems(scenarioId, t) }),
     );
 
-    for (const type of ["subscription_change", "one_off_purchase", "income_change"])
+    for (const type of [
+      "subscription_change",
+      "one_off_purchase",
+      "loan",
+      "income_change",
+      "savings_goal",
+    ])
       expect(markup).toContain(`href="/simulations/${scenarioId}/modifications/new?type=${type}"`);
     expect(markup).toContain("One-off purchase");
     expect(markup).toContain("<details");
-    expect(markup).not.toMatch(/Loan|Life event|Savings goal/);
+    expect(markup).not.toMatch(/Life event|Interest projection/);
   });
 
   it("adds a yearly change of an existing subscription", async () => {
@@ -567,5 +594,234 @@ describe("the scenario editor", () => {
     );
 
     expect(values).toMatchObject({ target: "new", accountId: String(accountId), change: "amount" });
+  });
+  describe("loans and savings goals", () => {
+    const lookups = () => loadFormLookups(db);
+    const savings = (name: string, openingBalance: number, overrides = {}) =>
+      createAccount(db, {
+        name,
+        kind: "savings",
+        currency: "EUR",
+        openingDate: "2026-01-01",
+        openingBalance,
+        ...overrides,
+      }).id;
+    const loanForm = (values: Record<string, string> = {}) =>
+      purchaseForm({
+        label: "Car loan",
+        principal: "12000",
+        months: "48",
+        annualRate: "4.90",
+        receivedOn: "2027-01-15",
+        accountId: String(accountId),
+        categoryId: "",
+        principalArrives: "on",
+        principalAccountId: String(accountId),
+        ...values,
+      });
+    // DOMAIN D8: a Livret Jeune near its ceiling overflows into a Livret A.
+    const livrets = (livretA: number) => {
+      const a = savings("Livret A", livretA, { depositCeiling: 2_295_000 });
+      const jeune = savings("Livret Jeune", 150_000, {
+        depositCeiling: 160_000,
+        overflowAccountId: a,
+      });
+      return { a, jeune };
+    };
+    const goalForm = (savingsAccountId: number, values: Record<string, string> = {}) =>
+      purchaseForm({
+        label: "Holidays",
+        sourceAccountId: String(accountId),
+        savingsAccountId: String(savingsAccountId),
+        firstTransferDate: "2027-01-15",
+        mode: "target",
+        amount: "",
+        endDate: "",
+        targetAmount: "3000",
+        targetDate: "2027-03-15",
+        ...values,
+      });
+
+    it("adds a loan and shows its regular payment", async () => {
+      await expect(addModificationAction(scenarioId, "loan", null, loanForm())).rejects.toThrow(
+        `redirect:/simulations/${scenarioId}`,
+      );
+
+      const [stored] = getScenario(db, scenarioId).modifications;
+      expect(stored).toMatchObject({
+        label: "Car loan",
+        type: "loan",
+        parameters: {
+          principal: 1_200_000,
+          months: 48,
+          annualRateBp: 490,
+          receivedOn: "2027-01-15",
+          paymentAccountId: accountId,
+          principalAccountId: accountId,
+          categoryId: null,
+        },
+      });
+      expect(rowsOf()).toMatchObject([
+        {
+          typeText: "Loan",
+          summary: "€12,000.00 over 48 months at 4.90 %, received Jan 15, 2027, paid from Checking",
+          problems: [],
+        },
+      ]);
+
+      const values = {
+        label: "Car loan",
+        ...formOf("loan")?.valuesOf(stored?.parameters, lookups()),
+      };
+      const markup = renderForm(LoanFields, values, { lookups: lookups(), today: TODAY });
+      expect(markup).toContain("Regular payment");
+      expect(markup).toContain("€275.81");
+      expect(markup).toContain("48, from Feb 15, 2027");
+      expect(markup).toContain("€275.71");
+      expect(markup).toContain("€1,238.78");
+      expect(markup).toContain('aria-live="polite"');
+
+      const waiting = renderForm(
+        LoanFields,
+        { ...values, months: "" },
+        { lookups: lookups(), today: TODAY },
+      );
+      expect(waiting).not.toContain("€275.81");
+      expect(waiting).toContain("to see the payment.");
+    });
+
+    it("reads 5.25 percent as 525 basis points and refuses a third decimal", async () => {
+      for (const annualRate of ["5.255", "100.01", "5%", "-1"])
+        await expect(
+          addModificationAction(scenarioId, "loan", null, loanForm({ annualRate })),
+        ).resolves.toMatchObject({ field: "annualRate", message: "modificationRateInvalid" });
+      expect(labels()).toEqual([]);
+
+      await expect(
+        addModificationAction(
+          scenarioId,
+          "loan",
+          null,
+          loanForm({ annualRate: "5,25", principalArrives: "", principalAccountId: "999" }),
+        ),
+      ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+      expect(getScenario(db, scenarioId).modifications[0]?.parameters).toMatchObject({
+        annualRateBp: 525,
+        principalAccountId: null,
+      });
+    });
+
+    it("adds a target goal and shows the monthly amount computed", async () => {
+      const { jeune } = livrets(0);
+
+      // The draft is evaluated at its place: last while it is new, at its own once saved.
+      const preview = await previewSavingsGoalAction(scenarioId, null, goalForm(jeune));
+      expect(preview).toMatchObject({
+        kind: "result",
+        status: "reached",
+        monthlyAmount: 50_000,
+        transferCount: 3,
+        firstDate: "2027-01-15",
+        lastDate: "2027-03-15",
+        unplacedTotal: 0,
+      });
+
+      await expect(
+        addModificationAction(scenarioId, "savings_goal", null, goalForm(jeune)),
+      ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+      const [stored] = getScenario(db, scenarioId).modifications;
+      expect(stored?.parameters).toEqual({
+        sourceAccountId: accountId,
+        savingsAccountId: jeune,
+        firstTransferDate: "2027-01-15",
+        mode: { kind: "target", targetAmount: 300_000, targetDate: "2027-03-15" },
+      });
+      await expect(
+        previewSavingsGoalAction(scenarioId, stored!.id, goalForm(jeune)),
+      ).resolves.toEqual(preview);
+      // A target date on the day of the first transfer is accepted (owner, 7 Dec 2026).
+      await expect(
+        previewSavingsGoalAction(scenarioId, null, goalForm(jeune, { targetDate: "2027-01-15" })),
+      ).resolves.toMatchObject({ kind: "result", transferCount: 1 });
+
+      const values = {
+        label: "Holidays",
+        ...formOf("savings_goal")?.valuesOf(stored?.parameters, lookups()),
+      };
+      const markup = renderForm(SavingsGoalFields, values, {
+        lookups: lookups(),
+        today: TODAY,
+        goalPreview: preview,
+      });
+      expect(markup).toContain("Monthly amount needed");
+      expect(markup).toContain("Estimate");
+      expect(markup).toContain("€500.00 a month");
+      expect(markup).toContain(
+        "3 transfers, from Jan 15, 2027 to Mar 15, 2027, from today’s balances and estimates.",
+      );
+    });
+
+    it("shows that a goal cannot be reached", async () => {
+      const { jeune } = livrets(2_290_000);
+      const typed = goalForm(jeune, { targetAmount: "30000" });
+
+      const preview = await previewSavingsGoalAction(scenarioId, null, typed);
+      expect(preview).toMatchObject({ kind: "result", status: "unreachable", transferCount: 0 });
+
+      const markup = renderForm(
+        SavingsGoalFields,
+        Object.fromEntries([...typed].map(([name, value]) => [name, String(value)])),
+        { lookups: lookups(), today: TODAY, goalPreview: preview },
+      );
+      expect(markup).toContain(
+        "Unreachable: the ceilings of Livret Jeune and its overflow accounts stay below €30,000.00.",
+      );
+      expect(markup).not.toContain("a month");
+
+      // A target date before the first transfer is refused on its field.
+      await expect(
+        addModificationAction(
+          scenarioId,
+          "savings_goal",
+          null,
+          goalForm(jeune, { targetDate: "2027-01-14" }),
+        ),
+      ).resolves.toMatchObject({
+        field: "targetDate",
+        message: "modificationTargetDateBeforeFirstTransfer",
+      });
+    });
+
+    it("the savings account select lists savings accounts only", async () => {
+      const { a, jeune } = livrets(0);
+      const values = formOf("savings_goal")!.emptyValues(lookups(), TODAY);
+      const markup = renderForm(
+        SavingsGoalFields,
+        { ...values, label: "" },
+        { lookups: lookups(), today: TODAY },
+      );
+      const select = /<select[^>]*name="savingsAccountId"[^>]*>(.*?)<\/select>/s.exec(markup)?.[1];
+      expect(select).toContain(`value="${a}"`);
+      expect(select).toContain(`value="${jeune}"`);
+      expect(select).not.toContain(`value="${accountId}"`);
+
+      // The server refuses a current account, and the source account itself.
+      for (const [source, target] of [
+        [accountId, accountId],
+        [jeune, jeune],
+      ] as const)
+        await expect(
+          addModificationAction(
+            scenarioId,
+            "savings_goal",
+            null,
+            goalForm(target, { sourceAccountId: String(source) }),
+          ),
+        ).resolves.toMatchObject({
+          field: "savingsAccountId",
+          message: "modificationSavingsAccountRequired",
+        });
+      expect(labels()).toEqual([]);
+    });
   });
 });
