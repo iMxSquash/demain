@@ -87,6 +87,26 @@ function Marker({ position, x, y, r }: { position: number; x: number; y: number;
 }
 
 /**
+ * The line of a position and its marker, 34 by 12 px on the card: it heads a column of the
+ * indicators or a ticked draft, so the table and the form are also the legend (DESIGN.md 20).
+ */
+export function LineSample({ position }: { position: number }) {
+  const style = SIMULATION_LINE_STYLES[position] ?? "solid";
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width={34}
+      height={12}
+      className={`${styles.onCard ?? ""} ${styles.sample ?? ""}`}
+    >
+      <line x1={1} x2={23} y1={6} y2={6} strokeDasharray={SIMULATION_DASHES[style]} />
+      <Marker position={position} x={28.5} y={6} r={MARKER.rest} />
+    </svg>
+  );
+}
+
+/**
  * Diagram 1 of the comparison (DESIGN.md section 20): the month ends of one kind of account for 1
  * to 4 simulations, after the real months shared by all and drawn once. Simulations are told apart
  * by their position (line style, round marker, name at the end), never by colour. The month axis
