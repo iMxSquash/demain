@@ -304,10 +304,9 @@ describe("the scenario editor", () => {
       message: "modificationMissing",
     });
     // No type at all.
-    for (const type of ["__proto__"])
-      await expect(
-        addModificationAction(scenarioId, type as ModificationType, null, typed()),
-      ).resolves.toMatchObject({ message: "modificationParametersInvalid" });
+    await expect(
+      addModificationAction(scenarioId, "__proto__" as ModificationType, null, typed()),
+    ).resolves.toMatchObject({ message: "modificationParametersInvalid" });
     // An archived account is refused on its field.
     db.update(accounts).set({ archived: true }).run();
     await expect(
@@ -1235,7 +1234,7 @@ describe("the scenario editor", () => {
         {
           label: "Moving house",
           typeText: "Life event",
-          summary: "1 modification, applied together",
+          summary: "1 modification",
           problems: [],
           children: [{ label: "Van", typeText: "One-off purchase" }],
         },
@@ -1253,6 +1252,11 @@ describe("the scenario editor", () => {
       await expect(
         addToLifeEventAction(scenarioId, event!.id, "life_event", null, vanForm()),
       ).resolves.toMatchObject({ message: "lifeEventNested" });
+      // A forged parent that is no id, or none at all, is never added at the top level.
+      for (const parentId of [null, Number.NaN, "1"])
+        await expect(
+          addToLifeEventAction(scenarioId, parentId as number, "one_off_purchase", null, vanForm()),
+        ).resolves.toMatchObject({ message: "modificationMissing" });
       expect(childrenOf(event!.id)).toEqual(["Van"]);
     });
 

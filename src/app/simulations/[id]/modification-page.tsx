@@ -9,6 +9,7 @@ import { createElement, Suspense, type ReactNode } from "react";
 import { Icon } from "../../../components/icon";
 import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../components/skeleton";
 import type { ModificationType, SavingsGoal } from "../../../domain/modification";
+import { MAX_LIFE_EVENT_CHILDREN } from "../../../domain/modification-parameters";
 import { todayIn } from "../../../i18n/dates";
 import { withDatabase } from "../../../storage/with-database";
 import { requireSession } from "../../auth/session";
@@ -104,10 +105,13 @@ export async function ModificationFormContent({
   // The back link names the event of a child (DESIGN section 19). Only a life event holds
   // children, never another one (D7): the ledger refuses the rest again on save.
   const parent =
-    parentId === null
-      ? undefined
-      : scenario.modifications.find(({ id }) => id === parentId && id !== stored?.id);
-  if (parentId !== null && (parent?.type !== "life_event" || typeKey === "life_event")) notFound();
+    parentId === null ? undefined : scenario.modifications.find(({ id }) => id === parentId);
+  const isFull =
+    target.kind === "new" &&
+    scenario.modifications.filter((modification) => modification.parentId === parentId).length >=
+      MAX_LIFE_EVENT_CHILDREN;
+  if (parentId !== null && (parent?.type !== "life_event" || typeKey === "life_event" || isFull))
+    notFound();
   const lookups = { accounts: data.accounts, categories: data.categories, targets: data.targets };
   const today = todayIn(await getTimeZone(), new Date());
 

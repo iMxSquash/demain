@@ -185,7 +185,8 @@ export async function addToLifeEventAction(
   _previous: ModificationFormState | null,
   formData: FormData,
 ): Promise<ModificationFormState | null> {
-  return add(scenarioId, parentId, type, formData);
+  // A forged null is no event: 0 fails the id check, so it is never added at the top level.
+  return add(scenarioId, parentId ?? 0, type, formData);
 }
 
 /** The type comes from the stored row, never from the form. */

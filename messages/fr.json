@@ -749,7 +749,7 @@
         "raise": "{category}, {account}, hausse de {percent} % à partir de {month}",
         "amount": "{category}, {account}, {amount} par mois à partir de {month}"
       },
-      "lifeEventSummary": "{count, plural, one {# modification, appliquée ensemble} other {# modifications, appliquées ensemble}}",
+      "lifeEventSummary": "{count, plural, one {# modification} other {# modifications, appliquées ensemble}}",
       "addToEvent": "Ajouter à cet événement",
       "addToEventName": ", {label}"
     }

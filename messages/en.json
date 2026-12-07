@@ -749,7 +749,7 @@
         "raise": "{category}, {account}, raise by {percent} % from {month}",
         "amount": "{category}, {account}, {amount} a month from {month}"
       },
-      "lifeEventSummary": "{count, plural, one {# modification, applied together} other {# modifications, applied together}}",
+      "lifeEventSummary": "{count, plural, one {# modification} other {# modifications, applied together}}",
       "addToEvent": "Add to this event",
       "addToEventName": ", {label}"
     }

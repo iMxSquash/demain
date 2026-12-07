@@ -75,26 +75,29 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
       {row.addItems === null ? null : (
         <AddModificationMenu items={row.addItems} event={row.label} />
       )}
-      {isFirst ? <Slot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
-      {isLast ? <Slot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
-      {row.editHref === null ? (
-        <Slot />
-      ) : (
-        <Link
-          href={row.editHref}
-          aria-label={t("edit", { label: row.label })}
-          className={`${ICON_BUTTON_CLASS} ${ICON_TONE_CLASS.neutral}`}
-        >
-          <Icon icon={PencilSimple} />
-        </Link>
-      )}
-      <IconButton
-        type="button"
-        icon={Trash}
-        tone="negative"
-        label={t("delete", { label: row.label })}
-        onClick={() => setIsDeleteOpen(true)}
-      />
+      {/* The icons stay together, in columns, when the menu takes a line of its own. */}
+      <span className="flex gap-1">
+        {isFirst ? <Slot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
+        {isLast ? <Slot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
+        {row.editHref === null ? (
+          <Slot />
+        ) : (
+          <Link
+            href={row.editHref}
+            aria-label={t("edit", { label: row.label })}
+            className={`${ICON_BUTTON_CLASS} ${ICON_TONE_CLASS.neutral}`}
+          >
+            <Icon icon={PencilSimple} />
+          </Link>
+        )}
+        <IconButton
+          type="button"
+          icon={Trash}
+          tone="negative"
+          label={t("delete", { label: row.label })}
+          onClick={() => setIsDeleteOpen(true)}
+        />
+      </span>
       <Modal isOpen={isDeleteOpen} onClose={close} title={t("deleteTitle", { label: row.label })}>
         <form action={deleteModificationAction.bind(null, row.id)} className="flex flex-col gap-4">
           <p>{row.deleteMessage}</p>
@@ -272,7 +275,7 @@ export function AddModificationMenu({
   return (
     <details
       ref={detailsRef}
-      className={isPageMenu ? "relative mt-4" : "relative"}
+      className={isPageMenu ? "relative mt-4" : "relative w-full @min-[640px]:w-auto"}
       onKeyDown={(event) => {
         const details = detailsRef.current;
         if (event.key !== "Escape" || details === null || !details.open) return;
@@ -296,12 +299,9 @@ export function AddModificationMenu({
         <Icon icon={CaretDown} />
       </summary>
       <ul
-        className={`absolute left-0 z-10 mt-1.5 rounded-control border border-divider bg-surface p-1.5 shadow-overlay ${
-          isPageMenu
-            ? "w-full @min-[640px]:w-80"
-            : // Under a button narrower than the list: the width of the card on a phone, aligned
-              // on the right edge of the row once the actions sit there.
-              "w-80 max-w-[calc(100vw-4rem)] @min-[640px]:right-0 @min-[640px]:left-auto"
+        // On the right of the button of an event once the actions sit on the right of the row.
+        className={`absolute left-0 z-10 mt-1.5 w-full rounded-control border border-divider bg-surface p-1.5 shadow-overlay @min-[640px]:w-80 ${
+          isPageMenu ? "" : "@min-[640px]:right-0 @min-[640px]:left-auto"
         }`}
       >
         {items.map((item) => (
