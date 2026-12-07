@@ -14,7 +14,10 @@ type DraftTextInputProps = Omit<
   /** Whether a text can still become a valid value by typing more: the rule of the server, minus "complete". */
   isDraft: (text: string) => boolean;
   /** Says why a character is refused: it takes the character as `{character}`. */
-  refusalMessage: Extract<FeedbackKey, "wholeNumberCharacterRefused" | "percentCharacterRefused">;
+  refusalMessage: Extract<
+    FeedbackKey,
+    "wholeNumberCharacterRefused" | "percentCharacterRefused" | "percentRaiseCharacterRefused"
+  >;
 };
 
 const REMOVAL_INPUT_TYPES = /^(delete|history)/;

@@ -4,6 +4,7 @@ import type { Modification, SavingsGoal } from "../../domain/modification";
 import { evaluateScenario } from "../../domain/simulation";
 import { ComparisonValidationError, type Comparison } from "../../domain/simulation-comparison";
 import {
+  completeMonthCount,
   estimateTotal,
   type EstimateLine,
   type EstimationWindow,
@@ -29,7 +30,12 @@ import { getSimulationSettings } from "../../ledger/simulation-settings";
 import type { AppDatabase } from "../../storage/database";
 import { withDatabase } from "../../storage/with-database";
 import { tagDataRead } from "../data-cache";
-import type { AccountLookup, FormLookups, GoalPreview } from "./[id]/modification-registry";
+import type {
+  AccountLookup,
+  FormLookups,
+  GoalPreview,
+  LineEstimates,
+} from "./[id]/modification-registry";
 
 // The cached readers of the simulation pages (ADR-023). Plain data only: the arguments are the
 // cache key. Today is an argument, so the entry of yesterday is not served once the day changes.
@@ -173,6 +179,18 @@ export function loadFormLookups(db: AppDatabase): FormLookups {
     })),
   }));
   return { accounts, categories, targets };
+}
+
+/** The estimate lines and the history of each active account, for the category budget form. */
+export function loadLineEstimates(db: AppDatabase, today: string): LineEstimates {
+  const { window } = getSimulationSettings(db);
+  const monthsByAccount = Object.fromEntries(
+    listAccounts(db).map(({ id, openingDate }) => [
+      id,
+      completeMonthCount(openingDate, window, today),
+    ]),
+  );
+  return { lines: getEstimateLines(db, today), monthsByAccount };
 }
 
 export interface ScenarioPageData extends FormLookups {

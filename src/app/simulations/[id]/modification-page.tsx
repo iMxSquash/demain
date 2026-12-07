@@ -12,7 +12,12 @@ import type { ModificationType, SavingsGoal } from "../../../domain/modification
 import { todayIn } from "../../../i18n/dates";
 import { withDatabase } from "../../../storage/with-database";
 import { requireSession } from "../../auth/session";
-import { loadGoalPreview, loadScenarioPage, type ScenarioPageData } from "../data";
+import {
+  loadGoalPreview,
+  loadLineEstimates,
+  loadScenarioPage,
+  type ScenarioPageData,
+} from "../data";
 import { scenarioPath } from "../scenario-name";
 import {
   addModificationAction,
@@ -24,6 +29,12 @@ import { formOf, type FieldsProps } from "./modification-registry";
 
 // The pages of the modification forms (DESIGN section 19): the frame of section 17, a card of at
 // most 720 px, the back link named after the scenario.
+
+// D13: interest and budget changes stay estimates, so their label names nothing real.
+const CREATES_NO_PLANNED_ITEM: ReadonlySet<ModificationType> = new Set([
+  "interest_projection",
+  "category_budget_change",
+]);
 
 export type FormPageTarget =
   { kind: "new"; type: string } | { kind: "edit"; modificationId: number };
@@ -91,6 +102,8 @@ export async function ModificationFormContent({
     ? addModificationAction.bind(null, scenarioId, typeKey)
     : updateModificationAction.bind(null, scenarioId, stored.id);
   const fieldsProps: FieldsProps = { lookups, today };
+  if (typeKey === "category_budget_change")
+    fieldsProps.estimates = withDatabase((db) => loadLineEstimates(db, today));
   if (typeKey === "savings_goal") {
     const modificationId = stored?.id ?? null;
     fieldsProps.previewGoal = previewSavingsGoalAction.bind(null, scenarioId, modificationId);
@@ -131,6 +144,7 @@ export async function ModificationFormContent({
         submitLabel={typed(`types.${typeKey}.${isNew ? "add" : "save"}`)}
         pendingLabel={t(isNew ? "form.adding" : "form.saving")}
         cancelHref={scenarioPath(scenarioId)}
+        labelHint={CREATES_NO_PLANNED_ITEM.has(typeKey) ? t("form.labelHintScenario") : undefined}
       >
         {createElement(form.Fields, fieldsProps)}
       </ModificationForm>
