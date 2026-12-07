@@ -521,7 +521,7 @@
         "heading": "Indicateurs",
         "estimate": "Estimation",
         "caption": "Indicateurs du {from} au {to}, une colonne par simulation",
-        "regionLabel": "Indicateurs",
+        "regionLabel": "Tableau des indicateurs",
         "reference": "Référence",
         "draft": "Brouillon",
         "finalBalance": "Solde final",

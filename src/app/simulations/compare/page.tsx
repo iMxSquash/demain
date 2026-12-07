@@ -7,10 +7,9 @@ import { connection } from "next/server";
 import { Fragment, Suspense, type ReactNode } from "react";
 
 import { LineSample, SimulationChart } from "../../../charts/simulation-chart";
-import styles from "../../../charts/simulation-chart.module.css";
 import { SimulationTable } from "../../../charts/trajectory-table";
 import type { SimulationData } from "../../../charts/trajectory-types";
-import { EmptyState } from "../../../components/data-display";
+import { EmptyState, Pill } from "../../../components/data-display";
 import { Disclosure } from "../../../components/disclosure";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
@@ -43,7 +42,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const KINDS = ["checking", "savings"] as const;
-const ESTIMATE_PILL_CLASS = `${styles.estimate ?? ""} ${styles.estimateInline ?? ""}`;
 const CELL_CLASS = "px-3 py-3 align-top";
 // The row headers stay in view when the table scrolls sideways on a phone (DESIGN.md 20).
 const ROW_HEADER_CLASS = `${CELL_CLASS} sticky left-0 z-10 bg-surface text-left font-medium`;
@@ -358,7 +356,10 @@ async function Indicators({
     getTranslations("simulations.compare"),
     getTranslations("simulations.editor"),
   ]);
-  const money = (minorUnits: number) => formatAmount(minorUnits, currency, locale);
+  // An amount never breaks after its minus sign.
+  const money = (minorUnits: number) => (
+    <span className="whitespace-nowrap">{formatAmount(minorUnits, currency, locale)}</span>
+  );
   const date = (value: string) => formatCalendarDate(value, locale);
   const translateEditor = (key: string, values?: Record<string, string | number>) =>
     editor(key as "metaTitle", values);
@@ -434,7 +435,7 @@ async function Indicators({
         <h2 id="compare-indicators" className="text-title font-medium">
           {t("indicators.heading")}
         </h2>
-        <span className={ESTIMATE_PILL_CLASS}>{t("indicators.estimate")}</span>
+        <Pill>{t("indicators.estimate")}</Pill>
       </div>
       <div
         role="region"
@@ -492,7 +493,7 @@ async function Indicators({
               ) : words.kind === "same" ? (
                 t("cost.same")
               ) : (
-                t(`cost.${words.kind}`, { amount: money(words.amount) })
+                t(`cost.${words.kind}`, { amount: formatAmount(words.amount, currency, locale) })
               );
             })}
             {hasUnplaced

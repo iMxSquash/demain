@@ -1515,6 +1515,9 @@ The comparison page follows this section, with the owner decisions of 7 Dec 2026
 - **Missing rate:** "Problem: no rate from USD to EUR is known, so every total, curve and cost leaves out US account.", one notice per currency, above the form, worded so that one or several accounts read the same.
 - **Problems** reuse the sentences of section 19 with the scenario, the label and the type before them, and the "1 problem (Car mats)" cell links to the first notice of each modification.
 - **Compare action:** in the list, the link button "Compare" before the icon buttons of a draft (accessible name "Compare <name>"); on the draft page, a secondary link button, full width on a phone. Validate (#253) is not there yet.
+- **The "Estimate" pill of the indicators is the neutral pill of section 8,** not the glass tag of the blur: on the card, the glass tag has no visible shape in the light theme (55 % white on white). Its text is the same word.
+- **Amounts never break after their minus sign** in the indicators (`white-space: nowrap` on each amount); a cell wraps between words only.
+- **Compare in the table** keeps the actions on one line; only the scenario page header wraps them.
 - **Date picker bounds:** the dialog opens on the chosen day, or today, moved to the nearest bound when outside them.
 
 ## 21. Open points

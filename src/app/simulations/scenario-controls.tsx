@@ -73,7 +73,7 @@ export function NewScenarioForm() {
 const LINK_CLASS =
   "inline-flex min-h-11 items-center rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2";
 // Full width on a phone, stacked above the icon buttons (DESIGN 19).
-const PAGE_COMPARE_CLASS = "mr-2 w-full @min-[640px]:w-auto";
+const PAGE_COMPARE_CLASS = "w-full @min-[640px]:mr-2 @min-[640px]:w-auto";
 
 export const ICON_BUTTON_CLASS =
   "inline-grid size-11 flex-none place-items-center rounded-full transition-colors";
@@ -202,7 +202,10 @@ export function ScenarioActions({
   const close = () => setOpen(null);
 
   return (
-    <div className={`flex flex-wrap gap-1 ${align === "end" ? "justify-end" : "justify-start"}`}>
+    // Only the page header wraps: in the table the actions stay on one line, so the rows keep their height.
+    <div
+      className={`flex gap-1 ${leaveOnDelete ? "flex-wrap" : ""} ${align === "end" ? "justify-end" : "justify-start"}`}
+    >
       {isDraft ? (
         <Link
           href={`${COMPARE_PATH}?s=${id}`}
