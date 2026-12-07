@@ -96,7 +96,7 @@ export async function ModificationFormContent({
     fieldsProps.previewGoal = previewSavingsGoalAction.bind(null, scenarioId, modificationId);
     // Computed here too, so that the page shows it without JavaScript.
     fieldsProps.goalPreview =
-      stored?.valid === true && stored.type === "savings_goal"
+      stored?.valid === true
         ? withDatabase((db) =>
             // A valid stored goal has passed its schema.
             loadGoalPreview(

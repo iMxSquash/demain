@@ -28,14 +28,13 @@ import {
 } from "../../../src/app/simulations/[id]/scenario-view";
 import { decodeFlash, FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
 import { loadFormLookups } from "../../../src/app/simulations/data";
-import { formOf } from "../../../src/app/simulations/[id]/modification-registry";
+import { formOf, type FieldsProps } from "../../../src/app/simulations/[id]/modification-registry";
 import {
   IncomeChangeFields,
   LoanFields,
   ModificationForm,
   SavingsGoalFields,
 } from "../../../src/app/simulations/[id]/modification-form";
-import type { FieldsProps } from "../../../src/app/simulations/[id]/modification-registry";
 import { createAccount } from "../../../src/ledger/accounts";
 import type { PlannedItemInput } from "../../../src/domain/planned-item";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
@@ -486,19 +485,11 @@ describe("the scenario editor", () => {
   });
 
   it("End is not offered for a new income", async () => {
-    type FormProps = ComponentProps<typeof ModificationForm>;
-    const props: Omit<FormProps, "children"> = {
-      action: async () => null,
-      initialValues: { label: "", target: "new", change: "amount" },
-      submitLabel: "Add income change",
-      pendingLabel: "Adding…",
-      cancelHref: "/",
-    };
-    const fields = createElement(IncomeChangeFields, {
-      lookups: loadFormLookups(db),
-      today: TODAY,
-    });
-    const markup = render(createElement(ModificationForm, props as FormProps, fields));
+    const markup = renderForm(
+      IncomeChangeFields,
+      { label: "", target: "new", change: "amount" },
+      { lookups: loadFormLookups(db), today: TODAY },
+    );
     expect(markup).toContain('value="amount"');
     expect(markup).not.toContain('value="end"');
     expect(markup).toContain("A new income repeats monthly on the day of the effective date.");
@@ -709,6 +700,18 @@ describe("the scenario editor", () => {
         annualRateBp: 525,
         principalAccountId: null,
       });
+    });
+
+    it("refuses a principal too large for its schedule on its field", async () => {
+      await expect(
+        addModificationAction(
+          scenarioId,
+          "loan",
+          null,
+          loanForm({ principal: "90000000000000", annualRate: "100" }),
+        ),
+      ).resolves.toMatchObject({ field: "principal", message: "amountTooLarge" });
+      expect(labels()).toEqual([]);
     });
 
     it("adds a target goal and shows the monthly amount computed", async () => {

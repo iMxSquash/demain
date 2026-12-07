@@ -4,7 +4,7 @@ import { getTimeZone } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { messageRef, type MessageRef } from "../../../domain/message";
-import type { ModificationType } from "../../../domain/modification";
+import type { ModificationType, SavingsGoal } from "../../../domain/modification";
 import { todayIn } from "../../../i18n/dates";
 import {
   addModification,
@@ -22,20 +22,16 @@ import { flashError, flashSuccess } from "../../feedback/flash";
 import { getTranslator } from "../../translator";
 import { scenarioPath } from "../scenario-name";
 import { loadFormLookups, loadGoalPreview } from "../data";
+import { formValuesOf } from "./form-reading";
 import {
   formOf,
   readModificationForm,
   type FieldRefusal,
+  type FormLookups,
   type FormValues,
   type GoalPreview,
   type ModificationFormState,
 } from "./modification-registry";
-
-function valuesOf(formData: FormData): FormValues {
-  return Object.fromEntries(
-    [...formData].filter((entry): entry is [string, string] => typeof entry[1] === "string"),
-  );
-}
 
 function describeFailure(error: unknown): MessageRef {
   if (error instanceof ScenarioValidationError) return error.messageRef;
@@ -63,20 +59,25 @@ async function toFormState(
 
 const INCOMPLETE: GoalPreview = { kind: "incomplete" };
 
+/** Where a savings goal is evaluated: its scenario, and its stored id or null while it is new. */
+interface GoalPlace {
+  scenarioId: number;
+  modificationId: number | null;
+}
+
 /** The result of the savings goal typed, at its place in the scenario; incomplete while unreadable. */
 function goalPreviewOf(
   db: AppDatabase,
-  scenarioId: number,
-  modificationId: number | null,
+  { scenarioId, modificationId }: GoalPlace,
   formData: FormData,
+  lookups: FormLookups,
   today: string,
 ): GoalPreview {
-  const lookups = loadFormLookups(db);
   const read = formOf("savings_goal")?.read(formData, lookups, today);
   if (read === undefined || !read.ok) return INCOMPLETE;
   try {
-    // The schema has accepted the parameters.
-    const parameters = read.parameters as Parameters<typeof loadGoalPreview>[3];
+    // The schema of the type has accepted the parameters.
+    const parameters = read.parameters as SavingsGoal["parameters"];
     return loadGoalPreview(db, scenarioId, modificationId, parameters, lookups.accounts, today);
   } catch (error) {
     if (error instanceof ScenarioValidationError) return INCOMPLETE;
@@ -94,7 +95,7 @@ function saveForm(
   type: ModificationType,
   formData: FormData,
   today: string,
-  place: { scenarioId: number; modificationId: number | null },
+  place: GoalPlace,
   write: (input: { label: string; parameters: unknown }) => void,
 ): Saved {
   const entry = formOf(type);
@@ -103,14 +104,15 @@ function saveForm(
       `No form for ${type}`,
       messageRef("modificationParametersInvalid"),
     );
-  const read = readModificationForm(entry, formData, loadFormLookups(db), today);
-  if (!read.ok)
-    return type === "savings_goal"
-      ? {
-          ...read,
-          goal: goalPreviewOf(db, place.scenarioId, place.modificationId, formData, today),
-        }
-      : read;
+  const lookups = loadFormLookups(db);
+  const read = readModificationForm(entry, formData, lookups, today);
+  if (!read.ok) {
+    if (type !== "savings_goal") return read;
+    // The label is read first: refused on another field, the goal itself could not be read.
+    const goal =
+      read.field === "label" ? goalPreviewOf(db, place, formData, lookups, today) : INCOMPLETE;
+    return { ...read, goal };
+  }
   write(read);
   return { ok: true, label: read.label };
 }
@@ -136,9 +138,9 @@ export async function addModificationAction(
       ),
     );
   } catch (error) {
-    return toFormState({ error }, valuesOf(formData));
+    return toFormState({ error }, formValuesOf(formData));
   }
-  if (!saved.ok) return toFormState(saved, valuesOf(formData));
+  if (!saved.ok) return toFormState(saved, formValuesOf(formData));
 
   refreshData();
   await flashSuccess("modificationAdded", { label: saved.label });
@@ -171,9 +173,9 @@ export async function updateModificationAction(
       );
     });
   } catch (error) {
-    return toFormState({ error }, valuesOf(formData));
+    return toFormState({ error }, formValuesOf(formData));
   }
-  if (!saved.ok) return toFormState(saved, valuesOf(formData));
+  if (!saved.ok) return toFormState(saved, formValuesOf(formData));
 
   refreshData();
   await flashSuccess("modificationSaved", { label: saved.label });
@@ -195,7 +197,9 @@ export async function previewSavingsGoalAction(
   if (!isId(scenarioId) || (modificationId !== null && !isId(modificationId))) return INCOMPLETE;
   if (!(formData instanceof FormData)) return INCOMPLETE;
   const today = await readToday();
-  return withDatabase((db) => goalPreviewOf(db, scenarioId, modificationId, formData, today));
+  return withDatabase((db) =>
+    goalPreviewOf(db, { scenarioId, modificationId }, formData, loadFormLookups(db), today),
+  );
 }
 
 /** The list announces the new position itself: only a refusal is a toast. */

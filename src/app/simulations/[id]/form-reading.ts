@@ -1,10 +1,10 @@
 import { isCalendarDate } from "../../../domain/account";
 import { parseUnsignedAmount, parseWholeNumber } from "../../../domain/amount-syntax";
-import { MAX_LOAN_MONTHS } from "../../../domain/loan";
+import { MAX_LOAN_MONTHS, MAX_LOAN_PRINCIPAL } from "../../../domain/loan";
 import { messageRef, type MessageRef } from "../../../domain/message";
 import { MoneyParseError } from "../../../domain/money";
 import { percentToBasisPoints } from "../../../domain/planned-item";
-import type { AccountLookup, FieldRefusal } from "./modification-registry";
+import type { AccountLookup, FieldRefusal, FormValues } from "./modification-registry";
 
 // How the modification forms read their fields, shared by the server (the registry) and the
 // browser (the regular payment of a loan, computed while typing), so that both apply one rule.
@@ -12,6 +12,17 @@ import type { AccountLookup, FieldRefusal } from "./modification-registry";
 
 /** The fields of a posted form, or of the values typed so far. */
 export type FormFields = Pick<FormData, "get">;
+
+/** The checkbox "The principal arrives on an account", as a native checkbox posts it. */
+export const PRINCIPAL_ARRIVES = "on";
+export const GOAL_MODES = ["monthly", "target"] as const;
+
+/** The text fields of a form, by name. */
+export function formValuesOf(formData: FormData): FormValues {
+  return Object.fromEntries(
+    [...formData].filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+}
 
 export function text(formData: FormFields, name: string): string {
   const value = formData.get(name);
@@ -90,6 +101,13 @@ export function readLoanTerms(
     return { ok: false, field: "accountId", ref: messageRef("modificationAccountRequired") };
   const principal = amountField(formData, "principal", paymentAccount.currency);
   if (typeof principal !== "number") return principal;
+  // Above it, the schedule would leave the safe integer range.
+  if (principal > MAX_LOAN_PRINCIPAL)
+    return {
+      ok: false,
+      field: "principal",
+      ref: messageRef("amountTooLarge", { text: text(formData, "principal") }),
+    };
   const months = parseWholeNumber(text(formData, "months"));
   if (months === null || months < 1 || months > MAX_LOAN_MONTHS)
     return { ok: false, field: "months", ref: messageRef("modificationLoanMonthsInvalid") };

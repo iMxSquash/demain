@@ -15,16 +15,13 @@ import type {
   SavingsGoal,
   SubscriptionChange,
 } from "./modification";
-import { MAX_LOAN_MONTHS } from "./loan";
+import { MAX_LOAN_MONTHS, MAX_LOAN_PRINCIPAL } from "./loan";
 import { MAX_LABEL_LENGTH } from "./modification-label";
 
 const MAX_RATE_BP = 10000;
 const MIN_BUDGET_CHANGE_BP = -10000;
 const MAX_BUDGET_CHANGE_BP = 100000;
 export const MAX_LIFE_EVENT_CHILDREN = 20;
-// At the highest rate, a month of interest is a twelfth of what remains: the principal plus that
-// interest must stay a safe integer.
-const MAX_LOAN_PRINCIPAL = Math.floor((Number.MAX_SAFE_INTEGER / 13) * 12);
 
 const id = z.int().positive();
 

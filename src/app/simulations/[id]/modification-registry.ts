@@ -21,7 +21,9 @@ import {
   amountField,
   dateAfterToday,
   firstSavingsAccount,
+  GOAL_MODES,
   idOf,
+  PRINCIPAL_ARRIVES,
   readLoanTerms,
   text,
   type FormFields,
@@ -477,18 +479,16 @@ const incomeChange: ModificationEntry = {
   },
 };
 
-/** A rate in basis points as the summaries show it: 490 is "4.90". */
-function formatRate(basisPoints: number, locale: string): string {
-  const format = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  // Display only: the stored rate stays an integer of basis points.
-  return format.format(basisPoints / 100);
-}
+const PERCENT_DECIMALS = 2;
 
-/** The checkbox "The principal arrives on an account", as a native checkbox posts it. */
-const PRINCIPAL_ARRIVES = "on";
+/** A rate in basis points as the summaries show it: 490 is "4.90", formatted from its exact decimal. */
+function formatPercentRate(basisPoints: number, locale: string): string {
+  const format = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: PERCENT_DECIMALS,
+    maximumFractionDigits: PERCENT_DECIMALS,
+  });
+  return format.format(`${basisPoints}E-${PERCENT_DECIMALS}` as `${number}`);
+}
 
 const loan: ModificationEntry = {
   Fields: LoanFields,
@@ -554,14 +554,12 @@ const loan: ModificationEntry = {
     return t("loanSummary", {
       principal: formatAmount(principal, account.currency, locale),
       months,
-      rate: formatRate(annualRateBp, locale),
+      rate: formatPercentRate(annualRateBp, locale),
       date: formatCalendarDate(receivedOn, locale),
       account: account.name,
     });
   },
 };
-
-const GOAL_MODES: readonly string[] = ["monthly", "target"];
 
 /** The date of a goal that must fall on or after its first transfer, or a refusal on its field. */
 function dateFromFirstTransfer(
@@ -626,7 +624,7 @@ const savingsGoal: ModificationEntry = {
     const firstTransferDate = dateAfterToday(formData, "firstTransferDate", today);
     if (typeof firstTransferDate !== "string") return firstTransferDate;
     const kind = text(formData, "mode");
-    if (!GOAL_MODES.includes(kind))
+    if (!(GOAL_MODES as readonly string[]).includes(kind))
       return { ok: false, field: "mode", ref: messageRef("modificationParametersInvalid") };
     let mode: z.infer<typeof savingsGoalParameters>["mode"];
     if (kind === "monthly") {

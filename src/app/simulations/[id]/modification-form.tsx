@@ -7,6 +7,7 @@ import {
   use,
   useActionState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -31,7 +32,13 @@ import { AmountInput } from "../../amount-input";
 import { DraftTextInput } from "../../draft-text-input";
 import { CONTROL_CLASS, FormField } from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
-import { firstSavingsAccount, readLoanTerms } from "./form-reading";
+import {
+  firstSavingsAccount,
+  formValuesOf,
+  GOAL_MODES,
+  PRINCIPAL_ARRIVES,
+  readLoanTerms,
+} from "./form-reading";
 import type {
   FieldsProps,
   FormValues,
@@ -60,14 +67,6 @@ const FieldContext = createContext<FieldContext>({
   state: null,
   resultCount: 0,
 });
-
-function valuesOf(form: HTMLFormElement): FormValues {
-  return Object.fromEntries(
-    [...new FormData(form)].filter(
-      (entry): entry is [string, string] => typeof entry[1] === "string",
-    ),
-  );
-}
 
 /** What a field of a type form needs: its id, name, value after a refusal, error and remount key. */
 function useField(name: string) {
@@ -140,6 +139,14 @@ export function ModificationForm({
   const values = state?.values ?? initialValues;
   const [typed, setTyped] = useState<{ values: FormValues; resultCount: number } | null>(null);
   const live = typed?.resultCount === resultCount ? typed.values : null;
+  const [change, setChange] = useState({ count: 0, resultCount: 0 });
+  // Read once the change is committed: a choice can remount a control with its new value, or
+  // show the fields of another mode, and neither fires a change event of its own.
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (change.count === 0 || form === null) return;
+    setTyped({ values: formValuesOf(new FormData(form)), resultCount: change.resultCount });
+  }, [change, formRef]);
   // Read from the state: this component renders the context, so `useField` would see the default.
   const labelError = state?.field === "label" ? state.message : undefined;
   const hasOwnField = state?.field !== undefined;
@@ -150,7 +157,7 @@ export function ModificationForm({
         ref={formRef}
         action={formAction}
         // The date picker and the Select notify their native input, so every change reaches here.
-        onChange={(event) => setTyped({ values: valuesOf(event.currentTarget), resultCount })}
+        onChange={() => setChange(({ count }) => ({ count: count + 1, resultCount }))}
         noValidate
         className="grid gap-4 @min-[640px]:grid-cols-2"
       >
@@ -578,9 +585,9 @@ export function LoanFields(props: FieldsProps) {
           key={arrivesField.key}
           id="principalArrives"
           name="principalArrives"
-          value="on"
-          defaultChecked={arrivesField.control.defaultValue === "on"}
-          onChange={(event) => setArrives(event.target.checked ? "on" : "")}
+          value={PRINCIPAL_ARRIVES}
+          defaultChecked={arrivesField.control.defaultValue === PRINCIPAL_ARRIVES}
+          onChange={(event) => setArrives(event.target.checked ? PRINCIPAL_ARRIVES : "")}
           aria-describedby="principalArrives-hint"
           label={t("form.principalArrives")}
         />
@@ -589,7 +596,7 @@ export function LoanFields(props: FieldsProps) {
         </p>
       </div>
       {/* Before the page is interactive the account is in the form; unticked, the server ignores it. */}
-      {arrives === "on" || !isHydrated ? (
+      {arrives === PRINCIPAL_ARRIVES || !isHydrated ? (
         <FormField
           id="principalAccountId"
           label={t("form.receivingAccount")}
@@ -605,7 +612,6 @@ export function LoanFields(props: FieldsProps) {
   );
 }
 
-const GOAL_MODES = ["monthly", "target"] as const;
 /** Waits for a pause in typing before the server runs the scenario again. */
 const GOAL_PREVIEW_DELAY_MS = 400;
 const ESTIMATE_PILL_CLASS = `${chartStyles.estimate ?? ""} ${chartStyles.estimateInline ?? ""}`;
@@ -621,13 +627,19 @@ function useGoalPreview({ goalPreview, previewGoal }: FieldsProps): GoalPreview 
     null,
   );
   const latest = useRef(0);
+  // The label changes nothing in the result: typing it asks nothing of the server.
+  const query =
+    live === null
+      ? null
+      : JSON.stringify(Object.entries(live).filter(([name]) => name !== "label"));
 
   useEffect(() => {
-    if (live === null || previewGoal === undefined) return;
+    if (query === null || previewGoal === undefined) return;
     const request = ++latest.current;
     const timer = setTimeout(() => {
       const formData = new FormData();
-      for (const [name, value] of Object.entries(live)) formData.set(name, value);
+      for (const [name, value] of JSON.parse(query) as [string, string][])
+        formData.set(name, value);
       previewGoal(formData).then(
         (preview) => {
           if (request === latest.current) setFetched({ preview, resultCount });
@@ -637,32 +649,28 @@ function useGoalPreview({ goalPreview, previewGoal }: FieldsProps): GoalPreview 
       );
     }, GOAL_PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [live, previewGoal, resultCount]);
+  }, [query, previewGoal, resultCount]);
 
   if (fetched?.resultCount === resultCount) return fetched.preview;
   return state?.goal ?? goalPreview ?? INCOMPLETE;
 }
 
-/**
- * The result on the blur, an estimate from today's balances and estimates (DESIGN sections 12 and
- * 19), in a polite live region. Target mode: the monthly amount needed, or why there is none.
- * Monthly mode: only the surplus that stays in the source account, when there is one.
- */
-function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {
+type GoalResultData = Extract<GoalPreview, { kind: "result" }>;
+
+/** What the result block says for a result of the current mode (DESIGN section 19). */
+function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: string }) {
   const t = useTranslations("simulations.editor.form");
   const locale = useLocale();
-  // An answer for the other mode is no answer for this one.
-  const result =
-    preview.kind === "result" && (preview.targetAmount === null) === (mode === "monthly")
-      ? preview
-      : null;
-  const amount = (minorUnits: number) => formatAmount(minorUnits, result!.currency, locale);
-  const transfers = () =>
-    t("goalTransfers", {
-      count: result!.transferCount,
-      first: result!.firstDate === null ? "" : formatCalendarDate(result!.firstDate, locale),
-      last: result!.lastDate === null ? "" : formatCalendarDate(result!.lastDate, locale),
-    });
+  const amount = (minorUnits: number) => formatAmount(minorUnits, result.currency, locale);
+  const dateOf = (date: string | null) => (date === null ? "" : formatCalendarDate(date, locale));
+  const transfers = t("goalTransfers", {
+    count: result.transferCount,
+    first: dateOf(result.firstDate),
+    last: dateOf(result.lastDate),
+  });
+  const figure = (text: string) => (
+    <p className="my-1 text-title font-medium tabular-nums">{text}</p>
+  );
   const block = (label: string, children: ReactNode) => (
     // Not interactive, ink text only (DESIGN section 12).
     <div className="holo rounded-control p-4">
@@ -673,53 +681,63 @@ function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {
       {children}
     </div>
   );
-  const figure = (text: string) => (
-    <p className="my-1 text-title font-medium tabular-nums">{text}</p>
-  );
 
-  let content: ReactNode = null;
-  if (mode === "target" && result === null)
-    content = <p className="text-text-muted">{t("goalWaiting")}</p>;
-  else if (result !== null && mode === "target") {
-    const unplaced =
-      result.unplacedTotal > 0 ? (
-        <p className="mt-1">
-          {t("goalUnplaced", { amount: amount(result.unplacedTotal), source: result.sourceName })}
-        </p>
-      ) : null;
-    content = block(
-      t("goalNeeded"),
-      result.status === "reached" ? (
-        <>
-          {figure(t("perMonth", { amount: amount(result.monthlyAmount) }))}
-          <p>{transfers()}</p>
-          {unplaced}
-        </>
-      ) : (
-        <p className="mt-1">
-          {result.status === "unreachable"
-            ? t("goalUnreachable", {
-                savings: result.savingsName,
-                amount: amount(result.targetAmount ?? 0),
-              })
-            : t("goalAlreadyReached")}
-        </p>
-      ),
-    );
-  } else if (result !== null && result.unplacedTotal > 0)
-    content = block(
+  if (mode === "monthly")
+    return block(
       t("goalLeftOver"),
       <>
         {figure(amount(result.unplacedTotal))}
         <p>
           {t("goalLeftOverText", {
-            transfers: transfers(),
+            transfers,
             savings: result.savingsName,
             source: result.sourceName,
           })}
         </p>
       </>,
     );
+  if (result.status === "unreachable")
+    return block(
+      t("goalNeeded"),
+      <p className="mt-1">
+        {t("goalUnreachable", {
+          savings: result.savingsName,
+          amount: amount(result.targetAmount ?? 0),
+        })}
+      </p>,
+    );
+  if (result.status !== "reached")
+    return block(t("goalNeeded"), <p className="mt-1">{t("goalAlreadyReached")}</p>);
+  return block(
+    t("goalNeeded"),
+    <>
+      {figure(t("perMonth", { amount: amount(result.monthlyAmount) }))}
+      <p>{transfers}</p>
+      {result.unplacedTotal > 0 ? (
+        <p className="mt-1">
+          {t("goalUnplaced", { amount: amount(result.unplacedTotal), source: result.sourceName })}
+        </p>
+      ) : null}
+    </>,
+  );
+}
+
+/**
+ * The result on the blur, an estimate from today's balances and estimates (DESIGN sections 12 and
+ * 19), in a polite live region. Target mode: the monthly amount needed, or why there is none, or a
+ * sentence while a field is missing. Monthly mode: only the surplus left in the source account.
+ */
+function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {
+  const t = useTranslations("simulations.editor.form");
+  // An answer for the other mode is no answer for this one.
+  const result =
+    preview.kind === "result" && (preview.targetAmount === null) === (mode === "monthly")
+      ? preview
+      : null;
+  let content: ReactNode = null;
+  if (result !== null && (mode === "target" || result.unplacedTotal > 0))
+    content = <GoalResultBlock result={result} mode={mode} />;
+  else if (mode === "target") content = <p className="text-text-muted">{t("goalWaiting")}</p>;
 
   return (
     <div aria-live="polite" className={FULL_WIDTH_CLASS}>
