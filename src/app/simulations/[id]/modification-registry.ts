@@ -86,7 +86,10 @@ export type GoalPreview =
       firstDate: string | null;
       lastDate: string | null;
       unplacedTotal: number;
+      /** Of the source account: the transfers and what stays there. */
       currency: string;
+      /** Of the savings account: the target amount. */
+      savingsCurrency: string;
       sourceName: string;
       savingsName: string;
       /** Null in monthly mode. */

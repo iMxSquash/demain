@@ -1,4 +1,4 @@
-import { horizonRange } from "../../domain/horizon";
+import { customEndBounds, horizonRange } from "../../domain/horizon";
 import type { MessageRef } from "../../domain/message";
 import type { Modification, SavingsGoal } from "../../domain/modification";
 import { evaluateScenario } from "../../domain/simulation";
@@ -220,6 +220,11 @@ export function loadGoalPreview(
   accounts: readonly AccountLookup[],
   today: string,
 ): GoalPreview {
+  const { mode } = parameters;
+  // Each candidate amount runs the projection day by day up to the target date: a date past the
+  // longest horizon a comparison accepts (D12) is not run on every pause in typing.
+  if (mode.kind === "target" && mode.targetDate > customEndBounds(today).max)
+    return { kind: "incomplete" };
   const { modifications } = loadScenarioModifications(db, scenarioId);
   const draftId = modificationId ?? DRAFT_ID;
   const draft = (position: number): SavingsGoal => ({
@@ -243,7 +248,6 @@ export function loadGoalPreview(
   if (modificationId === null)
     placed.push(draft(Math.max(0, ...modifications.map(({ position }) => position)) + 1));
 
-  const { mode } = parameters;
   const horizonEnd = horizonRange({ kind: "months", months: GOAL_PREVIEW_MONTHS }, today).to;
   const to = mode.kind === "target" && mode.targetDate > horizonEnd ? mode.targetDate : horizonEnd;
   const { input } = loadSimulationData(db, today, to);
@@ -264,6 +268,7 @@ export function loadGoalPreview(
     lastDate: transfers.at(-1)?.date ?? null,
     unplacedTotal: outcome.unplacedTotal,
     currency: source.currency,
+    savingsCurrency: savings.currency,
     sourceName: source.name,
     savingsName: savings.name,
     targetAmount: mode.kind === "target" ? mode.targetAmount : null,

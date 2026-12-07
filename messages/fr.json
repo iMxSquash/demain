@@ -689,7 +689,7 @@
         "goalWaiting": "Complétez les comptes, le premier virement, le montant cible et la date cible pour voir le montant mensuel.",
         "goalNeeded": "Montant mensuel nécessaire",
         "perMonth": "{amount} par mois",
-        "goalTransfers": "{count, plural, one {1 virement, le {first}} other {# virements, du {first} au {last}}}, d’après les soldes et les estimations d’aujourd’hui.",
+        "goalTransfers": "{count, plural, =1 {1 virement, le {first}} other {# virements, du {first} au {last}}}, d’après les soldes et les estimations d’aujourd’hui.",
         "goalUnplaced": "{amount} reste sur {source} : les plafonds ne lui laissent pas de place.",
         "goalAlreadyReached": "Déjà atteint : aucun virement n’est nécessaire.",
         "goalUnreachable": "Inatteignable : les plafonds de {savings} et de ses comptes de débordement restent sous {amount}.",

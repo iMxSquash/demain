@@ -689,7 +689,7 @@
         "goalWaiting": "Complete the accounts, the first transfer, the target amount and the target date to see the monthly amount.",
         "goalNeeded": "Monthly amount needed",
         "perMonth": "{amount} a month",
-        "goalTransfers": "{count, plural, one {1 transfer, on {first}} other {# transfers, from {first} to {last}}}, from today’s balances and estimates.",
+        "goalTransfers": "{count, plural, =1 {1 transfer, on {first}} other {# transfers, from {first} to {last}}}, from today’s balances and estimates.",
         "goalUnplaced": "{amount} stays in {source}: the ceilings leave no room for it.",
         "goalAlreadyReached": "Already reached: no transfer is needed.",
         "goalUnreachable": "Unreachable: the ceilings of {savings} and its overflow accounts stay below {amount}.",

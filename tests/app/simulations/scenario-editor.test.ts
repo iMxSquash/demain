@@ -746,6 +746,10 @@ describe("the scenario editor", () => {
       await expect(
         previewSavingsGoalAction(scenarioId, null, goalForm(jeune, { targetDate: "2027-01-15" })),
       ).resolves.toMatchObject({ kind: "result", transferCount: 1 });
+      // Past the longest horizon of a comparison, the search is not run while typing.
+      await expect(
+        previewSavingsGoalAction(scenarioId, null, goalForm(jeune, { targetDate: "2037-01-15" })),
+      ).resolves.toEqual({ kind: "incomplete" });
 
       const values = {
         label: "Holidays",

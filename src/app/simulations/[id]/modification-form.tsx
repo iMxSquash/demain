@@ -702,7 +702,7 @@ function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: strin
       <p className="mt-1">
         {t("goalUnreachable", {
           savings: result.savingsName,
-          amount: amount(result.targetAmount ?? 0),
+          amount: formatAmount(result.targetAmount ?? 0, result.savingsCurrency, locale),
         })}
       </p>,
     );
