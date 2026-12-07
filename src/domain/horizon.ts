@@ -13,7 +13,7 @@ export type HorizonPreset = (typeof HORIZON_PRESETS)[number];
 export type HorizonChoice =
   { kind: "months"; months: HorizonPreset } | { kind: "custom"; endDate: string };
 
-const DEFAULT_PRESET: HorizonPreset = 12;
+export const DEFAULT_PRESET: HorizonPreset = 12;
 const CUSTOM_MIN_MONTHS = 1;
 const CUSTOM_MAX_MONTHS = 120;
 const CUSTOM = "custom";

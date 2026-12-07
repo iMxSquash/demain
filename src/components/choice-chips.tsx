@@ -1,6 +1,4 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
-import { WarningCircle } from "@phosphor-icons/react/ssr";
-import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import {
@@ -11,6 +9,7 @@ import {
   CHIP_TILE_CLASS,
   CHIP_WITH_DISC_CLASS,
 } from "./chip";
+import { FieldError } from "../app/form-field";
 import { Icon } from "./icon";
 
 export interface ChipOption {
@@ -75,7 +74,6 @@ export function ChoiceChips({
   trailing,
   error,
 }: ChoiceChipsProps) {
-  const common = useTranslations("common");
   const errorId = `${id}-error`;
   const invalidValue = options.find((option) => option.value === value)?.value ?? options[0]?.value;
 
@@ -130,16 +128,7 @@ export function ChoiceChips({
         })}
         {trailing}
       </div>
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="flex items-start gap-2 text-caption font-medium text-negative"
-        >
-          <Icon icon={WarningCircle} />
-          <span>{common("error", { message: error })}</span>
-        </p>
-      ) : null}
+      {error ? <FieldError id={errorId} message={error} /> : null}
     </fieldset>
   );
 }

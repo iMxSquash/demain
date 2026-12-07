@@ -55,6 +55,13 @@ describe("DatePicker on the server", () => {
     expect(markup).toContain('aria-invalid="true"');
   });
 
+  it("bounds the native date input with min and max", () => {
+    const markup = render({ id: "date", name: "date", min: "2027-01-07", max: "2036-12-07" });
+
+    expect(markup).toContain('min="2027-01-07"');
+    expect(markup).toContain('max="2036-12-07"');
+  });
+
   it("carries no inline style, which the content security policy blocks", () => {
     expect(render({ id: "date" })).not.toContain("style=");
   });

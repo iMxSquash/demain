@@ -3,10 +3,12 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Copy, PencilSimple, Trash } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useActionState, useState, type ComponentPropsWithoutRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button } from "../../components/button";
+import { SECONDARY_LINK_CLASS } from "../../components/data-display";
 import { Icon } from "../../components/icon";
 import { MAX_LABEL_LENGTH } from "../../domain/modification-label";
 import { CONTROL_CLASS, FormField } from "../form-field";
@@ -18,6 +20,7 @@ import {
   duplicateScenarioAction,
   renameScenarioAction,
 } from "./actions";
+import { COMPARE_PATH } from "./compare/compare-form";
 import type { ScenarioNameState } from "./scenario-name";
 
 /**
@@ -66,6 +69,11 @@ export function NewScenarioForm() {
     </form>
   );
 }
+
+const LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2";
+// Full width on a phone, stacked above the icon buttons (DESIGN 19).
+const PAGE_COMPARE_CLASS = "w-full @min-[640px]:mr-2 @min-[640px]:w-auto";
 
 export const ICON_BUTTON_CLASS =
   "inline-grid size-11 flex-none place-items-center rounded-full transition-colors";
@@ -177,7 +185,8 @@ export interface ScenarioActionsProps {
 type OpenDialog = "rename" | "delete" | null;
 
 /**
- * Rename (drafts only), Duplicate and Delete. In the table, the place of Rename stays empty on a
+ * "Compare" (drafts only, D11), then Rename (drafts only), Duplicate and Delete. "Compare" is a
+ * link button in the list and a secondary button on the scenario page (DESIGN 19). In the table, the place of Rename stays empty on a
  * validated row, so the other icons keep their column from row to row (DESIGN 19).
  */
 export function ScenarioActions({
@@ -193,7 +202,20 @@ export function ScenarioActions({
   const close = () => setOpen(null);
 
   return (
-    <div className={`flex gap-1 ${align === "end" ? "justify-end" : "justify-start"}`}>
+    // Only the page header wraps: in the table the actions stay on one line, so the rows keep their height.
+    <div
+      className={`flex gap-1 ${leaveOnDelete ? "flex-wrap" : ""} ${align === "end" ? "justify-end" : "justify-start"}`}
+    >
+      {isDraft ? (
+        <Link
+          href={`${COMPARE_PATH}?s=${id}`}
+          aria-label={t("compareLabel", { name })}
+          // Only the scenario page leaves on delete, and there "Compare" is a secondary button.
+          className={leaveOnDelete ? `${SECONDARY_LINK_CLASS} ${PAGE_COMPARE_CLASS}` : LINK_CLASS}
+        >
+          {t("compareAction")}
+        </Link>
+      ) : null}
       {isDraft ? (
         <IconButton
           type="button"

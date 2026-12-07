@@ -34,6 +34,22 @@ interface FormFieldProps {
   children: ReactElement<ControlProps>;
 }
 
+/** The error line of a field or a group, "Error: ...", linked to its control by `id`. */
+export function FieldError({ id, message }: { id: string; message: string }) {
+  const t = useTranslations("common");
+
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="flex items-start gap-2 text-caption font-medium text-negative"
+    >
+      <Icon icon={WarningCircle} />
+      <span>{t("error", { message })}</span>
+    </p>
+  );
+}
+
 function joinIds(...ids: (string | undefined)[]): string | undefined {
   const unique = new Set(ids.flatMap((value) => value?.split(" ") ?? []).filter(Boolean));
   return unique.size === 0 ? undefined : [...unique].join(" ");
@@ -80,16 +96,7 @@ export function FormField({
         </p>
       ) : null}
       {control}
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="flex items-start gap-2 text-caption font-medium text-negative"
-        >
-          <Icon icon={WarningCircle} />
-          <span>{t("error", { message: error })}</span>
-        </p>
-      ) : null}
+      {error ? <FieldError id={errorId} message={error} /> : null}
     </div>
   );
 }

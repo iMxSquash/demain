@@ -119,3 +119,20 @@ export function resolveDateKey(
       return NONE;
   }
 }
+
+/** The first and last choosable days, both included; a missing side is open. */
+export interface DateBounds {
+  min?: string | undefined;
+  max?: string | undefined;
+}
+
+export function isWithinBounds(date: string, { min, max }: DateBounds): boolean {
+  return (min === undefined || date >= min) && (max === undefined || date <= max);
+}
+
+/** The day the grid opens on: the given one, moved to the nearest bound when outside them. */
+export function clampToBounds(date: string, { min, max }: DateBounds): string {
+  if (min !== undefined && date < min) return min;
+  if (max !== undefined && date > max) return max;
+  return date;
+}
