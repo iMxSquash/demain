@@ -5,6 +5,8 @@ import {
   addMonths,
   addYears,
   buildMonthGrid,
+  clampToBounds,
+  isWithinBounds,
   resolveDateKey,
   weekStartOf,
   type DateKeyAction,
@@ -192,5 +194,29 @@ describe("resolveDateKey, what it leaves alone", () => {
   it("stops at the edge of the supported years instead of producing an invalid date", () => {
     expect(movedTo(press("ArrowRight", "9999-12-31"))).toBe("9999-12-31");
     expect(movedTo(press("ArrowLeft", "0001-01-01"))).toBe("0001-01-01");
+  });
+});
+
+describe("bounds of the date picker", () => {
+  const bounds = { min: "2027-01-07", max: "2036-12-07" };
+
+  it("accepts the days between the bounds, both included", () => {
+    expect(isWithinBounds("2027-01-07", bounds)).toBe(true);
+    expect(isWithinBounds("2036-12-07", bounds)).toBe(true);
+    expect(isWithinBounds("2027-01-06", bounds)).toBe(false);
+    expect(isWithinBounds("2036-12-08", bounds)).toBe(false);
+  });
+
+  it("accepts every day without bounds, and an open side", () => {
+    expect(isWithinBounds("0001-01-01", {})).toBe(true);
+    expect(isWithinBounds("2020-01-01", { max: "2027-01-01" })).toBe(true);
+    expect(isWithinBounds("2020-01-01", { min: "2027-01-01" })).toBe(false);
+  });
+
+  it("opens on the nearest day inside the bounds", () => {
+    expect(clampToBounds("2026-12-07", bounds)).toBe("2027-01-07");
+    expect(clampToBounds("2040-01-01", bounds)).toBe("2036-12-07");
+    expect(clampToBounds("2030-05-05", bounds)).toBe("2030-05-05");
+    expect(clampToBounds("2030-05-05", {})).toBe("2030-05-05");
   });
 });

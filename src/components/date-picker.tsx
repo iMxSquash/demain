@@ -30,7 +30,9 @@ import {
 import {
   addMonths,
   buildMonthGrid,
+  clampToBounds,
   DAYS_IN_WEEK,
+  isWithinBounds,
   resolveDateKey,
   weekStartOf,
 } from "./date-picker-keyboard";
@@ -79,6 +81,12 @@ export interface DatePickerProps extends NativeProps {
   /** A calendar date, "YYYY-MM-DD", or an empty string. */
   value?: string;
   defaultValue?: string;
+  /**
+   * The first and last choosable days, both included. The days outside stay in the grid and
+   * focusable, struck through, but cannot be chosen (DESIGN.md section 20).
+   */
+  min?: string;
+  max?: string;
   /** The look is the shared control: a class is refused instead of silently dropped. */
   className?: never;
   /**
@@ -125,6 +133,8 @@ export function DatePicker({
   id,
   value,
   defaultValue = "",
+  min,
+  max,
   disabled = false,
   required = false,
   chip,
@@ -165,6 +175,7 @@ export function DatePicker({
   const isDialogShown = isOpen && !disabled && anchor !== null;
   const weekStart = weekStartOf(locale);
   const viewMonth = focusedDate.slice(0, 7);
+  const bounds = { min, max };
 
   const closeDialog = useCallback(() => setIsOpen(false), []);
 
@@ -241,7 +252,7 @@ export function DatePicker({
     const now = todayIn(timeZone ?? "UTC", new Date());
     setToday(now);
     setAnchor(placeDialog(trigger));
-    moveTo(chosenDate === "" ? now : chosenDate, true);
+    moveTo(clampToBounds(chosenDate === "" ? now : chosenDate, bounds), true);
     setIsOpen(true);
   }
 
@@ -251,6 +262,8 @@ export function DatePicker({
   }
 
   function choose(date: string) {
+    // A click or Enter on a day outside the bounds does nothing: the dialog stays open on it.
+    if (!isWithinBounds(date, bounds)) return;
     const native = nativeRef.current;
     closeDialog();
     triggerRef.current?.focus();
@@ -302,6 +315,8 @@ export function DatePicker({
         {...nativeProps}
         ref={nativeRef}
         type="date"
+        min={min}
+        max={max}
         {...(isEnhanced
           ? {
               hidden: true,
@@ -439,6 +454,7 @@ export function DatePicker({
                         if (!date.startsWith(viewMonth)) return <div key={date} role="gridcell" />;
                         const isChosen = date === chosenDate;
                         const isToday = date === today;
+                        const isOutside = !isWithinBounds(date, bounds);
                         return (
                           <div
                             key={date}
@@ -451,14 +467,17 @@ export function DatePicker({
                               data-date={date}
                               tabIndex={date === focusedDate ? 0 : -1}
                               aria-current={isToday ? "date" : undefined}
+                              aria-disabled={isOutside ? true : undefined}
                               aria-label={formatFullCalendarDate(date, locale)}
                               onClick={() => choose(date)}
                               className={`${DAY_BASE_CLASS} ${
-                                isChosen
-                                  ? "bg-primary font-medium text-on-primary"
-                                  : isToday
-                                    ? "text-accent ring-[1.5px] ring-inset ring-accent hover:bg-control"
-                                    : "text-text hover:bg-control"
+                                isOutside
+                                  ? "cursor-not-allowed text-text-muted line-through"
+                                  : isChosen
+                                    ? "bg-primary font-medium text-on-primary"
+                                    : isToday
+                                      ? "text-accent ring-[1.5px] ring-inset ring-accent hover:bg-control"
+                                      : "text-text hover:bg-control"
                               }`}
                             >
                               {Number(date.slice(8))}
@@ -469,15 +488,17 @@ export function DatePicker({
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => choose(today)}
-                    className="min-h-11 rounded-control px-3 text-accent underline underline-offset-4"
-                  >
-                    {t("today")}
-                  </button>
-                </div>
+                {isWithinBounds(today, bounds) ? (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => choose(today)}
+                      className="min-h-11 rounded-control px-3 text-accent underline underline-offset-4"
+                    >
+                      {t("today")}
+                    </button>
+                  </div>
+                ) : null}
               </m.div>
             ) : null}
           </AnimatePresence>
