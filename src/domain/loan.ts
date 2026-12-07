@@ -13,6 +13,9 @@ export interface LoanPayment {
   principal: number;
 }
 
+/** The longest loan, in months (D7, type 3). */
+export const MAX_LOAN_MONTHS = 600;
+
 /** Basis points over a year to a monthly rate: 10000 basis points x 12 months. */
 const MONTHLY_RATE_DENOMINATOR = 120000;
 const LAST_SUPPORTED_DATE = `${MAX_YEAR}-12-31`;
