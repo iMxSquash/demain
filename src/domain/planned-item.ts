@@ -418,21 +418,24 @@ const BASIS_POINTS_PER_PERCENT = 100;
 const PERCENT_DECIMALS = 2;
 // Digits, then at most one comma or point and up to two decimals.
 const TOLERANCE_PERCENT = /^(\d+)(?:[.,](\d{1,2}))?$/;
-const TOLERANCE_PERCENT_DRAFT = /^(\d{0,3})(?:[.,](\d{0,2}))?$/;
+const TOLERANCE_PERCENT_DRAFT = /^(\d{0,4})(?:[.,](\d{0,2}))?$/;
 const MAX_TOLERANCE_PERCENT = MAX_TOLERANCE_BP / BASIS_POINTS_PER_PERCENT;
 
 /**
  * A percentage from 0 to 100 with two decimals at most ("5", "2,5", "5.25") in basis points (500,
  * 250, 525), by string handling so that it is never a float (DOMAIN invariant 1); null otherwise.
- * The rule of a tolerance and of a rate (DESIGN section 19).
+ * The rule of a tolerance and of a rate (DESIGN section 19); a raise of a budget goes to 1000 %.
  */
-export function percentToBasisPoints(text: string): number | null {
+export function percentToBasisPoints(
+  text: string,
+  maxBasisPoints: number = MAX_TOLERANCE_BP,
+): number | null {
   const match = TOLERANCE_PERCENT.exec(text.trim());
   if (match === null) return null;
   const [, whole = "", decimals = ""] = match;
   const basisPoints =
     Number(whole) * BASIS_POINTS_PER_PERCENT + Number(decimals.padEnd(PERCENT_DECIMALS, "0"));
-  return basisPoints <= MAX_TOLERANCE_BP ? basisPoints : null;
+  return basisPoints <= maxBasisPoints ? basisPoints : null;
 }
 
 /**
@@ -455,14 +458,15 @@ export function parseTolerancePercent(text: string): number {
  * or point and two decimals, never above 100. Incomplete values ("2,") pass, so that "2,5" can be
  * typed. The browser filters on it while typing, with the rule `parseTolerancePercent` applies.
  */
-export function isTolerancePercentDraft(text: string): boolean {
+export function isTolerancePercentDraft(
+  text: string,
+  maxPercent: number = MAX_TOLERANCE_PERCENT,
+): boolean {
   const match = TOLERANCE_PERCENT_DRAFT.exec(text);
   if (match === null) return false;
   const [, whole = "", decimals = ""] = match;
   const percent = Number(whole);
-  return (
-    percent < MAX_TOLERANCE_PERCENT || (percent === MAX_TOLERANCE_PERCENT && /^0*$/.test(decimals))
-  );
+  return percent < maxPercent || (percent === maxPercent && /^0*$/.test(decimals));
 }
 
 /** The inverse of `parseTolerancePercent`, to pre-fill a field: 500 is "5", 250 is "2.5". */
