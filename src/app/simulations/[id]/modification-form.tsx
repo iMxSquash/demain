@@ -1,5 +1,6 @@
 "use client";
 
+import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import {
@@ -17,6 +18,7 @@ import {
 import chartStyles from "../../../charts/simulation-chart.module.css";
 import { Button } from "../../../components/button";
 import { Checkbox } from "../../../components/checkbox";
+import { Icon } from "../../../components/icon";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { DatePicker } from "../../../components/date-picker";
 import { SECONDARY_LINK_CLASS } from "../../../components/data-display";
@@ -681,16 +683,14 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
 function CurrentEstimate({
   estimates,
   accounts,
-  accountId,
-  categoryId,
 }: {
   estimates: LineEstimates | undefined;
   accounts: FieldsProps["lookups"]["accounts"];
-  accountId: string;
-  categoryId: string;
 }) {
   const t = useTranslations("simulations.editor.form");
   const locale = useLocale();
+  const { values, live } = use(FieldContext);
+  const { accountId = "", categoryId = "" } = live ?? values;
   const months = estimates?.monthsByAccount[Number(accountId)];
   const currency = accounts.find(({ id }) => String(id) === accountId)?.currency;
   let text: string | null = null;
@@ -705,7 +705,8 @@ function CurrentEstimate({
         amount: formatSpending(line.monthlySpending, currency, locale),
       });
     else if (months === 0) text = t("noEstimateHistory");
-    else if (line === undefined) text = t("noEstimateSpending");
+    // A line whose average is zero produces no estimate (D1).
+    else if (line === undefined || line.averageSpending === 0) text = t("noEstimateSpending");
     else
       text = t("currentEstimate", {
         amount: formatSpending(line.averageSpending, currency, locale),
@@ -726,6 +727,9 @@ function DirectionField({ value, onChange }: { value: string; onChange: (next: s
   const t = useTranslations("simulations.editor.form");
   const common = useTranslations("common");
   const field = useField("direction");
+  const errorId = "direction-error";
+  // Only a tampered form is refused here: the error goes on the radio the focus moves to.
+  const invalidValue = value === "raise" ? "raise" : "lower";
 
   return (
     <fieldset key={field.key} className="flex flex-col gap-1">
@@ -739,14 +743,21 @@ function DirectionField({ value, onChange }: { value: string; onChange: (next: s
               value={direction}
               checked={value === direction}
               onChange={() => onChange(direction)}
+              aria-describedby={field.error ? errorId : undefined}
+              {...(field.error && direction === invalidValue ? { "aria-invalid": true } : {})}
             />
             {t(`directions.${direction}`)}
           </label>
         ))}
       </div>
       {field.error ? (
-        <p role="alert" className="text-caption font-medium text-negative">
-          {common("error", { message: field.error })}
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-2 text-caption font-medium text-negative"
+        >
+          <Icon icon={WarningCircle} />
+          <span>{common("error", { message: field.error })}</span>
         </p>
       ) : null}
     </fieldset>
@@ -760,8 +771,6 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
   const locale = useLocale();
   const isHydrated = useIsHydrated();
   const archivedName = (name: string) => editor("archivedOption", { name });
-  const [accountId, setAccountId] = useChoice("accountId");
-  const [categoryId, setCategoryId] = useChoice("categoryId");
   const [change, setChange] = useChoice("change");
   const [direction, setDirection] = useChoice("direction");
   const account = useField("accountId");
@@ -778,30 +787,17 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
   return (
     <>
       <FormField id="accountId" label={t("account")} error={account.error}>
-        <Select
-          key={account.key}
-          {...account.control}
-          onChange={(event) => setAccountId(event.target.value)}
-        >
+        <Select key={account.key} {...account.control}>
           {options(lookups.accounts, account.control.defaultValue, archivedName)}
         </Select>
       </FormField>
       <FormField id="categoryId" label={t("category")} error={category.error}>
-        <Select
-          key={category.key}
-          {...category.control}
-          onChange={(event) => setCategoryId(event.target.value)}
-        >
+        <Select key={category.key} {...category.control}>
           {options(lookups.categories, category.control.defaultValue, archivedName)}
           <option value="">{t("uncategorized")}</option>
         </Select>
       </FormField>
-      <CurrentEstimate
-        estimates={estimates}
-        accounts={lookups.accounts}
-        accountId={accountId}
-        categoryId={categoryId}
-      />
+      <CurrentEstimate estimates={estimates} accounts={lookups.accounts} />
       <FormField id="startMonth" label={t("startMonth")} error={startMonth.error}>
         <Select key={startMonth.key} {...startMonth.control} defaultValue={month}>
           {months.map((value) => (

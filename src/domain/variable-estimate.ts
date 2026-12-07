@@ -100,6 +100,7 @@ export function completeMonthCount(
   window: EstimationWindow,
   today: string,
 ): number {
+  assertCalendarDate(openingDate, "completeMonthCount");
   assertCalendarDate(today, "completeMonthCount");
   return usedMonthStarts(openingDate, window, firstDayOfMonth(today)).length;
 }

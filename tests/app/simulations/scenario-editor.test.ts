@@ -1033,6 +1033,12 @@ describe("the scenario editor", () => {
       await expect(add({ percent: "0" })).rejects.toThrow("redirect:");
       const change = (storedChange() as { change: { basisPoints: number } }).change;
       expect(Object.is(change.basisPoints, 0)).toBe(true);
+      // Zero is shown as Lower on edit, so the summary says lower too.
+      expect(rowsOf().map(({ summary }) => summary)).toEqual([
+        "Food, Checking, raise by 1,000.00 % from January 2027",
+        "Food, Checking, raise by 10.50 % from January 2027",
+        "Food, Checking, lower by 0.00 % from January 2027",
+      ]);
       await expect(add({ direction: "sideways" })).resolves.toMatchObject({ field: "direction" });
     });
 
@@ -1085,6 +1091,19 @@ describe("the scenario editor", () => {
         "Current estimate: -€300.00 a month (override)",
       );
       expect(renderBudget({ ...values, categoryId: String(gifts) })).toContain(
+        "No estimate: no spending on this line.",
+      );
+      // A line whose average rounds to zero produces no estimate (D1).
+      const parking = createCategory(db, { name: "Parking" }).id;
+      createTransaction(db, {
+        accountId,
+        date: "2026-08-12",
+        amount: -1,
+        kind: "expense",
+        label: "Parking",
+        categoryId: parking,
+      });
+      expect(renderBudget({ ...values, categoryId: String(parking) })).toContain(
         "No estimate: no spending on this line.",
       );
       expect(

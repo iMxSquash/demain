@@ -7,6 +7,8 @@ import { MODIFICATION_TYPES, type ModificationType } from "../../../domain/modif
 import {
   categoryBudgetChangeParameters,
   incomeChangeParameters,
+  MAX_BUDGET_CHANGE_BP,
+  MIN_BUDGET_CHANGE_BP,
   interestProjectionParameters,
   loanParameters,
   modificationLabelSchema,
@@ -29,8 +31,6 @@ import {
   GOAL_MODES,
   INTEREST_FREQUENCIES,
   idOf,
-  MAX_LOWER_BP,
-  MAX_RAISE_BP,
   PRINCIPAL_ARRIVES,
   readLoanTerms,
   startMonths,
@@ -789,7 +789,7 @@ function readBudgetChange(
   const isLower = direction === "lower";
   const basisPoints = percentToBasisPoints(
     text(formData, "percent"),
-    isLower ? MAX_LOWER_BP : MAX_RAISE_BP,
+    isLower ? -MIN_BUDGET_CHANGE_BP : MAX_BUDGET_CHANGE_BP,
   );
   if (basisPoints === null)
     return {
@@ -866,7 +866,8 @@ const categoryBudgetChange: ModificationEntry = {
         ...values,
         amount: formatSpending(change.monthlyAmount, account.currency, locale),
       });
-    return t(change.basisPoints < 0 ? "budgetSummary.lower" : "budgetSummary.raise", {
+    // Zero reads as Lower, as the form shows it on edit.
+    return t(change.basisPoints > 0 ? "budgetSummary.raise" : "budgetSummary.lower", {
       ...values,
       percent: formatPercentRate(Math.abs(change.basisPoints), locale),
     });

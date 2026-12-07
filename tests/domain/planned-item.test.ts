@@ -6,6 +6,7 @@ import {
   isPlannedItemOver,
   isTolerancePercentDraft,
   parseTolerancePercent,
+  percentToBasisPoints,
   PlannedItemValidationError,
   toRepetition,
   validatePlannedItemDetails,
@@ -424,6 +425,21 @@ describe("isTolerancePercentDraft", () => {
       expect(() => parseTolerancePercent(text)).not.toThrow();
     },
   );
+});
+
+describe("a percentage with a maximum", () => {
+  it("reads up to the maximum given in basis points", () => {
+    expect(percentToBasisPoints("1000", 100_000)).toBe(100_000);
+    expect(percentToBasisPoints("1000,01", 100_000)).toBeNull();
+    expect(percentToBasisPoints("101")).toBeNull();
+  });
+
+  it("lets the browser type up to the same maximum", () => {
+    expect(isTolerancePercentDraft("1000", 100_000)).toBe(true);
+    expect(isTolerancePercentDraft("999,5", 100_000)).toBe(true);
+    expect(isTolerancePercentDraft("1000,5", 100_000)).toBe(false);
+    expect(isTolerancePercentDraft("1001", 100_000)).toBe(false);
+  });
 });
 
 describe("versionInEffectAt", () => {

@@ -3,6 +3,7 @@ import { addMonths } from "../../../domain/calendar-date";
 import { parseUnsignedAmount, parseWholeNumber } from "../../../domain/amount-syntax";
 import { MAX_LOAN_MONTHS, MAX_LOAN_PRINCIPAL } from "../../../domain/loan";
 import { messageRef, type MessageRef } from "../../../domain/message";
+import { MAX_BUDGET_CHANGE_BP } from "../../../domain/modification-parameters";
 import { MoneyParseError } from "../../../domain/money";
 import { isTolerancePercentDraft, percentToBasisPoints } from "../../../domain/planned-item";
 import type { AccountLookup, FieldRefusal, FormValues } from "./modification-registry";
@@ -20,15 +21,11 @@ export const GOAL_MODES = ["monthly", "target"] as const;
 export const INTEREST_FREQUENCIES = ["monthly", "yearly"] as const;
 export const BUDGET_CHANGES = ["percent", "amount"] as const;
 export const BUDGET_DIRECTIONS = ["lower", "raise"] as const;
-/** D7, type 7: from -10000 to 100000 basis points, typed without a sign. */
-export const MAX_LOWER_BP = 10_000;
-export const MAX_RAISE_BP = 100_000;
-const MAX_RAISE_PERCENT = 1_000;
 const START_MONTHS_AHEAD = 24;
 
 /** The browser rule of a raised budget, kept here so that its identity does not change. */
 export function isRaisePercentDraft(text: string): boolean {
-  return isTolerancePercentDraft(text, MAX_RAISE_PERCENT);
+  return isTolerancePercentDraft(text, MAX_BUDGET_CHANGE_BP);
 }
 
 /** The months a budget change may start: the month of today, then the next 24 (DESIGN section 19). */
