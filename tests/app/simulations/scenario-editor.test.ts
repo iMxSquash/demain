@@ -27,10 +27,15 @@ import {
   type EditorTranslate,
 } from "../../../src/app/simulations/[id]/scenario-view";
 import { decodeFlash, FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
-import { loadFormLookups } from "../../../src/app/simulations/data";
+import { loadFormLookups, loadLineEstimates } from "../../../src/app/simulations/data";
+import { createCategory } from "../../../src/ledger/categories";
+import { createTransaction } from "../../../src/ledger/transactions";
+import { setEstimateOverride } from "../../../src/ledger/simulation-settings";
 import { formOf, type FieldsProps } from "../../../src/app/simulations/[id]/modification-registry";
 import {
+  CategoryBudgetChangeFields,
   IncomeChangeFields,
+  InterestProjectionFields,
   LoanFields,
   ModificationForm,
   SavingsGoalFields,
@@ -297,7 +302,7 @@ describe("the scenario editor", () => {
       message: "modificationMissing",
     });
     // A type without a form, or no type at all.
-    for (const type of ["interest_projection", "__proto__"])
+    for (const type of ["life_event", "__proto__"])
       await expect(
         addModificationAction(scenarioId, type as ModificationType, null, typed()),
       ).resolves.toMatchObject({ message: "modificationParametersInvalid" });
@@ -371,11 +376,13 @@ describe("the scenario editor", () => {
       "loan",
       "income_change",
       "savings_goal",
+      "interest_projection",
+      "category_budget_change",
     ])
       expect(markup).toContain(`href="/simulations/${scenarioId}/modifications/new?type=${type}"`);
     expect(markup).toContain("One-off purchase");
     expect(markup).toContain("<details");
-    expect(markup).not.toMatch(/Life event|Interest projection/);
+    expect(markup).not.toMatch(/Life event/);
   });
 
   it("adds a yearly change of an existing subscription", async () => {
@@ -829,6 +836,307 @@ describe("the scenario editor", () => {
           message: "modificationSavingsAccountRequired",
         });
       expect(labels()).toEqual([]);
+    });
+  });
+
+  describe("interest projections", () => {
+    const savingsAccount = () =>
+      createAccount(db, {
+        name: "Savings A",
+        kind: "savings",
+        currency: "EUR",
+        openingDate: "2026-01-01",
+        openingBalance: 500_000,
+      }).id;
+    const interestForm = (values: Record<string, string> = {}) =>
+      purchaseForm({
+        label: "Savings A interest",
+        accountId: "",
+        annualRate: "2.40",
+        frequency: "monthly",
+        startDate: "2026-12-01",
+        ...values,
+      });
+
+    it("adds an interest projection on a savings account", async () => {
+      const savings = savingsAccount();
+
+      await expect(
+        addModificationAction(
+          scenarioId,
+          "interest_projection",
+          null,
+          interestForm({ accountId: String(savings) }),
+        ),
+      ).rejects.toThrow(`redirect:/simulations/${scenarioId}`);
+
+      const [stored] = getScenario(db, scenarioId).modifications;
+      expect(stored).toMatchObject({
+        label: "Savings A interest",
+        type: "interest_projection",
+        parameters: {
+          accountId: savings,
+          annualRateBp: 240,
+          frequency: "monthly",
+          startDate: "2026-12-01",
+        },
+      });
+      expect(rowsOf()).toMatchObject([
+        {
+          typeText: "Interest projection",
+          summary: "2.40 % a year on Savings A, credited monthly, from Dec 1, 2026",
+          problems: [],
+        },
+      ]);
+
+      const values = {
+        label: "Savings A interest",
+        ...formOf("interest_projection")?.valuesOf(stored?.parameters, loadFormLookups(db)),
+      };
+      expect(values).toMatchObject({ accountId: String(savings), annualRate: "2.4" });
+      const markup = renderForm(InterestProjectionFields, values, {
+        lookups: loadFormLookups(db),
+        today: TODAY,
+      });
+      const select = /<select[^>]*name="accountId"[^>]*>(.*?)<\/select>/s.exec(markup)?.[1];
+      expect(select).toContain(`value="${savings}"`);
+      expect(select).not.toContain(`value="${accountId}"`);
+      expect(markup).toContain("Interest stays an estimate");
+    });
+
+    it("refuses an interest projection on a checking account", async () => {
+      savingsAccount();
+
+      await expect(
+        addModificationAction(
+          scenarioId,
+          "interest_projection",
+          null,
+          interestForm({ accountId: String(accountId) }),
+        ),
+      ).resolves.toMatchObject({
+        field: "accountId",
+        message: "modificationInterestAccountRequired",
+      });
+      expect(labels()).toEqual([]);
+    });
+
+    it("refuses a start date that is today, and a rate above 100 percent", async () => {
+      const savings = String(savingsAccount());
+      for (const [values, field] of [
+        [{ startDate: TODAY }, "startDate"],
+        [{ annualRate: "100.01" }, "annualRate"],
+        [{ frequency: "weekly" }, "frequency"],
+      ] as const)
+        await expect(
+          addModificationAction(
+            scenarioId,
+            "interest_projection",
+            null,
+            interestForm({ accountId: savings, ...values }),
+          ),
+        ).resolves.toMatchObject({ field });
+      expect(labels()).toEqual([]);
+    });
+  });
+  describe("category budget changes", () => {
+    let food: number;
+    const budgetForm = (values: Record<string, string> = {}) =>
+      purchaseForm({
+        label: "Groceries in Lyon",
+        accountId: String(accountId),
+        categoryId: String(food),
+        startMonth: "2027-01",
+        change: "percent",
+        direction: "lower",
+        percent: "20",
+        monthlyAmount: "",
+        ...values,
+      });
+    const add = (values: Record<string, string> = {}) =>
+      addModificationAction(scenarioId, "category_budget_change", null, budgetForm(values));
+    const storedChange = () => getScenario(db, scenarioId).modifications.at(-1)?.parameters;
+    const renderBudget = (values: Record<string, string>) =>
+      renderForm(
+        CategoryBudgetChangeFields,
+        { label: "Groceries", ...values },
+        { lookups: loadFormLookups(db), today: TODAY, estimates: loadLineEstimates(db, TODAY) },
+      );
+
+    beforeEach(() => {
+      food = createCategory(db, { name: "Food" }).id;
+      // Three complete months before today (window of 3): 1,236.00 in all, 412.00 a month.
+      for (const [date, amount] of [
+        ["2026-08-12", -40_000],
+        ["2026-09-12", -42_000],
+        ["2026-10-12", -41_600],
+      ] as const)
+        createTransaction(db, {
+          accountId,
+          date,
+          amount,
+          kind: "expense",
+          label: "Groceries",
+          categoryId: food,
+        });
+    });
+
+    it("adds a -20 percent change and stores -2000 basis points", async () => {
+      await expect(add({ monthlyAmount: "999" })).rejects.toThrow(
+        `redirect:/simulations/${scenarioId}`,
+      );
+
+      const [stored] = getScenario(db, scenarioId).modifications;
+      expect(stored).toMatchObject({
+        type: "category_budget_change",
+        parameters: {
+          accountId,
+          categoryId: food,
+          startMonth: "2027-01",
+          change: { kind: "percent", basisPoints: -2000 },
+        },
+      });
+      expect(rowsOf()).toMatchObject([
+        {
+          typeText: "Category budget change",
+          summary: "Food, Checking, lower by 20.00 % from January 2027",
+          problems: [],
+        },
+      ]);
+      expect(
+        formOf("category_budget_change")?.valuesOf(stored?.parameters, loadFormLookups(db)),
+      ).toMatchObject({ change: "percent", direction: "lower", percent: "20" });
+    });
+
+    it("refuses a lower percent above 100", async () => {
+      for (const percent of ["100.01", "150", "-20", "20.001"])
+        await expect(add({ percent })).resolves.toMatchObject({
+          field: "percent",
+          message: "modificationPercentLowerInvalid",
+        });
+      expect(labels()).toEqual([]);
+
+      await expect(add({ percent: "100" })).rejects.toThrow("redirect:");
+      expect(storedChange()).toMatchObject({ change: { basisPoints: -10_000 } });
+    });
+
+    it("raises by 1000 percent at most and stores a lower of 0 as 0", async () => {
+      await expect(add({ direction: "raise", percent: "1000.01" })).resolves.toMatchObject({
+        field: "percent",
+        message: "modificationPercentRaiseInvalid",
+      });
+      await expect(add({ direction: "raise", percent: "1000" })).rejects.toThrow("redirect:");
+      expect(storedChange()).toMatchObject({ change: { basisPoints: 100_000 } });
+      await expect(add({ direction: "raise", percent: "10,5" })).rejects.toThrow("redirect:");
+      expect(storedChange()).toMatchObject({ change: { basisPoints: 1_050 } });
+
+      await expect(add({ percent: "0" })).rejects.toThrow("redirect:");
+      const change = (storedChange() as { change: { basisPoints: number } }).change;
+      expect(Object.is(change.basisPoints, 0)).toBe(true);
+      // Zero is shown as Lower on edit, so the summary says lower too.
+      expect(rowsOf().map(({ summary }) => summary)).toEqual([
+        "Food, Checking, raise by 1,000.00 % from January 2027",
+        "Food, Checking, raise by 10.50 % from January 2027",
+        "Food, Checking, lower by 0.00 % from January 2027",
+      ]);
+      await expect(add({ direction: "sideways" })).resolves.toMatchObject({ field: "direction" });
+    });
+
+    it("stores a new monthly amount of zero on the uncategorized line", async () => {
+      await expect(
+        add({ categoryId: "", change: "amount", monthlyAmount: "0", percent: "abc" }),
+      ).rejects.toThrow("redirect:");
+
+      expect(storedChange()).toEqual({
+        accountId,
+        categoryId: null,
+        startMonth: "2027-01",
+        change: { kind: "amount", monthlyAmount: 0 },
+      });
+      expect(rowsOf()[0]?.summary).toBe("Uncategorized, Checking, €0.00 a month from January 2027");
+      await expect(add({ change: "amount", monthlyAmount: "-5" })).resolves.toMatchObject({
+        field: "monthlyAmount",
+      });
+    });
+
+    it("refuses a start month outside this month and the next 24", async () => {
+      for (const startMonth of ["2026-10", "2028-12", "2027-13", ""])
+        await expect(add({ startMonth })).resolves.toMatchObject({
+          field: "startMonth",
+          message: "modificationStartMonthInvalid",
+        });
+      expect(labels()).toEqual([]);
+      await expect(add({ startMonth: "2026-11" })).rejects.toThrow("redirect:");
+      await expect(add({ startMonth: "2028-11" })).rejects.toThrow("redirect:");
+    });
+
+    it("shows the current estimate of the line", () => {
+      const transport = createCategory(db, { name: "Transport" }).id;
+      const gifts = createCategory(db, { name: "Gifts" }).id;
+      setEstimateOverride(db, { accountId, categoryId: transport, monthlyAmount: 30_000 });
+      const young = createAccount(db, {
+        name: "New card",
+        kind: "checking",
+        currency: "EUR",
+        openingDate: "2026-11-10",
+        openingBalance: 0,
+      }).id;
+      const values = formOf("category_budget_change")!.emptyValues(loadFormLookups(db), TODAY);
+
+      const average = renderBudget({ ...values, categoryId: String(food) });
+      expect(average).toContain("Current estimate: -€412.00 a month (3 months)");
+      expect(average).toContain('aria-live="polite"');
+      expect(average).not.toContain("holo");
+      expect(renderBudget({ ...values, categoryId: String(transport) })).toContain(
+        "Current estimate: -€300.00 a month (override)",
+      );
+      expect(renderBudget({ ...values, categoryId: String(gifts) })).toContain(
+        "No estimate: no spending on this line.",
+      );
+      // A line whose average rounds to zero produces no estimate (D1).
+      const parking = createCategory(db, { name: "Parking" }).id;
+      createTransaction(db, {
+        accountId,
+        date: "2026-08-12",
+        amount: -1,
+        kind: "expense",
+        label: "Parking",
+        categoryId: parking,
+      });
+      expect(renderBudget({ ...values, categoryId: String(parking) })).toContain(
+        "No estimate: no spending on this line.",
+      );
+      expect(
+        renderBudget({ ...values, accountId: String(young), categoryId: String(food) }),
+      ).toContain("No estimate yet: not enough history.");
+
+      const categories = /<select[^>]*name="categoryId"[^>]*>(.*?)<\/select>/s.exec(average)?.[1];
+      expect(categories).toMatch(/Food.*Uncategorized<\/option>$/s);
+      const months = /<select[^>]*name="startMonth"[^>]*>(.*?)<\/select>/s.exec(average)?.[1];
+      expect(months?.match(/<option/g)).toHaveLength(25);
+      expect(months).toMatch(/^<option value="2026-11"[^>]*>November 2026<\/option>/);
+      expect(months).toContain('<option value="2028-11">November 2028</option>');
+      // Before the page is interactive, both changes are in the form.
+      expect(average).toContain('name="percent"');
+      expect(average).toContain('name="monthlyAmount"');
+      expect(average).toContain('name="direction"');
+    });
+
+    it("edits a change whose start month has passed on the month of today", () => {
+      const values = formOf("category_budget_change")!.valuesOf(
+        {
+          accountId,
+          categoryId: food,
+          startMonth: "2026-09",
+          change: { kind: "amount", monthlyAmount: 25_000 },
+        },
+        loadFormLookups(db),
+      );
+      expect(values).toMatchObject({ change: "amount", monthlyAmount: "250.00" });
+
+      const markup = renderBudget(values);
+      expect(markup).toMatch(/<option value="2026-11" selected="">/);
+      expect(markup).not.toContain('value="2026-09"');
     });
   });
 });

@@ -5,7 +5,11 @@ import { isCalendarDate, type AccountKind } from "../../../domain/account";
 import { messageRef, type MessageRef } from "../../../domain/message";
 import { MODIFICATION_TYPES, type ModificationType } from "../../../domain/modification";
 import {
+  categoryBudgetChangeParameters,
   incomeChangeParameters,
+  MAX_BUDGET_CHANGE_BP,
+  MIN_BUDGET_CHANGE_BP,
+  interestProjectionParameters,
   loanParameters,
   modificationLabelSchema,
   oneOffPurchaseParameters,
@@ -13,23 +17,30 @@ import {
   subscriptionChangeParameters,
 } from "../../../domain/modification-parameters";
 import { formatAmount, formatEditableAmount } from "../../../domain/money";
-import { formatTolerancePercent } from "../../../domain/planned-item";
+import { formatTolerancePercent, percentToBasisPoints } from "../../../domain/planned-item";
 import type { GoalOutcome } from "../../../domain/simulation";
-import { formatCalendarDate } from "../../../i18n/dates";
+import type { EstimateLine } from "../../../domain/variable-estimate";
+import { formatCalendarDate, formatMonth } from "../../../i18n/dates";
+import { formatSpending } from "../settings/estimate-rows";
 import {
   activeAccount,
   amountField,
+  BUDGET_DIRECTIONS,
   dateAfterToday,
   firstSavingsAccount,
   GOAL_MODES,
+  INTEREST_FREQUENCIES,
   idOf,
   PRINCIPAL_ARRIVES,
   readLoanTerms,
+  startMonths,
   text,
   type FormFields,
 } from "./form-reading";
 import {
+  CategoryBudgetChangeFields,
   IncomeChangeFields,
+  InterestProjectionFields,
   LoanFields,
   OneOffPurchaseFields,
   SavingsGoalFields,
@@ -126,6 +137,13 @@ export interface SummaryContext {
   locale: string;
 }
 
+/** What the category budget form shows as the current estimate of the chosen line. */
+export interface LineEstimates {
+  lines: readonly EstimateLine[];
+  /** The complete months of the window of each active account: 0 means not enough history. */
+  monthsByAccount: Readonly<Record<number, number>>;
+}
+
 export interface FieldsProps {
   lookups: FormLookups;
   /** The targets offered depend on it. */
@@ -134,6 +152,8 @@ export interface FieldsProps {
   goalPreview?: GoalPreview;
   /** Computes it again for the values typed, at the place of the goal in its scenario. */
   previewGoal?: (formData: FormData) => Promise<GoalPreview>;
+  /** The estimate lines, for a category budget change. */
+  estimates?: LineEstimates;
 }
 
 interface ModificationEntry {
@@ -693,12 +713,175 @@ const savingsGoal: ModificationEntry = {
   },
 };
 
+const interestProjection: ModificationEntry = {
+  Fields: InterestProjectionFields,
+  emptyValues: ({ accounts }) => ({
+    accountId: firstSavingsAccount(accounts, ""),
+    annualRate: "",
+    frequency: "monthly",
+    startDate: "",
+  }),
+  valuesOf: (parameters) => {
+    const { accountId, annualRateBp, frequency, startDate } =
+      interestProjectionParameters.parse(parameters);
+    return {
+      accountId: String(accountId),
+      annualRate: formatTolerancePercent(annualRateBp),
+      frequency,
+      startDate,
+    };
+  },
+  read: (formData, { accounts }, today) => {
+    const account = activeAccount(formData, "accountId", accounts);
+    if (account === undefined || account.kind !== "savings")
+      return {
+        ok: false,
+        field: "accountId",
+        ref: messageRef("modificationInterestAccountRequired"),
+      };
+    const annualRateBp = percentToBasisPoints(text(formData, "annualRate"));
+    if (annualRateBp === null)
+      return { ok: false, field: "annualRate", ref: messageRef("modificationRateInvalid") };
+    const frequency = text(formData, "frequency");
+    if (!(INTEREST_FREQUENCIES as readonly string[]).includes(frequency))
+      return { ok: false, field: "frequency", ref: messageRef("modificationParametersInvalid") };
+    const startDate = dateAfterToday(formData, "startDate", today);
+    if (typeof startDate !== "string") return startDate;
+    return schemaRead(interestProjectionParameters, {
+      accountId: account.id,
+      annualRateBp,
+      frequency,
+      startDate,
+    });
+  },
+  summary: (parameters, { accounts, t, locale }) => {
+    const parsed = interestProjectionParameters.safeParse(parameters);
+    if (!parsed.success) return null;
+    const { accountId, annualRateBp, frequency, startDate } = parsed.data;
+    const account = accounts.get(accountId);
+    if (account === undefined) return null;
+    return t(`interestSummary.${frequency}`, {
+      rate: formatPercentRate(annualRateBp, locale),
+      account: account.name,
+      date: formatCalendarDate(startDate, locale),
+    });
+  },
+};
+
+type BudgetChange = z.infer<typeof categoryBudgetChangeParameters>["change"];
+
+/** The change of a budget, read from the chosen chip; the fields of the other chip are ignored. */
+function readBudgetChange(
+  formData: FormData,
+  currency: string,
+): { ok: true; change: BudgetChange } | FieldRefusal {
+  const kind = text(formData, "change");
+  if (kind === "amount") {
+    const monthlyAmount = amountField(formData, "monthlyAmount", currency, { allowZero: true });
+    if (typeof monthlyAmount !== "number") return monthlyAmount;
+    return { ok: true, change: { kind, monthlyAmount } };
+  }
+  if (kind !== "percent")
+    return { ok: false, field: "change", ref: messageRef("modificationParametersInvalid") };
+  const direction = text(formData, "direction");
+  if (!(BUDGET_DIRECTIONS as readonly string[]).includes(direction))
+    return { ok: false, field: "direction", ref: messageRef("modificationParametersInvalid") };
+  const isLower = direction === "lower";
+  const basisPoints = percentToBasisPoints(
+    text(formData, "percent"),
+    isLower ? -MIN_BUDGET_CHANGE_BP : MAX_BUDGET_CHANGE_BP,
+  );
+  if (basisPoints === null)
+    return {
+      ok: false,
+      field: "percent",
+      ref: messageRef(
+        isLower ? "modificationPercentLowerInvalid" : "modificationPercentRaiseInvalid",
+      ),
+    };
+  // 0 - 0 is +0, where -0 would be stored as a negative zero.
+  return { ok: true, change: { kind, basisPoints: isLower ? 0 - basisPoints : basisPoints } };
+}
+
+const categoryBudgetChange: ModificationEntry = {
+  Fields: CategoryBudgetChangeFields,
+  emptyValues: ({ accounts, categories }, today) => ({
+    accountId: firstActiveAccount(accounts),
+    categoryId: String(categories.find((category) => !category.archived)?.id ?? ""),
+    startMonth: today.slice(0, 7),
+    change: "percent",
+    direction: "lower",
+    percent: "",
+    monthlyAmount: "",
+  }),
+  valuesOf: (parameters, { accounts }) => {
+    const { accountId, categoryId, startMonth, change } =
+      categoryBudgetChangeParameters.parse(parameters);
+    const currency = accounts.find(({ id }) => id === accountId)?.currency;
+    return {
+      accountId: String(accountId),
+      categoryId: categoryId === null ? "" : String(categoryId),
+      startMonth,
+      change: change.kind,
+      direction: change.kind === "percent" && change.basisPoints > 0 ? "raise" : "lower",
+      percent:
+        change.kind === "percent" ? formatTolerancePercent(Math.abs(change.basisPoints)) : "",
+      monthlyAmount:
+        change.kind === "amount" && currency !== undefined
+          ? formatEditableAmount(change.monthlyAmount, currency)
+          : "",
+    };
+  },
+  read: (formData, lookups, today) => {
+    const account = activeAccount(formData, "accountId", lookups.accounts);
+    if (account === undefined)
+      return { ok: false, field: "accountId", ref: messageRef("modificationAccountRequired") };
+    // Null is the uncategorized line of the account (D1).
+    const categoryId = optionalCategory(formData, "categoryId", lookups);
+    if (categoryId === undefined)
+      return { ok: false, field: "categoryId", ref: messageRef("modificationCategoryRequired") };
+    const startMonth = text(formData, "startMonth");
+    if (!startMonths(today).includes(startMonth))
+      return { ok: false, field: "startMonth", ref: messageRef("modificationStartMonthInvalid") };
+    const change = readBudgetChange(formData, account.currency);
+    if (!change.ok) return change;
+    return schemaRead(categoryBudgetChangeParameters, {
+      accountId: account.id,
+      categoryId,
+      startMonth,
+      change: change.change,
+    });
+  },
+  summary: (parameters, { accounts, categories, t, locale }) => {
+    const parsed = categoryBudgetChangeParameters.safeParse(parameters);
+    if (!parsed.success) return null;
+    const { accountId, categoryId, startMonth, change } = parsed.data;
+    const account = accounts.get(accountId);
+    const category =
+      categoryId === null ? t("form.uncategorized") : categories.get(categoryId)?.name;
+    if (account === undefined || category === undefined) return null;
+    const values = { category, account: account.name, month: formatMonth(startMonth, locale) };
+    if (change.kind === "amount")
+      return t("budgetSummary.amount", {
+        ...values,
+        amount: formatSpending(change.monthlyAmount, account.currency, locale),
+      });
+    // Zero reads as Lower, as the form shows it on edit.
+    return t(change.basisPoints > 0 ? "budgetSummary.raise" : "budgetSummary.lower", {
+      ...values,
+      percent: formatPercentRate(Math.abs(change.basisPoints), locale),
+    });
+  },
+};
+
 const MODIFICATION_FORMS: Partial<Record<ModificationType, ModificationEntry>> = {
   subscription_change: subscriptionChange,
   one_off_purchase: oneOffPurchase,
   loan,
   income_change: incomeChange,
   savings_goal: savingsGoal,
+  interest_projection: interestProjection,
+  category_budget_change: categoryBudgetChange,
 };
 
 /** The entry of a type read from a URL or a stored row; undefined for a type without a form. */

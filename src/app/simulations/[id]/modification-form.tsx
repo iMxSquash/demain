@@ -1,5 +1,6 @@
 "use client";
 
+import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import {
@@ -10,12 +11,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 
 import chartStyles from "../../../charts/simulation-chart.module.css";
 import { Button } from "../../../components/button";
 import { Checkbox } from "../../../components/checkbox";
+import { Icon } from "../../../components/icon";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { DatePicker } from "../../../components/date-picker";
 import { SECONDARY_LINK_CLASS } from "../../../components/data-display";
@@ -26,23 +29,30 @@ import { loanSchedule } from "../../../domain/loan";
 import { MAX_LABEL_LENGTH } from "../../../domain/modification-label";
 import { formatAmount } from "../../../domain/money";
 import { isTolerancePercentDraft, versionInEffectAt } from "../../../domain/planned-item";
-import { formatCalendarDate } from "../../../i18n/dates";
+import { formatCalendarDate, formatMonth } from "../../../i18n/dates";
 import { versionScheduleText } from "../../planned/planned-item-view";
 import { AmountInput } from "../../amount-input";
 import { DraftTextInput } from "../../draft-text-input";
 import { CONTROL_CLASS, FormField } from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
+import { formatSpending } from "../settings/estimate-rows";
 import {
+  BUDGET_CHANGES,
+  BUDGET_DIRECTIONS,
   firstSavingsAccount,
   formValuesOf,
   GOAL_MODES,
+  INTEREST_FREQUENCIES,
+  isRaisePercentDraft,
   PRINCIPAL_ARRIVES,
   readLoanTerms,
+  startMonths,
 } from "./form-reading";
 import type {
   FieldsProps,
   FormValues,
   GoalPreview,
+  LineEstimates,
   ModificationFormState,
 } from "./modification-registry";
 import {
@@ -107,6 +117,8 @@ interface ModificationFormProps {
   submitLabel: string;
   pendingLabel: string;
   cancelHref: string;
+  /** Types that create no planned item name the label otherwise (DESIGN section 19). */
+  labelHint?: string;
   /** The fields of the type, from its entry of the registry. */
   children: ReactNode;
 }
@@ -122,6 +134,7 @@ export function ModificationForm({
   submitLabel,
   pendingLabel,
   cancelHref,
+  labelHint,
   children,
 }: ModificationFormProps) {
   const t = useTranslations("simulations.editor.form");
@@ -163,7 +176,12 @@ export function ModificationForm({
       >
         <FieldContext value={{ values, live, state, resultCount }}>
           <div className={FULL_WIDTH_CLASS}>
-            <FormField id="label" label={t("label")} hint={t("labelHint")} error={labelError}>
+            <FormField
+              id="label"
+              label={t("label")}
+              hint={labelHint ?? t("labelHint")}
+              error={labelError}
+            >
               <input
                 id="label"
                 name="label"
@@ -479,7 +497,7 @@ function DraftField({
   label: string;
   hint: string;
   isDraft: (text: string) => boolean;
-  refusalMessage: "wholeNumberCharacterRefused" | "percentCharacterRefused";
+  refusalMessage: ComponentProps<typeof DraftTextInput>["refusalMessage"];
 }) {
   const field = useField(name);
   return (
@@ -608,6 +626,220 @@ export function LoanFields(props: FieldsProps) {
         </FormField>
       ) : null}
       <LoanPayment {...props} />
+    </>
+  );
+}
+
+/** A savings account, an annual rate, when it is credited and from when (D7, type 6). */
+export function InterestProjectionFields({ lookups }: FieldsProps) {
+  const t = useTranslations("simulations.editor");
+  const account = useField("accountId");
+  const [frequency, setFrequency] = useChoice("frequency");
+  const frequencyField = useField("frequency");
+  const archivedName = (name: string) => t("archivedOption", { name });
+  const savingsAccounts = lookups.accounts.filter(({ kind }) => kind === "savings");
+
+  return (
+    <>
+      <FormField id="accountId" label={t("form.savingsAccount")} error={account.error}>
+        <Select key={account.key} {...account.control}>
+          {options(savingsAccounts, account.control.defaultValue, archivedName)}
+        </Select>
+      </FormField>
+      <DraftField
+        name="annualRate"
+        label={t("form.annualRate")}
+        hint={t("form.annualRateHint")}
+        isDraft={isTolerancePercentDraft}
+        refusalMessage="percentCharacterRefused"
+      />
+      <div className={FULL_WIDTH_CLASS}>
+        <ChoiceChips
+          key={frequencyField.key}
+          id="frequency"
+          legend={t("form.credited")}
+          name="frequency"
+          value={frequency}
+          onChange={setFrequency}
+          options={INTEREST_FREQUENCIES.map((value) => ({
+            value,
+            label: t(`form.modes.${value}`),
+          }))}
+          layout="row"
+          error={frequencyField.error}
+        />
+        <p className={HINT_CLASS}>{t("form.creditedHint")}</p>
+      </div>
+      <DateField name="startDate" label={t("form.startDate")} hint={t("form.dateHint")} />
+      <p className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>{t("form.interestHint")}</p>
+    </>
+  );
+}
+
+/**
+ * The current estimate of the chosen line, a muted text and not an estimate block: it is what the
+ * change starts from (DESIGN section 19). Nothing for an account that has no lines (archived).
+ */
+function CurrentEstimate({
+  estimates,
+  accounts,
+}: {
+  estimates: LineEstimates | undefined;
+  accounts: FieldsProps["lookups"]["accounts"];
+}) {
+  const t = useTranslations("simulations.editor.form");
+  const locale = useLocale();
+  const { values, live } = use(FieldContext);
+  const { accountId = "", categoryId = "" } = live ?? values;
+  const months = estimates?.monthsByAccount[Number(accountId)];
+  const currency = accounts.find(({ id }) => String(id) === accountId)?.currency;
+  let text: string | null = null;
+  if (estimates !== undefined && months !== undefined && currency !== undefined) {
+    const line = estimates.lines.find(
+      (candidate) =>
+        String(candidate.accountId) === accountId &&
+        String(candidate.categoryId ?? "") === categoryId,
+    );
+    if (line?.overridden === true)
+      text = t("currentEstimateOverride", {
+        amount: formatSpending(line.monthlySpending, currency, locale),
+      });
+    else if (months === 0) text = t("noEstimateHistory");
+    // A line whose average is zero produces no estimate (D1).
+    else if (line === undefined || line.averageSpending === 0) text = t("noEstimateSpending");
+    else
+      text = t("currentEstimate", {
+        amount: formatSpending(line.averageSpending, currency, locale),
+        count: line.monthsUsed,
+      });
+  }
+
+  return (
+    // Present from the first render, so that a change of account or category is announced.
+    <p aria-live="polite" className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>
+      {text}
+    </p>
+  );
+}
+
+/** Lower or Raise next to the percent: native radios drawn as segments (DESIGN section 8). */
+function DirectionField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const t = useTranslations("simulations.editor.form");
+  const common = useTranslations("common");
+  const field = useField("direction");
+  const errorId = "direction-error";
+  // Only a tampered form is refused here: the error goes on the radio the focus moves to.
+  const invalidValue = value === "raise" ? "raise" : "lower";
+
+  return (
+    <fieldset key={field.key} className="flex flex-col gap-1">
+      <legend className="mb-1 text-caption font-medium text-text">{t("direction")}</legend>
+      <div className="segmented self-start [--n:2]">
+        {BUDGET_DIRECTIONS.map((direction) => (
+          <label key={direction}>
+            <input
+              type="radio"
+              name="direction"
+              value={direction}
+              checked={value === direction}
+              onChange={() => onChange(direction)}
+              aria-describedby={field.error ? errorId : undefined}
+              {...(field.error && direction === invalidValue ? { "aria-invalid": true } : {})}
+            />
+            {t(`directions.${direction}`)}
+          </label>
+        ))}
+      </div>
+      {field.error ? (
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-2 text-caption font-medium text-negative"
+        >
+          <Icon icon={WarningCircle} />
+          <span>{common("error", { message: field.error })}</span>
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/** An estimate line, a start month, then a percent or a new monthly amount (D7, type 7). */
+export function CategoryBudgetChangeFields({ lookups, today, estimates }: FieldsProps) {
+  const t = useTranslations("simulations.editor.form");
+  const editor = useTranslations("simulations.editor");
+  const locale = useLocale();
+  const isHydrated = useIsHydrated();
+  const archivedName = (name: string) => editor("archivedOption", { name });
+  const [change, setChange] = useChoice("change");
+  const [direction, setDirection] = useChoice("direction");
+  const account = useField("accountId");
+  const category = useField("categoryId");
+  const startMonth = useField("startMonth");
+  const changeField = useField("change");
+  const months = startMonths(today);
+  // A stored month since passed starts on the month of today (owner, 7 Dec 2026).
+  const month = months.includes(startMonth.control.defaultValue)
+    ? startMonth.control.defaultValue
+    : months[0];
+  const isRaise = direction === "raise";
+
+  return (
+    <>
+      <FormField id="accountId" label={t("account")} error={account.error}>
+        <Select key={account.key} {...account.control}>
+          {options(lookups.accounts, account.control.defaultValue, archivedName)}
+        </Select>
+      </FormField>
+      <FormField id="categoryId" label={t("category")} error={category.error}>
+        <Select key={category.key} {...category.control}>
+          {options(lookups.categories, category.control.defaultValue, archivedName)}
+          <option value="">{t("uncategorized")}</option>
+        </Select>
+      </FormField>
+      <CurrentEstimate estimates={estimates} accounts={lookups.accounts} />
+      <FormField id="startMonth" label={t("startMonth")} error={startMonth.error}>
+        <Select key={startMonth.key} {...startMonth.control} defaultValue={month}>
+          {months.map((value) => (
+            <option key={value} value={value}>
+              {formatMonth(value, locale)}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <div className={FULL_WIDTH_CLASS}>
+        <ChoiceChips
+          key={changeField.key}
+          id="change"
+          legend={t("change")}
+          name="change"
+          value={change}
+          onChange={setChange}
+          options={BUDGET_CHANGES.map((value) => ({ value, label: t(`budgetChanges.${value}`) }))}
+          layout="row"
+          error={changeField.error}
+        />
+      </div>
+      {/* Before the page is interactive both changes are in the form; the server reads the chosen one. */}
+      {change === "percent" || !isHydrated ? (
+        <>
+          <DirectionField value={direction} onChange={setDirection} />
+          <DraftField
+            name="percent"
+            label={t("percent")}
+            hint={t("percentHint")}
+            isDraft={isRaise ? isRaisePercentDraft : isTolerancePercentDraft}
+            refusalMessage={isRaise ? "percentRaiseCharacterRefused" : "percentCharacterRefused"}
+          />
+        </>
+      ) : null}
+      {change === "amount" || !isHydrated ? (
+        <AmountField
+          name="monthlyAmount"
+          label={t("newMonthlyAmount")}
+          hint={t("monthlyAmountHint")}
+        />
+      ) : null}
     </>
   );
 }

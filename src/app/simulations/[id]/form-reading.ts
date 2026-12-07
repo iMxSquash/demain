@@ -1,9 +1,11 @@
 import { isCalendarDate } from "../../../domain/account";
+import { addMonths } from "../../../domain/calendar-date";
 import { parseUnsignedAmount, parseWholeNumber } from "../../../domain/amount-syntax";
 import { MAX_LOAN_MONTHS, MAX_LOAN_PRINCIPAL } from "../../../domain/loan";
 import { messageRef, type MessageRef } from "../../../domain/message";
+import { MAX_BUDGET_CHANGE_BP } from "../../../domain/modification-parameters";
 import { MoneyParseError } from "../../../domain/money";
-import { percentToBasisPoints } from "../../../domain/planned-item";
+import { isTolerancePercentDraft, percentToBasisPoints } from "../../../domain/planned-item";
 import type { AccountLookup, FieldRefusal, FormValues } from "./modification-registry";
 
 // How the modification forms read their fields, shared by the server (the registry) and the
@@ -16,6 +18,23 @@ export type FormFields = Pick<FormData, "get">;
 /** The checkbox "The principal arrives on an account", as a native checkbox posts it. */
 export const PRINCIPAL_ARRIVES = "on";
 export const GOAL_MODES = ["monthly", "target"] as const;
+export const INTEREST_FREQUENCIES = ["monthly", "yearly"] as const;
+export const BUDGET_CHANGES = ["percent", "amount"] as const;
+export const BUDGET_DIRECTIONS = ["lower", "raise"] as const;
+const START_MONTHS_AHEAD = 24;
+
+/** The browser rule of a raised budget, kept here so that its identity does not change. */
+export function isRaisePercentDraft(text: string): boolean {
+  return isTolerancePercentDraft(text, MAX_BUDGET_CHANGE_BP);
+}
+
+/** The months a budget change may start: the month of today, then the next 24 (DESIGN section 19). */
+export function startMonths(today: string): string[] {
+  const first = `${today.slice(0, 7)}-01`;
+  return Array.from({ length: START_MONTHS_AHEAD + 1 }, (_, index) =>
+    addMonths(first, index).slice(0, 7),
+  );
+}
 
 /** The text fields of a form, by name. */
 export function formValuesOf(formData: FormData): FormValues {
@@ -57,16 +76,20 @@ export function dateAfterToday(
     : { ok: false, field: name, ref: messageRef("modificationDateNotAfterToday") };
 }
 
-/** An amount field, without a sign, in minor units of the currency, refused unless above zero. */
+/**
+ * An amount field, without a sign, in minor units of the currency, refused unless above zero, or
+ * unless zero or more with `allowZero`.
+ */
 export function amountField(
   formData: FormFields,
   name: string,
   currency: string,
+  { allowZero = false } = {},
 ): number | FieldRefusal {
   const refused = (ref: MessageRef): FieldRefusal => ({ ok: false, field: name, ref });
   try {
     const amount = parseUnsignedAmount(text(formData, name), currency);
-    return amount > 0 ? amount : refused(messageRef("modificationAmountPositive"));
+    return amount > 0 || allowZero ? amount : refused(messageRef("modificationAmountPositive"));
   } catch (error) {
     if (error instanceof MoneyParseError) return refused(error.ref);
     throw error;

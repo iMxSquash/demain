@@ -196,6 +196,8 @@
     --n: 3;
     --i: 0;
     position: relative;
+    /* Its labels are lifted above the thumb only: they must not rise over the fixed tab bar. */
+    isolation: isolate;
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;

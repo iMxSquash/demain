@@ -585,10 +585,18 @@
           "save": "Save savings goal"
         },
         "interest_projection": {
-          "name": "Interest projection"
+          "name": "Interest projection",
+          "description": "Adds interest on a savings account, as an estimate.",
+          "newTitle": "New interest projection",
+          "add": "Add interest projection",
+          "save": "Save interest projection"
         },
         "category_budget_change": {
-          "name": "Category budget change"
+          "name": "Category budget change",
+          "description": "Lowers, raises or replaces the spending estimate of a category.",
+          "newTitle": "New category budget change",
+          "add": "Add category budget change",
+          "save": "Save category budget change"
         },
         "life_event": {
           "name": "Life event"
@@ -694,13 +702,46 @@
         "goalAlreadyReached": "Already reached: no transfer is needed.",
         "goalUnreachable": "Unreachable: the ceilings of {savings} and its overflow accounts stay below {amount}.",
         "goalLeftOver": "Left in the source account",
-        "goalLeftOverText": "{transfers} The ceilings of {savings} and its overflow accounts leave this part in {source}."
+        "goalLeftOverText": "{transfers} The ceilings of {savings} and its overflow accounts leave this part in {source}.",
+        "labelHintScenario": "1 to 80 characters. Its name in the scenario.",
+        "savingsAccount": "Savings account",
+        "credited": "Credited",
+        "creditedHint": "Monthly: on the last day of each month. Yearly: on 31 December.",
+        "interestHint": "Interest stays an estimate: it is not turned into a planned item on validation.",
+        "uncategorized": "Uncategorized",
+        "currentEstimate": "Current estimate: {amount} a month ({count, plural, one {# month} other {# months}})",
+        "currentEstimateOverride": "Current estimate: {amount} a month (override)",
+        "noEstimateHistory": "No estimate yet: not enough history.",
+        "noEstimateSpending": "No estimate: no spending on this line.",
+        "startMonth": "From the month",
+        "budgetChanges": {
+          "percent": "Percent",
+          "amount": "New monthly amount"
+        },
+        "direction": "Direction",
+        "directions": {
+          "lower": "Lower",
+          "raise": "Raise"
+        },
+        "percent": "Percent",
+        "percentHint": "Lower 100 % means no more spending on this line.",
+        "newMonthlyAmount": "New monthly amount",
+        "monthlyAmountHint": "Without a sign. Zero means no spending on this line."
       },
       "loanSummary": "{principal} over {months} months at {rate} %, received {date}, paid from {account}",
       "goalSummary": {
         "monthly": "{amount} a month from {source} to {savings}, from {date}",
         "monthlyUntil": "{amount} a month from {source} to {savings}, from {date} to {endDate}",
         "target": "{amount} in {savings} by {targetDate}, monthly from {source} from {date}"
+      },
+      "interestSummary": {
+        "monthly": "{rate} % a year on {account}, credited monthly, from {date}",
+        "yearly": "{rate} % a year on {account}, credited on 31 December, from {date}"
+      },
+      "budgetSummary": {
+        "lower": "{category}, {account}, lower by {percent} % from {month}",
+        "raise": "{category}, {account}, raise by {percent} % from {month}",
+        "amount": "{category}, {account}, {amount} a month from {month}"
       }
     }
   },
@@ -1897,7 +1938,12 @@
     "modificationLoanMonthsInvalid": "Enter a whole number of months, from 1 to 600",
     "modificationSavingsAccountRequired": "Choose a savings account other than the source account",
     "modificationTargetDateBeforeFirstTransfer": "Choose a target date on the day of the first transfer or after",
-    "modificationEndDateBeforeFirstTransfer": "Choose an end date on the day of the first transfer or after, or leave it empty"
+    "modificationEndDateBeforeFirstTransfer": "Choose an end date on the day of the first transfer or after, or leave it empty",
+    "modificationInterestAccountRequired": "Choose an active savings account",
+    "modificationPercentLowerInvalid": "Lower by 100 percent at most, with 2 decimals at most",
+    "modificationPercentRaiseInvalid": "Raise by 1000 percent at most, with 2 decimals at most",
+    "modificationStartMonthInvalid": "Choose this month or one of the next 24",
+    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most."
   },
   "auth": {
     "signOut": "Sign out",

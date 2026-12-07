@@ -94,6 +94,17 @@ function usedMonthStarts(
   return starts;
 }
 
+/** The complete months of the window an account opened on `openingDate` gives its lines (D2). */
+export function completeMonthCount(
+  openingDate: string,
+  window: EstimationWindow,
+  today: string,
+): number {
+  assertCalendarDate(openingDate, "completeMonthCount");
+  assertCalendarDate(today, "completeMonthCount");
+  return usedMonthStarts(openingDate, window, firstDayOfMonth(today)).length;
+}
+
 function assertMonthlyAmount(amount: number, name: string): void {
   if (!Number.isSafeInteger(amount) || amount < 0) {
     throw new RangeError(`${name} expects a safe integer of zero or more, got ${amount}`);

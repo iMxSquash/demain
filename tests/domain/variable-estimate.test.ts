@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "../../src/domain/calendar-date";
 
 import {
+  completeMonthCount,
   estimatedFlows,
   estimateLines,
   estimateTotal,
@@ -263,6 +264,19 @@ describe("estimateLines", () => {
 function daysFrom(first: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => addDays(first, index));
 }
+
+describe("completeMonthCount", () => {
+  it("counts the complete months of the window since the opening", () => {
+    expect(completeMonthCount("2026-01-01", 3, TODAY)).toBe(3);
+    expect(completeMonthCount("2026-10-01", 6, TODAY)).toBe(2);
+    expect(completeMonthCount("2026-10-02", 3, TODAY)).toBe(1);
+    expect(completeMonthCount("2026-12-01", 3, TODAY)).toBe(0);
+  });
+
+  it("refuses a date that is not a calendar date", () => {
+    expect(() => completeMonthCount("", 3, TODAY)).toThrow(RangeError);
+  });
+});
 
 describe("spreadEvenly", () => {
   it("gives the remainder one minor unit at a time to the first days", () => {

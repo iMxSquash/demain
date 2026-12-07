@@ -585,10 +585,18 @@
           "save": "Enregistrer l’objectif d’épargne"
         },
         "interest_projection": {
-          "name": "Projection d'intérêts"
+          "name": "Projection d'intérêts",
+          "description": "Ajoute des intérêts sur un compte d’épargne, en estimation.",
+          "newTitle": "Nouvelle projection d’intérêts",
+          "add": "Ajouter la projection d’intérêts",
+          "save": "Enregistrer la projection d’intérêts"
         },
         "category_budget_change": {
-          "name": "Changement de budget de catégorie"
+          "name": "Changement de budget de catégorie",
+          "description": "Baisse, augmente ou remplace l’estimation des dépenses d’une catégorie.",
+          "newTitle": "Nouveau changement de budget de catégorie",
+          "add": "Ajouter le changement de budget",
+          "save": "Enregistrer le changement de budget"
         },
         "life_event": {
           "name": "Événement de vie"
@@ -694,13 +702,46 @@
         "goalAlreadyReached": "Déjà atteint : aucun virement n’est nécessaire.",
         "goalUnreachable": "Inatteignable : les plafonds de {savings} et de ses comptes de débordement restent sous {amount}.",
         "goalLeftOver": "Reste sur le compte source",
-        "goalLeftOverText": "{transfers} Les plafonds de {savings} et de ses comptes de débordement laissent cette part sur {source}."
+        "goalLeftOverText": "{transfers} Les plafonds de {savings} et de ses comptes de débordement laissent cette part sur {source}.",
+        "labelHintScenario": "De 1 à 80 caractères. Son nom dans le scénario.",
+        "savingsAccount": "Compte d’épargne",
+        "credited": "Versement",
+        "creditedHint": "Mensuel : le dernier jour de chaque mois. Annuel : le 31 décembre.",
+        "interestHint": "Les intérêts restent une estimation : ils ne deviennent pas un élément planifié à la validation.",
+        "uncategorized": "Sans catégorie",
+        "currentEstimate": "Estimation actuelle : {amount} par mois ({count, plural, one {# mois} other {# mois}})",
+        "currentEstimateOverride": "Estimation actuelle : {amount} par mois (remplacement)",
+        "noEstimateHistory": "Pas encore d’estimation : historique insuffisant.",
+        "noEstimateSpending": "Aucune estimation : aucune dépense sur cette ligne.",
+        "startMonth": "À partir du mois",
+        "budgetChanges": {
+          "percent": "Pourcentage",
+          "amount": "Nouveau montant mensuel"
+        },
+        "direction": "Sens",
+        "directions": {
+          "lower": "Baisser",
+          "raise": "Augmenter"
+        },
+        "percent": "Pourcentage",
+        "percentHint": "Baisser de 100 % signifie plus aucune dépense sur cette ligne.",
+        "newMonthlyAmount": "Nouveau montant mensuel",
+        "monthlyAmountHint": "Sans signe. Zéro signifie aucune dépense sur cette ligne."
       },
       "loanSummary": "{principal} sur {months} mois à {rate} %, reçu le {date}, payé depuis {account}",
       "goalSummary": {
         "monthly": "{amount} par mois de {source} vers {savings}, à partir du {date}",
         "monthlyUntil": "{amount} par mois de {source} vers {savings}, du {date} au {endDate}",
         "target": "{amount} sur {savings} au {targetDate}, chaque mois depuis {source} à partir du {date}"
+      },
+      "interestSummary": {
+        "monthly": "{rate} % par an sur {account}, versés chaque mois, à partir du {date}",
+        "yearly": "{rate} % par an sur {account}, versés le 31 décembre, à partir du {date}"
+      },
+      "budgetSummary": {
+        "lower": "{category}, {account}, baisse de {percent} % à partir de {month}",
+        "raise": "{category}, {account}, hausse de {percent} % à partir de {month}",
+        "amount": "{category}, {account}, {amount} par mois à partir de {month}"
       }
     }
   },
@@ -1897,7 +1938,12 @@
     "modificationLoanMonthsInvalid": "Saisissez un nombre entier de mois, de 1 à 600",
     "modificationSavingsAccountRequired": "Choisissez un compte d’épargne autre que le compte source",
     "modificationTargetDateBeforeFirstTransfer": "Choisissez une date cible le jour du premier virement ou après",
-    "modificationEndDateBeforeFirstTransfer": "Choisissez une date de fin le jour du premier virement ou après, ou laissez-la vide"
+    "modificationEndDateBeforeFirstTransfer": "Choisissez une date de fin le jour du premier virement ou après, ou laissez-la vide",
+    "modificationInterestAccountRequired": "Choisissez un compte d’épargne actif",
+    "modificationPercentLowerInvalid": "Baissez de 100 pourcent au plus, avec 2 décimales au plus",
+    "modificationPercentRaiseInvalid": "Augmentez de 1000 pourcent au plus, avec 2 décimales au plus",
+    "modificationStartMonthInvalid": "Choisissez ce mois-ci ou l’un des 24 suivants",
+    "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus."
   },
   "auth": {
     "signOut": "Se déconnecter",
