@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import type { ModificationProblem } from "../../../domain/modification";
+import { MAX_LIFE_EVENT_CHILDREN } from "../../../domain/modification-parameters";
 import type { ScenarioDetail, StoredModification } from "../../../ledger/scenarios";
 import { scenarioPath } from "../scenario-name";
 import {
@@ -15,8 +16,8 @@ export type { EditorTranslate } from "./modification-registry";
 
 // What the scenario page shows, worded on the server in the language of the request.
 
-const newModificationPath = (scenarioId: number, type: string) =>
-  `${scenarioPath(scenarioId)}/modifications/new?type=${type}`;
+const newModificationPath = (scenarioId: number, type: string, parentId: number | null) =>
+  `${scenarioPath(scenarioId)}/modifications/new?type=${type}${parentId === null ? "" : `&parent=${parentId}`}`;
 const editModificationPath = (scenarioId: number, modificationId: number) =>
   `${scenarioPath(scenarioId)}/modifications/${modificationId}/edit`;
 
@@ -32,6 +33,8 @@ export interface ModificationRow {
   editHref: string | null;
   deleteMessage: string;
   children: ModificationRow[];
+  /** "Add to this event": a life event below its 20 children, null for any other row. */
+  addItems: MenuItem[] | null;
 }
 
 function problemText(
@@ -78,23 +81,29 @@ export function modificationRows({
   const toRow = (modification: StoredModification): ModificationRow => {
     const form = formOf(modification.type);
     const children = childrenOf.get(modification.id) ?? [];
+    const isEvent = modification.type === "life_event";
     return {
       id: modification.id,
       label: modification.label,
       typeText: t(`types.${modification.type}.name`),
       summary:
-        form === undefined || !modification.valid
-          ? null
-          : form.summary(modification.parameters, context),
+        isEvent && children.length > 0
+          ? t("lifeEventSummary", { count: children.length })
+          : form === undefined || !modification.valid
+            ? null
+            : form.summary(modification.parameters, context),
       problems: problems
         .filter(({ modificationId }) => modificationId === modification.id)
         .map((problem) => problemText(problem, modification, children.length, t)),
       editHref: form === undefined ? null : editModificationPath(scenario.id, modification.id),
-      deleteMessage:
-        modification.type === "life_event"
-          ? t("deleteLifeEvent", { count: children.length, scenario: scenario.name })
-          : t("deleteMessage", { scenario: scenario.name }),
+      deleteMessage: isEvent
+        ? t("deleteLifeEvent", { count: children.length, scenario: scenario.name })
+        : t("deleteMessage", { scenario: scenario.name }),
       children: children.map(toRow),
+      addItems:
+        isEvent && children.length < MAX_LIFE_EVENT_CHILDREN
+          ? addMenuItems(scenario.id, t, modification.id)
+          : null,
     };
   };
   return scenario.modifications.filter(({ parentId }) => parentId === null).map(toRow);
@@ -106,10 +115,18 @@ export interface MenuItem {
   description: string;
 }
 
-/** The types whose form exists, each a link to its form (DESIGN section 19). */
-export function addMenuItems(scenarioId: number, t: EditorTranslate): MenuItem[] {
-  return FORM_TYPES.map((type) => ({
-    href: newModificationPath(scenarioId, type),
+/**
+ * The types whose form exists, each a link to its form (DESIGN section 19). Inside a life event,
+ * every type but another life event (D7).
+ */
+export function addMenuItems(
+  scenarioId: number,
+  t: EditorTranslate,
+  parentId: number | null = null,
+): MenuItem[] {
+  const types = parentId === null ? FORM_TYPES : FORM_TYPES.filter((type) => type !== "life_event");
+  return types.map((type) => ({
+    href: newModificationPath(scenarioId, type, parentId),
     name: t(`types.${type}.name`),
     description: t(`types.${type}.description`),
   }));

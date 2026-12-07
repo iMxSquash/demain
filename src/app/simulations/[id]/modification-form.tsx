@@ -676,6 +676,15 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
   );
 }
 
+/** A label only: its children are added from the scenario page (DESIGN section 19). */
+export function LifeEventFields() {
+  const t = useTranslations("simulations.editor");
+
+  return (
+    <p className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>{t("form.lifeEventHint")}</p>
+  );
+}
+
 /**
  * The current estimate of the chosen line, a muted text and not an estimate block: it is what the
  * change starts from (DESIGN section 19). Nothing for an account that has no lines (archived).

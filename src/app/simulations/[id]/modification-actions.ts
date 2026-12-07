@@ -59,16 +59,22 @@ async function toFormState(
 
 const INCOMPLETE: GoalPreview = { kind: "incomplete" };
 
-/** Where a savings goal is evaluated: its scenario, and its stored id or null while it is new. */
+const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
+
+/**
+ * Where a savings goal is evaluated: its scenario, its stored id or null while it is new, and the
+ * life event a new one is added to.
+ */
 interface GoalPlace {
   scenarioId: number;
   modificationId: number | null;
+  parentId: number | null;
 }
 
 /** The result of the savings goal typed, at its place in the scenario; incomplete while unreadable. */
 function goalPreviewOf(
   db: AppDatabase,
-  { scenarioId, modificationId }: GoalPlace,
+  { scenarioId, modificationId, parentId }: GoalPlace,
   formData: FormData,
   lookups: FormLookups,
   today: string,
@@ -78,7 +84,15 @@ function goalPreviewOf(
   try {
     // The schema of the type has accepted the parameters.
     const parameters = read.parameters as SavingsGoal["parameters"];
-    return loadGoalPreview(db, scenarioId, modificationId, parameters, lookups.accounts, today);
+    return loadGoalPreview(
+      db,
+      scenarioId,
+      modificationId,
+      parentId,
+      parameters,
+      lookups.accounts,
+      today,
+    );
   } catch (error) {
     if (error instanceof ScenarioValidationError) return INCOMPLETE;
     throw error;
@@ -121,20 +135,27 @@ async function readToday(): Promise<string> {
   return todayIn(await getTimeZone(), new Date());
 }
 
-export async function addModificationAction(
+/** Adds at the end of the scenario, or of the life event `parentId`, which the ledger checks. */
+async function add(
   scenarioId: number,
+  parentId: number | null,
   type: ModificationType,
-  _previous: ModificationFormState | null,
   formData: FormData,
 ): Promise<ModificationFormState | null> {
   await requireSession();
   const today = await readToday();
   let saved: Saved;
   try {
+    // Bound in the browser, so read again here; the ledger checks the event itself.
+    if (parentId !== null && !isId(parentId))
+      throw new ScenarioValidationError(
+        `Parent ${String(parentId)} is not an id`,
+        messageRef("modificationMissing"),
+      );
     // `saveForm` refuses a type without a form, which a forged request could send.
     saved = withDatabase((db) =>
-      saveForm(db, type, formData, today, { scenarioId, modificationId: null }, (input) =>
-        addModification(db, scenarioId, { type, ...input }),
+      saveForm(db, type, formData, today, { scenarioId, modificationId: null, parentId }, (input) =>
+        addModification(db, scenarioId, { type, parentId, ...input }),
       ),
     );
   } catch (error) {
@@ -146,6 +167,26 @@ export async function addModificationAction(
   await flashSuccess("modificationAdded", { label: saved.label });
   // redirect throws, so it stays outside the try block.
   redirect(scenarioPath(scenarioId));
+}
+
+export async function addModificationAction(
+  scenarioId: number,
+  type: ModificationType,
+  _previous: ModificationFormState | null,
+  formData: FormData,
+): Promise<ModificationFormState | null> {
+  return add(scenarioId, null, type, formData);
+}
+
+export async function addToLifeEventAction(
+  scenarioId: number,
+  parentId: number,
+  type: ModificationType,
+  _previous: ModificationFormState | null,
+  formData: FormData,
+): Promise<ModificationFormState | null> {
+  // A forged null is no event: 0 fails the id check, so it is never added at the top level.
+  return add(scenarioId, parentId ?? 0, type, formData);
 }
 
 /** The type comes from the stored row, never from the form. */
@@ -168,7 +209,8 @@ export async function updateModificationAction(
           `Modification ${modificationId} is not in scenario ${scenarioId}`,
           messageRef("modificationMissing"),
         );
-      return saveForm(db, stored.type, formData, today, { scenarioId, modificationId }, (input) =>
+      const place = { scenarioId, modificationId, parentId: stored.parentId };
+      return saveForm(db, stored.type, formData, today, place, (input) =>
         updateModification(db, modificationId, input),
       );
     });
@@ -189,17 +231,18 @@ export async function updateModificationAction(
 export async function previewSavingsGoalAction(
   scenarioId: number,
   modificationId: number | null,
+  parentId: number | null,
   formData: FormData,
 ): Promise<GoalPreview> {
   await requireSession();
   // Bound in the browser, so read again here.
-  const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
-  if (!isId(scenarioId) || (modificationId !== null && !isId(modificationId))) return INCOMPLETE;
+  const isOptionalId = (value: unknown) => value === null || isId(value);
+  if (!isId(scenarioId) || !isOptionalId(modificationId) || !isOptionalId(parentId))
+    return INCOMPLETE;
   if (!(formData instanceof FormData)) return INCOMPLETE;
   const today = await readToday();
-  return withDatabase((db) =>
-    goalPreviewOf(db, { scenarioId, modificationId }, formData, loadFormLookups(db), today),
-  );
+  const place = { scenarioId, modificationId, parentId };
+  return withDatabase((db) => goalPreviewOf(db, place, formData, loadFormLookups(db), today));
 }
 
 /** The list announces the new position itself: only a refusal is a toast. */

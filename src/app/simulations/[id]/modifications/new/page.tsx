@@ -13,7 +13,7 @@ export default function NewModificationPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ type?: string | string[] }>;
+  searchParams: Promise<{ type?: string | string[]; parent?: string | string[] }>;
 }) {
   return (
     <ModificationFormPage>
@@ -28,13 +28,15 @@ async function NewModification({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ type?: string | string[] }>;
+  searchParams: Promise<{ type?: string | string[]; parent?: string | string[] }>;
 }) {
-  const [{ id }, { type }] = await Promise.all([params, searchParams]);
+  const [{ id }, { type, parent }] = await Promise.all([params, searchParams]);
+  // An unreadable parent is not found by the page, which looks it up among the event ids.
+  const parentId = parent === undefined ? null : typeof parent === "string" ? Number(parent) : NaN;
   return (
     <ModificationFormContent
       scenarioId={id}
-      target={{ kind: "new", type: typeof type === "string" ? type : "" }}
+      target={{ kind: "new", type: typeof type === "string" ? type : "", parentId }}
     />
   );
 }

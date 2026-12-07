@@ -599,7 +599,11 @@
           "save": "Enregistrer le changement de budget"
         },
         "life_event": {
-          "name": "Événement de vie"
+          "name": "Événement de vie",
+          "description": "Regroupe des modifications appliquées ensemble.",
+          "newTitle": "Nouvel événement de vie",
+          "add": "Ajouter l'événement de vie",
+          "save": "Enregistrer l'événement de vie"
         }
       },
       "problems": {
@@ -726,7 +730,9 @@
         "percent": "Pourcentage",
         "percentHint": "Baisser de 100 % signifie plus aucune dépense sur cette ligne.",
         "newMonthlyAmount": "Nouveau montant mensuel",
-        "monthlyAmountHint": "Sans signe. Zéro signifie aucune dépense sur cette ligne."
+        "monthlyAmountHint": "Sans signe. Zéro signifie aucune dépense sur cette ligne.",
+        "labelHintEvent": "De 1 à 80 caractères. Par exemple Déménagement.",
+        "lifeEventHint": "Un événement de vie regroupe de 1 à 20 modifications appliquées ensemble. Ajoutez-les depuis la page du scénario."
       },
       "loanSummary": "{principal} sur {months} mois à {rate} %, reçu le {date}, payé depuis {account}",
       "goalSummary": {
@@ -742,7 +748,10 @@
         "lower": "{category}, {account}, baisse de {percent} % à partir de {month}",
         "raise": "{category}, {account}, hausse de {percent} % à partir de {month}",
         "amount": "{category}, {account}, {amount} par mois à partir de {month}"
-      }
+      },
+      "lifeEventSummary": "{count, plural, one {# modification} other {# modifications, appliquées ensemble}}",
+      "addToEvent": "Ajouter à cet événement",
+      "addToEventName": ", {label}"
     }
   },
   "calendar": {
