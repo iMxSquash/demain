@@ -65,12 +65,9 @@ export function incomeExpenseChartData(
     money: (minorUnits: number) => string;
   },
 ): BarChartData {
-  const signed = (amount: number, sign: 1 | -1) =>
-    amount === 0
-      ? format.money(0)
-      : sign === 1
-        ? `+${format.money(amount)}`
-        : format.money(-amount);
+  // Zero stays unsigned, never "-€0.00".
+  const signed = (amount: number) =>
+    amount > 0 ? `+${format.money(amount)}` : format.money(amount === 0 ? 0 : amount);
   const months = comparison.simulations[0]?.incomeAndExpenses ?? [];
   return {
     months: months.map(({ month }) => format.month(month)),
@@ -82,8 +79,8 @@ export function incomeExpenseChartData(
         label: simulation.name ?? format.reference,
         income,
         expenses,
-        incomeLabels: income.map((amount) => signed(amount, 1)),
-        expenseLabels: expenses.map((amount) => signed(amount, -1)),
+        incomeLabels: income.map(signed),
+        expenseLabels: expenses.map((amount) => signed(-amount)),
       };
     }),
   };

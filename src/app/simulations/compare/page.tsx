@@ -99,18 +99,11 @@ function CompareLoading() {
   return (
     <SkeletonRegion label={loading("table")} className="mt-4 flex flex-col gap-4">
       <SkeletonLine width="1/2" />
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonBlock className="block h-72 w-full rounded-control" />
-      </div>
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonBlock className="block h-[52rem] w-full rounded-control" />
-      </div>
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonBlock className="block h-96 w-full rounded-control" />
-      </div>
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonBlock className="block h-72 w-full rounded-control" />
-      </div>
+      {["h-72", "h-[52rem]", "h-96", "h-72"].map((height, index) => (
+        <div key={index} className={`skeleton-card ${CARD_CLASS}`}>
+          <SkeletonBlock className={`block ${height} w-full rounded-control`} />
+        </div>
+      ))}
     </SkeletonRegion>
   );
 }
@@ -370,7 +363,7 @@ async function Balances({
 }
 
 // The chips of the selector are links, so a choice applies at once, with or without JavaScript.
-const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} ${CHIP_TEXT_ONLY_CLASS} max-w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`;
+const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} ${CHIP_TEXT_ONLY_CLASS} max-w-full`;
 
 /**
  * Diagram 2: every simulation grouped, or the one chosen in "Simulation shown" (`bars`), with
