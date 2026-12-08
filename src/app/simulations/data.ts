@@ -2,6 +2,7 @@ import { customEndBounds, horizonRange } from "../../domain/horizon";
 import type { MessageRef } from "../../domain/message";
 import type { Modification, SavingsGoal } from "../../domain/modification";
 import { evaluateScenario } from "../../domain/simulation";
+import type { ValidationPlan } from "../../domain/scenario-validation";
 import { ComparisonValidationError, type Comparison } from "../../domain/simulation-comparison";
 import {
   completeMonthCount,
@@ -25,6 +26,7 @@ import {
   listPlannedItems,
   type PlannedItemWithDetails,
 } from "../../ledger/planned-items";
+import { previewScenarioValidation } from "../../ledger/scenario-validation";
 import { getComparison, getEstimateLines, loadSimulationData } from "../../ledger/simulation";
 import { getSimulationSettings } from "../../ledger/simulation-settings";
 import type { AppDatabase } from "../../storage/database";
@@ -67,6 +69,23 @@ export async function readComparison(
     } catch (error) {
       if (error instanceof ScenarioValidationError) return { ok: false, error: error.messageRef };
       if (error instanceof ComparisonValidationError) return { ok: false, error: error.ref };
+      throw error;
+    }
+  });
+}
+
+/** The plan of a draft's validation; a refusal (unknown or validated scenario) is data, as above. */
+export async function readValidationPreview(
+  id: number,
+  today: string,
+): Promise<{ ok: true; plan: ValidationPlan } | { ok: false; error: MessageRef }> {
+  "use cache";
+  tagDataRead();
+  return withDatabase((db) => {
+    try {
+      return { ok: true, plan: previewScenarioValidation(db, id, today).plan };
+    } catch (error) {
+      if (error instanceof ScenarioValidationError) return { ok: false, error: error.messageRef };
       throw error;
     }
   });

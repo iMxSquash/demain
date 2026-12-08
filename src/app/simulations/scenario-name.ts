@@ -8,3 +8,6 @@ export interface ScenarioNameState {
 
 /** The scenario page, built by #246. */
 export const scenarioPath = (id: number) => `/simulations/${id}`;
+export const validatePath = (id: number) => `${scenarioPath(id)}/validate`;
+/** Set by the validation action when the write was refused: the confirmation says so. */
+export const REFUSED_QUERY = "refused=1";

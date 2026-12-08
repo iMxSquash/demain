@@ -4,6 +4,7 @@ import { getTimeZone, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { messageRef, type MessageRef } from "../../domain/message";
+import { PlannedItemValidationError } from "../../domain/planned-item";
 import { todayIn } from "../../i18n/dates";
 import {
   createScenario,
@@ -13,12 +14,14 @@ import {
   renameScenario,
   ScenarioValidationError,
 } from "../../ledger/scenarios";
+import { validateScenario, type ValidationResult } from "../../ledger/scenario-validation";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { flashError, flashSuccess } from "../feedback/flash";
 import { getTranslator } from "../translator";
-import { scenarioPath, type ScenarioNameState } from "./scenario-name";
+import { looseTranslator, validatedSummary } from "./[id]/validate/validation-view";
+import { REFUSED_QUERY, scenarioPath, validatePath, type ScenarioNameState } from "./scenario-name";
 
 const SIMULATIONS_PATH = "/simulations";
 
@@ -116,4 +119,46 @@ export async function deleteScenarioAction(id: number, leave = false): Promise<v
   refreshData();
   await flashSuccess("scenarioDeleted");
   if (leave === true) redirect(SIMULATIONS_PATH);
+}
+
+/**
+ * Validates a draft with the plan recomputed inside the write, never one sent by the browser (D13).
+ * A refusal, by the plan or by the planned items (#275), rolls everything back and returns to the
+ * confirmation, which says so. A scenario already validated (a second submit) is simply shown.
+ */
+export async function validateScenarioAction(id: number): Promise<void> {
+  await requireSession();
+  const [t, timeZone] = await Promise.all([getTranslations("simulations.validate"), getTimeZone()]);
+  const today = todayIn(timeZone, new Date());
+  let result: ValidationResult & { name: string };
+  try {
+    result = withDatabase((db) => ({
+      name: getScenario(db, id).name,
+      ...validateScenario(db, id, today),
+    }));
+  } catch (error) {
+    if (
+      error instanceof ScenarioValidationError &&
+      error.messageRef.key === "scenarioAlreadyValidated"
+    )
+      redirect(scenarioPath(id));
+    // Unexpected failures are logged with their detail; the confirmation tells the user.
+    if (
+      !(error instanceof ScenarioValidationError) &&
+      !(error instanceof PlannedItemValidationError)
+    )
+      console.error("Scenario validation failed", error);
+    redirect(`${validatePath(id)}?${REFUSED_QUERY}`);
+  }
+
+  refreshData();
+  const { name, endedCount, changedCount, createdItemIds } = result;
+  const changes = validatedSummary(
+    { ended: endedCount, changed: changedCount, created: createdItemIds.length },
+    looseTranslator(t),
+  );
+  await (changes === null
+    ? flashSuccess("scenarioValidatedNotice", { name })
+    : flashSuccess("scenarioValidatedWithChanges", { name, changes }));
+  redirect(scenarioPath(id));
 }
