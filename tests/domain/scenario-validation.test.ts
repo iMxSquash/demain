@@ -15,6 +15,7 @@ import type {
 } from "../../src/domain/modification";
 import type { PlannedSchedule, PlannedVersion } from "../../src/domain/occurrences";
 import {
+  validatePlannedItemEndDate,
   validatePlannedItemInput,
   validatePlannedItemVersion,
 } from "../../src/domain/planned-item";
@@ -125,6 +126,8 @@ function context(overrides: Partial<ValidationContext> = {}): ValidationContext 
       [SALARY, SALARY_SCHEDULE],
     ]),
     goalAmounts: new Map(),
+    blockingOccurrences: new Map(),
+    archivedCategoryIds: new Set(),
     ...overrides,
   };
 }
@@ -765,5 +768,196 @@ describe("planScenarioValidation", () => {
     for (const { input } of created) {
       expect(() => validatePlannedItemInput(input, ledger)).not.toThrow();
     }
+  });
+
+  describe("refusals of the planned item writes (owner, 8 Dec 2026, #275)", () => {
+    it("an end before a settled occurrence is a problem dated the day after it", () => {
+      const result = plan([subscription({})], {
+        blockingOccurrences: new Map([
+          [STREAMING, { settledNominalDates: ["2027-02-05"], overrides: [] }],
+        ]),
+      });
+
+      expect(result).toEqual({
+        changes: [],
+        notes: [],
+        problems: [
+          { modificationId: 1, reason: "plannedItemChangedOccurrence", date: "2027-02-06" },
+        ],
+      });
+    });
+
+    it("a raise over an overridden occurrence is a problem dated the day after it, as the write refuses", () => {
+      const blocking = {
+        settledNominalDates: ["2027-01-28"],
+        overrides: [
+          {
+            nominalDate: "2027-03-30",
+            status: "cancelled" as const,
+            overrideDate: null,
+            overrideAmount: null,
+          },
+        ],
+      };
+      const result = plan([incomeChange()], {
+        blockingOccurrences: new Map([[SALARY, blocking]]),
+      });
+
+      expect(result.problems).toEqual([
+        { modificationId: 1, reason: "plannedItemChangedOccurrence", date: "2027-03-31" },
+      ]);
+      expect(() =>
+        validatePlannedItemVersion(
+          { effectiveFrom: "2027-03-01", repetition: null, amount: 260000 },
+          { item: { ...SALARY_SCHEDULE, kind: "income" }, accountArchived: false, ...blocking },
+        ),
+      ).toThrow();
+      expect(() =>
+        validatePlannedItemVersion(
+          { effectiveFrom: "2027-03-31", repetition: null, amount: 260000 },
+          { item: { ...SALARY_SCHEDULE, kind: "income" }, accountArchived: false, ...blocking },
+        ),
+      ).not.toThrow();
+    });
+
+    it("a change after the last settled occurrence plans its end, which the write accepts", () => {
+      const blocking = { settledNominalDates: ["2026-12-05"], overrides: [] };
+      const result = plan([subscription({})], {
+        blockingOccurrences: new Map([[STREAMING, blocking]]),
+      });
+
+      expect(result.problems).toEqual([]);
+      expect(() =>
+        validatePlannedItemEndDate("2027-01-04", { item: STREAMING_SCHEDULE, ...blocking }),
+      ).not.toThrow();
+      expect(result.changes[0]).toEqual(
+        expect.objectContaining({ kind: "end", endDate: "2027-01-04" }),
+      );
+    });
+
+    describe("a change dated before the start of the item (owner, 8 Dec 2026, #275)", () => {
+      // A synthetic salary that starts on 2027-03-01, after today.
+      const later = new Map([
+        [
+          SALARY,
+          {
+            ...SALARY_SCHEDULE,
+            startDate: "2027-03-01",
+            versions: [version({ effectiveFrom: "2027-03-01", amount: 250000 })],
+          },
+        ],
+      ]);
+
+      it("an end on the start date is a problem", () => {
+        const result = plan([incomeChange({ change: { kind: "end" } })], { schedules: later });
+
+        expect(result.problems).toEqual([{ modificationId: 1, reason: "dateBeforeItemStart" }]);
+        expect(result.changes).toEqual([]);
+      });
+
+      it("a raise before the start date is a problem", () => {
+        const result = plan([incomeChange({ effectiveDate: "2027-02-01" })], { schedules: later });
+
+        expect(result.problems).toEqual([{ modificationId: 1, reason: "dateBeforeItemStart" }]);
+      });
+
+      it("a raise on the start date is planned", () => {
+        const result = plan([incomeChange()], { schedules: later });
+
+        expect(result.problems).toEqual([]);
+        expect(result.changes).toEqual([expect.objectContaining({ kind: "version" })]);
+      });
+
+      it("an end the day after the start date is planned", () => {
+        const result = plan(
+          [incomeChange({ change: { kind: "end" }, effectiveDate: "2027-03-02" })],
+          {
+            schedules: later,
+          },
+        );
+
+        expect(result.changes).toEqual([
+          { kind: "end", modificationId: 1, plannedItemId: SALARY, endDate: "2027-03-01" },
+        ]);
+      });
+    });
+
+    describe("an end on a one-off item (owner, 8 Dec 2026, #275)", () => {
+      const oneOff = (startDate: string) =>
+        new Map([
+          [
+            STREAMING,
+            {
+              ...STREAMING_SCHEDULE,
+              startDate,
+              versions: [version({ effectiveFrom: startDate, repetition: null })],
+            },
+          ],
+        ]);
+
+      it("dated before the change, ends nothing and the rest of the change applies", () => {
+        const result = plan([subscription({})], { schedules: oneOff("2027-01-04") });
+
+        expect(result.problems).toEqual([]);
+        expect(result.changes).toEqual([expect.objectContaining({ kind: "create" })]);
+      });
+
+      it("dated on the day of the change, is a problem", () => {
+        const result = plan([subscription({})], { schedules: oneOff("2027-01-05") });
+
+        expect(result).toEqual({
+          changes: [],
+          notes: [],
+          problems: [{ modificationId: 1, reason: "plannedItemOneOff" }],
+        });
+      });
+    });
+
+    it("a created item in an archived category is a problem, the category of the target included", () => {
+      const archived = new Set([LEISURE]);
+      const result = plan([subscription({}), { ...purchase(), id: 2, position: 1 }], {
+        archivedCategoryIds: archived,
+      });
+
+      expect(result).toEqual({
+        changes: [],
+        notes: [],
+        problems: [
+          { modificationId: 1, reason: "categoryArchived" },
+          { modificationId: 2, reason: "categoryArchived" },
+        ],
+      });
+    });
+
+    it("an estimate override accepts an archived category", () => {
+      const result = plan([budgetChange({ kind: "amount", monthlyAmount: 20000 })], {
+        archivedCategoryIds: new Set([LEISURE]),
+      });
+
+      expect(result.problems).toEqual([]);
+    });
+
+    describe("a savings goal between two currencies", () => {
+      const accounts = [account(CHECKING, 1000000), { ...account(SAVINGS, 0), currency: "USD" }];
+
+      it("is a problem", () => {
+        const result = plan([savingsGoal({ kind: "monthly", amount: 5000, endDate: null })], {
+          accounts,
+        });
+
+        expect(result.problems).toEqual([{ modificationId: 1, reason: "transferCrossCurrency" }]);
+        expect(result.changes).toEqual([]);
+      });
+
+      it("already reached creates nothing and is no problem", () => {
+        const goal = savingsGoal(TARGET_MODE);
+        const result = plan([goal], {
+          accounts,
+          goalAmounts: new Map([[goal.id, { monthlyAmount: 0, status: "alreadyReached" }]]),
+        });
+
+        expect(result).toEqual({ changes: [], notes: [], problems: [] });
+      });
+    });
   });
 });

@@ -5,9 +5,10 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import type { SavingsGoal } from "../../src/domain/modification";
 import { createAccount } from "../../src/ledger/accounts";
 import { getCalendarMonth } from "../../src/ledger/calendar";
-import { createCategory } from "../../src/ledger/categories";
+import { archiveCategory, createCategory } from "../../src/ledger/categories";
 import {
   createPlannedItem,
   getPlannedItem,
@@ -468,14 +469,10 @@ describe("scenario validation", () => {
 
   it("a failure in the middle rolls everything back", () => {
     const monthly = planMonthlyStreaming();
-    // A skipped occurrence after the end the scenario plans: ending the item is refused.
-    saveOccurrenceOverride(db, monthly.id, {
-      nominalDate: "2027-02-05",
-      status: "cancelled",
-      overrideDate: null,
-      overrideAmount: null,
-    });
-    const { scenarioId } = scenarioWith(oneOffPurchase("2026-12-20"), {
+    const {
+      scenarioId,
+      modificationIds: [, subscriptionId],
+    } = scenarioWith(oneOffPurchase("2026-12-20"), {
       type: "subscription_change",
       label: "Streaming yearly",
       parameters: {
@@ -485,12 +482,15 @@ describe("scenario validation", () => {
         startDate: "2027-01-05",
       },
     });
+    // A blank label stored by hand: the plan names the item after it, and its creation is refused
+    // after the end of the monthly item was written.
+    db.update(modifications).set({ label: " " }).where(eq(modifications.id, subscriptionId!)).run();
     expect(
       previewScenarioValidation(db, scenarioId, TODAY).plan.changes.map(({ kind }) => kind),
     ).toEqual(["create", "end", "create"]);
     const before = writtenState(scenarioId);
 
-    expect(() => validateScenario(db, scenarioId, TODAY)).toThrow(/settled or modified/);
+    expect(() => validateScenario(db, scenarioId, TODAY)).toThrow(/name is required/);
 
     expect(writtenState(scenarioId)).toEqual(before);
     expect(
@@ -498,5 +498,236 @@ describe("scenario validation", () => {
         ({ sourceScenarioId }) => sourceScenarioId !== null,
       ),
     ).toEqual([]);
+  });
+
+  describe("the refusals of the planned item writes are problems of the plan (owner, 8 Dec 2026, #275)", () => {
+    /** The preview lists `problems`, and the validation refuses with them and writes nothing. */
+    function expectRefused(scenarioId: number, problems: unknown[]) {
+      expect(previewScenarioValidation(db, scenarioId, TODAY).plan.problems).toEqual(problems);
+      const before = writtenState(scenarioId);
+
+      const refusal = refusalOf(() => validateScenario(db, scenarioId, TODAY));
+
+      expect(refusal.messageRef.key).toBe("scenarioCannotBeValidated");
+      expect(refusal.problems).toEqual(problems);
+      expect(writtenState(scenarioId)).toEqual(before);
+    }
+
+    function salaryFrom(startDate: string) {
+      return createPlannedItem(db, {
+        name: "Salary",
+        kind: "income",
+        accountId: checkingId,
+        startDate,
+        repetition: { kind: "monthly_on_day", day: Number(startDate.slice(8)) },
+        amount: 245_000,
+      });
+    }
+
+    function incomeChange(
+      plannedItemId: number,
+      change: { kind: "end" } | { kind: "amount"; amount: number },
+      effectiveDate: string,
+    ): ModificationInput {
+      return {
+        type: "income_change",
+        label: "Salary change",
+        parameters: { target: { kind: "existing", plannedItemId }, change, effectiveDate },
+      };
+    }
+
+    it("an end over an overridden occurrence names the first date allowed", () => {
+      const monthly = planMonthlyStreaming();
+      saveOccurrenceOverride(db, monthly.id, {
+        nominalDate: "2027-02-05",
+        status: "cancelled",
+        overrideDate: null,
+        overrideAmount: null,
+      });
+      const {
+        scenarioId,
+        modificationIds: [, subscriptionId],
+      } = scenarioWith(oneOffPurchase(), {
+        type: "subscription_change",
+        label: "Streaming yearly",
+        parameters: {
+          target: { kind: "existing", plannedItemId: monthly.id },
+          mode: "yearly",
+          amount: YEARLY_STREAMING,
+          startDate: "2027-01-05",
+        },
+      });
+
+      expectRefused(scenarioId, [
+        {
+          modificationId: subscriptionId,
+          reason: "plannedItemChangedOccurrence",
+          date: "2027-02-06",
+        },
+      ]);
+    });
+
+    it("a raise over an occurrence settled by a transaction dated after today names the first date allowed", () => {
+      const salary = salaryFrom("2026-01-28");
+      const booked = createTransaction(db, {
+        accountId: checkingId,
+        date: "2027-03-28",
+        amount: 245_000,
+        kind: "income",
+        label: "SALARY",
+        categoryId: null,
+      });
+      db.transaction((tx) =>
+        linkTransactionToOccurrence(tx, {
+          transactionId: booked.id,
+          plannedItemId: salary.id,
+          nominalDate: "2027-03-28",
+        }),
+      );
+      const {
+        scenarioId,
+        modificationIds: [raiseId, endId],
+      } = scenarioWith(
+        incomeChange(salary.id, { kind: "amount", amount: 250_000 }, "2027-03-01"),
+        incomeChange(salary.id, { kind: "end" }, "2027-03-28"),
+      );
+
+      expectRefused(scenarioId, [
+        { modificationId: raiseId, reason: "plannedItemChangedOccurrence", date: "2027-03-29" },
+        { modificationId: endId, reason: "plannedItemChangedOccurrence", date: "2027-03-29" },
+      ]);
+    });
+
+    it("an archived category is refused on a created item, the one of the target included, not on an estimate override", () => {
+      const monthly = planMonthlyStreaming();
+      const {
+        scenarioId,
+        modificationIds: [subscriptionId],
+      } = scenarioWith(
+        {
+          type: "subscription_change",
+          label: "Streaming yearly",
+          parameters: {
+            target: { kind: "existing", plannedItemId: monthly.id },
+            mode: "yearly",
+            amount: YEARLY_STREAMING,
+            startDate: "2027-01-05",
+          },
+        },
+        {
+          type: "category_budget_change",
+          label: "Less subscriptions",
+          parameters: {
+            accountId: checkingId,
+            categoryId: subscriptionsId,
+            startMonth: "2027-01",
+            change: { kind: "amount", monthlyAmount: 1_000 },
+          },
+        },
+      );
+      archiveCategory(db, subscriptionsId);
+
+      expectRefused(scenarioId, [{ modificationId: subscriptionId, reason: "categoryArchived" }]);
+    });
+
+    it("a savings goal between two currencies is refused, unless it is already reached", () => {
+      const dollarsId = createAccount(db, {
+        currency: "USD",
+        openingDate: "2026-01-01",
+        name: "Dollar savings",
+        kind: "savings",
+        openingBalance: 100_000,
+      }).id;
+      const goal = (label: string, mode: SavingsGoal["parameters"]["mode"]): ModificationInput => ({
+        type: "savings_goal",
+        label,
+        parameters: {
+          sourceAccountId: checkingId,
+          savingsAccountId: dollarsId,
+          firstTransferDate: "2027-01-15",
+          mode,
+        },
+      });
+      const {
+        scenarioId,
+        modificationIds: [monthlyId],
+      } = scenarioWith(
+        goal("Trip", { kind: "monthly", amount: 5_000, endDate: null }),
+        goal("Reached", { kind: "target", targetAmount: 50_000, targetDate: "2027-06-30" }),
+      );
+
+      expectRefused(scenarioId, [{ modificationId: monthlyId, reason: "transferCrossCurrency" }]);
+    });
+
+    it("an end on the start date of the item is refused, a raise on it is not", () => {
+      const salary = salaryFrom("2027-03-01");
+      const {
+        scenarioId,
+        modificationIds: [, endId],
+      } = scenarioWith(
+        incomeChange(salary.id, { kind: "amount", amount: 250_000 }, "2027-03-01"),
+        incomeChange(salary.id, { kind: "end" }, "2027-03-01"),
+      );
+
+      expectRefused(scenarioId, [{ modificationId: endId, reason: "dateBeforeItemStart" }]);
+    });
+
+    it("a raise before the start date of the item is refused", () => {
+      const salary = salaryFrom("2027-03-01");
+      const {
+        scenarioId,
+        modificationIds: [raiseId],
+      } = scenarioWith(incomeChange(salary.id, { kind: "amount", amount: 250_000 }, "2027-02-01"));
+
+      expectRefused(scenarioId, [{ modificationId: raiseId, reason: "dateBeforeItemStart" }]);
+    });
+
+    describe("a subscription change on a one-off expense", () => {
+      function oneOffOn(date: string) {
+        return createPlannedItem(db, {
+          name: "Concert",
+          kind: "expense",
+          accountId: checkingId,
+          categoryId: subscriptionsId,
+          startDate: date,
+          repetition: null,
+          amount: -8_000,
+        });
+      }
+
+      function yearlyFrom(plannedItemId: number): ModificationInput {
+        return {
+          type: "subscription_change",
+          label: "Concerts yearly",
+          parameters: {
+            target: { kind: "existing", plannedItemId },
+            mode: "yearly",
+            amount: 9_000,
+            startDate: "2027-01-05",
+          },
+        };
+      }
+
+      it("dated before the change ends nothing and creates the new item", () => {
+        const concert = oneOffOn("2027-01-04");
+        const { scenarioId } = scenarioWith(yearlyFrom(concert.id));
+
+        expect(validateScenario(db, scenarioId, TODAY)).toMatchObject({
+          endedCount: 0,
+          createdItemIds: [expect.any(Number)],
+        });
+        expect(getPlannedItem(db, concert.id).endDate).toBeNull();
+      });
+
+      it("dated on the day of the change is refused", () => {
+        const concert = oneOffOn("2027-01-05");
+        const {
+          scenarioId,
+          modificationIds: [changeId],
+        } = scenarioWith(yearlyFrom(concert.id));
+
+        expectRefused(scenarioId, [{ modificationId: changeId, reason: "plannedItemOneOff" }]);
+      });
+    });
   });
 });

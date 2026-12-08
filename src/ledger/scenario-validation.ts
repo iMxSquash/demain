@@ -11,9 +11,12 @@ import { planScenarioValidation, type ValidationPlan } from "../domain/scenario-
 import { evaluateScenario } from "../domain/simulation";
 import type { AppDatabase } from "../storage/database";
 import { scenarios } from "../storage/schema";
+import { listCategories } from "./categories";
 import {
   addPlannedItemVersion,
   createPlannedItem,
+  listPlannedItems,
+  readSettledNominalDates,
   saveOccurrenceOverride,
   setPlannedItemEnd,
 } from "./planned-items";
@@ -75,11 +78,25 @@ function planOf(db: Reader, scenarioId: number, today: string): ValidationPlan {
   const goals =
     targetDate === null ? [] : evaluateScenario({ ...data.input, range }, modifications).goals;
   const goalAmounts = new Map(goals.map((goal) => [goal.modificationId, goal]));
+  // What the planned item writes check, read as they read it (#275).
+  const blockingOccurrences = new Map(
+    listPlannedItems(db, { includeCancelled: false }).map(({ id, overrides }) => [
+      id,
+      { settledNominalDates: readSettledNominalDates(db, id), overrides },
+    ]),
+  );
+  const archivedCategoryIds = new Set(
+    listCategories(db, { includeArchived: true }).flatMap(({ id, archived }) =>
+      archived ? [id] : [],
+    ),
+  );
   const plan = planScenarioValidation(modifications, {
     ...data.context,
     range,
     schedules: data.schedules,
     goalAmounts,
+    blockingOccurrences,
+    archivedCategoryIds,
   });
   // A stored modification whose parameters no longer pass is a problem too (D6).
   return { ...plan, problems: [...invalid, ...plan.problems] };

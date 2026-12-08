@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../messages/en.json";
 import fr from "../../../messages/fr.json";
+import type { ModificationProblemReason } from "../../../src/domain/modification";
 import { decodeFlash, FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
 import { loadScenarioPage } from "../../../src/app/simulations/data";
 import { validateScenarioAction } from "../../../src/app/simulations/actions";
@@ -318,7 +319,33 @@ describe("validating a scenario from the app", () => {
     expect(flashed()).toBeNull();
   });
 
-  it("a write the planned items refuse comes back to the confirmation and changes nothing (#275)", async () => {
+  it("every problem reason has a message in English and in French (ADR-014)", () => {
+    // `satisfies` fails to compile when a reason is added without being listed here.
+    const reasons = Object.keys({
+      accountMissing: true,
+      accountArchived: true,
+      categoryMissing: true,
+      plannedItemMissing: true,
+      plannedItemKind: true,
+      accountKind: true,
+      dateNotAfterToday: true,
+      parametersInvalid: true,
+      goalUnreachable: true,
+      plannedItemEnded: true,
+      plannedItemChangedOccurrence: true,
+      categoryArchived: true,
+      transferCrossCurrency: true,
+      dateBeforeItemStart: true,
+      plannedItemOneOff: true,
+    } satisfies Record<ModificationProblemReason, true>);
+
+    for (const messages of [en, fr])
+      expect(Object.keys(messages.simulations.editor.problems)).toEqual(
+        expect.arrayContaining(reasons),
+      );
+  });
+
+  it("a change the planned item write would refuse is listed with the first date allowed (#275)", async () => {
     const monthly = monthlyStreaming();
     // A skipped occurrence after the end the scenario plans: ending the item is refused.
     saveOccurrenceOverride(db, monthly, {
@@ -328,14 +355,17 @@ describe("validating a scenario from the app", () => {
       overrideAmount: null,
     });
     const { scenarioId } = scenarioWith(yearly(monthly));
-    expect(previewScenarioValidation(db, scenarioId, TODAY).plan.problems).toEqual([]);
-    const before = listPlannedItems(db, { includeCancelled: true });
+    const { page, plan } = view(scenarioId);
 
+    expect(refusalRows(plan, page, editorT, "en").map(({ problems }) => problems)).toEqual([
+      [
+        "an occurrence of the planned item on or after this date is already paid or changed. Choose Feb 6, 2027 or later.",
+      ],
+    ]);
     await expect(validateScenarioAction(scenarioId)).rejects.toThrow(
       new RegExp(`^redirect:/simulations/${scenarioId}/validate\\?refused=1$`),
     );
     expect(getScenario(db, scenarioId).status).toBe("draft");
-    expect(listPlannedItems(db, { includeCancelled: true })).toEqual(before);
     expect(getSimulationSettings(db).overrides).toEqual([]);
   });
 
