@@ -86,9 +86,9 @@ function planOf(db: Reader, scenarioId: number, today: string): ValidationPlan {
     ]),
   );
   const archivedCategoryIds = new Set(
-    listCategories(db, { includeArchived: true }).flatMap(({ id, archived }) =>
-      archived ? [id] : [],
-    ),
+    listCategories(db, { includeArchived: true })
+      .filter(({ archived }) => archived)
+      .map(({ id }) => id),
   );
   const plan = planScenarioValidation(modifications, {
     ...data.context,
