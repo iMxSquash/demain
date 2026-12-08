@@ -865,9 +865,7 @@
         "one_off_purchase": "From {label}, a one-off purchase.",
         "loan": "From {label}, a loan.",
         "income_change": "From {label}, an income change.",
-        "savings_goal": "From {label}, a savings goal.",
-        "interest_projection": "From {label}, an interest projection.",
-        "category_budget_change": "From {label}, a category budget change."
+        "savings_goal": "From {label}, a savings goal."
       },
       "repetition": {
         "monthlyOnDay": "monthly on day {day}",
@@ -886,7 +884,6 @@
       "keepDraft": "Keep it as a draft",
       "refusedHeading": "{name} cannot be validated",
       "refusedIntro": "Nothing was changed. Edit or delete each modification below, then validate again.",
-      "edit": "Edit {label}",
       "backTo": "Back to {name}",
       "writeRefused": "{name} could not be validated. Nothing was changed.",
       "toast": {
@@ -896,7 +893,6 @@
           "created": "{count, plural, one {# planned item created} other {# planned items created}}"
         },
         "next": {
-          "ended": "{count} ended",
           "changed": "{count} changed",
           "created": "{count} created"
         }

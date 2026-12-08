@@ -333,6 +333,7 @@ describe("scenario validation", () => {
       },
     });
     expect(validateScenario(db, scenarioId, TODAY)).toEqual({
+      name: "Plan",
       createdItemIds: [],
       endedCount: 0,
       changedCount: 0,

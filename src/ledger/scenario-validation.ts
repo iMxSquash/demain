@@ -7,11 +7,7 @@ import { eq } from "drizzle-orm";
 import { horizonRange } from "../domain/horizon";
 import { messageRef } from "../domain/message";
 import type { Modification } from "../domain/modification";
-import {
-  planScenarioValidation,
-  type PlannedItemChange,
-  type ValidationPlan,
-} from "../domain/scenario-validation";
+import { planScenarioValidation, type ValidationPlan } from "../domain/scenario-validation";
 import { evaluateScenario } from "../domain/simulation";
 import type { AppDatabase } from "../storage/database";
 import { scenarios } from "../storage/schema";
@@ -100,6 +96,7 @@ export function previewScenarioValidation(
 
 /** What a validation wrote: the planned items created, and how many were ended or given a version. */
 export interface ValidationResult {
+  name: string;
   createdItemIds: number[];
   endedCount: number;
   changedCount: number;
@@ -125,11 +122,15 @@ export function validateScenario(
       );
 
     const createdItemIds: number[] = [];
+    let endedCount = 0;
+    let changedCount = 0;
     for (const change of changes) {
       if (change.kind === "end") {
         setPlannedItemEnd(tx, change.plannedItemId, change.endDate);
+        endedCount += 1;
       } else if (change.kind === "version") {
         addPlannedItemVersion(tx, change.plannedItemId, change.input);
+        changedCount += 1;
       } else {
         const { id } = createPlannedItem(tx, change.input, { sourceScenarioId: scenarioId });
         createdItemIds.push(id);
@@ -149,12 +150,13 @@ export function validateScenario(
       const { accountId, categoryId, monthlyAmount } = note;
       setEstimateOverride(tx, { accountId, categoryId, monthlyAmount });
     }
-    tx.update(scenarios)
+    // The plan was read for a draft that exists, so the update finds its row.
+    const { name } = tx
+      .update(scenarios)
       .set({ status: "validated", validatedAt: today })
       .where(eq(scenarios.id, scenarioId))
-      .run();
-    const countOf = (kind: PlannedItemChange["kind"]) =>
-      changes.filter((change) => change.kind === kind).length;
-    return { createdItemIds, endedCount: countOf("end"), changedCount: countOf("version") };
+      .returning({ name: scenarios.name })
+      .get()!;
+    return { name, createdItemIds, endedCount, changedCount };
   });
 }

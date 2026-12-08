@@ -865,9 +865,7 @@
         "one_off_purchase": "D'après {label}, un achat ponctuel.",
         "loan": "D'après {label}, un prêt.",
         "income_change": "D'après {label}, un changement de revenu.",
-        "savings_goal": "D'après {label}, un objectif d'épargne.",
-        "interest_projection": "D'après {label}, une projection d'intérêts.",
-        "category_budget_change": "D'après {label}, un changement de budget de catégorie."
+        "savings_goal": "D'après {label}, un objectif d'épargne."
       },
       "repetition": {
         "monthlyOnDay": "tous les mois le {day}",
@@ -886,7 +884,6 @@
       "keepDraft": "Le garder en brouillon",
       "refusedHeading": "{name} ne peut pas être validé",
       "refusedIntro": "Rien n'a été changé. Modifiez ou supprimez chaque modification ci-dessous, puis validez à nouveau.",
-      "edit": "Modifier {label}",
       "backTo": "Retour à {name}",
       "writeRefused": "{name} n'a pas pu être validé. Rien n'a été changé.",
       "toast": {
@@ -896,7 +893,6 @@
           "created": "{count, plural, one {# élément planifié créé} other {# éléments planifiés créés}}"
         },
         "next": {
-          "ended": "{count, plural, one {# terminé} other {# terminés}}",
           "changed": "{count, plural, one {# modifié} other {# modifiés}}",
           "created": "{count, plural, one {# créé} other {# créés}}"
         }

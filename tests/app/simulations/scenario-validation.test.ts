@@ -35,7 +35,6 @@ import { previewScenarioValidation } from "../../../src/ledger/scenario-validati
 import { getSimulationSettings } from "../../../src/ledger/simulation-settings";
 import { createTransaction } from "../../../src/ledger/transactions";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
-import { translateKey } from "../translate-key";
 
 const holder = vi.hoisted(() => ({
   db: null as unknown,
@@ -69,7 +68,6 @@ vi.mock("next-intl/server", () => ({
     return (key: string, values?: Record<string, string>) => t(key as "copyName", values);
   },
 }));
-vi.mock("../../../src/app/translator", () => ({ getTranslator: async () => translateKey }));
 vi.mock("../../../src/app/data-cache", () => ({ refreshData: holder.refreshData }));
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: holder.requireSession }));
 vi.mock("../../../src/storage/with-database", () => ({

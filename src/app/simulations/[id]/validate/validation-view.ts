@@ -6,6 +6,7 @@ import type { PlannedItemChange, ValidationPlan } from "../../../../domain/scena
 import { formatCalendarDate, formatDayMonth, formatMonth } from "../../../../i18n/dates";
 import { repetitionText, type ScheduleTranslate } from "../../../planned/planned-item-view";
 import type { ScenarioPageData } from "../../data";
+import { signedAmount } from "../modification-targets";
 import { flattenRows, modificationRows, type EditorTranslate } from "../scenario-view";
 
 // The confirmation of a validation in words (DESIGN section 20, "Validate a draft"), written on the
@@ -28,12 +29,6 @@ export interface ChangeRow {
 }
 
 type Lookups = Pick<ScenarioPageData, "scenario" | "accounts" | "categories" | "targets">;
-
-/** Income carries a plus, an expense its minus (DESIGN section 20, "Signs in words and symbols"). */
-function signedAmount(amount: number, currency: string, locale: string): string {
-  const text = formatAmount(amount, currency, locale);
-  return amount > 0 ? `+${text}` : text;
-}
 
 /** "monthly on day 15", "yearly on 5 Jan": inside a sentence, so in lower case. */
 function repetitionWords(
@@ -176,7 +171,7 @@ export function noteTexts(
   });
 }
 
-export type RefusalRow = Pick<
+type RefusalRow = Pick<
   ReturnType<typeof modificationRows>[number],
   "id" | "label" | "typeText" | "problems" | "editHref"
 >;
@@ -199,7 +194,7 @@ export function refusalRows(
     }));
 }
 
-export interface ValidationCounts {
+interface ValidationCounts {
   ended: number;
   changed: number;
   created: number;

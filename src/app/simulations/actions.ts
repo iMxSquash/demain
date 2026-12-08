@@ -21,7 +21,7 @@ import { refreshData } from "../data-cache";
 import { flashError, flashSuccess } from "../feedback/flash";
 import { getTranslator } from "../translator";
 import { looseTranslator, validatedSummary } from "./[id]/validate/validation-view";
-import { REFUSED_QUERY, scenarioPath, validatePath, type ScenarioNameState } from "./scenario-name";
+import { scenarioPath, validatePath, type ScenarioNameState } from "./scenario-name";
 
 const SIMULATIONS_PATH = "/simulations";
 
@@ -130,12 +130,9 @@ export async function validateScenarioAction(id: number): Promise<void> {
   await requireSession();
   const [t, timeZone] = await Promise.all([getTranslations("simulations.validate"), getTimeZone()]);
   const today = todayIn(timeZone, new Date());
-  let result: ValidationResult & { name: string };
+  let result: ValidationResult;
   try {
-    result = withDatabase((db) => ({
-      name: getScenario(db, id).name,
-      ...validateScenario(db, id, today),
-    }));
+    result = withDatabase((db) => validateScenario(db, id, today));
   } catch (error) {
     if (
       error instanceof ScenarioValidationError &&
@@ -148,7 +145,7 @@ export async function validateScenarioAction(id: number): Promise<void> {
       !(error instanceof PlannedItemValidationError)
     )
       console.error("Scenario validation failed", error);
-    redirect(`${validatePath(id)}?${REFUSED_QUERY}`);
+    redirect(`${validatePath(id)}?refused=1`);
   }
 
   refreshData();

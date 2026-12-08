@@ -71,13 +71,10 @@ async function Validation({ params, searchParams }: PageProps) {
   // The page reads the database: it must run per request, never at build time.
   await connection();
   const today = todayIn(await getTimeZone(), new Date());
-  const [data, preview] = await Promise.all([
-    readScenarioPage(id),
-    readValidationPreview(id, today),
-  ]);
+  const [data, plan] = await Promise.all([readScenarioPage(id), readValidationPreview(id, today)]);
   if (data === null) notFound();
   // Already validated (a second tab, the back button): its page says so (D14).
-  if (data.scenario.status !== "draft" || !preview.ok) redirect(scenarioPath(id));
+  if (data.scenario.status !== "draft" || plan === null) redirect(scenarioPath(id));
   const { refused } = await searchParams;
   const [t, simulations, editor, planned, locale] = await Promise.all([
     getTranslations("simulations.validate"),
@@ -86,7 +83,7 @@ async function Validation({ params, searchParams }: PageProps) {
     getTranslations("planned"),
     getLocale(),
   ]);
-  const { plan } = preview;
+  const validateT = looseTranslator(t);
   const { name } = data.scenario;
   const isRefused = plan.problems.length > 0;
 
@@ -140,7 +137,7 @@ async function Validation({ params, searchParams }: PageProps) {
                     {row.editHref === null ? null : (
                       <p className="mt-2 -ml-2">
                         <Link href={row.editHref} className={LINK_BUTTON_CLASS}>
-                          {t("edit", { label: row.label })}
+                          {editor("edit", { label: row.label })}
                         </Link>
                       </p>
                     )}
@@ -158,9 +155,9 @@ async function Validation({ params, searchParams }: PageProps) {
           <Confirmation
             id={id}
             name={name}
-            changes={changeRows(plan, data, looseTranslator(t), looseTranslator(planned), locale)}
-            notes={noteTexts(plan, data, looseTranslator(t), locale)}
-            t={looseTranslator(t)}
+            changes={changeRows(plan, data, validateT, looseTranslator(planned), locale)}
+            notes={noteTexts(plan, data, validateT, locale)}
+            t={validateT}
           />
         )}
       </div>

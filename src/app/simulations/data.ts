@@ -74,18 +74,18 @@ export async function readComparison(
   });
 }
 
-/** The plan of a draft's validation; a refusal (unknown or validated scenario) is data, as above. */
+/** The plan of a draft's validation; null for an unknown or validated scenario. */
 export async function readValidationPreview(
   id: number,
   today: string,
-): Promise<{ ok: true; plan: ValidationPlan } | { ok: false; error: MessageRef }> {
+): Promise<ValidationPlan | null> {
   "use cache";
   tagDataRead();
   return withDatabase((db) => {
     try {
-      return { ok: true, plan: previewScenarioValidation(db, id, today).plan };
+      return previewScenarioValidation(db, id, today).plan;
     } catch (error) {
-      if (error instanceof ScenarioValidationError) return { ok: false, error: error.messageRef };
+      if (error instanceof ScenarioValidationError) return null;
       throw error;
     }
   });
