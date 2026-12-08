@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import type { ModificationProblem } from "../../../domain/modification";
 import { MAX_LIFE_EVENT_CHILDREN } from "../../../domain/modification-parameters";
+import { formatCalendarDate } from "../../../i18n/dates";
 import type { ScenarioDetail, StoredModification } from "../../../ledger/scenarios";
 import { scenarioPath } from "../scenario-name";
 import {
@@ -38,17 +39,21 @@ export interface ModificationRow {
 }
 
 function problemText(
-  { reason }: ModificationProblem,
+  { reason, date }: ModificationProblem,
   modification: StoredModification,
   childCount: number,
   t: EditorTranslate,
+  locale: string,
 ): string {
   if (reason === "parametersInvalid" && modification.type === "life_event" && childCount === 0)
     return t("problems.lifeEventEmpty");
   // The start of a category budget change is a month, which may be the month of today (D7).
   if (reason === "dateNotAfterToday" && modification.type === "category_budget_change")
     return t("problems.startMonthPassed");
-  return t(`problems.${reason}`);
+  return t(
+    `problems.${reason}`,
+    date === undefined ? undefined : { date: formatCalendarDate(date, locale) },
+  );
 }
 
 /** The rows of the scenario's list by position, the children of a life event under it. */
@@ -94,7 +99,7 @@ export function modificationRows({
             : form.summary(modification.parameters, context),
       problems: problems
         .filter(({ modificationId }) => modificationId === modification.id)
-        .map((problem) => problemText(problem, modification, children.length, t)),
+        .map((problem) => problemText(problem, modification, children.length, t, locale)),
       editHref: form === undefined ? null : editModificationPath(scenario.id, modification.id),
       deleteMessage: isEvent
         ? t("deleteLifeEvent", { count: children.length, scenario: scenario.name })

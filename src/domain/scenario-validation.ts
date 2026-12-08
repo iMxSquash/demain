@@ -24,7 +24,10 @@ import {
 import { divideRound } from "./money";
 import type { PlannedSchedule } from "./occurrences";
 import {
+  isOneOff,
+  latestBlockingNominalDate,
   versionInEffectAt,
+  type BlockingOccurrences,
   type PlannedItemInput,
   type PlannedItemVersionInput,
 } from "./planned-item";
@@ -73,6 +76,10 @@ export interface ValidationContext extends ModificationContext {
   schedules: ReadonlyMap<number, PlannedSchedule>;
   /** Monthly amount of each savings goal, from the GoalOutcomes of the evaluation. */
   goalAmounts: ReadonlyMap<number, { monthlyAmount: number; status: GoalOutcome["status"] }>;
+  /** The settled and overridden occurrences of each item, as the planned item writes read them. */
+  blockingOccurrences: ReadonlyMap<number, BlockingOccurrences>;
+  /** Stage A reads every category, archived ones included: an estimate override accepts them. */
+  archivedCategoryIds: ReadonlySet<number>;
 }
 
 interface Planned {
@@ -80,10 +87,13 @@ interface Planned {
   notes: ValidationNote[];
 }
 
+/** Why a modification cannot be planned, with the date its reason names. */
+type Refusal = ModificationProblemReason | { reason: ModificationProblemReason; date: string };
+
 type Planner<M extends ChildModification> = (
   modification: M,
   context: ValidationContext,
-) => Planned | ModificationProblemReason;
+) => Planned | Refusal;
 
 const NOTHING: Planned = { changes: [], notes: [] };
 
@@ -112,21 +122,42 @@ function endsBefore({ endDate }: PlannedSchedule, date: string): boolean {
   return endDate !== null && endDate < date;
 }
 
-/** The end the day before `date`, unless the item already ends before it (owner, 27 Nov 2026, #231). */
+// The write keeps a settled or overridden occurrence as it is: a change from `date` that would end
+// or rewrite one is refused, and the first date it could take effect is the day after the last one.
+function changedOccurrenceFrom(
+  plannedItemId: number,
+  date: string,
+  { blockingOccurrences }: ValidationContext,
+): Refusal | null {
+  const blocking = blockingOccurrences.get(plannedItemId);
+  const latest = blocking === undefined ? null : latestBlockingNominalDate(blocking);
+  if (latest === null || latest < date) return null;
+  return { reason: "plannedItemChangedOccurrence", date: addDays(latest, 1) };
+}
+
+/**
+ * The end the day before `date`, unless the item already ends before it (owner, 27 Nov 2026, #231)
+ * or is a one-off before it (owner, 8 Dec 2026, #275).
+ */
 function endBefore(
   modificationId: number,
   plannedItemId: number,
   schedule: PlannedSchedule,
   date: string,
-): PlannedItemChange[] {
+  context: ValidationContext,
+): PlannedItemChange[] | Refusal {
   if (endsBefore(schedule, date)) return [];
+  if (isOneOff(schedule.versions)) return schedule.startDate < date ? [] : "plannedItemOneOff";
+  if (date <= schedule.startDate) return "dateBeforeItemStart";
+  const blocked = changedOccurrenceFrom(plannedItemId, date, context);
+  if (blocked !== null) return blocked;
   return [{ kind: "end", modificationId, plannedItemId, endDate: addDays(date, -1) }];
 }
 
 function planSubscriptionChange(
   { id, label, parameters }: SubscriptionChange,
   context: ValidationContext,
-): Planned | ModificationProblemReason {
+): Planned | Refusal {
   const { target, mode, amount, startDate } = parameters;
   const destination = subscriptionDestination(target, context);
   if (typeof destination === "string") return destination;
@@ -134,7 +165,9 @@ function planSubscriptionChange(
   if (target.kind === "existing") {
     const schedule = scheduleOf(target.plannedItemId, context);
     if (typeof schedule === "string") return schedule;
-    changes.push(...endBefore(id, target.plannedItemId, schedule, startDate));
+    const ended = endBefore(id, target.plannedItemId, schedule, startDate, context);
+    if (!Array.isArray(ended)) return ended;
+    changes.push(...ended);
   }
   if (mode !== "none" && amount !== undefined) {
     changes.push(
@@ -210,7 +243,7 @@ function planLoan({ id, label, parameters }: Loan): Planned {
 function planIncomeChange(
   { id, label, parameters }: IncomeChange,
   context: ValidationContext,
-): Planned | ModificationProblemReason {
+): Planned | Refusal {
   const { target, change, effectiveDate } = parameters;
   if (target.kind === "new") {
     // Stage A refuses an end on a new income.
@@ -231,10 +264,15 @@ function planIncomeChange(
   const { plannedItemId } = target;
   const schedule = scheduleOf(plannedItemId, context);
   if (typeof schedule === "string") return schedule;
-  if (change.kind === "end")
-    return { changes: endBefore(id, plannedItemId, schedule, effectiveDate), notes: [] };
+  if (change.kind === "end") {
+    const ended = endBefore(id, plannedItemId, schedule, effectiveDate, context);
+    return Array.isArray(ended) ? { changes: ended, notes: [] } : ended;
+  }
   // A raise on an item already over would revive it (owner, 27 Nov 2026, #231).
   if (endsBefore(schedule, effectiveDate)) return "plannedItemEnded";
+  if (effectiveDate < schedule.startDate) return "dateBeforeItemStart";
+  const blocked = changedOccurrenceFrom(plannedItemId, effectiveDate, context);
+  if (blocked !== null) return blocked;
   const inEffect = versionInEffectAt(schedule.versions, effectiveDate);
   const input: PlannedItemVersionInput = {
     effectiveFrom: effectiveDate,
@@ -320,6 +358,22 @@ function planCategoryBudgetChange(
   return { changes: [], notes: [note] };
 }
 
+/** Why the write would refuse a planned item the modification creates (owner, 8 Dec 2026, #275). */
+function creationProblem(
+  changes: readonly PlannedItemChange[],
+  { accounts, archivedCategoryIds }: ValidationContext,
+): ModificationProblemReason | null {
+  const currencyOf = (id: number) => accounts.find((account) => account.id === id)?.currency;
+  for (const change of changes) {
+    if (change.kind !== "create") continue;
+    const { accountId, destinationAccountId, categoryId } = change.input;
+    if (categoryId != null && archivedCategoryIds.has(categoryId)) return "categoryArchived";
+    if (destinationAccountId != null && currencyOf(destinationAccountId) !== currencyOf(accountId))
+      return "transferCrossCurrency";
+  }
+  return null;
+}
+
 /** One entry per type of the union, as in stage A. A life event is expanded before. */
 const PLANNERS: { [M in ChildModification as M["type"]]: Planner<M> } = {
   subscription_change: planSubscriptionChange,
@@ -348,10 +402,13 @@ const PLANNERS: { [M in ChildModification as M["type"]]: Planner<M> } = {
   category_budget_change: planCategoryBudgetChange,
 };
 
-function planOne(modification: ChildModification, context: ValidationContext) {
+/** The plan of one modification, or why it cannot apply, the refusals of its creations included. */
+function planOne(modification: ChildModification, context: ValidationContext): Planned | Refusal {
   // The mapped table pairs each type with the planner of that type.
   const planner = PLANNERS[modification.type] as Planner<ChildModification>;
-  return planner(modification, context);
+  const planned = planner(modification, context);
+  if (typeof planned === "string" || "reason" in planned) return planned;
+  return creationProblem(planned.changes, context) ?? planned;
 }
 
 /**
@@ -374,8 +431,9 @@ export function planScenarioValidation(
   const schedules = new Map(context.schedules);
   for (const modification of stageA.applied) {
     const planned = planOne(modification, { ...context, schedules });
-    if (typeof planned === "string") {
-      plan.problems.push({ modificationId: modification.id, reason: planned });
+    if (typeof planned === "string" || "reason" in planned) {
+      const refusal = typeof planned === "string" ? { reason: planned } : planned;
+      plan.problems.push({ modificationId: modification.id, ...refusal });
       continue;
     }
     for (const change of planned.changes) {

@@ -156,11 +156,23 @@ export type ModificationProblemReason =
   | "parametersInvalid"
   | "goalUnreachable"
   /** A raise on an existing item that ends before the effective date (owner, 27 Nov 2026, #231). */
-  | "plannedItemEnded";
+  | "plannedItemEnded"
+  // Reported by the validation only, as the planned item writes would refuse them (owner, 8 Dec
+  // 2026, #275).
+  /** A settled or overridden occurrence on or after the date: `date` is the first date allowed. */
+  | "plannedItemChangedOccurrence"
+  | "categoryArchived"
+  | "transferCrossCurrency"
+  /** An end on or before the start of the item, or a version before it. */
+  | "dateBeforeItemStart"
+  /** An end on a one-off item that falls on or after the date of the change. */
+  | "plannedItemOneOff";
 
 export interface ModificationProblem {
   modificationId: number;
   reason: ModificationProblemReason;
+  /** YYYY-MM-DD, for the reasons that name a date. */
+  date?: string;
 }
 
 export interface ModificationContext {

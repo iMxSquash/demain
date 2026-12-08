@@ -707,7 +707,12 @@
         "parametersInvalid": "cette modification ne peut pas être lue. Modifiez-la ou supprimez-la.",
         "lifeEventEmpty": "un événement de vie contient au moins une modification. Ajoutez-en une à cet événement.",
         "goalUnreachable": "l'objectif ne peut pas être atteint : les plafonds du compte d'épargne et de ses comptes de débordement sont trop bas.",
-        "plannedItemEnded": "le revenu se termine avant la date d'effet, il ne peut donc pas être augmenté à cette date."
+        "plannedItemEnded": "le revenu se termine avant la date d'effet, il ne peut donc pas être augmenté à cette date.",
+        "plannedItemChangedOccurrence": "une occurrence de l'élément planifié à cette date ou après est déjà réglée ou modifiée. Choisissez le {date} ou une date suivante.",
+        "categoryArchived": "la catégorie de cette modification est archivée.",
+        "transferCrossCurrency": "les deux comptes de cet objectif d'épargne n'ont pas la même devise.",
+        "dateBeforeItemStart": "l'élément planifié commence à cette date ou après, il ne peut donc pas être changé à cette date. Choisissez une date plus tardive.",
+        "plannedItemOneOff": "l'élément planifié est un événement ponctuel à cette date ou après, il ne peut donc pas être arrêté. Choisissez une date plus tardive."
       },
       "form": {
         "newMetaTitle": "Nouvelle modification | Demain",

@@ -305,8 +305,10 @@ export function deletePlannedItem(db: AppDatabase, itemId: number): void {
   });
 }
 
-// Called inside the transaction of the write: a match recorded in between cannot slip through.
-function readSettledNominalDates(tx: Reader, itemId: number): string[] {
+// Called inside the transaction of the write: a match recorded in between cannot slip through. The
+// validation of a scenario reads them the same way, whatever their date, so that its plan sees what
+// the write refuses.
+export function readSettledNominalDates(tx: Reader, itemId: number): string[] {
   return tx
     .select({ occurrenceDate: transactions.occurrenceDate })
     .from(transactions)

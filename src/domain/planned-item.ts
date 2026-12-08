@@ -617,7 +617,7 @@ function assertVersionDateInRange(effectiveFrom: string, item: VersionChangeCont
   }
 }
 
-interface BlockingOccurrences {
+export interface BlockingOccurrences {
   /** Nominal dates of the occurrences settled by a transaction, partial provisions included. */
   settledNominalDates: readonly string[];
   overrides: readonly OccurrenceOverride[];
@@ -626,7 +626,7 @@ interface BlockingOccurrences {
 // A settled or overridden occurrence keeps the date, amount and link it was given: a change that
 // would reach back over one, or stop the schedule before it, is refused so that history is never
 // rewritten or hidden.
-function latestBlockingNominalDate(context: BlockingOccurrences): string | null {
+export function latestBlockingNominalDate(context: BlockingOccurrences): string | null {
   return (
     [...context.settledNominalDates, ...context.overrides.map((override) => override.nominalDate)]
       .sort()

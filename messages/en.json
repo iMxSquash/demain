@@ -707,7 +707,12 @@
         "parametersInvalid": "this modification cannot be read. Edit it, or delete it.",
         "lifeEventEmpty": "a life event needs at least one modification. Add one to this event.",
         "goalUnreachable": "the target cannot be reached: the ceilings of the savings account and its overflow accounts are too low.",
-        "plannedItemEnded": "the income ends before the effective date, so it cannot be raised then."
+        "plannedItemEnded": "the income ends before the effective date, so it cannot be raised then.",
+        "plannedItemChangedOccurrence": "an occurrence of the planned item on or after this date is already paid or changed. Choose {date} or later.",
+        "categoryArchived": "the category of this modification is archived.",
+        "transferCrossCurrency": "the two accounts of this savings goal use different currencies.",
+        "dateBeforeItemStart": "the planned item starts on or after this date, so it cannot be changed then. Choose a later date.",
+        "plannedItemOneOff": "the planned item is a one-off event on or after this date, so it cannot be ended. Choose a later date."
       },
       "form": {
         "newMetaTitle": "New modification | Demain",
