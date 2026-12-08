@@ -7,7 +7,11 @@ import { eq } from "drizzle-orm";
 import { horizonRange } from "../domain/horizon";
 import { messageRef } from "../domain/message";
 import type { Modification } from "../domain/modification";
-import { planScenarioValidation, type ValidationPlan } from "../domain/scenario-validation";
+import {
+  planScenarioValidation,
+  type PlannedItemChange,
+  type ValidationPlan,
+} from "../domain/scenario-validation";
 import { evaluateScenario } from "../domain/simulation";
 import type { AppDatabase } from "../storage/database";
 import { scenarios } from "../storage/schema";
@@ -94,6 +98,13 @@ export function previewScenarioValidation(
   return { scenarioId, plan: planOf(db, scenarioId, today) };
 }
 
+/** What a validation wrote: the planned items created, and how many were ended or given a version. */
+export interface ValidationResult {
+  createdItemIds: number[];
+  endedCount: number;
+  changedCount: number;
+}
+
 /**
  * Applies the plan computed here, in the transaction of the write, never one received from the
  * browser. Refused as a whole, with every reason, when the plan has problems (D13): any failure
@@ -103,7 +114,7 @@ export function validateScenario(
   db: AppDatabase,
   scenarioId: number,
   today: string,
-): { createdItemIds: number[] } {
+): ValidationResult {
   return db.transaction((tx) => {
     const { changes, notes, problems } = planOf(tx, scenarioId, today);
     if (problems.length > 0)
@@ -142,6 +153,8 @@ export function validateScenario(
       .set({ status: "validated", validatedAt: today })
       .where(eq(scenarios.id, scenarioId))
       .run();
-    return { createdItemIds };
+    const countOf = (kind: PlannedItemChange["kind"]) =>
+      changes.filter((change) => change.kind === kind).length;
+    return { createdItemIds, endedCount: countOf("end"), changedCount: countOf("version") };
   });
 }

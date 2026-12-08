@@ -132,9 +132,10 @@ describe("scenario validation", () => {
     const monthly = planMonthlyStreaming();
     const scenarioId = yearlyScenario(monthly.id);
 
-    const { createdItemIds } = validateScenario(db, scenarioId, TODAY);
+    const { createdItemIds, endedCount, changedCount } = validateScenario(db, scenarioId, TODAY);
 
     expect(getPlannedItem(db, monthly.id).endDate).toBe("2027-01-04");
+    expect({ endedCount, changedCount }).toEqual({ endedCount: 1, changedCount: 0 });
     expect(createdItemIds).toHaveLength(1);
     const yearly = getPlannedItem(db, createdItemIds[0]!);
     expect(yearly).toMatchObject({
@@ -331,7 +332,11 @@ describe("scenario validation", () => {
         problems: [],
       },
     });
-    expect(validateScenario(db, scenarioId, TODAY)).toEqual({ createdItemIds: [] });
+    expect(validateScenario(db, scenarioId, TODAY)).toEqual({
+      createdItemIds: [],
+      endedCount: 0,
+      changedCount: 0,
+    });
 
     const after = writtenState(scenarioId);
     expect(after.plannedItems).toEqual(before.plannedItems);
