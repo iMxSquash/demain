@@ -311,7 +311,7 @@ describe("validating a scenario from the app", () => {
     ]);
 
     await expect(validateScenarioAction(scenarioId)).rejects.toThrow(
-      `redirect:/simulations/${scenarioId}/validate?refused=1`,
+      new RegExp(`^redirect:/simulations/${scenarioId}/validate\\?refused=1$`),
     );
     expect(getScenario(db, scenarioId).status).toBe("draft");
     expect(listPlannedItems(db, { includeCancelled: true })).toEqual([]);
@@ -332,7 +332,7 @@ describe("validating a scenario from the app", () => {
     const before = listPlannedItems(db, { includeCancelled: true });
 
     await expect(validateScenarioAction(scenarioId)).rejects.toThrow(
-      `redirect:/simulations/${scenarioId}/validate?refused=1`,
+      new RegExp(`^redirect:/simulations/${scenarioId}/validate\\?refused=1$`),
     );
     expect(getScenario(db, scenarioId).status).toBe("draft");
     expect(listPlannedItems(db, { includeCancelled: true })).toEqual(before);
@@ -344,7 +344,7 @@ describe("validating a scenario from the app", () => {
     const { scenarioId } = scenarioWith(yearly(monthly));
 
     await expect(validateScenarioAction(scenarioId)).rejects.toThrow(
-      `redirect:/simulations/${scenarioId}`,
+      new RegExp(`^redirect:/simulations/${scenarioId}$`),
     );
 
     expect(holder.requireSession).toHaveBeenCalled();
@@ -367,7 +367,7 @@ describe("validating a scenario from the app", () => {
     holder.refreshData.mockClear();
 
     await expect(validateScenarioAction(scenarioId)).rejects.toThrow(
-      `redirect:/simulations/${scenarioId}`,
+      new RegExp(`^redirect:/simulations/${scenarioId}$`),
     );
     expect(holder.refreshData).not.toHaveBeenCalled();
     expect(listPlannedItems(db, { includeCancelled: true })).toHaveLength(2);

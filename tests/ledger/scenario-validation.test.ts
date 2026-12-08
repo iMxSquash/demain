@@ -163,6 +163,29 @@ describe("scenario validation", () => {
     expect(listPlannedItems(db, { includeCancelled: true })).toHaveLength(2);
   });
 
+  it("counts a planned item given two versions once", () => {
+    const salary = createPlannedItem(db, {
+      name: "Salary",
+      kind: "income",
+      accountId: checkingId,
+      startDate: "2026-01-28",
+      repetition: { kind: "monthly_on_day", day: 28 },
+      amount: 245_000,
+    });
+    const raise = (amount: number, effectiveDate: string): ModificationInput => ({
+      type: "income_change",
+      label: "Raise",
+      parameters: {
+        target: { kind: "existing", plannedItemId: salary.id },
+        change: { kind: "amount", amount },
+        effectiveDate,
+      },
+    });
+    const { scenarioId } = scenarioWith(raise(250_000, "2027-02-01"), raise(260_000, "2027-06-01"));
+
+    expect(validateScenario(db, scenarioId, TODAY)).toMatchObject({ changedCount: 1 });
+  });
+
   it("the planned trajectory after validation shows the yearly payment on 2027-01-05", () => {
     const monthly = planMonthlyStreaming();
     const scenarioId = yearlyScenario(monthly.id);

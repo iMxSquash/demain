@@ -94,7 +94,7 @@ export function previewScenarioValidation(
   return { scenarioId, plan: planOf(db, scenarioId, today) };
 }
 
-/** What a validation wrote: the planned items created, and how many were ended or given a version. */
+/** What a validation wrote: the planned items created, and how many distinct ones it ended or changed. */
 export interface ValidationResult {
   name: string;
   createdItemIds: number[];
@@ -122,15 +122,16 @@ export function validateScenario(
       );
 
     const createdItemIds: number[] = [];
-    let endedCount = 0;
-    let changedCount = 0;
+    // Planned items, not changes: two raises of one salary change one item.
+    const endedIds = new Set<number>();
+    const changedIds = new Set<number>();
     for (const change of changes) {
       if (change.kind === "end") {
         setPlannedItemEnd(tx, change.plannedItemId, change.endDate);
-        endedCount += 1;
+        endedIds.add(change.plannedItemId);
       } else if (change.kind === "version") {
         addPlannedItemVersion(tx, change.plannedItemId, change.input);
-        changedCount += 1;
+        changedIds.add(change.plannedItemId);
       } else {
         const { id } = createPlannedItem(tx, change.input, { sourceScenarioId: scenarioId });
         createdItemIds.push(id);
@@ -157,6 +158,11 @@ export function validateScenario(
       .where(eq(scenarios.id, scenarioId))
       .returning({ name: scenarios.name })
       .get()!;
-    return { name, createdItemIds, endedCount, changedCount };
+    return {
+      name,
+      createdItemIds,
+      endedCount: endedIds.size,
+      changedCount: changedIds.size,
+    };
   });
 }

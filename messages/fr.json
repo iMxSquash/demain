@@ -847,7 +847,7 @@
       "title": "Valider {name}",
       "changesHeading": "Changements de vos éléments planifiés",
       "changesIntro": "Dans l'ordre où les modifications s'appliquent. Rien n'est enregistré avant la validation.",
-      "notesHeading": "Non transformé en éléments planifiés",
+      "notesHeading": "Non transformés en éléments planifiés",
       "nothing": "La validation ne change aucun élément planifié. {name} passe en lecture seule.",
       "end": "Terminer {name} le {date}",
       "endDetail": "Ses occurrences à partir du {date} ne sont plus planifiées.",
