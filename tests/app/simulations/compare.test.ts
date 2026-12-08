@@ -546,10 +546,12 @@ async function resolve(node: ReactNode): Promise<ReactNode> {
   }
   const children = element.props.children;
   if (children === undefined) return element;
+  const resolved = await resolve(children);
+  // Spread, so React reads the children as written and asks no key of them.
   return createElement(
     element.type,
     { ...element.props, key: element.key },
-    await resolve(children),
+    ...(Array.isArray(resolved) ? resolved : [resolved]),
   );
 }
 
@@ -561,7 +563,7 @@ describe("the comparison page", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
     dataDir = mkdtempSync(path.join(tmpdir(), "demain-test-"));
-    process.env.DEMAIN_DATA_DIR = dataDir;
+    vi.stubEnv("DEMAIN_DATA_DIR", dataDir);
     const db = openDatabase(dataDir);
     migrateDatabase(db);
     ids = seed(db);
@@ -570,6 +572,7 @@ describe("the comparison page", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     rmSync(dataDir, { recursive: true, force: true });
   });
 

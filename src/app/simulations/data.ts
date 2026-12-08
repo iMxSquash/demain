@@ -48,12 +48,22 @@ import type {
  */
 export async function readComparison(
   options: Parameters<typeof getComparison>[1],
-): Promise<{ ok: true; comparison: Comparison } | { ok: false; error: MessageRef }> {
+): Promise<
+  | { ok: true; comparison: Comparison; categoryNames: Record<number, string> }
+  | { ok: false; error: MessageRef }
+> {
   "use cache";
   tagDataRead();
   return withDatabase((db) => {
     try {
-      return { ok: true, comparison: getComparison(db, options) };
+      const comparison = getComparison(db, options);
+      // Read with the comparison, so every category it spends in has a name, archived included.
+      const categories = listCategories(db, { includeArchived: true });
+      return {
+        ok: true,
+        comparison,
+        categoryNames: Object.fromEntries(categories.map(({ id, name }) => [id, name])),
+      };
     } catch (error) {
       if (error instanceof ScenarioValidationError) return { ok: false, error: error.messageRef };
       if (error instanceof ComparisonValidationError) return { ok: false, error: error.ref };

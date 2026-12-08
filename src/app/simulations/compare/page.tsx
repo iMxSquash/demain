@@ -149,6 +149,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
   if (result?.ok === false) errors.scenarios = feedback(result.error.key, result.error.values);
   else if (pages.some((page) => page === null)) errors.scenarios = feedback("scenarioMissing");
   const comparison = result?.ok && errors.scenarios === undefined ? result.comparison : null;
+  const categoryNames = result?.ok ? result.categoryNames : {};
 
   const form = (
     <section className={CARD_CLASS}>
@@ -223,10 +224,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
       />
       <Categories
         simulations={categorySimulations(comparison, format.reference)}
-        // Archived categories included: a simulation still spends in them.
-        categoryNames={Object.fromEntries(
-          (draftPages[0]?.categories ?? []).map(({ id, name }) => [id, name]),
-        )}
+        categoryNames={categoryNames}
         from={date(range.from)}
         to={date(range.to)}
         currency={referenceCurrency}

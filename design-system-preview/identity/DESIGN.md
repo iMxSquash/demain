@@ -1527,7 +1527,7 @@ Diagrams 2 and 3 follow this section, in the order of the cards (What to compare
 - **"Simulation shown" is a row of links drawn as choice chips,** not radios: "Every simulation" (the grouped form, by default) then one chip per simulation in the order of the comparison. Each link keeps `s`, `h`, `end` and `at` and adds `bars=<id>`, so a choice applies at once, with or without JavaScript, and the page comes back to the card (`#compare-income-expenses`). The chosen chip is ink with `aria-current="true"`; each chip is a tab stop of its own (links, not an arrow-key group), with the focus ring of section 8 and a height of 44 px. A long name wraps inside its chip rather than being cut. The selector is not drawn on `components.html`.
 - **A `bars` that names no compared simulation** (an unknown id, a draft no longer compared, an empty value) shows every simulation, without an error: it only chooses a view.
 - **"Update comparison" drops `bars`:** a new set of drafts starts from the grouped form.
-- **The first row of the table of diagram 2** reads "from Dec 7" (day and short month, no year), as the reference.
+- **The first row of the table of diagram 2** gives the day and the short month without the year, in the order of the locale: "from Dec 7" in English, "depuis le 7 déc." in French, where the reference reads "from 29 Nov".
 
 ## 21. Open points
 
