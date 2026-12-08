@@ -6,9 +6,15 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Fragment, Suspense, type ReactNode } from "react";
 
+import { BarChart } from "../../../charts/bar-chart";
+import type { BarChartData } from "../../../charts/bar-chart-types";
+import { BarTable } from "../../../charts/bar-table";
+import { CategoryBars, CategoryTable } from "../../../charts/category-bars";
+import type { CategorySimulation } from "../../../charts/category-bars-geometry";
 import { LineSample, SimulationChart } from "../../../charts/simulation-chart";
 import { SimulationTable } from "../../../charts/trajectory-table";
 import type { SimulationData } from "../../../charts/trajectory-types";
+import { CHIP_PILL_CLASS, CHIP_TEXT_ONLY_CLASS } from "../../../components/chip";
 import { EmptyState, Pill } from "../../../components/data-display";
 import { Disclosure } from "../../../components/disclosure";
 import { Icon } from "../../../components/icon";
@@ -16,7 +22,13 @@ import { Notice } from "../../../components/notice";
 import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../../components/skeleton";
 import { formatAmount } from "../../../domain/money";
 import type { Comparison } from "../../../domain/simulation-comparison";
-import { formatCalendarDate, formatMonth, formatShortMonth, todayIn } from "../../../i18n/dates";
+import {
+  formatCalendarDate,
+  formatDayMonth,
+  formatMonth,
+  formatShortMonth,
+  todayIn,
+} from "../../../i18n/dates";
 import { requireSession } from "../../auth/session";
 import { readChartMonths } from "../../real-chart-data";
 import { CARD_CLASS, modificationRows, type ModificationRow } from "../[id]/scenario-view";
@@ -26,12 +38,18 @@ import {
   compareErrorText,
   parseCompareQuery,
   type CompareErrorField,
+  type CompareFormValues,
   type CompareQuery,
 } from "./query";
 import {
+  barsHref,
+  categorySimulations,
   comparisonChartData,
   costWords,
   goalSources,
+  INCOME_EXPENSES_ID,
+  incomeExpenseChartData,
+  shownBars,
   simulationKey,
   unplacedByAccount,
 } from "./view";
@@ -81,12 +99,11 @@ function CompareLoading() {
   return (
     <SkeletonRegion label={loading("table")} className="mt-4 flex flex-col gap-4">
       <SkeletonLine width="1/2" />
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonBlock className="block h-72 w-full rounded-control" />
-      </div>
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonBlock className="block h-[52rem] w-full rounded-control" />
-      </div>
+      {["h-72", "h-[52rem]", "h-96", "h-72"].map((height, index) => (
+        <div key={index} className={`skeleton-card ${CARD_CLASS}`}>
+          <SkeletonBlock className={`block ${height} w-full rounded-control`} />
+        </div>
+      ))}
     </SkeletonRegion>
   );
 }
@@ -132,6 +149,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
   if (result?.ok === false) errors.scenarios = feedback(result.error.key, result.error.values);
   else if (pages.some((page) => page === null)) errors.scenarios = feedback("scenarioMissing");
   const comparison = result?.ok && errors.scenarios === undefined ? result.comparison : null;
+  const categoryNames = result?.ok ? result.categoryNames : {};
 
   const form = (
     <section className={CARD_CLASS}>
@@ -158,6 +176,15 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
   const draftPages = pages.filter((page) => page !== null);
   const date = (value: string) => formatCalendarDate(value, locale);
   const { range } = comparison;
+  const format = {
+    reference: t("form.reference"),
+    month: (key: string) => ({
+      key,
+      label: formatMonth(key, locale),
+      tickLabel: formatShortMonth(key, locale),
+    }),
+    money: (minorUnits: number) => formatAmount(minorUnits, referenceCurrency, locale),
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -177,23 +204,29 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
       />
       {form}
       <Balances
-        data={KINDS.map((kind) =>
-          comparisonChartData(realMonths, comparison, kind, {
-            reference: t("form.reference"),
-            month: (key) => ({
-              key,
-              label: formatMonth(key, locale),
-              tickLabel: formatShortMonth(key, locale),
-            }),
-            money: (minorUnits) => formatAmount(minorUnits, referenceCurrency, locale),
-          }),
-        )}
+        data={KINDS.map((kind) => comparisonChartData(realMonths, comparison, kind, format))}
         currency={referenceCurrency}
         locale={locale}
       />
       <Indicators
         comparison={comparison}
         pages={draftPages}
+        currency={referenceCurrency}
+        locale={locale}
+      />
+      <IncomeExpenses
+        data={incomeExpenseChartData(comparison, format)}
+        shownId={shownBars(query.bars, comparison.simulations)}
+        form={parsed.form}
+        firstMonthNote={formatDayMonth(today, locale)}
+        currency={referenceCurrency}
+        locale={locale}
+      />
+      <Categories
+        simulations={categorySimulations(comparison, format.reference)}
+        categoryNames={categoryNames}
+        from={date(range.from)}
+        to={date(range.to)}
         currency={referenceCurrency}
         locale={locale}
       />
@@ -322,6 +355,161 @@ async function Balances({
             </div>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+// The chips of the selector are links, so a choice applies at once, with or without JavaScript.
+// The chosen state is a variant, so it wins over the sunken fill of the chip in the stylesheet.
+const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} ${CHIP_TEXT_ONLY_CLASS} max-w-full aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary`;
+
+/**
+ * Diagram 2: every simulation grouped, or the one chosen in "Simulation shown" (`bars`), with
+ * its data table, which keeps every simulation whichever is shown.
+ */
+async function IncomeExpenses({
+  data,
+  shownId,
+  form,
+  firstMonthNote,
+  currency,
+  locale,
+}: {
+  data: BarChartData;
+  shownId: string | undefined;
+  form: CompareFormValues;
+  firstMonthNote: string;
+  currency: string;
+  locale: string;
+}) {
+  const [t, bars, c] = await Promise.all([
+    getTranslations("simulations.compare.incomeExpenses"),
+    getTranslations("incomeExpenseChart"),
+    getTranslations("comparisonChart"),
+  ]);
+  const choices = [
+    { id: undefined, label: c("everySimulation") },
+    ...data.simulations.map(({ id, label }) => ({ id, label })),
+  ];
+
+  return (
+    <section
+      aria-labelledby={`${INCOME_EXPENSES_ID}-heading`}
+      id={INCOME_EXPENSES_ID}
+      className={CARD_CLASS}
+    >
+      <h2 id={`${INCOME_EXPENSES_ID}-heading`} className="text-title font-medium">
+        {bars("title")}
+      </h2>
+      <p id={`${INCOME_EXPENSES_ID}-shown`} className="mt-4 mb-3 text-caption font-medium">
+        {t("shown")}
+      </p>
+      <nav aria-labelledby={`${INCOME_EXPENSES_ID}-shown`} className="mb-4 flex flex-wrap gap-3">
+        {choices.map(({ id, label }) => {
+          const isChosen = id === shownId;
+          return (
+            <Link
+              key={id ?? ""}
+              href={barsHref(form, id)}
+              scroll={false}
+              aria-current={isChosen ? "true" : undefined}
+              className={`${SHOWN_CHIP_CLASS} ${isChosen ? "" : "hover:border-text"}`}
+            >
+              {/* A long name wraps, never cut: the chip reads it whole by sight too. */}
+              <span className="min-w-0 py-2 break-words whitespace-normal">{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="flex flex-col gap-2">
+        <BarChart
+          {...data}
+          shownId={shownId}
+          label={bars("title")}
+          hint={c("hint")}
+          currency={currency}
+          locale={locale}
+          text={{
+            zoomIn: c("zoomIn"),
+            zoomOut: c("zoomOut"),
+            showAll: c("showAll"),
+            zoomGroup: c.raw("zoomGroup") as string,
+            range: c.raw("range") as string,
+            showing: c.raw("showing") as string,
+            estimate: c("estimate"),
+            simulated: c("kinds.simulated"),
+            income: bars("income"),
+            expenses: bars("expenses"),
+            legendGrouped: bars("legendGrouped"),
+            legendSingle: bars("legendSingle"),
+            reading: bars.raw("reading") as string,
+          }}
+        />
+        <Disclosure summary={t("tableSummary")}>
+          <BarTable
+            {...data}
+            firstMonthNote={bars("fromDay", { day: firstMonthNote })}
+            text={{
+              caption: t("tableCaption", { currency }),
+              month: c("columns.month"),
+              income: bars("income"),
+              expenses: bars("expenses"),
+            }}
+          />
+        </Disclosure>
+      </div>
+    </section>
+  );
+}
+
+/** Diagram 3: one block per simulation on the blur, then the same rows in a data table. */
+async function Categories({
+  simulations,
+  categoryNames,
+  from,
+  to,
+  currency,
+  locale,
+}: {
+  simulations: CategorySimulation[];
+  categoryNames: Record<number, string>;
+  from: string;
+  to: string;
+  currency: string;
+  locale: string;
+}) {
+  const [t, categories, c] = await Promise.all([
+    getTranslations("simulations.compare.categories"),
+    getTranslations("categoryChart"),
+    getTranslations("comparisonChart"),
+  ]);
+  const props = {
+    simulations,
+    categoryNames,
+    currency,
+    locale,
+    text: {
+      estimate: c("estimate"),
+      uncategorized: categories("uncategorized"),
+      other: categories("other"),
+      group: categories.raw("group") as string,
+      caption: categories("caption"),
+      category: categories("category"),
+    },
+  };
+
+  return (
+    <section aria-labelledby="compare-categories" className={CARD_CLASS}>
+      <h2 id="compare-categories" className="text-title font-medium">
+        {categories("title")}
+      </h2>
+      <p className="mb-4 text-text-muted">{categories("intro", { from, to })}</p>
+      <div className="flex flex-col gap-2">
+        <CategoryBars {...props} />
+        <Disclosure summary={t("tableSummary")}>
+          <CategoryTable {...props} />
+        </Disclosure>
       </div>
     </section>
   );

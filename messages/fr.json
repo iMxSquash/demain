@@ -539,6 +539,14 @@
         "none": "Aucun",
         "problemNotice": "{scenario}, {label} ({type}) : {text}"
       },
+      "incomeExpenses": {
+        "shown": "Simulation affichée",
+        "tableSummary": "Tableau de données, revenus et dépenses",
+        "tableCaption": "Revenus et dépenses par mois en {currency}, un groupe de colonnes par simulation"
+      },
+      "categories": {
+        "tableSummary": "Tableau de données, dépenses par catégorie"
+      },
       "cost": {
         "more": "coûte {amount} de plus",
         "less": "coûte {amount} de moins",

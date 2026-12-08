@@ -16,9 +16,13 @@ import {
 } from "./simulation";
 import {
   computeIndicators,
+  expensesByCategory,
+  monthlyIncomeAndExpenses,
   totalCost,
+  type CategoryExpenses,
   type IndicatorAccount,
   type IndicatorOptions,
+  type MonthIncomeAndExpenses,
   type SimulationIndicators,
 } from "./simulation-indicators";
 
@@ -37,6 +41,10 @@ export interface ComparedSimulation {
   name: string | null;
   result: SimulationResult;
   indicators: SimulationIndicators;
+  /** Diagram 2, from today's month to the end of the range. */
+  incomeAndExpenses: MonthIncomeAndExpenses[];
+  /** Diagram 3, from today to the end of the range. */
+  categoryExpenses: CategoryExpenses[];
   totalCost: number;
   problems: ModificationProblem[];
   goals: GoalOutcome[];
@@ -123,6 +131,8 @@ export function compareSimulations(
       problems,
       goals,
       indicators: computeIndicators(result, accounts, indicatorOptions),
+      incomeAndExpenses: monthlyIncomeAndExpenses(result, accounts, indicatorOptions),
+      categoryExpenses: expensesByCategory(result, accounts, indicatorOptions),
     };
   };
   const reference = evaluate([]);

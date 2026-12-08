@@ -28,6 +28,15 @@ export function formatWeekday(weekday: number, locale: string, width: "short" | 
   );
 }
 
+/** The day and the month, "Nov 29": the year is that of the row it follows. */
+export function formatDayMonth(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** `month` is "YYYY-MM". */
 export function formatMonth(month: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {

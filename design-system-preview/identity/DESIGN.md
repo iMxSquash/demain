@@ -1520,6 +1520,15 @@ The comparison page follows this section, with the owner decisions of 7 Dec 2026
 - **Compare in the table** keeps the actions on one line; only the scenario page header wraps them.
 - **Date picker bounds:** the dialog opens on the chosen day, or today, moved to the nearest bound when outside them.
 
+### As built (#252)
+
+Diagrams 2 and 3 follow this section, in the order of the cards (What to compare, diagram 1, Indicators, diagram 2, diagram 3), each with its data table in a closed Disclosure, and with these differences:
+
+- **"Simulation shown" is a row of links drawn as choice chips,** not radios: "Every simulation" (the grouped form, by default) then one chip per simulation in the order of the comparison. Each link keeps `s`, `h`, `end` and `at` and adds `bars=<id>`, so a choice applies at once, with or without JavaScript, and the page comes back to the card (`#compare-income-expenses`). The chosen chip is ink with `aria-current="true"`; each chip is a tab stop of its own (links, not an arrow-key group), with the focus ring of section 8 and a height of 44 px. A long name wraps inside its chip rather than being cut. The selector is not drawn on `components.html`.
+- **A `bars` that names no compared simulation** (an unknown id, a draft no longer compared, an empty value) shows every simulation, without an error: it only chooses a view.
+- **"Update comparison" drops `bars`:** a new set of drafts starts from the grouped form.
+- **The first row of the table of diagram 2** gives the day and the short month without the year, in the order of the locale: "from Dec 7" in English, "depuis le 7 déc." in French, where the reference reads "from 29 Nov".
+
 ## 21. Open points
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):

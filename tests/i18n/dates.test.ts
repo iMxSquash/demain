@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatCalendarDate,
+  formatDayMonth,
   formatFullCalendarDate,
   formatMonth,
   formatMonthName,
@@ -35,6 +36,13 @@ describe("formatShortMonth", () => {
   it("abbreviates the month and the year for an axis label", () => {
     expect(formatShortMonth("2026-01", "fr")).toBe("janv. 26");
     expect(formatShortMonth("2026-01", "en")).toBe("Jan 26");
+  });
+});
+
+describe("formatDayMonth", () => {
+  it("writes the day and the short month, without the year", () => {
+    expect(formatDayMonth("2026-11-29", "fr")).toBe("29 nov.");
+    expect(formatDayMonth("2026-11-29", "en")).toBe("Nov 29");
   });
 });
 

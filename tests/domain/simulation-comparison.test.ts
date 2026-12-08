@@ -90,6 +90,17 @@ describe("compareSimulations", () => {
       { scenarioId: 7, name: "Scenario 7" },
     ]);
     expect(comparison.simulations[0]?.totalCost).toBe(0);
+    // Diagrams 2 and 3 cover the same range, from today's month.
+    expect(comparison.simulations[0]?.incomeAndExpenses.map(({ month }) => month)).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02",
+      "2027-03",
+      "2027-04",
+      "2027-05",
+    ]);
+    expect(comparison.simulations[0]?.categoryExpenses).toBeInstanceOf(Array);
   });
 
   it("zero or four scenarios are refused", () => {
