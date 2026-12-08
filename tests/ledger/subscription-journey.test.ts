@@ -25,8 +25,6 @@ const TODAY = "2026-12-15";
 const MONTHLY_STREAMING = 1_299;
 const YEARLY_STREAMING = 12_990;
 const SWITCH_DATE = "2027-01-05";
-// One yearly payment replaces one monthly payment on the day of the switch.
-const SWITCH_DAY_DROP = YEARLY_STREAMING - MONTHLY_STREAMING;
 const GROCERIES = [
   ["2026-09-12", 41_250],
   ["2026-10-09", 38_790],
@@ -99,7 +97,6 @@ describe("subscription journey", () => {
     return id;
   }
 
-  /** The reference and the three scenarios over 24 months, to 2028-12-31. */
   function compare() {
     const comparison = getComparison(db, {
       scenarioIds: [monthlyId, yearlyId, noneId],
@@ -113,10 +110,6 @@ describe("subscription journey", () => {
     return { reference: reference!, monthly: monthly!, yearly: yearly!, none: none! };
   }
 
-  function balanceOn(simulation: ReturnType<typeof compare>["reference"], date: string) {
-    return simulation.result.days.find((day) => day.date === date)?.balances.get(checkingId);
-  }
-
   it("Monthly matches the reference", () => {
     const { reference, monthly } = compare();
 
@@ -127,25 +120,30 @@ describe("subscription journey", () => {
   it("Yearly costs 5196 less over 24 months and lowers the balance of 5 January 2027 by 11691", () => {
     const { reference, yearly } = compare();
 
-    expect(yearly.totalCost).toBe(2 * YEARLY_STREAMING - 24 * MONTHLY_STREAMING);
+    // 2 x 12990 paid instead of 24 x 1299; on the switch day, 12990 instead of 1299.
     expect(yearly.totalCost).toBe(-5_196);
-    const referenceBalance = balanceOn(reference, SWITCH_DATE);
+    const balanceOnSwitch = (simulation: typeof reference) =>
+      simulation.result.days.find(({ date }) => date === SWITCH_DATE)?.balances.get(checkingId);
+    const referenceBalance = balanceOnSwitch(reference);
     expect(referenceBalance).toBeDefined();
-    expect(balanceOn(yearly, SWITCH_DATE)).toBe(referenceBalance! - 11_691);
+    expect(balanceOnSwitch(yearly)).toBe(referenceBalance! - 11_691);
   });
 
   it("None costs 31176 less", () => {
     const { none } = compare();
 
-    expect(none.totalCost).toBe(-24 * MONTHLY_STREAMING);
     expect(none.totalCost).toBe(-31_176);
   });
 
   it("validating Yearly changes the planned items and the real trajectory", () => {
-    const options = { referenceCurrency: "EUR", today: TODAY, months: 2 };
-    const januaryOf = (trajectory: ReturnType<typeof getPlannedTrajectory>) =>
-      trajectory.find(({ month }) => month === "2027-01")?.checking;
-    const before = januaryOf(getPlannedTrajectory(db, options));
+    const januaryChecking = () =>
+      getPlannedTrajectory(db, { referenceCurrency: "EUR", today: TODAY, months: 2 }).find(
+        ({ month }) => month === "2027-01",
+      )?.checking;
+    const before = januaryChecking();
+    // The real trajectory holds the transactions and the planned payment of January only: the
+    // Groceries are never estimated outside simulations (ADR-011).
+    expect(before).toBe(300_000 - 124_160 - MONTHLY_STREAMING);
 
     const { createdItemIds } = validateScenario(db, yearlyId, TODAY);
 
@@ -157,9 +155,7 @@ describe("subscription journey", () => {
       sourceScenarioId: yearlyId,
       versions: [{ repetitionKind: "yearly", amount: -YEARLY_STREAMING }],
     });
-    expect(before).toBeDefined();
-    expect(januaryOf(getPlannedTrajectory(db, options))).toBe(before! - SWITCH_DAY_DROP);
-    expect(SWITCH_DAY_DROP).toBe(11_691);
+    expect(januaryChecking()).toBe(before! - 11_691);
     expect(getScenario(db, yearlyId).status).toBe("validated");
     const edit = () =>
       addModification(db, yearlyId, {
