@@ -539,6 +539,14 @@
         "none": "None",
         "problemNotice": "{scenario}, {label} ({type}): {text}"
       },
+      "incomeExpenses": {
+        "shown": "Simulation shown",
+        "tableSummary": "Data table, income and expenses",
+        "tableCaption": "Income and expenses per month in {currency}, one column group per simulation"
+      },
+      "categories": {
+        "tableSummary": "Data table, expenses by category"
+      },
       "cost": {
         "more": "costs {amount} more",
         "less": "costs {amount} less",

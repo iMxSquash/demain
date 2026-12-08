@@ -2,33 +2,63 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { createElement } from "react";
+import Link from "next/link";
+import {
+  createElement,
+  isValidElement,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../messages/en.json";
 import fr from "../../../messages/fr.json";
 import { CompareForm } from "../../../src/app/simulations/compare/compare-form";
+import ComparePage from "../../../src/app/simulations/compare/page";
 import {
   compareErrorText,
   parseCompareQuery,
   type CompareScenario,
 } from "../../../src/app/simulations/compare/query";
 import {
+  barsHref,
+  categorySimulations,
   comparisonChartData,
   costWords,
   goalSources,
+  incomeExpenseChartData,
+  shownBars,
   unplacedByAccount,
 } from "../../../src/app/simulations/compare/view";
+import { BarChart } from "../../../src/charts/bar-chart";
+import { SimulationChart } from "../../../src/charts/simulation-chart";
 import { lastCompleteMonth } from "../../../src/domain/synthesis";
+import { loadMessages } from "../../../src/i18n/message-files";
 import { createAccount } from "../../../src/ledger/accounts";
+import { createCategory } from "../../../src/ledger/categories";
 import { addModification, createScenario } from "../../../src/ledger/scenarios";
 import { getComparison } from "../../../src/ledger/simulation";
 import { getMonthlySynthesis } from "../../../src/ledger/synthesis";
 import { migrateDatabase, openDatabase, type AppDatabase } from "../../../src/storage/database";
 
 const TODAY = "2026-12-07";
+
+vi.mock("next/cache", () => ({
+  cacheTag: () => undefined,
+  cacheLife: () => undefined,
+  updateTag: () => undefined,
+}));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
+vi.mock("next-intl/server", () => ({
+  getLocale: async () => "en",
+  getTimeZone: async () => "Europe/Paris",
+  getTranslations: async (namespace: string) =>
+    createTranslator({ locale: "en", messages: loadMessages("en"), namespace }),
+}));
+vi.mock("../../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
 const t = createTranslator({
   locale: "en",
@@ -163,6 +193,32 @@ describe("the comparison query", () => {
   });
 });
 
+function seed(db: AppDatabase) {
+  const checking = createAccount(db, {
+    name: "Current account",
+    kind: "checking",
+    currency: "EUR",
+    openingDate: "2026-09-01",
+    openingBalance: 300_000,
+  }).id;
+  createAccount(db, {
+    name: "Savings A",
+    kind: "savings",
+    currency: "EUR",
+    openingDate: "2026-09-01",
+    openingBalance: 100_000,
+  });
+  const home = createCategory(db, { name: "Home" }).id;
+  const sofa = createScenario(db, "Buy a sofa", "2026-12-01").id;
+  addModification(db, sofa, {
+    type: "one_off_purchase",
+    label: "Sofa",
+    parameters: { accountId: checking, date: "2027-01-10", amount: 50_000, categoryId: home },
+  });
+  const nothing = createScenario(db, "Nothing yet", "2026-12-02").id;
+  return { sofa, nothing };
+}
+
 describe("the comparison over the ledger", () => {
   let dataDir: string;
   let db: AppDatabase;
@@ -178,33 +234,8 @@ describe("the comparison over the ledger", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
-  function seed() {
-    const checking = createAccount(db, {
-      name: "Current account",
-      kind: "checking",
-      currency: "EUR",
-      openingDate: "2026-09-01",
-      openingBalance: 300_000,
-    }).id;
-    createAccount(db, {
-      name: "Savings A",
-      kind: "savings",
-      currency: "EUR",
-      openingDate: "2026-09-01",
-      openingBalance: 100_000,
-    });
-    const sofa = createScenario(db, "Buy a sofa", "2026-12-01").id;
-    addModification(db, sofa, {
-      type: "one_off_purchase",
-      label: "Sofa",
-      parameters: { accountId: checking, date: "2027-01-10", amount: 50_000, categoryId: null },
-    });
-    const nothing = createScenario(db, "Nothing yet", "2026-12-02").id;
-    return { sofa, nothing };
-  }
-
   it("compares the reference with two scenarios over 24 months", () => {
-    const { sofa, nothing } = seed();
+    const { sofa, nothing } = seed(db);
     const rows: CompareScenario[] = [draft(nothing, "Nothing yet"), draft(sofa, "Buy a sofa")];
     const parsed = parseCompareQuery({ s: [String(sofa), String(nothing)], h: "24" }, TODAY, rows);
     expect(parsed.errors).toEqual([]);
@@ -249,7 +280,7 @@ describe("the comparison over the ledger", () => {
   });
 
   it("shows the total cost of the reference as zero", () => {
-    const { sofa, nothing } = seed();
+    const { sofa, nothing } = seed(db);
     const comparison = getComparison(db, {
       scenarioIds: [nothing, sofa],
       choice: { kind: "months", months: 12 },
@@ -417,5 +448,207 @@ describe("the comparison texts", () => {
     expect(Object.keys(messages.simulations.compare)).toEqual(keys);
     expect(tr("metaTitle")).toBeTruthy();
     expect(tr("cost.more", { amount: "1" })).toBeTruthy();
+  });
+});
+
+describe("the diagrams 2 and 3 of the comparison", () => {
+  it("signs income and expenses, from today's month, for every simulation", () => {
+    const data = incomeExpenseChartData(
+      {
+        simulations: [
+          {
+            scenarioId: null,
+            name: null,
+            incomeAndExpenses: [
+              { month: "2026-12", income: 0, expenses: 1_000 },
+              { month: "2027-01", income: 2_000, expenses: 0 },
+            ],
+          },
+          {
+            scenarioId: 4,
+            name: "Sofa",
+            incomeAndExpenses: [
+              { month: "2026-12", income: 5, expenses: 0 },
+              { month: "2027-01", income: 0, expenses: 7 },
+            ],
+          },
+        ],
+      },
+      { reference: "Constant pace", month, money },
+    );
+
+    expect(data.months.map(({ key }) => key)).toEqual(["2026-12", "2027-01"]);
+    expect(data.simulations.map(({ id, label }) => [id, label])).toEqual([
+      ["reference", "Constant pace"],
+      ["4", "Sofa"],
+    ]);
+    expect(data.simulations[0]).toMatchObject({
+      income: [0, 2_000],
+      expenses: [1_000, 0],
+      incomeLabels: ["0", "+2000"],
+      expenseLabels: ["-1000", "0"],
+    });
+  });
+
+  it("names every simulation of the category blocks", () => {
+    const expenses = [{ categoryId: null, amount: 3 }];
+
+    expect(
+      categorySimulations(
+        {
+          simulations: [
+            { scenarioId: null, name: null, categoryExpenses: expenses },
+            { scenarioId: 4, name: "Sofa", categoryExpenses: [] },
+          ],
+        },
+        "Constant pace",
+      ),
+    ).toEqual([
+      { id: "reference", label: "Constant pace", expenses },
+      { id: "4", label: "Sofa", expenses: [] },
+    ]);
+  });
+
+  it("shows a compared simulation alone, and every simulation for any other value", () => {
+    const simulations = [{ scenarioId: null }, { scenarioId: 4 }];
+
+    expect(shownBars("4", simulations)).toBe("4");
+    expect(shownBars("reference", simulations)).toBe("reference");
+    expect(shownBars(["4", "reference"], simulations)).toBe("4");
+    for (const value of [undefined, "", "9", "abc"])
+      expect(shownBars(value, simulations)).toBeUndefined();
+  });
+
+  it("keeps the comparison in the link of each simulation shown", () => {
+    const form = { scenarioIds: [18, 12], h: "custom", end: "2027-06-30", at: "2027-03-01" };
+
+    expect(barsHref(form, "12")).toBe(
+      "/simulations/compare?s=18&s=12&h=custom&end=2027-06-30&at=2027-03-01&bars=12#compare-income-expenses",
+    );
+    expect(barsHref({ ...form, h: "12", end: "", at: "" }, undefined)).toBe(
+      "/simulations/compare?s=18&s=12&h=12#compare-income-expenses",
+    );
+  });
+});
+
+type AnyComponent = (props: Record<string, unknown>) => ReactNode | Promise<ReactNode>;
+
+// A client component with hooks cannot be called as a function by `resolve`: React renders it.
+const RENDERED_BY_REACT: readonly unknown[] = [CompareForm, SimulationChart, BarChart, Link];
+
+/** Server components are async: resolve them down to plain elements before rendering to a string. */
+async function resolve(node: ReactNode): Promise<ReactNode> {
+  if (Array.isArray(node)) return Promise.all(node.map(resolve));
+  if (!isValidElement(node)) return node;
+  const element = node as ReactElement<{ children?: ReactNode }>;
+  if (typeof element.type === "function" && !RENDERED_BY_REACT.includes(element.type)) {
+    return resolve(await (element.type as AnyComponent)(element.props));
+  }
+  const children = element.props.children;
+  if (children === undefined) return element;
+  return createElement(
+    element.type,
+    { ...element.props, key: element.key },
+    await resolve(children),
+  );
+}
+
+describe("the comparison page", () => {
+  let dataDir: string;
+  let ids: { sofa: number; nothing: number };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
+    dataDir = mkdtempSync(path.join(tmpdir(), "demain-test-"));
+    process.env.DEMAIN_DATA_DIR = dataDir;
+    const db = openDatabase(dataDir);
+    migrateDatabase(db);
+    ids = seed(db);
+    db.$client.close();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  async function renderPage(query: Record<string, string | string[]>): Promise<string> {
+    const page = await resolve(await ComparePage({ searchParams: Promise.resolve(query) }));
+    return renderToStaticMarkup(
+      createElement(
+        NextIntlClientProvider,
+        { locale: "en", timeZone: "UTC", messages: loadMessages("en") } as ComponentProps<
+          typeof NextIntlClientProvider
+        >,
+        page,
+      ),
+    );
+  }
+
+  /** The markup of the table region with this name. */
+  function region(html: string, label: string): string {
+    const start = html.indexOf(`aria-label="${label}"`);
+    expect(start).toBeGreaterThan(-1);
+    return html.slice(start, html.indexOf("</table>", start));
+  }
+
+  const query = () => ({ s: [String(ids.sofa), String(ids.nothing)], h: "12" });
+
+  it("the comparison shows the four diagrams, each with its table", async () => {
+    const html = await renderPage(query());
+
+    const headings = [
+      "Month-end balances",
+      "Indicators",
+      "Income and expenses per month",
+      "Expenses by category",
+    ].map((heading) => html.search(new RegExp(`<h2[^>]*>${heading}</h2>`)));
+    expect(headings.every((index) => index > -1)).toBe(true);
+    expect(headings).toEqual([...headings].sort((a, b) => a - b));
+    for (const label of [
+      "Data table, Checking",
+      "Data table, Savings",
+      "Indicators table",
+      "Income and expenses per month in EUR, one column group per simulation",
+      "Expenses by category, data table",
+    ])
+      expect(region(html, label)).toContain("<table");
+    expect(html).toContain("<summary");
+    expect(html.match(/<details/g)).toHaveLength(4);
+  });
+
+  it("the tables list every simulation of the comparison", async () => {
+    const html = await renderPage({ ...query(), bars: String(ids.sofa) });
+
+    for (const label of [
+      "Income and expenses per month in EUR, one column group per simulation",
+      "Expenses by category, data table",
+    ]) {
+      const table = region(html, label);
+      for (const name of ["Constant pace", "Buy a sofa", "Nothing yet"])
+        expect(table).toContain(`>${name}</th>`);
+    }
+    expect(region(html, "Expenses by category, data table")).toContain("Home");
+  });
+
+  it("shows the simulation chosen in the selector alone, keeping the comparison", async () => {
+    const html = await renderPage({ ...query(), bars: String(ids.sofa) });
+
+    expect(html).toContain(
+      "Income above zero, filled. Expenses below zero, hatched. A tick: the same month in the constant pace.",
+    );
+    expect(html).toMatch(
+      new RegExp(
+        `<a aria-current="true"[^>]*href="/simulations/compare\\?s=${ids.nothing}&amp;s=${ids.sofa}&amp;h=12&amp;bars=${ids.sofa}#compare-income-expenses"`,
+      ),
+    );
+  });
+
+  it("shows every simulation for a bars value that is not compared", async () => {
+    const html = await renderPage({ ...query(), bars: "999" });
+
+    expect(html).toContain("Income above zero, expenses below.");
+    expect(html).toMatch(/<a aria-current="true"[^>]*href="[^"]*h=12#compare-income-expenses"/);
   });
 });

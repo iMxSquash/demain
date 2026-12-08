@@ -1,12 +1,17 @@
 // What the comparison page draws, from a `Comparison` and the real months of the real chart
 // (DESIGN.md section 20). Pure: the words and the formats are arguments.
 
+import type { BarChartData } from "../../../charts/bar-chart-types";
+import type { CategorySimulation } from "../../../charts/category-bars-geometry";
 import type { SimulationData, TrajectoryMonth } from "../../../charts/trajectory-types";
 import type { GoalOutcome } from "../../../domain/simulation";
 import type { ComparedSimulation, Comparison } from "../../../domain/simulation-comparison";
 import type { MonthlySynthesis } from "../../../domain/synthesis";
+import type { CompareFormValues } from "./query";
 
 export const REFERENCE_ID = "reference";
+/** The card of diagram 2: a link of the selector brings the reader back to it without JavaScript. */
+export const INCOME_EXPENSES_ID = "compare-income-expenses";
 
 /** The id of a simulation in the charts and the tables: the scenario id, or the reference. */
 export function simulationKey({ scenarioId }: Pick<ComparedSimulation, "scenarioId">): string {
@@ -44,6 +49,77 @@ export function comparisonChartData(
       };
     }),
   };
+}
+
+/**
+ * Diagram 2: income and expenses of every simulation from today's month, signed as the reader
+ * sees them; zero stays unsigned.
+ */
+export function incomeExpenseChartData(
+  comparison: {
+    simulations: readonly Pick<ComparedSimulation, "scenarioId" | "name" | "incomeAndExpenses">[];
+  },
+  format: {
+    reference: string;
+    month: (key: string) => TrajectoryMonth;
+    money: (minorUnits: number) => string;
+  },
+): BarChartData {
+  const signed = (amount: number, sign: 1 | -1) =>
+    amount === 0
+      ? format.money(0)
+      : sign === 1
+        ? `+${format.money(amount)}`
+        : format.money(-amount);
+  const months = comparison.simulations[0]?.incomeAndExpenses ?? [];
+  return {
+    months: months.map(({ month }) => format.month(month)),
+    simulations: comparison.simulations.map((simulation) => {
+      const income = simulation.incomeAndExpenses.map((month) => month.income);
+      const expenses = simulation.incomeAndExpenses.map((month) => month.expenses);
+      return {
+        id: simulationKey(simulation),
+        label: simulation.name ?? format.reference,
+        income,
+        expenses,
+        incomeLabels: income.map((amount) => signed(amount, 1)),
+        expenseLabels: expenses.map((amount) => signed(amount, -1)),
+      };
+    }),
+  };
+}
+
+/** Diagram 3: the expenses by category of every simulation, one block each. */
+export function categorySimulations(
+  comparison: {
+    simulations: readonly Pick<ComparedSimulation, "scenarioId" | "name" | "categoryExpenses">[];
+  },
+  reference: string,
+): CategorySimulation[] {
+  return comparison.simulations.map((simulation) => ({
+    id: simulationKey(simulation),
+    label: simulation.name ?? reference,
+    expenses: simulation.categoryExpenses,
+  }));
+}
+
+/** The simulation diagram 2 shows alone (`bars`); any value that is not compared shows them all. */
+export function shownBars(
+  value: string | string[] | undefined,
+  simulations: readonly Pick<ComparedSimulation, "scenarioId">[],
+): string | undefined {
+  const first = Array.isArray(value) ? value[0] : value;
+  return simulations.some((simulation) => simulationKey(simulation) === first) ? first : undefined;
+}
+
+/** The comparison as the form sent it, with the simulation diagram 2 shows. */
+export function barsHref(form: CompareFormValues, bars: string | undefined): string {
+  const params = new URLSearchParams(form.scenarioIds.map((id) => ["s", String(id)]));
+  params.set("h", form.h);
+  if (form.end !== "") params.set("end", form.end);
+  if (form.at !== "") params.set("at", form.at);
+  if (bars !== undefined) params.set("bars", bars);
+  return `/simulations/compare?${params.toString()}#${INCOME_EXPENSES_ID}`;
 }
 
 /** The total cost in words (D10): the reference, or more, less or the same as it. */
