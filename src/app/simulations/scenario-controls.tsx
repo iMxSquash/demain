@@ -21,7 +21,7 @@ import {
   renameScenarioAction,
 } from "./actions";
 import { COMPARE_PATH } from "./compare/compare-form";
-import type { ScenarioNameState } from "./scenario-name";
+import { validatePath, type ScenarioNameState } from "./scenario-name";
 
 /**
  * The name field, with the rule of the server: 1 to 80 characters once trimmed. The other props
@@ -73,7 +73,7 @@ export function NewScenarioForm() {
 const LINK_CLASS =
   "inline-flex min-h-11 items-center rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2";
 // Full width on a phone, stacked above the icon buttons (DESIGN 19).
-const PAGE_COMPARE_CLASS = "w-full @min-[640px]:mr-2 @min-[640px]:w-auto";
+const PAGE_BUTTON_CLASS = "w-full @min-[640px]:mr-2 @min-[640px]:w-auto";
 
 export const ICON_BUTTON_CLASS =
   "inline-grid size-11 flex-none place-items-center rounded-full transition-colors";
@@ -185,7 +185,7 @@ export interface ScenarioActionsProps {
 type OpenDialog = "rename" | "delete" | null;
 
 /**
- * "Compare" (drafts only, D11), then Rename (drafts only), Duplicate and Delete. "Compare" is a
+ * "Compare" (drafts only, D11), "Validate" on the draft page, then Rename (drafts only), Duplicate and Delete. "Compare" is a
  * link button in the list and a secondary button on the scenario page (DESIGN 19). In the table, the place of Rename stays empty on a
  * validated row, so the other icons keep their column from row to row (DESIGN 19).
  */
@@ -211,9 +211,19 @@ export function ScenarioActions({
           href={`${COMPARE_PATH}?s=${id}`}
           aria-label={t("compareLabel", { name })}
           // Only the scenario page leaves on delete, and there "Compare" is a secondary button.
-          className={leaveOnDelete ? `${SECONDARY_LINK_CLASS} ${PAGE_COMPARE_CLASS}` : LINK_CLASS}
+          className={leaveOnDelete ? `${SECONDARY_LINK_CLASS} ${PAGE_BUTTON_CLASS}` : LINK_CLASS}
         >
           {t("compareAction")}
+        </Link>
+      ) : null}
+      {isDraft && leaveOnDelete ? (
+        // On the draft page only: the list leads to the comparison first (DESIGN section 20).
+        <Link
+          href={validatePath(id)}
+          aria-label={t("validateLabel", { name })}
+          className={`${SECONDARY_LINK_CLASS} ${PAGE_BUTTON_CLASS}`}
+        >
+          {t("validateAction")}
         </Link>
       ) : null}
       {isDraft ? (

@@ -15,6 +15,7 @@ import { requireSession } from "../../auth/session";
 import { accountTextOf, scheduleText } from "../../planned/planned-item-view";
 import { readComparison, readScenarioPage, type ScenarioPageData } from "../data";
 import { ScenarioActions } from "../scenario-controls";
+import { FocusedHeading } from "./focused-heading";
 import { AddModificationMenu, ModificationList } from "./modification-list";
 import { addMenuItems, CARD_CLASS, modificationRows, PlannedItemsCreated } from "./scenario-view";
 
@@ -96,7 +97,11 @@ async function Scenario({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-heading font-medium">{scenario.name}</h1>
+        {isDraft ? (
+          <h1 className="text-heading font-medium">{scenario.name}</h1>
+        ) : (
+          <FocusedHeading>{scenario.name}</FocusedHeading>
+        )}
         <p className="flex flex-wrap items-center gap-2">
           <Pill>
             {scenario.validatedAt === null

@@ -15,7 +15,7 @@ import { LineSample, SimulationChart } from "../../../charts/simulation-chart";
 import { SimulationTable } from "../../../charts/trajectory-table";
 import type { SimulationData } from "../../../charts/trajectory-types";
 import { CHIP_PILL_CLASS, CHIP_TEXT_ONLY_CLASS } from "../../../components/chip";
-import { EmptyState, Pill } from "../../../components/data-display";
+import { EmptyState, Pill, SECONDARY_LINK_CLASS } from "../../../components/data-display";
 import { Disclosure } from "../../../components/disclosure";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
@@ -31,8 +31,9 @@ import {
 } from "../../../i18n/dates";
 import { requireSession } from "../../auth/session";
 import { readChartMonths } from "../../real-chart-data";
-import { CARD_CLASS, modificationRows, type ModificationRow } from "../[id]/scenario-view";
+import { CARD_CLASS, flattenRows, modificationRows } from "../[id]/scenario-view";
 import { readComparison, readScenarioPage, readScenarioRows, type ScenarioPageData } from "../data";
+import { validatePath } from "../scenario-name";
 import { CompareForm } from "./compare-form";
 import {
   compareErrorText,
@@ -230,7 +231,31 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
         currency={referenceCurrency}
         locale={locale}
       />
+      <ValidateDrafts drafts={draftPages.map(({ scenario }) => scenario)} />
     </div>
+  );
+}
+
+/** The last card: validating comes after comparing (journey 5), one link per draft compared. */
+async function ValidateDrafts({ drafts }: { drafts: readonly { id: number; name: string }[] }) {
+  const t = await getTranslations("simulations");
+
+  return (
+    <section aria-labelledby="compare-validate" className={CARD_CLASS}>
+      <h2 id="compare-validate" className="mb-2 text-title font-medium">
+        {t("compare.validateHeading")}
+      </h2>
+      <p className="mb-4 text-text-muted">{t("compare.validateIntro")}</p>
+      <ul className="flex flex-wrap gap-2">
+        {drafts.map(({ id, name }) => (
+          <li key={id} className="w-full @min-[640px]:w-auto">
+            <Link href={validatePath(id)} className={`${SECONDARY_LINK_CLASS} w-full`}>
+              {t("validateLabel", { name })}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -523,11 +548,6 @@ interface ProblemNotice {
 const noticeId = (simulation: string, modificationId: number, index: number) =>
   `problem-${simulation}-${modificationId}-${index}`;
 
-/** The modifications with a problem, the children of a life event included, as the list shows them. */
-function flatten(rows: readonly ModificationRow[]): ModificationRow[] {
-  return rows.flatMap((row) => [row, ...flatten(row.children)]);
-}
-
 /** Diagram 4 (D10): one column per simulation, in the order of the curves; no blur on a table. */
 async function Indicators({
   comparison,
@@ -562,7 +582,7 @@ async function Indicators({
     const problemRows =
       page === undefined
         ? []
-        : flatten(
+        : flattenRows(
             modificationRows({
               ...page,
               problems: simulation.problems,

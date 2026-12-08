@@ -470,6 +470,8 @@
     "deleteValidated": "{count, plural, =0 {Le scénario est supprimé.} one {Le scénario et sa modification sont supprimés.} other {Le scénario et ses # modifications sont supprimés.}} {planned, plural, =0 {Il n'a créé aucun élément planifié.} one {L'élément planifié qu'il a créé reste, sans lien avec le scénario.} other {Les # éléments planifiés qu'il a créés restent, sans lien avec le scénario.}}",
     "compareAction": "Comparer",
     "compareLabel": "Comparer {name}",
+    "validateAction": "Valider",
+    "validateLabel": "Valider {name}",
     "compare": {
       "metaTitle": "Comparer des simulations",
       "title": "Comparer des simulations",
@@ -551,7 +553,9 @@
         "more": "coûte {amount} de plus",
         "less": "coûte {amount} de moins",
         "same": "coûte autant"
-      }
+      },
+      "validateHeading": "Valider un brouillon",
+      "validateIntro": "Ses modifications deviennent des éléments planifiés. La page suivante liste chaque changement avant toute écriture."
     },
     "settings": {
       "metaTitle": "Réglages de l'estimation | Demain",
@@ -837,6 +841,62 @@
       "lifeEventSummary": "{count, plural, one {# modification} other {# modifications, appliquées ensemble}}",
       "addToEvent": "Ajouter à cet événement",
       "addToEventName": ", {label}"
+    },
+    "validate": {
+      "metaTitle": "Valider un scénario | Demain",
+      "title": "Valider {name}",
+      "changesHeading": "Changements de vos éléments planifiés",
+      "changesIntro": "Dans l'ordre où les modifications s'appliquent. Rien n'est enregistré avant la validation.",
+      "notesHeading": "Non transformés en éléments planifiés",
+      "nothing": "La validation ne change aucun élément planifié. {name} passe en lecture seule.",
+      "end": "Terminer {name} le {date}",
+      "endDetail": "Ses occurrences à partir du {date} ne sont plus planifiées.",
+      "create": "Nouvel élément planifié {name}",
+      "createOnce": "{amount} une fois le {date}, {place}{end}.",
+      "createRepeating": "{amount} {repetition}, à partir du {date}, {place}{end}.",
+      "lastPayment": ", puis {amount} le {date}",
+      "until": ", jusqu'au {date}",
+      "transfer": "de {from} vers {to}",
+      "place": "{account}, {category}",
+      "version": "{name} passe à {amount} à partir du {date}",
+      "versionDetail": "{schedule}, comme maintenant.",
+      "origin": {
+        "subscription_change": "D'après {label}, un changement d'abonnement.",
+        "one_off_purchase": "D'après {label}, un achat ponctuel.",
+        "loan": "D'après {label}, un prêt.",
+        "income_change": "D'après {label}, un changement de revenu.",
+        "savings_goal": "D'après {label}, un objectif d'épargne."
+      },
+      "repetition": {
+        "monthlyOnDay": "tous les mois le {day}",
+        "monthlyOnLastDay": "tous les mois, le dernier jour",
+        "everyNMonths": "{months, plural, one {tous les mois} other {tous les # mois}}",
+        "quarterly": "tous les trimestres",
+        "yearly": "tous les ans le {date}",
+        "everyNWeeks": "{weeks, plural, one {toutes les semaines} other {toutes les # semaines}}"
+      },
+      "interestNote": "Les intérêts de {account} ne sont pas convertis : ils restent une estimation dans les simulations.",
+      "estimateNote": "Réglages d'estimation : l'estimation de {category}, {account} devient {amount} par mois, pour toutes les simulations, dès aujourd'hui. La modification disait à partir de {month} ; le réglage n'a pas de date.",
+      "uncategorized": "Sans catégorie",
+      "submit": "Valider {name}",
+      "pending": "Validation…",
+      "after": "Ensuite, {name} est en lecture seule : il peut être dupliqué ou supprimé, plus modifié.",
+      "keepDraft": "Le garder en brouillon",
+      "refusedHeading": "{name} ne peut pas être validé",
+      "refusedIntro": "Rien n'a été changé. Modifiez ou supprimez chaque modification ci-dessous, puis validez à nouveau.",
+      "backTo": "Retour à {name}",
+      "writeRefused": "{name} n'a pas pu être validé. Rien n'a été changé.",
+      "toast": {
+        "first": {
+          "ended": "{count, plural, one {# élément planifié terminé} other {# éléments planifiés terminés}}",
+          "changed": "{count, plural, one {# élément planifié modifié} other {# éléments planifiés modifiés}}",
+          "created": "{count, plural, one {# élément planifié créé} other {# éléments planifiés créés}}"
+        },
+        "next": {
+          "changed": "{count, plural, one {# modifié} other {# modifiés}}",
+          "created": "{count, plural, one {# créé} other {# créés}}"
+        }
+      }
     }
   },
   "calendar": {
@@ -2005,6 +2065,8 @@
     "scenarioRenamed": "Scénario renommé.",
     "scenarioDuplicated": "{name} est un nouveau brouillon.",
     "scenarioDeleted": "Scénario supprimé.",
+    "scenarioValidatedNotice": "{name} est validé.",
+    "scenarioValidatedWithChanges": "{name} est validé : {changes}.",
     "modificationMissing": "La modification n'existe pas",
     "modificationLabelInvalid": "Le nom d'une modification compte de 1 à 80 caractères",
     "modificationParametersInvalid": "Les valeurs de cette modification ne sont pas valides",

@@ -1529,6 +1529,19 @@ Diagrams 2 and 3 follow this section, in the order of the cards (What to compare
 - **"Update comparison" drops `bars`:** a new set of drafts starts from the grouped form.
 - **The first row of the table of diagram 2** gives the day and the short month without the year, in the order of the locale: "from Dec 7" in English, "depuis le 7 déc." in French, where the reference reads "from 29 Nov".
 
+### As built (#253)
+
+The validation follows "Validate a draft", with these differences:
+
+- **"Also changed" is not built** (owner, #253): recomputed after the validation, it would show values that are no longer those of the validation. The validated page shows "Planned items created" only, until #295 records what the validation ended, changed and noted.
+- **The `<title>` is static,** "Validate a scenario | Demain", as on the scenario page: the name would need the database before the session is checked.
+- **"From <label>, a <type>."** is one message per type, so French can give each type its article.
+- **Dates and signs follow the app:** English dates read "Jan 5, 2027" and the yearly day "Jan 5"; an income amount carries a plus ("+€2,600.00"), an expense its minus. A repeating item with an end and no different last payment adds ", until <date>".
+- **No blur and no "Estimate" tag:** what the page lists becomes real planned items (section 12, "Never"), as the references draw it.
+- **A refused write** (the planned items refuse it, #275, or the plan changed since the page was read) redirects to the confirmation with `?refused=1`, which shows the error line on top of what the plan is now; it works without JavaScript.
+- **The refusal card** keeps the "Draft" pill without the modification count, as the reference; the Edit link is under the notice on every width.
+- **The heading of a validated scenario takes the focus** whenever its page opens, the way a validation arrives there, not only after one.
+
 ## 21. Open points
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):

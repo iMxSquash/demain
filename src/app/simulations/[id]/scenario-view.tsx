@@ -109,6 +109,11 @@ export function modificationRows({
   return scenario.modifications.filter(({ parentId }) => parentId === null).map(toRow);
 }
 
+/** Every row, the children of a life event after it, as the list shows them. */
+export function flattenRows(rows: readonly ModificationRow[]): ModificationRow[] {
+  return rows.flatMap((row) => [row, ...flattenRows(row.children)]);
+}
+
 export interface MenuItem {
   href: string;
   name: string;

@@ -606,6 +606,7 @@ describe("the comparison page", () => {
       "Indicators",
       "Income and expenses per month",
       "Expenses by category",
+      "Validate a draft",
     ].map((heading) => html.search(new RegExp(`<h2[^>]*>${heading}</h2>`)));
     expect(headings.every((index) => index > -1)).toBe(true);
     expect(headings).toEqual([...headings].sort((a, b) => a - b));
@@ -619,6 +620,11 @@ describe("the comparison page", () => {
       expect(region(html, label)).toContain("<table");
     expect(html).toContain("<summary");
     expect(html.match(/<details/g)).toHaveLength(4);
+    for (const [id, name] of [
+      [ids.sofa, "Buy a sofa"],
+      [ids.nothing, "Nothing yet"],
+    ] as const)
+      expect(html).toContain(`href="/simulations/${id}/validate">Validate ${name}</a>`);
   });
 
   it("the tables list every simulation of the comparison", async () => {

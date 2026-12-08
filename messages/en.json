@@ -470,6 +470,8 @@
     "deleteValidated": "{count, plural, =0 {The scenario is deleted.} one {The scenario and its modification are deleted.} other {The scenario and its # modifications are deleted.}} {planned, plural, =0 {It created no planned item.} one {The planned item it created stays, without a link to the scenario.} other {The # planned items it created stay, without a link to the scenario.}}",
     "compareAction": "Compare",
     "compareLabel": "Compare {name}",
+    "validateAction": "Validate",
+    "validateLabel": "Validate {name}",
     "compare": {
       "metaTitle": "Compare simulations",
       "title": "Compare simulations",
@@ -551,7 +553,9 @@
         "more": "costs {amount} more",
         "less": "costs {amount} less",
         "same": "costs the same"
-      }
+      },
+      "validateHeading": "Validate a draft",
+      "validateIntro": "Its modifications become planned items. The next page lists every change before anything is written."
     },
     "settings": {
       "metaTitle": "Estimation settings | Demain",
@@ -837,6 +841,62 @@
       "lifeEventSummary": "{count, plural, one {# modification} other {# modifications, applied together}}",
       "addToEvent": "Add to this event",
       "addToEventName": ", {label}"
+    },
+    "validate": {
+      "metaTitle": "Validate a scenario | Demain",
+      "title": "Validate {name}",
+      "changesHeading": "Changes to your planned items",
+      "changesIntro": "In the order the modifications apply. Nothing is written until you validate.",
+      "notesHeading": "Not turned into planned items",
+      "nothing": "Validating changes no planned item. {name} becomes read only.",
+      "end": "End {name} on {date}",
+      "endDetail": "Its occurrences from {date} are no longer planned.",
+      "create": "New planned item {name}",
+      "createOnce": "{amount} once on {date}, {place}{end}.",
+      "createRepeating": "{amount} {repetition}, from {date}, {place}{end}.",
+      "lastPayment": ", then {amount} on {date}",
+      "until": ", until {date}",
+      "transfer": "from {from} to {to}",
+      "place": "{account}, {category}",
+      "version": "{name} becomes {amount} from {date}",
+      "versionDetail": "{schedule}, as now.",
+      "origin": {
+        "subscription_change": "From {label}, a subscription change.",
+        "one_off_purchase": "From {label}, a one-off purchase.",
+        "loan": "From {label}, a loan.",
+        "income_change": "From {label}, an income change.",
+        "savings_goal": "From {label}, a savings goal."
+      },
+      "repetition": {
+        "monthlyOnDay": "monthly on day {day}",
+        "monthlyOnLastDay": "monthly on the last day",
+        "everyNMonths": "{months, plural, one {every month} other {every # months}}",
+        "quarterly": "every quarter",
+        "yearly": "yearly on {date}",
+        "everyNWeeks": "{weeks, plural, one {every week} other {every # weeks}}"
+      },
+      "interestNote": "{account} interest is not converted: it stays an estimate in simulations.",
+      "estimateNote": "Estimation settings: the estimate of {category}, {account} becomes {amount} a month, for every simulation, from today. The modification said from {month}; the setting has no date.",
+      "uncategorized": "Uncategorized",
+      "submit": "Validate {name}",
+      "pending": "Validating…",
+      "after": "Then {name} is read only: it can be duplicated or deleted, no longer edited.",
+      "keepDraft": "Keep it as a draft",
+      "refusedHeading": "{name} cannot be validated",
+      "refusedIntro": "Nothing was changed. Edit or delete each modification below, then validate again.",
+      "backTo": "Back to {name}",
+      "writeRefused": "{name} could not be validated. Nothing was changed.",
+      "toast": {
+        "first": {
+          "ended": "{count, plural, one {# planned item ended} other {# planned items ended}}",
+          "changed": "{count, plural, one {# planned item changed} other {# planned items changed}}",
+          "created": "{count, plural, one {# planned item created} other {# planned items created}}"
+        },
+        "next": {
+          "changed": "{count} changed",
+          "created": "{count} created"
+        }
+      }
     }
   },
   "calendar": {
@@ -2005,6 +2065,8 @@
     "scenarioRenamed": "Scenario renamed.",
     "scenarioDuplicated": "{name} is a new draft.",
     "scenarioDeleted": "Scenario deleted.",
+    "scenarioValidatedNotice": "{name} is validated.",
+    "scenarioValidatedWithChanges": "{name} is validated: {changes}.",
     "modificationMissing": "The modification does not exist",
     "modificationLabelInvalid": "A modification name has 1 to 80 characters",
     "modificationParametersInvalid": "The values of this modification are not valid",

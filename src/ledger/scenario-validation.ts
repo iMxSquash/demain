@@ -94,6 +94,14 @@ export function previewScenarioValidation(
   return { scenarioId, plan: planOf(db, scenarioId, today) };
 }
 
+/** What a validation wrote: the planned items created, and how many distinct ones it ended or changed. */
+export interface ValidationResult {
+  name: string;
+  createdItemIds: number[];
+  endedCount: number;
+  changedCount: number;
+}
+
 /**
  * Applies the plan computed here, in the transaction of the write, never one received from the
  * browser. Refused as a whole, with every reason, when the plan has problems (D13): any failure
@@ -103,7 +111,7 @@ export function validateScenario(
   db: AppDatabase,
   scenarioId: number,
   today: string,
-): { createdItemIds: number[] } {
+): ValidationResult {
   return db.transaction((tx) => {
     const { changes, notes, problems } = planOf(tx, scenarioId, today);
     if (problems.length > 0)
@@ -114,11 +122,16 @@ export function validateScenario(
       );
 
     const createdItemIds: number[] = [];
+    // Planned items, not changes: two raises of one salary change one item.
+    const endedIds = new Set<number>();
+    const changedIds = new Set<number>();
     for (const change of changes) {
       if (change.kind === "end") {
         setPlannedItemEnd(tx, change.plannedItemId, change.endDate);
+        endedIds.add(change.plannedItemId);
       } else if (change.kind === "version") {
         addPlannedItemVersion(tx, change.plannedItemId, change.input);
+        changedIds.add(change.plannedItemId);
       } else {
         const { id } = createPlannedItem(tx, change.input, { sourceScenarioId: scenarioId });
         createdItemIds.push(id);
@@ -138,10 +151,18 @@ export function validateScenario(
       const { accountId, categoryId, monthlyAmount } = note;
       setEstimateOverride(tx, { accountId, categoryId, monthlyAmount });
     }
-    tx.update(scenarios)
+    // The plan was read for a draft that exists, so the update finds its row.
+    const { name } = tx
+      .update(scenarios)
       .set({ status: "validated", validatedAt: today })
       .where(eq(scenarios.id, scenarioId))
-      .run();
-    return { createdItemIds };
+      .returning({ name: scenarios.name })
+      .get()!;
+    return {
+      name,
+      createdItemIds,
+      endedCount: endedIds.size,
+      changedCount: changedIds.size,
+    };
   });
 }

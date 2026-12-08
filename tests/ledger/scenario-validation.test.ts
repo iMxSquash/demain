@@ -132,9 +132,10 @@ describe("scenario validation", () => {
     const monthly = planMonthlyStreaming();
     const scenarioId = yearlyScenario(monthly.id);
 
-    const { createdItemIds } = validateScenario(db, scenarioId, TODAY);
+    const { createdItemIds, endedCount, changedCount } = validateScenario(db, scenarioId, TODAY);
 
     expect(getPlannedItem(db, monthly.id).endDate).toBe("2027-01-04");
+    expect({ endedCount, changedCount }).toEqual({ endedCount: 1, changedCount: 0 });
     expect(createdItemIds).toHaveLength(1);
     const yearly = getPlannedItem(db, createdItemIds[0]!);
     expect(yearly).toMatchObject({
@@ -160,6 +161,29 @@ describe("scenario validation", () => {
     expect(scenario.validatedAt).toBe(TODAY);
     expect(scenario.plannedItemIds).toEqual(createdItemIds);
     expect(listPlannedItems(db, { includeCancelled: true })).toHaveLength(2);
+  });
+
+  it("counts a planned item given two versions once", () => {
+    const salary = createPlannedItem(db, {
+      name: "Salary",
+      kind: "income",
+      accountId: checkingId,
+      startDate: "2026-01-28",
+      repetition: { kind: "monthly_on_day", day: 28 },
+      amount: 245_000,
+    });
+    const raise = (amount: number, effectiveDate: string): ModificationInput => ({
+      type: "income_change",
+      label: "Raise",
+      parameters: {
+        target: { kind: "existing", plannedItemId: salary.id },
+        change: { kind: "amount", amount },
+        effectiveDate,
+      },
+    });
+    const { scenarioId } = scenarioWith(raise(250_000, "2027-02-01"), raise(260_000, "2027-06-01"));
+
+    expect(validateScenario(db, scenarioId, TODAY)).toMatchObject({ changedCount: 1 });
   });
 
   it("the planned trajectory after validation shows the yearly payment on 2027-01-05", () => {
@@ -331,7 +355,12 @@ describe("scenario validation", () => {
         problems: [],
       },
     });
-    expect(validateScenario(db, scenarioId, TODAY)).toEqual({ createdItemIds: [] });
+    expect(validateScenario(db, scenarioId, TODAY)).toEqual({
+      name: "Plan",
+      createdItemIds: [],
+      endedCount: 0,
+      changedCount: 0,
+    });
 
     const after = writtenState(scenarioId);
     expect(after.plannedItems).toEqual(before.plannedItems);

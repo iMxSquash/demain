@@ -19,7 +19,7 @@ export type ScheduleTranslate = (
   values?: Record<string, string | number>,
 ) => string;
 
-function repetitionText(translate: ScheduleTranslate, repetition: Repetition): string {
+export function repetitionText(translate: ScheduleTranslate, repetition: Repetition): string {
   switch (repetition.kind) {
     case "monthly_on_day":
       return translate("schedule.monthlyOnDay", { day: repetition.day });
