@@ -14,7 +14,7 @@ import type { CategorySimulation } from "../../../charts/category-bars-geometry"
 import { LineSample, SimulationChart } from "../../../charts/simulation-chart";
 import { SimulationTable } from "../../../charts/trajectory-table";
 import type { SimulationData } from "../../../charts/trajectory-types";
-import { CHIP_CHOSEN_CLASS, CHIP_PILL_CLASS, CHIP_TEXT_ONLY_CLASS } from "../../../components/chip";
+import { CHIP_PILL_CLASS, CHIP_TEXT_ONLY_CLASS } from "../../../components/chip";
 import { EmptyState, Pill } from "../../../components/data-display";
 import { Disclosure } from "../../../components/disclosure";
 import { Icon } from "../../../components/icon";
@@ -363,7 +363,8 @@ async function Balances({
 }
 
 // The chips of the selector are links, so a choice applies at once, with or without JavaScript.
-const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} ${CHIP_TEXT_ONLY_CLASS} max-w-full`;
+// The chosen state is a variant, so it wins over the sunken fill of the chip in the stylesheet.
+const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} ${CHIP_TEXT_ONLY_CLASS} max-w-full aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary`;
 
 /**
  * Diagram 2: every simulation grouped, or the one chosen in "Simulation shown" (`bars`), with
@@ -415,7 +416,7 @@ async function IncomeExpenses({
               href={barsHref(form, id)}
               scroll={false}
               aria-current={isChosen ? "true" : undefined}
-              className={`${SHOWN_CHIP_CLASS} ${isChosen ? CHIP_CHOSEN_CLASS : "hover:border-text"}`}
+              className={`${SHOWN_CHIP_CLASS} ${isChosen ? "" : "hover:border-text"}`}
             >
               {/* A long name wraps, never cut: the chip reads it whole by sight too. */}
               <span className="min-w-0 py-2 break-words whitespace-normal">{label}</span>
