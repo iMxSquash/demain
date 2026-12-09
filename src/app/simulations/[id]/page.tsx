@@ -17,7 +17,13 @@ import { readComparison, readScenarioPage, type ScenarioPageData } from "../data
 import { ScenarioActions } from "../scenario-controls";
 import { FocusedHeading } from "./focused-heading";
 import { AddModificationMenu, ModificationList } from "./modification-list";
-import { addMenuItems, CARD_CLASS, modificationRows, PlannedItemsCreated } from "./scenario-view";
+import {
+  addMenuItems,
+  alsoChangedTexts,
+  CARD_CLASS,
+  modificationRows,
+  PlannedItemsCreated,
+} from "./scenario-view";
 
 // A static title: the name would need the database before the session is checked.
 export async function generateMetadata(): Promise<Metadata> {
@@ -141,7 +147,10 @@ async function Scenario({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       {isDraft ? null : (
-        <PlannedItemsCreated items={createdItems(data, t, planned, locale, today)} />
+        <PlannedItemsCreated
+          items={createdItems(data, t, planned, locale, today)}
+          alsoChanged={alsoChangedTexts(scenario.validationRecord, translate, locale)}
+        />
       )}
     </div>
   );

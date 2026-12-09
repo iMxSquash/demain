@@ -621,6 +621,14 @@
       "plannedHeading": "Éléments planifiés créés",
       "plannedNone": "Il ne reste aucun élément planifié de ce scénario.",
       "plannedDetail": "{schedule}, {account}",
+      "alsoChangedHeading": "Autres changements",
+      "alsoChanged": {
+        "ended": "{name} se termine le {date}.",
+        "changed": "{name} est de {amount} à partir du {date}.",
+        "estimate": "L'estimation de {category}, {account} est de {amount} par mois dans les réglages d'estimation.",
+        "interest": "Les intérêts de {account} ne sont pas convertis : ils restent une estimation dans les simulations.",
+        "uncategorized": "Sans catégorie"
+      },
       "oneOffPurchaseSummary": "{amount} le {date}, {account}",
       "oneOffPurchaseSummaryCategory": "{amount} le {date}, {account}, {category}",
       "archivedOption": "{name} (archivé)",

@@ -1192,7 +1192,7 @@ Each text ends with the effect: "This modification applies nothing until it is e
 - **Header:** back link "Simulations", `h1` with the name, then the pill "Validated on 12 Nov 2026" and the muted line "Read only. Its changes are now planned items." Actions: the icon buttons Duplicate (which opens the new draft `<name> (copy)`) and Delete (in `negative`). No "Compare" (D11: its effects are already real) and no "Rename" (read only).
 - **Modifications** (card): the same ordered list, children indented, without action row and without problem notice.
 - **Planned items created** (card, `h2` "Planned items created"): a list of rows with hairlines, each a link of 44 px at least to the edit page of the planned item (section 17), with its name in medium and, in muted text, its schedule in words and its account ("Monthly on day 15, Current account"). A planned item deleted since is not listed; when none is left, the sentence "No planned item from this scenario is left."
-- **Also changed** (in the same card, under a hairline, only when it applies): the notes of D13 in sentences. "The estimate of Food, Current account is €350.00 a month in the estimation settings." for a category budget change, and "Savings A interest is not converted: it stays an estimate in simulations." for an interest projection.
+- **Also changed** (in the same card, under a hairline, only when it applies): the planned items the validation ended or gave a version, then the notes of D13, one sentence each, with the values of the validation (recorded then, never recomputed). "Music streaming ends on 4 Jan 2027." for an ended item, "Salary is +€2,600.00 from 1 Feb 2027." for an item changed from a date, "The estimate of Food, Current account is €350.00 a month in the estimation settings." for a category budget change, and "Savings A interest is not converted: it stays an estimate in simulations." for an interest projection.
 - **Delete** opens the dialog of the list for a validated scenario.
 
 ### The forms of the modifications
@@ -1421,7 +1421,7 @@ Both open the **confirmation page**, `/simulations/[id]/validate` (proposed rout
 - **Planned item write refusals (#275, open):** #275 will add reasons that the planned item functions raise when the plan is written. Their codes are not decided here. Each one is written with one pattern: "Problem: <planned item> cannot be <ended, changed or created> on <date>: <the reason in words>. Edit this modification, or the planned item." The reference draws the pattern with its placeholders in brackets.
 - **Refused after "Validate":** when the server recomputes the plan inside its transaction and finds a problem the preview did not have, the page comes back with the error line of section 8 on top, `role="alert"`: "Error: Save for a flat could not be validated. Nothing was changed.", then the refusal card. The server never trusts a plan sent by the browser (DOMAIN).
 
-**Result:** the scenario page, now read only (section 19, "The scenario page, validated"), with the pill "Validated on 29 Nov 2026", "Planned items created" and "Also changed" (the ended items and the notes). A success toast says "Success. Music yearly is validated: 1 planned item ended, 1 created." The focus moves to the `h1`.
+**Result:** the scenario page, now read only (section 19, "The scenario page, validated"), with the pill "Validated on 29 Nov 2026", "Planned items created" and "Also changed" (the ended and changed items and the notes: "Music streaming ends on 4 Jan 2027."). A success toast says "Success. Music yearly is validated: 1 planned item ended, 1 created." The focus moves to the `h1`.
 
 ### Phone layout
 
@@ -1533,7 +1533,6 @@ Diagrams 2 and 3 follow this section, in the order of the cards (What to compare
 
 The validation follows "Validate a draft", with these differences:
 
-- **"Also changed" is not built** (owner, #253): recomputed after the validation, it would show values that are no longer those of the validation. The validated page shows "Planned items created" only, until #295 records what the validation ended, changed and noted.
 - **The `<title>` is static,** "Validate a scenario | Demain", as on the scenario page: the name would need the database before the session is checked.
 - **"From <label>, a <type>."** is one message per type, so French can give each type its article.
 - **Dates and signs follow the app:** English dates read "Jan 5, 2027" and the yearly day "Jan 5"; an income amount carries a plus ("+€2,600.00"), an expense its minus. A repeating item with an end and no different last payment adds ", until <date>".
@@ -1541,6 +1540,16 @@ The validation follows "Validate a draft", with these differences:
 - **A refused write** (the planned items refuse it, #275, or the plan changed since the page was read) redirects to the confirmation with `?refused=1`, which shows the error line on top of what the plan is now; it works without JavaScript.
 - **The refusal card** keeps the "Draft" pill without the modification count, as the reference; the Edit link is under the notice on every width.
 - **The heading of a validated scenario takes the focus** whenever its page opens, the way a validation arrives there, not only after one.
+
+### As built (#295)
+
+"Also changed" follows section 19, with these differences:
+
+- **It is a record, not a recomputation:** the validation stores the names, dates and amounts it ended, changed and noted (DOMAIN, D13), so a planned item renamed or deleted since, or an estimate override changed since, leaves the sentences as they were.
+- **Its heading is an `h3` "Also changed"** in body size, the text in 13 px, as "Not turned into planned items" on the confirmation; the hairline is a border, the sentences carry the meaning.
+- **A line given two overrides** reads once, with the amount the settings hold (D-B).
+- **A scenario validated before the record** shows no "Also changed", and no sentence explains it.
+- **Dates and signs follow the app,** as in "As built (#253)": "Streaming ends on Jan 4, 2027." in English; the uncategorized line reads "Uncategorized".
 
 ## 21. Open points
 

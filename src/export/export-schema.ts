@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 /*
- * The JSON export format, version 3. This schema is the single definition:
+ * The JSON export format, version 4. This schema is the single definition:
  * docs/export.schema.json is generated from it (see docs/BACKUPS.md) and a
  * test keeps the two in step. Any change to a field is a new schemaVersion.
  */
 export const EXPORT_FORMAT = "demain-export";
-export const EXPORT_SCHEMA_VERSION = 3;
+export const EXPORT_SCHEMA_VERSION = 4;
 
 const id = z.int().positive();
 const calendarDate = z.iso.date().describe("Calendar date, YYYY-MM-DD, without time or timezone.");
@@ -164,6 +164,11 @@ const scenario = z
     status: z.enum(["draft", "validated"]),
     validatedAt: calendarDate.nullable().describe("Null: not validated."),
     createdAt: calendarDate,
+    validationRecord: jsonValue
+      .nullable()
+      .describe(
+        "What the validation ended, changed and noted, as stored: parsed JSON, or the stored text when it is not JSON. Null: a draft, or validated before it was recorded.",
+      ),
   })
   .describe("A named list of modifications, simulated against the plan.");
 

@@ -2,6 +2,8 @@
 // planned item changes and the notes its modifications become, and the problems that refuse it as
 // a whole. It writes nothing: the ledger applies the plan. Pure: "today" and the data are arguments.
 
+import { z } from "zod";
+
 import { addDays } from "./calendar-date";
 import { loanSchedule } from "./loan";
 import {
@@ -71,6 +73,38 @@ export interface ValidationPlan {
   /** Not empty: the plan is not to be applied, the ledger refuses it as a whole. */
   problems: ModificationProblem[];
 }
+
+const currency = z.string().regex(/^[A-Z]{3}$/);
+
+/**
+ * What a validation ended, changed and noted, with the names, dates and amounts of that moment: the
+ * page of the validated scenario shows it as "Also changed" without reading the data again (#295).
+ * Stored as JSON on the scenario, checked against this schema on write and on read, like the
+ * parameters of a modification (D6). Amounts are signed integers in minor units.
+ */
+export const validationRecordSchema = z.array(
+  z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("ended"), plannedItem: z.string(), endDate: z.iso.date() }),
+    z.strictObject({
+      kind: z.literal("changed"),
+      plannedItem: z.string(),
+      effectiveFrom: z.iso.date(),
+      amount: z.int(),
+      currency,
+    }),
+    z.strictObject({
+      kind: z.literal("estimateOverride"),
+      account: z.string(),
+      /** Null: the uncategorized line of the account. */
+      category: z.string().nullable(),
+      monthlyAmount: z.int().min(0),
+      currency,
+    }),
+    z.strictObject({ kind: z.literal("interestNotConverted"), account: z.string() }),
+  ]),
+);
+
+export type ValidationRecord = z.infer<typeof validationRecordSchema>;
 
 export interface ValidationContext extends ModificationContext {
   schedules: ReadonlyMap<number, PlannedSchedule>;

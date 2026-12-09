@@ -11,24 +11,31 @@ import { getCalendarMonth } from "../../src/ledger/calendar";
 import { archiveCategory, createCategory } from "../../src/ledger/categories";
 import {
   createPlannedItem,
+  deletePlannedItem,
   getPlannedItem,
   listPlannedItems,
   saveOccurrenceOverride,
+  updatePlannedItemDetails,
 } from "../../src/ledger/planned-items";
 import { linkTransactionToOccurrence } from "../../src/ledger/planned-matching";
 import { getPlannedTrajectory } from "../../src/ledger/projection";
 import {
   addModification,
   createScenario,
+  duplicateScenario,
   getScenario,
   type ModificationInput,
   ScenarioValidationError,
 } from "../../src/ledger/scenarios";
 import { previewScenarioValidation, validateScenario } from "../../src/ledger/scenario-validation";
-import { getSimulationSettings } from "../../src/ledger/simulation-settings";
+import {
+  getSimulationSettings,
+  removeEstimateOverride,
+  setEstimateOverride,
+} from "../../src/ledger/simulation-settings";
 import { createTransaction, listTransactions } from "../../src/ledger/transactions";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
-import { modifications } from "../../src/storage/schema";
+import { modifications, scenarios } from "../../src/storage/schema";
 
 const TODAY = "2026-12-10";
 const ACCOUNT_DETAILS = { currency: "EUR", openingDate: "2026-01-01" } as const;
@@ -111,11 +118,11 @@ describe("scenario validation", () => {
 
   /** Everything a refused validation must leave as it was. */
   function writtenState(scenarioId: number) {
-    const { status, validatedAt, plannedItemIds } = getScenario(db, scenarioId);
+    const { status, validatedAt, plannedItemIds, validationRecord } = getScenario(db, scenarioId);
     return {
       plannedItems: listPlannedItems(db, { includeCancelled: true }),
       estimateOverrides: getSimulationSettings(db).overrides,
-      scenario: { status, validatedAt, plannedItemIds },
+      scenario: { status, validatedAt, plannedItemIds, validationRecord },
     };
   }
 
@@ -728,6 +735,155 @@ describe("scenario validation", () => {
 
         expectRefused(scenarioId, [{ modificationId: changeId, reason: "plannedItemOneOff" }]);
       });
+    });
+  });
+
+  describe("what the validation ended, changed and noted is recorded (#295)", () => {
+    /** An end, a version, a category budget change and an interest projection. */
+    function validateFourKinds() {
+      const monthly = planMonthlyStreaming();
+      const salary = createPlannedItem(db, {
+        name: "Salary",
+        kind: "income",
+        accountId: checkingId,
+        startDate: "2026-01-28",
+        repetition: { kind: "monthly_on_day", day: 28 },
+        amount: 245_000,
+      });
+      const { scenarioId } = scenarioWith(
+        {
+          type: "subscription_change",
+          label: "Stop streaming",
+          parameters: {
+            target: { kind: "existing", plannedItemId: monthly.id },
+            mode: "none",
+            startDate: "2027-01-05",
+          },
+        },
+        {
+          type: "income_change",
+          label: "Raise",
+          parameters: {
+            target: { kind: "existing", plannedItemId: salary.id },
+            change: { kind: "amount", amount: 260_000 },
+            effectiveDate: "2027-02-01",
+          },
+        },
+        {
+          type: "category_budget_change",
+          label: "Groceries budget",
+          parameters: {
+            accountId: checkingId,
+            categoryId: groceriesId,
+            startMonth: "2027-01",
+            change: { kind: "amount", monthlyAmount: 35_000 },
+          },
+        },
+        {
+          type: "interest_projection",
+          label: "Savings interest",
+          parameters: {
+            accountId: savingsId,
+            annualRateBp: 300,
+            frequency: "monthly",
+            startDate: "2027-01-01",
+          },
+        },
+      );
+      validateScenario(db, scenarioId, TODAY);
+      return { scenarioId, monthlyId: monthly.id, salaryId: salary.id };
+    }
+
+    const FOUR_KINDS = [
+      { kind: "ended", plannedItem: "Streaming", endDate: "2027-01-04" },
+      {
+        kind: "changed",
+        plannedItem: "Salary",
+        effectiveFrom: "2027-02-01",
+        amount: 260_000,
+        currency: "EUR",
+      },
+      {
+        kind: "estimateOverride",
+        account: "Checking",
+        category: "Groceries",
+        monthlyAmount: 35_000,
+        currency: "EUR",
+      },
+      { kind: "interestNotConverted", account: "Savings" },
+    ];
+
+    it("records the end, the version and the two notes with the values of the validation", () => {
+      const { scenarioId } = validateFourKinds();
+
+      expect(getScenario(db, scenarioId).validationRecord).toEqual(FOUR_KINDS);
+    });
+
+    it("keeps the record when the planned items and the override change or go afterwards", () => {
+      const { scenarioId, monthlyId, salaryId } = validateFourKinds();
+
+      updatePlannedItemDetails(db, salaryId, { ...getPlannedItem(db, salaryId), name: "Wages" });
+      deletePlannedItem(db, monthlyId);
+      setEstimateOverride(db, { accountId: checkingId, categoryId: groceriesId, monthlyAmount: 1 });
+      removeEstimateOverride(db, checkingId, groceriesId);
+
+      expect(getScenario(db, scenarioId).validationRecord).toEqual(FOUR_KINDS);
+    });
+
+    it("records an empty list when the validation ends, changes and notes nothing", () => {
+      const { scenarioId } = scenarioWith(oneOffPurchase());
+      validateScenario(db, scenarioId, TODAY);
+
+      expect(getScenario(db, scenarioId).validationRecord).toEqual([]);
+    });
+
+    it("keeps the last override of a line, the one the settings hold", () => {
+      const budget = (monthlyAmount: number): ModificationInput => ({
+        type: "category_budget_change",
+        label: "Groceries budget",
+        parameters: {
+          accountId: checkingId,
+          categoryId: null,
+          startMonth: "2027-01",
+          change: { kind: "amount", monthlyAmount },
+        },
+      });
+      const { scenarioId } = scenarioWith(budget(30_000), budget(25_000));
+      validateScenario(db, scenarioId, TODAY);
+
+      expect(getScenario(db, scenarioId).validationRecord).toEqual([
+        {
+          kind: "estimateOverride",
+          account: "Checking",
+          category: null,
+          monthlyAmount: 25_000,
+          currency: "EUR",
+        },
+      ]);
+    });
+
+    it("a draft, a refused validation and the copy of a validated scenario have no record", () => {
+      const { scenarioId } = validateFourKinds();
+      const { scenarioId: refusedId, modificationIds } = scenarioWith(oneOffPurchase());
+      db.update(modifications)
+        .set({ parameters: "{}" })
+        .where(eq(modifications.id, modificationIds[0]!))
+        .run();
+
+      expect(() => validateScenario(db, refusedId, TODAY)).toThrow(ScenarioValidationError);
+      expect(getScenario(db, refusedId)).toMatchObject({ status: "draft", validationRecord: null });
+      const copy = duplicateScenario(db, scenarioId, "Plan (copy)", TODAY);
+      expect(getScenario(db, copy.id).validationRecord).toBeNull();
+    });
+
+    it("a stored record that no longer passes its schema reads as none", () => {
+      const { scenarioId } = validateFourKinds();
+      db.update(scenarios)
+        .set({ validationRecord: '[{"kind":"ended"}]' })
+        .where(eq(scenarios.id, scenarioId))
+        .run();
+
+      expect(getScenario(db, scenarioId).validationRecord).toBeNull();
     });
   });
 });

@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../messages/en.json";
+import fr from "../../../messages/fr.json";
 import {
   addModificationAction,
   addToLifeEventAction,
@@ -23,6 +24,7 @@ import {
 } from "../../../src/app/simulations/[id]/modification-list";
 import {
   addMenuItems,
+  alsoChangedTexts,
   modificationRows,
   PlannedItemsCreated,
   type EditorTranslate,
@@ -44,6 +46,7 @@ import {
 } from "../../../src/app/simulations/[id]/modification-form";
 import { createAccount } from "../../../src/ledger/accounts";
 import type { PlannedItemInput } from "../../../src/domain/planned-item";
+import type { ValidationRecord } from "../../../src/domain/scenario-validation";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { addModification, createScenario, getScenario } from "../../../src/ledger/scenarios";
 import { getComparison } from "../../../src/ledger/simulation";
@@ -330,6 +333,7 @@ describe("the scenario editor", () => {
         createElement(PlannedItemsCreated, {
           key: "items",
           items: [{ id: 7, name: "Sofa", detail: "Once on 15 Jan 2027, Checking" }],
+          alsoChanged: [],
         }),
       ]),
     );
@@ -338,6 +342,70 @@ describe("the scenario editor", () => {
     expect(markup).not.toMatch(/aria-label="(Move|Edit|Delete) Sofa/);
     expect(markup).not.toContain("<form");
     expect(markup).toContain('href="/planned/7/edit"');
+  });
+
+  describe("Also changed on a validated scenario (#295)", () => {
+    const record: ValidationRecord = [
+      { kind: "ended", plannedItem: "Streaming", endDate: "2027-01-04" },
+      {
+        kind: "changed",
+        plannedItem: "Salary",
+        effectiveFrom: "2027-02-01",
+        amount: 260_000,
+        currency: "EUR",
+      },
+      {
+        kind: "estimateOverride",
+        account: "Checking",
+        category: "Food",
+        monthlyAmount: 35_000,
+        currency: "EUR",
+      },
+      {
+        kind: "estimateOverride",
+        account: "Checking",
+        category: null,
+        monthlyAmount: 0,
+        currency: "EUR",
+      },
+      { kind: "interestNotConverted", account: "Savings A" },
+    ];
+    const renderCard = (alsoChanged: string[]) =>
+      render(createElement(PlannedItemsCreated, { items: [], alsoChanged }));
+
+    it("words each entry of the record in the sentences of section 19", () => {
+      const texts = alsoChangedTexts(record, t, "en");
+
+      expect(texts).toEqual([
+        "Streaming ends on Jan 4, 2027.",
+        "Salary is +€2,600.00 from Feb 1, 2027.",
+        "The estimate of Food, Checking is €350.00 a month in the estimation settings.",
+        "The estimate of Uncategorized, Checking is €0.00 a month in the estimation settings.",
+        "Savings A interest is not converted: it stays an estimate in simulations.",
+      ]);
+      const markup = renderCard(texts);
+      expect(markup).toContain('<h3 class="text-body font-medium">Also changed</h3>');
+      expect(markup).toContain("Streaming ends on Jan 4, 2027.");
+      expect(markup).toContain("No planned item from this scenario is left.");
+    });
+
+    it("words the record in French too", () => {
+      const frT = createTranslator({ locale: "fr", messages: fr, namespace: "simulations.editor" });
+      const texts = alsoChangedTexts(
+        record,
+        (key, values) => frT(key as "metaTitle", values),
+        "fr",
+      );
+
+      expect(texts).toHaveLength(5);
+      for (const text of texts) expect(text).not.toMatch(/simulations\.editor|\{/);
+    });
+
+    it("an empty record and a scenario validated before the record show no Also changed", () => {
+      expect(alsoChangedTexts([], t, "en")).toEqual([]);
+      expect(alsoChangedTexts(null, t, "en")).toEqual([]);
+      expect(renderCard([])).not.toContain("Also changed");
+    });
   });
 
   it("an invalid stored modification shows its problem in text", () => {

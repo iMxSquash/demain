@@ -7,14 +7,21 @@ import { eq } from "drizzle-orm";
 import { horizonRange } from "../domain/horizon";
 import { messageRef } from "../domain/message";
 import type { Modification } from "../domain/modification";
-import { planScenarioValidation, type ValidationPlan } from "../domain/scenario-validation";
+import {
+  planScenarioValidation,
+  validationRecordSchema,
+  type ValidationPlan,
+  type ValidationRecord,
+} from "../domain/scenario-validation";
 import { evaluateScenario } from "../domain/simulation";
 import type { AppDatabase } from "../storage/database";
 import { scenarios } from "../storage/schema";
+import { listAccounts } from "./accounts";
 import { listCategories } from "./categories";
 import {
   addPlannedItemVersion,
   createPlannedItem,
+  getPlannedItem,
   listPlannedItems,
   readSettledNominalDates,
   saveOccurrenceOverride,
@@ -111,6 +118,70 @@ export function previewScenarioValidation(
   return { scenarioId, plan: planOf(db, scenarioId, today) };
 }
 
+/**
+ * What the plan ends, changes and notes, with the names, dates and amounts of now (#295). Read
+ * before the writes: they change no name. An estimate line keeps its last override, the one the
+ * settings hold (D-B).
+ */
+function recordOf(db: Reader, scenarioId: number, plan: ValidationPlan): ValidationRecord {
+  const accountsById = new Map(
+    listAccounts(db, { includeArchived: true }).map((account) => [account.id, account]),
+  );
+  const categoryNames = new Map(
+    listCategories(db, { includeArchived: true }).map(({ id, name }) => [id, name]),
+  );
+  // The plan was computed from these accounts and categories: each one it names exists.
+  const accountOf = (accountId: number) => accountsById.get(accountId)!;
+  const interestAccounts = new Map(
+    loadScenarioModifications(db, scenarioId)
+      .modifications.flatMap((modification) =>
+        modification.type === "life_event" ? modification.children : [modification],
+      )
+      .flatMap((modification) =>
+        modification.type === "interest_projection"
+          ? [[modification.id, modification.parameters.accountId] as const]
+          : [],
+      ),
+  );
+
+  const items = plan.changes.flatMap((change): ValidationRecord => {
+    if (change.kind === "create") return [];
+    const item = getPlannedItem(db, change.plannedItemId);
+    if (change.kind === "end")
+      return [{ kind: "ended", plannedItem: item.name, endDate: change.endDate }];
+    return [
+      {
+        kind: "changed",
+        plannedItem: item.name,
+        effectiveFrom: change.input.effectiveFrom,
+        amount: change.input.amount,
+        currency: accountOf(item.accountId).currency,
+      },
+    ];
+  });
+  // A Map keeps the place of the first note of a line and the value of the last one.
+  const notes = new Map<string, ValidationRecord[number]>();
+  for (const note of plan.notes) {
+    if (note.kind === "interestNotConverted") {
+      const accountId = interestAccounts.get(note.modificationId)!;
+      notes.set(`interest:${note.modificationId}`, {
+        kind: "interestNotConverted",
+        account: accountOf(accountId).name,
+      });
+      continue;
+    }
+    const account = accountOf(note.accountId);
+    notes.set(`estimate:${note.accountId}:${note.categoryId}`, {
+      kind: "estimateOverride",
+      account: account.name,
+      category: note.categoryId === null ? null : categoryNames.get(note.categoryId)!,
+      monthlyAmount: note.monthlyAmount,
+      currency: account.currency,
+    });
+  }
+  return [...items, ...notes.values()];
+}
+
 /** What a validation wrote: the planned items created, and how many distinct ones it ended or changed. */
 export interface ValidationResult {
   name: string;
@@ -130,13 +201,15 @@ export function validateScenario(
   today: string,
 ): ValidationResult {
   return db.transaction((tx) => {
-    const { changes, notes, problems } = planOf(tx, scenarioId, today);
+    const plan = planOf(tx, scenarioId, today);
+    const { changes, notes, problems } = plan;
     if (problems.length > 0)
       throw new ScenarioValidationError(
         `Scenario ${scenarioId} cannot be validated`,
         messageRef("scenarioCannotBeValidated"),
         problems,
       );
+    const record = validationRecordSchema.parse(recordOf(tx, scenarioId, plan));
 
     const createdItemIds: number[] = [];
     // Planned items, not changes: two raises of one salary change one item.
@@ -171,7 +244,7 @@ export function validateScenario(
     // The plan was read for a draft that exists, so the update finds its row.
     const { name } = tx
       .update(scenarios)
-      .set({ status: "validated", validatedAt: today })
+      .set({ status: "validated", validatedAt: today, validationRecord: JSON.stringify(record) })
       .where(eq(scenarios.id, scenarioId))
       .returning({ name: scenarios.name })
       .get()!;

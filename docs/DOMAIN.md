@@ -244,6 +244,7 @@ The `/balances/summary` screen does this in two steps: the file, the account (ac
 | status | `draft` or `validated`. |
 | created_at | When the scenario was created. |
 | validated_at | Date of validation, if any. |
+| validation_record | What the validation ended, changed and noted, as JSON (D13). Null for a draft and for a scenario validated before it was recorded. |
 
 The constant-pace simulation is not a stored scenario: it is the evaluation with an empty list of modifications, always available.
 
@@ -670,6 +671,8 @@ Decisions of the owner on 8 Dec 2026 (#275): the plan also reports, as problems 
 An end planned by a modification counts for the modifications after it, as in stage A: a later change on the same item does not end it again later, which would bring back the occurrences in between, and a raise after an end of the same income is `plannedItemEnded`.
 
 Every planned item created carries the `source_scenario_id` of the scenario. The list of changes and of what is not converted is shown before the confirmation (`previewScenarioValidation`, `src/ledger/scenario-validation.ts`). `validateScenario` recomputes the plan inside one database transaction, never trusting a plan sent by the browser, applies it through the functions of the planned items and the estimate overrides, then marks the scenario `validated` on today; any failure rolls every write back.
+
+**What the validation recorded (#295, owner, 9 Dec 2026).** In the same transaction, the scenario keeps a record of what the plan ended, changed and noted, with the names, dates and amounts of that moment, so that its page shows them under "Also changed" without reading the data again: later edits of the planned items or of the estimate overrides, or their deletion, do not change it. Each entry is `ended` (the item name and the end date), `changed` (the item name, the date the version takes effect, its signed amount in minor units and its currency), `estimateOverride` (the account and category names, null for the uncategorized line, the monthly amount and the currency; one entry per line, the value the settings hold after D-B) or `interestNotConverted` (the account name). Items created are not in it: the page lists those that still exist. The record is checked against `validationRecordSchema` (`src/domain/scenario-validation.ts`) on write and on read, like the parameters of a modification (D6); a record that no longer passes, or a scenario validated before it existed (null), shows nothing. A refused validation leaves it null, and a duplicate does not copy it.
 
 ## Guessing the type of an imported row
 
