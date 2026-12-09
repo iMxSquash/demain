@@ -621,6 +621,14 @@
       "plannedHeading": "Planned items created",
       "plannedNone": "No planned item from this scenario is left.",
       "plannedDetail": "{schedule}, {account}",
+      "alsoChangedHeading": "Also changed",
+      "alsoChanged": {
+        "ended": "{name} ends on {date}.",
+        "changed": "{name} is {amount} from {date}.",
+        "estimate": "The estimate of {category}, {account} is {amount} a month in the estimation settings.",
+        "interest": "{account} interest is not converted: it stays an estimate in simulations.",
+        "uncategorized": "Uncategorized"
+      },
       "oneOffPurchaseSummary": "{amount} on {date}, {account}",
       "oneOffPurchaseSummaryCategory": "{amount} on {date}, {account}, {category}",
       "archivedOption": "{name} (archived)",

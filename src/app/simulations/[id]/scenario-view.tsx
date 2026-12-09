@@ -3,9 +3,12 @@ import Link from "next/link";
 
 import type { ModificationProblem } from "../../../domain/modification";
 import { MAX_LIFE_EVENT_CHILDREN } from "../../../domain/modification-parameters";
+import { formatAmount } from "../../../domain/money";
+import type { ValidationRecord } from "../../../domain/scenario-validation";
 import { formatCalendarDate } from "../../../i18n/dates";
 import type { ScenarioDetail, StoredModification } from "../../../ledger/scenarios";
 import { scenarioPath } from "../scenario-name";
+import { signedAmount } from "./modification-targets";
 import {
   FORM_TYPES,
   formOf,
@@ -151,8 +154,46 @@ interface CreatedItem {
 
 export const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
 
-/** The planned items a validated scenario created, each a link to its edit page (D14). */
-export function PlannedItemsCreated({ items }: { items: readonly CreatedItem[] }) {
+/** What the validation ended, changed and noted, one sentence each (DESIGN section 19). */
+export function alsoChangedTexts(
+  record: ValidationRecord | null,
+  t: EditorTranslate,
+  locale: string,
+): string[] {
+  const date = (value: string) => formatCalendarDate(value, locale);
+  return (record ?? []).map((entry) => {
+    switch (entry.kind) {
+      case "ended":
+        return t("alsoChanged.ended", { name: entry.plannedItem, date: date(entry.endDate) });
+      case "changed":
+        return t("alsoChanged.changed", {
+          name: entry.plannedItem,
+          amount: signedAmount(entry.amount, entry.currency, locale),
+          date: date(entry.effectiveFrom),
+        });
+      case "estimateOverride":
+        return t("alsoChanged.estimate", {
+          category: entry.category ?? t("alsoChanged.uncategorized"),
+          account: entry.account,
+          amount: formatAmount(entry.monthlyAmount, entry.currency, locale),
+        });
+      case "interestNotConverted":
+        return t("alsoChanged.interest", { account: entry.account });
+    }
+  });
+}
+
+/**
+ * The planned items a validated scenario created, each a link to its edit page (D14), then what
+ * else the validation changed, under a hairline, when there is something.
+ */
+export function PlannedItemsCreated({
+  items,
+  alsoChanged,
+}: {
+  items: readonly CreatedItem[];
+  alsoChanged: readonly string[];
+}) {
   const t = useTranslations("simulations.editor");
 
   return (
@@ -176,6 +217,16 @@ export function PlannedItemsCreated({ items }: { items: readonly CreatedItem[] }
             </li>
           ))}
         </ul>
+      )}
+      {alsoChanged.length === 0 ? null : (
+        <div className="mt-4 border-t border-divider pt-4 text-caption">
+          <h3 className="text-body font-medium">{t("alsoChangedHeading")}</h3>
+          {alsoChanged.map((text, index) => (
+            <p key={index} className="mb-1">
+              {text}
+            </p>
+          ))}
+        </div>
       )}
     </section>
   );
