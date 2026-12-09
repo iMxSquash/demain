@@ -1,0 +1,1 @@
+ALTER TABLE `scenarios` ADD `validation_record` text;

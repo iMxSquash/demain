@@ -25,6 +25,7 @@ import {
   occurrenceOverrides,
   plannedItems,
   plannedItemVersions,
+  scenarios,
   settings,
   transactions as transactionsTable,
 } from "../../src/storage/schema";
@@ -130,7 +131,7 @@ describe("JSON export", () => {
   it("states its format, its version and when it was made", async () => {
     expect(await exportAsObject()).toMatchObject({
       format: "demain-export",
-      schemaVersion: 3,
+      schemaVersion: 4,
       exportedAt: "2026-10-30T09:15:00.000Z",
     });
   });
@@ -351,6 +352,15 @@ describe("JSON export", () => {
       .run();
     setEstimateOverride(db, { accountId: account.id, categoryId: null, monthlyAmount: 30_000 });
     setEstimationWindow(db, 6);
+    const validated = createScenario(db, "Validated", TODAY);
+    db.update(scenarios)
+      .set({
+        status: "validated",
+        validatedAt: TODAY,
+        validationRecord: '[{"kind":"interestNotConverted","account":"Checking"}]',
+      })
+      .where(eq(scenarios.id, validated.id))
+      .run();
 
     const exported = exportSchema.parse(await exportAsObject());
 
@@ -361,6 +371,15 @@ describe("JSON export", () => {
         status: "draft",
         validatedAt: null,
         createdAt: TODAY,
+        validationRecord: null,
+      },
+      {
+        id: validated.id,
+        name: "Validated",
+        status: "validated",
+        validatedAt: TODAY,
+        createdAt: TODAY,
+        validationRecord: [{ kind: "interestNotConverted", account: "Checking" }],
       },
     ]);
     expect(exported.modifications).toEqual([

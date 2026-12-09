@@ -93,7 +93,7 @@ function buildExport(db: AppDatabase, now: Date): DemainExport {
     plannedItems: exportPlannedItems(db),
     plannedItemVersions: exportPlannedItemVersions(db, itemMoneyOf),
     occurrenceOverrides: exportOccurrenceOverrides(db, itemMoneyOf),
-    scenarios: db.select().from(scenarios).orderBy(asc(scenarios.id)).all(),
+    scenarios: exportScenarios(db),
     modifications: exportModifications(db),
     estimateOverrides: exportEstimateOverrides(db, moneyOf),
     transactions: exportTransactions(db, moneyOf),
@@ -237,6 +237,19 @@ function exportOccurrenceOverrides(
  * JSON or holds a number too large for it. `valid` tells whether they still pass the schema of
  * their type (D6).
  */
+function exportScenarios(db: AppDatabase): DemainExport["scenarios"] {
+  return db
+    .select()
+    .from(scenarios)
+    .orderBy(asc(scenarios.id))
+    .all()
+    .map((row) => {
+      if (row.validationRecord === null) return { ...row, validationRecord: null };
+      const record = parseStoredJson(row.validationRecord);
+      return { ...row, validationRecord: record.ok ? record.value : row.validationRecord };
+    });
+}
+
 function exportModifications(db: AppDatabase): DemainExport["modifications"] {
   return db
     .select()

@@ -7,6 +7,7 @@ import {
   modificationLabelSchema,
   parseModificationParameters,
 } from "../domain/modification-parameters";
+import { validationRecordSchema, type ValidationRecord } from "../domain/scenario-validation";
 import type { AppDatabase } from "../storage/database";
 import { modifications, plannedItems, scenarios } from "../storage/schema";
 
@@ -35,6 +36,8 @@ export interface ScenarioDetail extends ScenarioSummary {
   /** The scenario's list by position, each life event followed by its children by position. */
   modifications: StoredModification[];
   plannedItemIds: number[];
+  /** What the validation ended, changed and noted; null for a draft or an unreadable record. */
+  validationRecord: ValidationRecord | null;
 }
 
 export interface ModificationInput {
@@ -196,7 +199,22 @@ export function getScenario(db: Reader, id: number): ScenarioDetail {
     ...toSummary(scenario, stored.filter(({ parentId }) => parentId === null).length),
     modifications: stored,
     plannedItemIds,
+    validationRecord: readValidationRecord(scenario.validationRecord),
   };
+}
+
+// A record that no longer passes its schema shows nothing rather than breaking the page (#295).
+function readValidationRecord(text: string | null): ValidationRecord | null {
+  if (text === null) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return null;
+  }
+  const parsed = validationRecordSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 /**

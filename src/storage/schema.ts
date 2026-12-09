@@ -194,6 +194,9 @@ export const scenarios = sqliteTable("scenarios", {
   // Calendar dates as YYYY-MM-DD.
   validatedAt: text("validated_at"),
   createdAt: text("created_at").notNull(),
+  // JSON of what the validation ended, changed and noted, checked by the ledger on write and read
+  // (#295). Null for a draft, and for a scenario validated before it was recorded.
+  validationRecord: text("validation_record"),
 });
 
 // A modification of a scenario, or a child of a life event when `parent_id` is set. Parameters
