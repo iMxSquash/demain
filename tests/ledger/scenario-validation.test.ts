@@ -118,11 +118,11 @@ describe("scenario validation", () => {
 
   /** Everything a refused validation must leave as it was. */
   function writtenState(scenarioId: number) {
-    const { status, validatedAt, plannedItemIds } = getScenario(db, scenarioId);
+    const { status, validatedAt, plannedItemIds, validationRecord } = getScenario(db, scenarioId);
     return {
       plannedItems: listPlannedItems(db, { includeCancelled: true }),
       estimateOverrides: getSimulationSettings(db).overrides,
-      scenario: { status, validatedAt, plannedItemIds },
+      scenario: { status, validatedAt, plannedItemIds, validationRecord },
     };
   }
 
