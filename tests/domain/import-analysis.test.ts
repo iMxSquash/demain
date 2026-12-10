@@ -453,5 +453,6 @@ describe("analyzeCsv", () => {
     expect(analysis.paymentModeColumn).toBe(4);
     expect(analysis.categoryColumn).toBe(5);
     expect(analysis.issues).toEqual([]);
-  });
+    // About 1.5 s locally, past the default 5 s on a CI runner with coverage on.
+  }, 30_000);
 });
