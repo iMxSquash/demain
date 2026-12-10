@@ -6,7 +6,8 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/**"],
+      // Tests run in node without rendering: .tsx views are covered by the Playwright specs.
+      include: ["src/**/*.ts"],
       reporter: ["text-summary", "lcov"],
     },
   },

@@ -539,7 +539,7 @@ Rules:
 - **Deterministic tests:** no real clock (today is an input), no network, no dependence on execution order.
 - Every bug fix comes with a regression test that fails before the fix.
 - **No estimation outside simulations (ADR-011):** `tests/ledger/no-estimation.test.ts` checks that the real trajectory, the calendar (grid and lines) and the monthly synthesis return the same values with or without estimate overrides, simulation settings and a draft scenario, and `tests/source-boundaries.test.ts` checks that their modules do not import the estimation, simulation, modification or scenario modules directly.
-- CI runs lint, typecheck and tests on every pull request and on pushes to `main`. The `ship-gate` workflow runs `.claude/ship/gate.py` on every pull request: secrets (gitleaks), semgrep, duplication (jscpd), the checks of `.claude/ship/config.json` including the Playwright specs, and at least 90 % coverage of the changed lines.
+- CI runs lint, typecheck and tests on every pull request and on pushes to `main`. The `ship-gate` workflow runs `.claude/ship/gate.py` on every pull request: secrets (gitleaks), semgrep, duplication (jscpd), the checks of `.claude/ship/config.json` including the Playwright specs, and at least 90% coverage of the changed `.ts` lines of `src/` (views in `.tsx` are left to the Playwright specs).
 
 ## Conventions
 

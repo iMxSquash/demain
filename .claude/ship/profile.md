@@ -39,6 +39,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 
 - Unit and integration: `tests/**/*.test.ts` (Vitest, node). Integration tests open a temporary SQLite with `mkdtempSync(path.join(tmpdir(), "demain-test-"))`, `openDatabase(dir)`, `migrateDatabase(db)`, and remove it in `afterEach`.
 - E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on port 3100 with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
+- Coverage: the gate wants 90% of the changed `.ts` lines of `src/` covered by Vitest. `.tsx` views are out of the report: cover them with a Playwright spec, and keep their logic in `.ts` files that unit tests reach.
 - Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.
 - Visual checks: `next start` on :3100 with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
 

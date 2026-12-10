@@ -6,7 +6,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Port 3100 and a fresh data directory: a dev server on :3000 may hold real data.
 const PORT = 3100;
-const dataDir = mkdtempSync(path.join(tmpdir(), "demain-e2e-"));
+// Kept in the environment so the workers, which load this file again, reuse it.
+const dataDir = (process.env.DEMAIN_E2E_DATA_DIR ??= mkdtempSync(
+  path.join(tmpdir(), "demain-e2e-"),
+));
 
 export default defineConfig({
   testDir: "e2e",
@@ -26,6 +29,7 @@ export default defineConfig({
     timeout: 300_000,
     env: {
       DEMAIN_DATA_DIR: dataDir,
+      NEXT_TELEMETRY_DISABLED: "1",
       DEMAIN_SETUP_TOKEN: "e2e-setup-token-not-a-secret-0123456789",
     },
   },
