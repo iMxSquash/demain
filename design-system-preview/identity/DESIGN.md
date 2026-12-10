@@ -4,6 +4,8 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+
 ## Contents
 
 1. [Principles](#1-principles)
@@ -27,8 +29,13 @@ The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in
 19. [Simulations: scenarios and settings](#19-simulations-scenarios-and-settings)
 20. [Simulations: comparison](#20-simulations-comparison)
 21. [Open points](#21-open-points)
+22. [Brume: the identity of the redesign](#22-brume-the-identity-of-the-redesign)
+23. [Home (`/`)](#23-home-)
+24. [Overview (`/dashboard`)](#24-overview-dashboard)
 
 ## 1. Principles
+
+Brume replaces principles 1, 2 and 5 below: one mist behind the balance only, colour only for categories and the two curves, no shadow ([section 22](#22-brume-the-identity-of-the-redesign), "Principles").
 
 1. **What is real is sharp; what is not real yet is blurred.** Real balances, transactions and charts of real data are drawn flat, in ink, on white. The holographic blur is reserved for estimates, simulations and brand moments (DOMAIN, ADR-011).
 2. **One meaning per colour.**
@@ -87,8 +94,11 @@ The icons (section 7) need `@phosphor-icons/react`, added the same way, in its o
 - **The setting control:** a segmented control of native radio buttons ([section 8](#8-components)) inside a form posted to `setThemeAction`, like the language switcher. It works without JavaScript.
 - **Using the tokens:** components use semantic tokens only, which switch on their own. The `dark:` variant exists (same selectors as `tokens.css`) but should almost never be needed. A `dark:` class in a component is a sign that a semantic token is missing.
 - **Browser theme colour:** `color-scheme` is set by `tokens.css`, so native scrollbars and form internals follow the theme. The manifest uses the light ground `#ebebeb` for `theme_color`. A `<meta name="theme-color">` that follows the cookie can be added in the layout later.
+- **Brume** keeps this mechanism and adds a theme button in the top bar; how that button treats System is open ([section 22](#22-brume-the-identity-of-the-redesign), "Theme").
 
 ## 4. Colour
+
+Brume gives these tokens new values, adds glass, dim text, chart, mist and category tokens, and leaves the state colours open ([section 22](#22-brume-the-identity-of-the-redesign), "Tokens").
 
 ### Semantic tokens
 
@@ -158,6 +168,8 @@ These tokens have no utility; they are read by CSS (modules, the `holo` utility,
 
 ## 5. Typography
 
+Brume replaces Host Grotesk with Outfit 300 to 500, self-hosted, with its own scale and the U+202F mapping of section 22 ("Typography"). The logo keeps its Host Grotesk outlines.
+
 - **Face:** Host Grotesk, one variable file, weight axis 300 to 800. There is no second family: no serif, no monospace.
 - **Fallback:** `"Helvetica Neue", Helvetica, Arial, sans-serif`.
 - **Weights:** `font-regular` (400) for text and amounts, `font-medium` (560) for labels, headings, buttons and chips, `font-bold` (800) only where a single figure must dominate.
@@ -184,6 +196,8 @@ These tokens have no utility; they are read by CSS (modules, the `holo` utility,
 - **Labels** are written in sentence case in the messages and uppercased with CSS (`uppercase`), so accented capitals stay correct.
 
 ## 6. Layout, space, shape and motion
+
+Brume replaces the cards, the radii, "Navigation, wide" and "Navigation, narrow" (one floating capsule at every width) and the press and page rows of "Motion" ([section 22](#22-brume-the-identity-of-the-redesign)). Targets, focus and the reduced-motion rule stand; the widths become those of section 22, "Space, layout and targets" (phone layout up to 760 px, full navigation from 961 px).
 
 - **Grid:** 4 px. Tailwind's spacing step is 4 px, so use the identity steps only: `1` (4), `2` (8), `3` (12), `4` (16), `6` (24), `8` (32), `12` (48), `16` (64).
 - **Cards:** `rounded-card` (20 px), `bg-surface`, padding `p-6` (24), gaps `gap-4` (16). In narrow views, padding 16 and gaps 12.
@@ -269,6 +283,8 @@ Motion shows a change the user caused, or that the app made for them: a layer th
 - `duration-*` still compiles, since Tailwind does not read it from the theme: it is refused in review.
 
 ## 7. Icons
+
+Brume uses the Light weight of Phosphor and new navigation icons ([section 22](#22-brume-the-identity-of-the-redesign), "Navigation" and "Icons").
 
 - **One set:** [Phosphor Icons](https://phosphoricons.com), Regular weight only, through the `@phosphor-icons/react` package (MIT; owner, 12 Nov 2026). Server components import from `@phosphor-icons/react/ssr`. No other icon set, and no hand-drawn icon next to them.
 - **Drawing:** 20 px (`--icon-size`), in `currentColor`. Phosphor draws filled outlines on a 256 grid with round ends; at 20 px its Regular stroke is 1.25 px. Inside a tinted disc of 36 px (32 px in chips) when they mark a kind.
@@ -507,6 +523,8 @@ The add-transaction form becomes a three-step flow (`form-proposals.html`, "Reta
 
 ## 11. Charts
 
+On Home and Overview, Brume replaces the trajectory chart with the month-end chart of [section 22](#22-brume-the-identity-of-the-redesign): two stacked lanes, no vertical axis, no glow.
+
 ### Rules for every chart
 
 - Real data is drawn flat and sharp, never on the blur.
@@ -562,6 +580,8 @@ Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/s
 | Table | Every month whatever the zoom; a month every simulation shares is one centred cell across the simulation columns |
 
 ## 12. The holographic signature
+
+Brume replaces it for brand moments with one mist behind the balance; how simulations mark an estimate is open ([section 22](#22-brume-the-identity-of-the-redesign), "The mist").
 
 - **What it is:** soft radial fields of sky, aqua, rose and peach over a blue-to-sand base, blurred 28 px, clipped by their container, on a cream ground. The `holo` utility draws it on a `::before` layer and sets the text colour to ink.
 - **Use it for:**
@@ -999,6 +1019,8 @@ Opened by the button "Link a transaction" of an occurrence (owner, 24 Nov 2026: 
 **Focus and keyboard.** Reading order is back link, `h1`, occurrence, filters, count, list. Every control takes the base 2 px `focus` outline with a 2 px offset. The filters follow section 9 (Select and date picker keyboard models). The count line is announced when a filter changes the list.
 
 ### Navigation
+
+Brume replaces the sidebar and the tab bar with one capsule; To pay leaves the navigation for a shortcut of the balance on Home and Overview ([section 22](#22-brume-the-identity-of-the-redesign), "Navigation"). The More list below stands.
 
 **Decided by the owner.** The lists below come from the owner's answers on GitHub: issue #173, comment "Owner answers (19 Nov 2026)", Q1 (sidebar, tab bar, Transactions in the More list, a link to `/planned` in the calendar header), and issue #178, item 4 of its body (the sidebar entry of To pay with a count badge and a row in the More list); the due count on a phone was answered on 24 Nov 2026 (DECISIONS.md, open question 9). Section 6 and the ROADMAP row "Phone layout details" were updated when #173 landed, and again when Simulations joined the navigation (#244, section 19, "Way in").
 
@@ -1555,6 +1577,7 @@ The validation follows "Validate a draft", with these differences:
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
+- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The eleven points of section 22, "Open", are drawn and approved before the screens they touch are restyled; the order of the integration is the owner's (DECISIONS.md, open question 14).
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
@@ -1568,3 +1591,302 @@ These need action before the related work lands in `src/` (details in DECISIONS.
 - **Shimmer values to confirm:** the 1500 ms cycle, the band tone (`control-hover`, since `control` equals `surface-sunken` in the light theme) and the `surface` tone of a block on the page ground are proposed; the owner confirms them on `components.html` (DECISIONS.md, "Motion").
 - **Icons of `form-proposals.html`:** it keeps its hand-drawn icons, as the record of the proposals of 11 Nov 2026. `components.html` and `brand-board.html` use Phosphor.
 - **Phosphor at 20 px:** its Regular stroke is 1.25 px at that size (1.5 px at 24 px). The owner judges it on `components.html`; drawing icons at 24 px would change the layouts.
+
+## 22. Brume: the identity of the redesign
+
+**Status.** Approved by the owner on 10 Dec 2026 on two rendered mockups, in both themes: [`../redesign/b-brume.html`](../redesign/b-brume.html) (Home, section 23) and [`../redesign/b-dashboard.html`](../redesign/b-dashboard.html) (Overview, section 24), which share [`../redesign/brume.css`](../redesign/brume.css). The record of the choice is in DECISIONS.md, "Redesign Brume".
+
+**How it applies.** Nothing of Brume is built yet: until its integration lands, the app follows sections 1 to 16. For new work, this section wins where it disagrees with sections 1 to 16, and each rule it replaces carries a pointer here. Sections 17 to 20 keep their layouts, behaviour, copy and measures; their tokens map as in "Sections 17 to 20" below. What the two mockups do not draw is listed under "Open" at the end of this section, never guessed. Exact values not repeated here are those of `brume.css` and of the `<style>` of `b-dashboard.html`; the mockups load Outfit from Google Fonts and Phosphor from unpkg for preview only.
+
+### Idea
+
+A private bank at night (dark theme) or at dawn (light theme). A graphite or pale grey ground, lavender grey or graphite text, never pure white and never pure black. One mist made of the colours of the logo sits behind the balance. No shadow: depth comes from the surfaces and from dark glass capsules. Calm, airy, muffled. Weight 500 at most. The gradient of the logo's half-disc is the only thing kept from the previous identity, and the base of every colour.
+
+### Principles
+
+These replace principles 1, 2 and 5 of section 1. Principles 3 (never colour alone), 4 (number first) and 6 (WCAG 2.2 AA) stand.
+
+1. **One mist, behind the balance only.** The mist is a brand moment: the hero of Home and the balance card of Overview, nowhere else, never animated. It carries no meaning, so it may sit behind the real balance (owner, 10 Dec 2026: a deliberate departure from principle 1 for the redesign).
+2. **Colour only for categories and the two curves.** The interface is neutral. Colour appears on category marks (8 px dots and the segments of the category bar), on the two curves of the month-end chart and on the focus ring, nowhere else. Amounts are never coloured: the sign gives the direction (`+`, and the minus sign U+2212), and an internal transfer has no sign and the `ArrowsLeftRight` icon. Blue no longer means today.
+3. **No shadow.** `box-shadow` is not used. A card is `surface` on `bg`. What floats is glass: the shortcuts on the mist, the round buttons, the navigation capsule, the chart tooltip and its Today pill.
+
+### Theme
+
+- Two themes, dark (the reference) and light, on the same tokens: the light theme overrides values only.
+- In the app the mechanism of section 3 stays: the `theme` cookie, `data-theme` rendered by the server, System by default through `prefers-color-scheme`, no script. The `localStorage` key and the head script of the mockups are a preview convenience.
+- The top bar gains a theme button (`Moon` in dark, `Sun` in light, `aria-pressed`, name "Dark theme"). A switch never animates colours. Whether it posts `setThemeAction` and how it treats System is Open.
+
+### Tokens
+
+Names follow section 4 (the project convention); the mockup names are given to read `brume.css`. Colours in OKLCH.
+
+| Token | In `brume.css` | Dark | Light | Use |
+| --- | --- | --- | --- | --- |
+| `--color-bg` | `--bg` | `oklch(0.145 0.002 286)` | `oklch(0.962 0.004 286)` | Page ground |
+| `--color-surface` | `--surface` | `oklch(0.213 0.008 264)` | `oklch(0.993 0.002 286)` | Cards |
+| `--color-surface-glass` (new) | `--surface-glass` | `oklch(0.213 0.008 264 / 40%)` | `oklch(0.993 0.002 286 / 55%)` | Glass, always with `backdrop-filter: blur(16px)` and a 1 px `border-glass` border |
+| `--color-text` | `--fg` | `oklch(0.854 0.012 286)` | `oklch(0.255 0.012 286)` | Text and amounts |
+| `--color-text-muted` | `--fg-muted` | `oklch(0.64 0.02 277)` | `oklch(0.48 0.018 277)` | Small text: labels, details, dates, axis |
+| `--color-text-dim` (new) | `--fg-dim` | `oklch(0.6 0.014 269)` | `oklch(0.6 0.014 269)` | 24 px and more only: minor units, the first half of a two-tone sentence. Under 24 px, minor units stay `text`. Also decorative separators hidden from assistive technology (the middle dot of the date line, `aria-hidden`) |
+| `--color-divider` | `--line` | `oklch(1 0 0 / 7%)` | `oklch(0.255 0.012 286 / 9%)` | Hairlines between rows, baseline of a chart lane |
+| `--color-border-glass` (new) | `--line-strong` | `oklch(1 0 0 / 12%)` | `oklch(0.255 0.012 286 / 15%)` | Border of glass, of round link buttons and of the "To categorize" tag; track of a meter |
+| `--color-primary` | `--btn` | `oklch(0.854 0.012 286)` | `oklch(0.255 0.012 286)` | Filled pill button, current navigation item, selected segment |
+| `--color-primary-hover` | `--btn-hover` | `oklch(0.9 0.012 286)` | `oklch(0.34 0.012 286)` | Hover of a filled button |
+| `--color-on-primary` | `--on-btn` | `oklch(0.145 0.002 286)` | `oklch(0.985 0.003 286)` | Label on `primary` |
+| `--color-control-hover` | `--hover` | `oklch(0.28 0.01 264)` | `oklch(0.255 0.012 286 / 6%)` | Hover of round buttons and navigation items |
+| `--color-glass-hover` (new) | `--glass-hover` | `oklch(0.25 0.01 264 / 65%)` | `oklch(0.993 0.002 286 / 80%)` | Hover of a glass shortcut |
+| `--color-focus` | `--ring` | `#9ac6f8` | `oklch(0.54 0.16 251)` | Focus ring and caret |
+| `--color-selection`, `--color-on-selection` (new) | `--selection-bg`, `--selection-fg` | `#9ac6f8`, `on-primary` | `oklch(0.86 0.06 251)`, `text` | `::selection` |
+| `--chart-savings` (new) | `--line-savings` | `#f1b28d` | `oklch(0.6 0.13 52)` | Savings curve |
+| `--chart-checking` (new) | `--line-checking` | `#6eb1f8` | `oklch(0.55 0.16 251)` | Checking curve |
+| `--mist-sky`, `--mist-aqua`, `--mist-rose`, `--mist-peach` (new) | same | `#6eb1f8`, `#bbebf6`, `#f2cee1`, `#f1b28d` | `oklch(0.72 0.13 251)`, `oklch(0.84 0.08 213)`, `oklch(0.82 0.08 345)`, `oklch(0.8 0.11 52)` | The mist only |
+| `--mist-opacity`, `--mist-mobile-opacity` (new) | same | 0.8, 0.45 | 0.75, 0.6 | The mist only |
+
+The dark values of the curves, the mist and the categories are the colours of the logo's half-disc: sky `#6eb1f8`, blue `#9ac6f8`, aqua `#bbebf6`, rose `#f2cee1`, peach `#f1b28d`, sand `#f9e1cf`. Their light values are darker so that a mark reaches 3:1 on `bg` and `surface`.
+
+**Category marks.** Seven tokens, for 8 px dots and the segments of the category bar only, never on text or as a fill behind it:
+
+| Token | Category on the mockups | Dark | Light |
+| --- | --- | --- | --- |
+| `--cat-housing` | Housing | `#f1b28d` | `oklch(0.6 0.13 52)` |
+| `--cat-groceries` | Groceries | `#9ac6f8` | `oklch(0.6 0.11 240)` |
+| `--cat-transport` | Transport | `#bbebf6` | `oklch(0.6 0.1 213)` |
+| `--cat-subscription` | Subscriptions | `#f2cee1` | `oklch(0.6 0.14 345)` |
+| `--cat-provision` | Provision | `#f9e1cf` | `oklch(0.6 0.1 75)` |
+| `--cat-savings` | Savings | `#6eb1f8` | `oklch(0.55 0.16 251)` |
+| `--cat-other` | Other, Leisure, Income | `text-dim` | `text-dim` |
+
+How a category of the user receives one of these colours is Open.
+
+**Tokens of section 4 without a Brume value** (Open, drawn with the first screen that needs them): `surface-sunken`, `control`, `border-control`, `accent` and `accent-tint`, `positive`, `negative`, `warning`, `danger` and their tints, `on-danger`, `backdrop`, `on-holo`, `chart-real`, `chart-planned`, `chart-today`. `shadow-overlay` and `shadow-raised` are dropped (principle 3).
+
+**Radii.** `--radius-big` 28 px for cards (24 px under 761 px), `--radius-capsule` 16 px for glass capsules (shortcuts, tooltip), a full pill for buttons, segmented controls, the navigation and tags, a circle for round buttons. No card inside a card.
+
+### Measured contrast
+
+Measured on the mockups on 10 Dec 2026 (WCAG 2.x relative luminance, alpha composited on the ground below).
+
+| Pair | Dark | Light |
+| --- | --- | --- |
+| `text` on `bg`, on `surface` | 12.66, 11.26 | 14.16, 15.53 |
+| `text-muted` on `bg`, on `surface` | 5.86, 5.21 | 5.85, 6.42 |
+| `text-dim` on `bg`, on `surface` (24 px and more only) | 5.01, 4.46 | 3.53, 3.88 |
+| `on-primary` on `primary` | 12.66 | 15.18 |
+| `focus` on `bg`, on `surface` | 11.13, 9.90 | 4.54, 4.98 |
+| `chart-savings`, `chart-checking` on `surface` | 9.63, 7.80 | 4.05, 4.79 |
+| Category marks on `bg` (lowest) | 5.01 (`cat-other`) | 3.41 (`cat-transport`) |
+| Category marks on `surface` (lowest) | 4.46 (`cat-other`) | 3.75 (`cat-transport`) |
+| `divider`, `border-glass` | 1.15 to 1.43 | 1.19 to 1.34 |
+
+Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders stay under 3:1: they never carry information alone, and a glass control is identified by its icon or its label (3:1 and 4.5:1 and more). A field border needs 3:1, so `border-glass` cannot be one (Open, with the forms). Text over the mist is measured against the page ground above; it is measured again by sampling the rendered mist when the integration lands.
+
+### Typography
+
+- **Face:** Outfit, weights 300, 400 and 500, one family. Self-hosted as a WOFF2 subset under the SIL Open Font License and loaded with `next/font/local`, like Host Grotesk today (section 2: never from a CDN). No weight above 500.
+- **Logo:** unchanged. The wordmark keeps its Host Grotesk outlines (section 13).
+- **Figures:** `font-variant-numeric: tabular-nums` on the root.
+- **French thousands separator:** `Intl` writes U+202F, which renders 0.147 em wide on the mockups: the groups of digits look glued. Keep the `Intl` output, as section 5 says: in the shipped subset, map U+202F to the glyph of the no-break space U+00A0 (the width approved on the mockups, which write U+00A0), with the same fontTools step as for Host Grotesk, and measure the width again after each font update. The amount parser does not change.
+- **Dates** such as "10 déc." never break between the day and the month: dates in rows and sentences take `white-space: nowrap`.
+- **Two-tone sentences:** the first half in `text-dim`, the figure in `text`, at 24 px and more only ("End of December, €11,660.87 planned.").
+
+| Role | Home, wide | Overview, wide | Under 761 px |
+| --- | --- | --- | --- |
+| Balance "Available today" | `clamp(52px, 7.8vw, 112px)`, 300, line height 0.9, tracking -0.02 em | 72 px (64 px from 761 to 1100 px), 300, line height 0.95 | Home `clamp(48px, 13.8vw, 52px)`, Overview 44 px |
+| Month-end sentence | `clamp(24px, 2.5vw, 36px)`, 300, line height 1.17 | 24 px, 300 | 24 px |
+| Date and h1, on one line | 15 px, 400 (date `text-muted`, h1 `text`) | 15 px | 14 px |
+| Section or card title (h2) | 36 px, 300, tracking -0.01 em | 20 px, 400, line height 28 px | Home 28 px, Overview 20 px |
+| Subtitle in a card (h3) | | 15 px, 400, `text-muted` | 15 px |
+| Account amounts | 40 px, 300 | 24 px, 300 | Home 28 px, Overview 24 px |
+| Month figures | 40 px, 300 | 28 px, 300 | 24 px |
+| List labels and list amounts | 17 px, 400 | 15 px, 400 | 15 to 16 px |
+| Details, labels, dates, axis | 13 to 15 px, 400, `text-muted` | 13 px | 12 to 14 px |
+| Add transaction button | 15 px, 500 | 15 px, 500 | Icon only |
+| Navigation labels | 14 px, 400 | 14 px | 11 px under a 21 px icon |
+
+### Space, layout and targets
+
+- **Steps:** 4, 8, 12, 16, 20, 24, 28, 32, 48, 64, 96 px.
+- **Page edge:** 32 px; 24 px on Overview from 761 to 1100 px; 16 px under 761 px.
+- **Widths:** the mockups use media queries; the app keeps the container query on the app frame of section 6, with the same thresholds. Phone layout up to 760 px. The full navigation capsule is 909 px wide, so it shows from 961 px; from 761 to 960 px the four-item capsule is used and Settings moves to the top bar (measured: at 768 px the full capsule ran 70 px off each side). Home stacks its two lower blocks up to 1279 px; Overview uses 12 columns from 1101 px, two narrower pairs from 851 to 1100 px and one column up to 850 px.
+- **Cards:** `surface`, radius 28 px (24 px under 761 px), no border, no shadow, `overflow: hidden`; padding 28 px on Overview, 40 px for the chart card of Home, 20 px under 761 px.
+- **Glass:** `surface-glass`, `backdrop-filter: blur(16px)`, a 1 px `border-glass` border. Only for what floats: the shortcuts on the mist (radius 16), the round icon buttons, the navigation capsule, the chart tooltip (radius 16) and the Today pill.
+- **Targets:** 44 x 44 px under 761 px. On wide screens a few visuals are smaller (the 36 px round link of a card, the 36 px segments of the horizon control); each keeps a 44 px hit area, as section 6 asks (the mockups draw them without it).
+- **Focus:** a 2 px `focus` outline with a 2 px offset on every control. Surfaces of the browser follow the palette: `::selection`, `caret-color`, `scrollbar-color` (`text-dim` on `bg`), `text-underline-offset: 4px`.
+
+### Top bar
+
+- **Wide** (72 px high, no fill, over the mist): the horizontal lockup 28 px high (colour reverse in dark, colour in light), a link to `/` named "Demain, home", with `aria-current="page"` on Home only. At the right, 12 px apart: round glass buttons of 48 px for Hide amounts (`Eye`) and the theme, then the filled pill "Add transaction" (48 px high, padding 0 24 px, `Plus` icon).
+- **Under 961 px:** Settings (`GearSix`) joins the round buttons. **Under 761 px** (64 px high, 16 px edges): the lockup 24 px high, round buttons of 44 px, 8 px apart, and "Add transaction" becomes a round filled `+` with that name.
+
+### Hide amounts
+
+New with the redesign. The `Eye` button has `aria-pressed` and the name "Hide amounts", which becomes "Show amounts" with `EyeSlash` once pressed. Pressed, every amount of the page is blurred by 7 px (`filter`), cannot be selected and is `aria-hidden="true"`; the blur fades in 180 ms. Its persistence, its scope across pages and what the data tables show are Open.
+
+### Navigation
+
+These replace "Navigation, wide" and "Navigation, narrow" of section 6 (owner, 10 Dec 2026: one capsule at every width).
+
+- One floating glass capsule, fixed, centred, 24 px above the bottom (16 px under 761 px).
+- **From 961 px:** Overview, Calendar, Transactions, Accounts, Imports, Planned, Simulations, a 1 px vertical divider, then Settings as an icon button with its name. Items 44 px high, padding 0 16 px, a 19 px icon and a 14 px label in `text-muted`; the capsule is 56 px high with a 6 px padding. The current item is a filled `primary` pill with `on-primary` text and `aria-current="page"`.
+- **Up to 960 px:** Overview, Calendar, Accounts, Simulations. From 761 to 960 px they keep the wide items (a 19 px icon beside a 14 px label, 44 px high, a 56 px capsule), about 500 px wide and centred. Up to 760 px the capsule spans the width minus 16 px on each side and is 64 px high, with items 52 px high and a 21 px icon above an 11 px label. The other pages stay in the More list of `/settings` (section 6, unchanged).
+- Content keeps 132 px (Home) or 120 px (Overview) under its last block, 100 px under 761 px, so nothing hides under the capsule.
+- **Routes:** `/` is Home and `/dashboard` is Overview. The Overview item leads to `/dashboard`; the logo leads to `/` (owner, 10 Dec 2026).
+- **To pay and To categorize** leave the navigation: their counts become the two shortcuts of the balance on Home and Overview ("7 transactions to categorize", "2 payments due"). What a shortcut shows at zero is Open.
+- **Icons** as drawn: Overview `SquaresFour`, Calendar `CalendarBlank`, Transactions `ArrowsLeftRight`, Accounts `Wallet`, Imports `UploadSimple`, Planned `CalendarCheck`, Simulations `ChartLine`, Settings `GearSix`.
+
+### Icons
+
+Phosphor, **Light** weight (replacing Regular in section 7), 20 px, in `currentColor`. The table of section 7 keeps its other icons. A round link button carries `ArrowUpRight`; an internal transfer `ArrowsLeftRight`. One glyph is drawn: a six-branch asterisk in SVG (2 px stroke, 0.8 em, `aria-hidden`) between "Today" and "Month end", once per page.
+
+### Motion
+
+These replace the matching rows of section 6; its tokens, its "Never" list and its reduced-motion rule stand.
+
+| Moment | Motion |
+| --- | --- |
+| Home and Overview load | None: everything is visible at once. The page fade of section 6 does not apply to them |
+| Press on a button or a link | `transform: scale(0.97)`, 120 ms, ease-out (replaces "size and position never change" for a press) |
+| Hover, under `(hover: hover) and (pointer: fine)` only | Tone change to `control-hover`, `glass-hover` or `primary-hover` |
+| Horizon segmented control | The selected pill slides in 200 ms, `cubic-bezier(0.23, 1, 0.32, 1)`, on `transform` |
+| Horizon change | The planned part of the curves fades in over 160 ms |
+| Chart tooltip | Opacity, 120 ms, ease-out |
+| Hide amounts | The blur fades in 180 ms, ease-out |
+| Theme switch | None |
+
+With `prefers-reduced-motion: reduce`, every duration is 0, fades included.
+
+### The mist
+
+- **Home:** one element behind the hero, 760 x 608 px, at the top right of the page: four radial gradients (`mist-sky`, `mist-aqua`, `mist-rose`, `mist-peach`) along a diagonal from the top right to the bottom centre, `filter: blur(40px)`, `opacity: var(--mist-opacity)`, and a mask that fades its first and last 120 px (a blur is cut at the box of its element; the mask hides the cut). Under 761 px: 500 x 280 px at `right: -100px; top: -40px`, blur 22 px, `--mist-mobile-opacity`, masked over its left half and its bottom.
+- **Overview:** inside the balance card, clipped by its radius: 560 x 420 px at `right: -80px; top: -100px`, blur 40 px; under 761 px, 360 x 300 px at `right: -120px; top: -90px`, blur 32 px.
+- Always `aria-hidden` and `pointer-events: none`, never animated. It replaces the holographic signature of section 12 for brand moments. How simulations mark an estimate in Brume is Open; the "Estimate" tag in words stays.
+
+### The month-end chart
+
+On Home and Overview it replaces the trajectory chart of section 11. The rules of section 11 stand unless this list says otherwise.
+
+- **Data:** unchanged (DOMAIN, "The real chart"; ADR-011): the month-end totals of the checking accounts and of the savings, real up to the last complete month, then dated planned items only.
+- **Lanes:** two lanes stacked in one SVG and sharing the month axis, Savings on top and Checking below, each with its own vertical scale fitted to its values and its name written in the lane after an 8 px dot of its colour. No vertical axis and no grid, only the baseline of each lane in `divider`. The scale does not include zero: the chart shows the shape, and the values are read in the tooltip and the table (a departure from section 11, as rendered on the approved mockups).
+- **Curves:** monotone, 1.5 px, `chart-savings` and `chart-checking`; solid for real months, dashed `5 5` for planned ones. No glow.
+- **Today:** a 1 px `text-dim` rule and a glass pill "Today" (13 px); a round marker on each curve at the month of today.
+- **Size:** 340 px high on Home (240 px under 761 px), 200 px on Overview (220 px under 761 px), drawn at the width of its container (`ResizeObserver` on the mockups), never a scaled viewBox. Months in 13 px `text-muted`; one month in two under 480 px.
+- **Horizon:** a segmented control named "Months ahead", 3, 6 (default) and 12 months; the six real months always show. Under 1101 px on Overview and under 761 px on Home it spans the card width under the title, with 44 px segments.
+- **Reading:** the plot is focusable; Left and Right move one month, Escape hides the reading. The glass tooltip gives the month in 15 px, its kind ("Real" or "Planned, dated") and both values with their names in 17 px.
+- **Accessible:** `role="img"` with the label "Month-end balances of the checking accounts and the savings", and a data table with the same months. The mockups make it visually hidden; whether the app also shows it (in a disclosure) is Open.
+- **Hint** under the title: "Real values up to November, then dated planned items. Nothing else is estimated."
+
+### Sections 17 to 20
+
+Their layouts, behaviour, copy and measures stay. Their tokens keep their names and take the Brume values above. What Brume has not drawn stays Open:
+
+| Used in sections 17 to 20 | Under Brume |
+| --- | --- |
+| Ink fill for a chosen chip, segment or date | `primary`, same meaning |
+| Sidebar, tab bar, More list | The capsule above; the More list is unchanged |
+| Blue for today (calendar cell, Today chip, chart rule) | Open: the chart marks today with a glass pill and a `text-dim` rule; the calendar is not drawn |
+| Amber, red and green (needs attention, errors, money in and out) | Open |
+| Holographic blur and "Estimate" tag (simulations) | Open; the tag in words stays |
+| `surface-sunken` panels and zones | Open (no card inside a card) |
+| `shadow-overlay` on popovers, dialogs and toasts | Open; the glass of the tooltip is the candidate |
+| Fields and pickers of section 9 | Open: a field border needs 3:1 |
+
+### Open
+
+Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each is drawn and approved before the related work lands in `src/`.
+
+1. The Brume composition of every other screen: calendar, transactions, accounts, imports, planned items, simulations, settings, forms, dialogs, toasts, empty, error and loading states.
+2. The colours of attention, error and destruction, and whether money in keeps a colour (principle 2 leaves amounts uncoloured).
+3. Fields, pickers, popovers and dialogs: their surfaces and a 3:1 field border.
+4. How a category of the user receives one of the seven category colours.
+5. The theme button of the top bar and the System preference.
+6. Hide amounts: persistence, scope, data tables.
+7. The shortcuts when a count is zero.
+8. The estimate signal in simulations, and today in the calendar.
+9. The data table of the month-end chart: visually hidden or shown.
+10. The entrance motion of the other pages.
+11. Text over the mist, measured on the rendered mist.
+
+## 23. Home (`/`)
+
+**Status.** Approved by the owner on 10 Dec 2026 on [`../redesign/b-brume.html`](../redesign/b-brume.html), dark and light. The essentials, with air. The tokens, top bar, navigation, mist, chart and motion are those of section 22.
+
+**Reading order:** the balance (where I am, where I will be), the shortcuts to handle, the accounts, the chart, what comes before month end, the current month. No simulation on this page: only real values and dated planned items.
+
+**Wide composition** (1440 px):
+
+1. **Top bar.** The logo carries `aria-current="page"`.
+2. **Hero**, at least 600 px high, a grid of `1fr 320px` with a 64 px column gap, the mist behind it.
+   - Top left: the date and the h1 on one line, separated by a middle dot in `text-dim` with `aria-hidden`.
+   - Middle left: "Today", the asterisk, "Month end" (15 px `text-muted`, the marker of the two figures); "Available today" (15 px `text-muted`); the balance, its minor units and currency in `text-dim`.
+   - Bottom left: the two-tone sentence on two lines at most, its accessible name "Planned month end"; under it in 15 px `text-muted`, the lowest point of the checking account.
+   - Bottom right: the two shortcuts, glass capsules of 320 x 78 px, 12 px apart, radius 16, text 17 px and a round 40 px `ArrowUpRight` at the right. They lead to the to-categorize queue and to the To pay page.
+3. **Accounts** (h2, 96 px above): a list, not cards. Rows of 96 px at least, between `divider` hairlines, on a grid of `minmax(230px, 1fr) 220px minmax(200px, auto)` with 32 px gaps (`1fr 200px auto` with 24 px gaps and a 140 px meter from 761 to 960 px): the name in 17 px and the detail in 13 px `text-muted`; a 2 px meter, 200 px wide (track `border-glass`, fill `text`), for a savings account with a ceiling, with "Full" in 13 px when full; the amount in 40 px at the right.
+4. **Month-end balances** (96 px above): the chart card, radius 28, padding 40, the h2 at the left and the horizon at the right, the hint in 15 px `text-muted`, the chart 340 px high.
+5. **Two blocks** (96 px above), in columns of `7fr` and `5fr` with a 64 px gap, one above the other up to 1279 px:
+   - **Upcoming to month end:** rows of 64 px between hairlines, on a grid of `72px 8px 1fr auto` with 12 px gaps: the date in 15 px `text-muted`, the category dot, the label in 17 px and its detail in 13 px `text-muted`, the amount in 17 px. A provision shows a 2 px meter of 78 px and "47 % left" under its detail. A transfer shows `ArrowsLeftRight` instead of a sign. Then a pill link "See the calendar", 44 px high, bordered `border-glass`.
+   - **The current month:** a 2 x 2 grid of figures (label 13 px `text-muted`, value 40 px 300) with hairlines between them; then in 17 px `text-muted` the sentence on the largest outflow, the category in `text` 500 after its dot.
+6. **Navigation capsule**, then 132 px of space.
+
+**Under 761 px:** one column, 16 px edges, in the reading order. The hero loses its minimum height; the shortcuts span the width, 64 px high, 10 px apart. Sections are 64 px apart with h2 at 28 px. An account row puts the meter under the name and the 28 px amount at the right of both. The chart card takes radius 24 and padding 20, the horizon spans the width under the title, the chart is 240 px high. Upcoming rows are 68 px high at least, on `53px 8px 1fr auto` with 8 px gaps (`48px` under 391 px): the date in 13 px, the label and the amount in 15 px, the detail in 12 px.
+
+**Copy.** French as approved; English proposed for `messages/en.json`.
+
+| Element | French | English |
+| --- | --- | --- |
+| Page title | Accueil | Home |
+| Date | Jeudi 10 décembre 2026 | Thursday, December 10, 2026 |
+| Marker | Aujourd'hui, Fin du mois | Today, Month end |
+| Balance label | Disponible aujourd'hui | Available today |
+| Two-tone sentence | Fin décembre, 11 660,87 € prévus. | End of December, €11,660.87 planned. |
+| Its accessible name | Fin de mois prévue | Planned month end |
+| Lowest point | Point bas du compte courant : 1 296,93 € le 28 déc. | Lowest point of the checking account: €1,296.93 on Dec 28. |
+| Shortcuts | 7 transactions à catégoriser ; 2 paiements à régler | 7 transactions to categorize; 2 payments due |
+| Section titles | Comptes ; Soldes de fin de mois ; À venir d'ici la fin du mois ; Décembre, au 10 | Accounts; Month-end balances; Upcoming to month end; December, to the 10th |
+| Account details | Fin de mois prévue 1 296,93 € ; Plafond 22 950,00 € (rempli à 37 %) ; Plein · déborde vers Livret A | Planned month end €1,296.93; Ceiling €22,950.00 (37 % full); Full · overflows into Livret A |
+| Horizon | Mois à venir : 3 mois, 6 mois, 12 mois | Months ahead: 3 months, 6 months, 12 months |
+| Provision detail | Provision · reste 42,30 € sur 90,00 € ; 47 % restant | Provision · €42.30 left of €90.00; 47 % left |
+| Transfer | Virement interne | Internal transfer |
+| Month figures | Entrées, Sorties, Net du mois, Épargne du mois | In, Out, Net for the month, Saved this month |
+| Largest outflow | La plus grosse sortie vient de Logement : 45 % des sorties. | The largest outflow is Housing: 45 % of outflows. |
+| Links | Voir le calendrier ; Aller au contenu | See the calendar; Skip to content |
+| Top bar | Demain, accueil ; Masquer les montants ; Afficher les montants ; Thème sombre ; Réglages ; Ajouter une transaction | Demain, home; Hide amounts; Show amounts; Dark theme; Settings; Add transaction |
+
+**Accessibility.** One h1, an h2 per block, `header`, `nav` and `main`, a skip link, `aria-pressed` on the two toggles, a name on every icon button, the chart label and table of section 22. A meter is `role="img"` with its words ("Ceiling 37 % full", "Full"); the words are also written next to it.
+
+## 24. Overview (`/dashboard`)
+
+**Status.** Approved by the owner on 10 Dec 2026 on [`../redesign/b-dashboard.html`](../redesign/b-dashboard.html), dark and light. The data of Home plus the outflows by category and the recent transactions, in a dense grid: on a 1440 x 900 screen, the balance, the accounts, the chart and the upcoming items read without scrolling (bottom of row 2 measured at 805 px, target 812 px at most, above the capsule).
+
+**Grid** (from 1101 px): 32 px edges, 12 columns, 24 px gaps, the cards of a row stretched to the same height.
+
+0. Top bar. The logo has no `aria-current` here.
+1. Title row: the date and the h1 "Overview" on one line, 8 px above and 16 px below.
+2. Row 1: **Balance** (8 columns) and **Accounts** (4).
+3. Row 2: **Month-end balances** (8) and **Upcoming to month end** (4).
+4. Row 3: **The current month** (7) and **Recent transactions** (5).
+5. 120 px of space for the capsule.
+
+From 851 to 1100 px: 24 px edges, spans of 7 and 5, 7 and 5, then 6 and 6; the balance card puts its shortcuts in two columns under the figures and its balance at 64 px; the horizon spans the chart card under its title; the two halves of the current month stack. Up to 850 px: one column. Up to 760 px: 16 px edges and gaps, cards of radius 24 with a 20 px padding.
+
+**Cards.** `surface`, radius 28, padding 28, no border, no shadow. Header: the h2 at the left; when the card leads to a page, a round link button at the right, 36 px (44 px under 761 px, and a 44 px hit area everywhere), a 1 px `border-glass` border, transparent, `ArrowUpRight` at 18 px, `control-hover` on hover. 16 px under the header.
+
+- **Balance:** the mist inside. Left column, top to bottom: the Today marker with the asterisk (margin 16 below); "Available today" (8 below); the 72 px balance; 20 px; the two-tone sentence at 24 px; 6 px; the lowest point in 15 px `text-muted`. Bottom right, on the padding: the two glass shortcuts of Home at 300 x 64 px, 12 px apart. At least 292 px high.
+- **Accounts:** round link "See accounts". Three rows of 64 px between hairlines (none under the last), on `1fr auto` with 16 px gaps: the name in 15 px, the detail in 13 px `text-muted`, then for a savings account a 2 px meter of 120 px, 6 px below; the amount in 24 px 300 at the right, centred. Under 761 px rows take their height with 14 px of vertical padding.
+- **Month-end balances:** the chart of section 22, its hint in 13 px `text-muted` with 12 px below, 200 px high.
+- **Upcoming to month end:** round link "See the calendar"; no link at the bottom. Rows of 48 px (64 px for a provision and its meter) between hairlines, on `48px 8px 1fr auto` with 12 px gaps (8 px under 761 px, rows of 60 px at least): the date in 13 px `text-muted`, the dot, the label in 15 px with its detail in 13 px under it, the amount in 15 px. The provision meter is 54 px wide.
+- **The current month**, no link: two equal halves, 32 px apart, without a rule between them; under 1101 px they stack, with a `divider` hairline between them and 20 px above and below it.
+  - Left: the 2 x 2 figures of Home at 28 px (24 px under 761 px), then 20 px below, the sentence on the largest outflow in 15 px `text-muted`.
+  - Right: the h3 "Outflows by category"; 12 px; a stacked bar 8 px high, radius 4, one segment per category in the order of the legend, its width proportional to the amount, 2 px between segments; 16 px; a legend of 32 px rows: the dot, the name in 15 px, the amount in 15 px aligned right, the share in 13 px `text-muted` in a 40 px column aligned right. The mockup shows four categories then Other, largest first; shares are rounded to sum to 100 %. The bar is `role="img"` with the label "Breakdown of December outflows by category"; the legend writes every value.
+- **Recent transactions:** round link "See transactions". Six rows of 52 px, the grid of Upcoming. An uncategorized transaction has a hollow dot (1 px ring in `text-muted`) and, in place of its category, the tag "To categorize": 13 px `text`, 22 px high, padding 0 8 px, a pill bordered `border-glass`. The word carries the state.
+
+**Copy.** Everything of Home that appears here keeps the same words; in addition:
+
+| Element | French | English |
+| --- | --- | --- |
+| Page title | Aperçu | Overview |
+| Card links | Voir les comptes ; Voir le calendrier ; Voir les transactions | See accounts; See the calendar; See transactions |
+| Subtitle and bar label | Sorties par catégorie ; Répartition des sorties de décembre par catégorie | Outflows by category; Breakdown of December outflows by category |
+| Card title | Transactions récentes | Recent transactions |
+| Tag | À catégoriser | To categorize |
+
+**Accessibility.** As Home: one h1, an h2 per card and an h3 for the breakdown, `aria-current="page"` on the Overview item, a name on every round link, the chart label and table, no information by colour alone (every category is named, every share written).
