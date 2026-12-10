@@ -94,7 +94,7 @@ The icons (section 7) need `@phosphor-icons/react`, added the same way, in its o
 - **The setting control:** a segmented control of native radio buttons ([section 8](#8-components)) inside a form posted to `setThemeAction`, like the language switcher. It works without JavaScript.
 - **Using the tokens:** components use semantic tokens only, which switch on their own. The `dark:` variant exists (same selectors as `tokens.css`) but should almost never be needed. A `dark:` class in a component is a sign that a semantic token is missing.
 - **Browser theme colour:** `color-scheme` is set by `tokens.css`, so native scrollbars and form internals follow the theme. The manifest uses the light ground `#ebebeb` for `theme_color`. A `<meta name="theme-color">` that follows the cookie can be added in the layout later.
-- **Brume** keeps this mechanism and adds a theme button in the top bar; how that button treats System is open ([section 22](#22-brume-the-identity-of-the-redesign), "Theme").
+- **Brume** keeps this mechanism and adds a Light or Dark theme button in the top bar, while System stays in Settings, Appearance ([section 22](#22-brume-the-identity-of-the-redesign), "Theme").
 
 ## 4. Colour
 
