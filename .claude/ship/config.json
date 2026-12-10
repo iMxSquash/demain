@@ -1,0 +1,17 @@
+{
+  "base": "main",
+  "checks": [
+    { "name": "format", "run": "npm run format:check" },
+    { "name": "lint", "run": "npm run lint" },
+    { "name": "types", "run": "npm run typecheck" },
+    { "name": "unit", "run": "npm test -- --coverage" },
+    { "name": "e2e", "run": "npm run test:e2e" }
+  ],
+  "coverage": { "reports": ["coverage/lcov.info"], "failUnder": 90 },
+  "duplication": {
+    "paths": ["src"],
+    "minTokens": 50,
+    "ignore": ["**/*.test.*", "**/*.spec.*"]
+  },
+  "semgrep": { "configs": ["p/default"] }
+}

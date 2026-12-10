@@ -1,0 +1,52 @@
+# Project profile (ship pipeline)
+
+Read by every thread of the pipeline. It keeps what the code does not say by itself. Commands are in `config.json`. Read `CLAUDE.md` and the docs it lists first.
+
+## Stack
+
+Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript 6 strict with `noUncheckedIndexedAccess`, SQLite through better-sqlite3 and Drizzle, Zod 4, next-intl 4 (fr, en), Tailwind v4, `motion` behind LazyMotion, Vitest 5, Playwright, npm. One Docker image (Node 24).
+
+## Architecture
+
+Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
+
+- `src/app/`: pages, server actions (`actions.ts`), forms (`<x>-form.tsx`, `<x>-form-data.ts`). Components never open the database.
+- `src/ledger/`: server logic that reads and writes SQLite. Uses `domain` and `storage`.
+- `src/domain/`: pure logic (amounts, occurrences, projections, import, simulations). Receives "today" and its data as arguments: no clock, database or network.
+- `src/storage/`: the only module that talks to SQLite (`database.ts`, `with-database.ts`, `env.ts`, `schema.ts`).
+- Cross-cutting: `src/auth/`, `src/export/`, `src/i18n/`, `src/charts/` (hand-written SVG), `src/components/`, `src/proxy.ts` (deny by default).
+- Guard tests: `tests/source-boundaries.test.ts` (real views never import estimation or scenario modules, ADR-011), `tests/security/source-guards.test.ts` (no outbound call, constant log messages), `tests/app/data-cache-guards.test.ts`, `tests/design/identity-guard.test.ts`.
+
+## Shared homes (single source)
+
+- Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
+- UI components: `src/components/` (button, select, date-picker, checkbox, icon, notice, skeleton, page-section, data-display), plus `src/app/form-field.tsx`, `modal.tsx`, `confirm-action-button.tsx`, `feedback/toast-provider.tsx`. Design system: `design-system-preview/identity/DESIGN.md` sections 1 to 16 (Brume, sections 22 to 24, is approved but not built: do not use it unless the issue says so). Build from the rendered `components.html`, not only the text.
+- Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.
+- Constants and config: `src/cache-lifetime.ts`, `src/security-headers.ts`, `src/auth/owner.ts`, `src/storage/env.ts`, `next.config.ts`.
+- Text and i18n: `messages/en.json` and `messages/fr.json` (same keys; `npm test` checks keys, placeholders and formatting).
+- Shared types: `src/storage/schema.ts` (`$inferSelect`), `src/domain/message.ts` (`MessageRef`, `Translate`), `src/domain/money.ts`.
+
+## Conventions
+
+- Files in kebab-case. A feature is `src/app/<feature>/` + `src/ledger/<x>.ts` + `src/domain/<x>.ts` (see accounts).
+- Errors: typed classes (`AccountNotFoundError`, `AccountValidationError` with a `field`). Field errors go back to the form; general refusals through `refuse()` (`src/app/auth/refuse.ts`) or `flashError`; unexpected errors are logged with a constant message.
+- Server actions: `"use server"`, `requireSession()` first, `withDatabase`/`withDatabaseAsync`, `refreshData()` after every write. Cached reads use `"use cache"` with `tagDataRead()` and receive "today" as an argument.
+- Amounts are integers in minor units, parsed from text by string handling, never through a float.
+- No hard-coded interface text. Docs and comments in English, no em dashes, no emojis. Conventional Commits.
+- Exact-syntax fields are restricted with the same rule in the browser and on the server.
+
+## Tests
+
+- Unit and integration: `tests/**/*.test.ts` (Vitest, node). Integration tests open a temporary SQLite with `mkdtempSync(path.join(tmpdir(), "demain-test-"))`, `openDatabase(dir)`, `migrateDatabase(db)`, and remove it in `afterEach`.
+- E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on port 3100 with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
+- Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.
+- Visual checks: `next start` on :3100 with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
+
+## Pitfalls
+
+- Migrations: change `src/storage/schema.ts`, run `npm run db:generate`, commit the SQL and `drizzle/meta/`. Never edit a published migration. They run at startup (`src/instrumentation-node.ts`) from `process.cwd()`.
+- Required env: `DEMAIN_DATA_DIR`, and `DEMAIN_SETUP_TOKEN` (32 characters or more, or empty to close `/setup`). An invalid value stops the startup. A new variable goes into `.env.example` in the same change.
+- Every write calls `refreshData()`, every cached read `tagDataRead()`, or figures go stale.
+- A public page must be added to `PUBLIC_PATHS` in `src/proxy.ts`; every action checks the session again.
+- Ask the owner before adding any dependency. Update README, `docs/`, `.env.example` and `CHANGELOG.md` with the behavior they describe.
+- Open questions of `docs/ROADMAP.md` are not to be decided by an agent: ask.

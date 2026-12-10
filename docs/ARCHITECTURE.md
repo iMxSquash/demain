@@ -448,7 +448,7 @@ Default choices for the implementation. They can be revisited when a milestone s
 | SQLite driver | better-sqlite3 | Standard driver with Drizzle; the native dependency already anticipated in ADR-003. |
 | i18n | next-intl | Built for Next.js, locale-aware formatting of dates, numbers and amounts. |
 | Unit and integration tests | Vitest | The risky core is pure code that runs fast without a browser. |
-| End-to-end journeys | Manual walkthrough in a real browser, no automated browser suite | A few critical journeys only: not worth a heavy dependency and browser binaries in CI. The logic they cross is covered by unit and integration tests. |
+| End-to-end journeys | Playwright (Chromium) for automated specs in `e2e/`, plus a manual walkthrough of the critical journeys | The logic the journeys cross is covered by unit and integration tests; the browser specs check what only a rendered page shows. The manual walkthrough stays for the journeys not yet automated. |
 | Accessibility checks | axe-core run by hand in a browser on the real screens (procedure in CONTRIBUTING), plus a manual Lighthouse audit | Axe needs a rendered page with a session and data, so it is a manual step before a milestone closes. |
 | Package manager | npm | Ships with Node, nothing extra for a contributor to install. |
 | Reverse proxy | Caddy (documented) | See ADR-006. |
@@ -532,14 +532,14 @@ Target: WCAG 2.2 level AA.
 | --- | --- | --- |
 | **Unit (most tests)** | Occurrence generation (month ends, leap years, business-day rules, versions, overrides), rolling average (window, restart, exclusions, rounding), provisions, deposit ceilings and overflow chains (splits, cycles, currencies, corrupted data), projection, scenario transformations and indicators, minor unit arithmetic, rounding and text parsing of amounts, currency conversion, monthly synthesis (including the [worked example](DOMAIN.md#worked-example-from-the-sheet)). | The projection and recurrence engine is the risky core; errors there silently produce wrong futures. |
 | **Integration** | CSV and OFX import, deduplication, categorization rules, planned vs actual matching (unique, ambiguous, none, provisions), the sheet history read by the import with the overflow rule, encrypted snapshot and JSON export, migrations on a real SQLite file. | These cross module and storage boundaries. |
-| **End-to-end (manual, few)** | First-run setup and login, monthly import routine, creating a planned item and seeing it in the calendar, moving a single occurrence, comparing scenarios. | Critical user journeys from [PRODUCT.md](PRODUCT.md#user-journeys). |
+| **End-to-end (Playwright and manual, few)** | Automated: the setup redirect of a fresh instance (`e2e/`). Manual: first-run setup and login, monthly import routine, creating a planned item and seeing it in the calendar, moving a single occurrence, comparing scenarios. | Critical user journeys from [PRODUCT.md](PRODUCT.md#user-journeys). |
 
 Rules:
 
 - **Deterministic tests:** no real clock (today is an input), no network, no dependence on execution order.
 - Every bug fix comes with a regression test that fails before the fix.
 - **No estimation outside simulations (ADR-011):** `tests/ledger/no-estimation.test.ts` checks that the real trajectory, the calendar (grid and lines) and the monthly synthesis return the same values with or without estimate overrides, simulation settings and a draft scenario, and `tests/source-boundaries.test.ts` checks that their modules do not import the estimation, simulation, modification or scenario modules directly.
-- CI runs lint, typecheck and tests on every pull request and on pushes to `main`.
+- CI runs lint, typecheck and tests on every pull request and on pushes to `main`. The `ship-gate` workflow runs `.claude/ship/gate.py` on every pull request: secrets (gitleaks), semgrep, duplication (jscpd), the checks of `.claude/ship/config.json` including the Playwright specs, and at least 90 % coverage of the changed lines.
 
 ## Conventions
 

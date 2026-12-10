@@ -43,7 +43,10 @@ npm run lint
 npm run format:check
 npm run typecheck
 npm test
+npm run test:e2e
 ```
+
+`npm run test:e2e` builds the app and starts it on port 3100 with a fresh temporary data directory, then runs the Playwright specs of `e2e/` (run `npx playwright install chromium` once). `python3 .claude/ship/gate.py` runs everything the `ship-gate` check of a pull request runs: the commands of `.claude/ship/config.json`, gitleaks, semgrep, jscpd, and diff-cover on `coverage/lcov.info` (it needs `gitleaks`, `semgrep` and `uv` installed).
 
 Run `npm run format` before you push: it formats the code with Prettier, and the CI fails when `npm run format:check` finds a file that is not formatted. Markdown files are not formatted.
 
@@ -62,7 +65,7 @@ Axe is not part of the CI: it needs a browser on real pages with a session. Befo
 
 ### End-to-end journeys
 
-There is no automated browser suite: a handful of journeys does not justify a heavy dependency and browser binaries (see the [testing strategy](docs/ARCHITECTURE.md#testing-strategy)). Walk the three journeys below by hand in a real browser, on a throwaway instance, before closing a milestone and after any change to what they cross (authentication, import, categorization, synthesis, planned items, simulations, comparison, validation). Write the result in the pull request.
+The Playwright specs in `e2e/` cover only part of a journey so far (see the [testing strategy](docs/ARCHITECTURE.md#testing-strategy)). Walk the three journeys below by hand in a real browser, on a throwaway instance, before closing a milestone and after any change to what they cross (authentication, import, categorization, synthesis, planned items, simulations, comparison, validation). Write the result in the pull request.
 
 Start the instance as in step 1 of the accessibility check, on an empty data directory, and delete the directory afterwards. Use synthetic data only: the statement is `tests/fixtures/statement.csv` (four rows in February 2026), never a real bank export. Labels below are the English ones, the interface follows the browser language.
 

@@ -180,6 +180,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Ship pipeline: `.claude/ship/` (project profile, gate configuration and `gate.py`) and a `ship-gate` workflow that runs the gate on every pull request. Coverage of the unit tests with `@vitest/coverage-v8` (`npm test -- --coverage`, report in `coverage/lcov.info`), and an automated browser suite with `@playwright/test` (`npm run test:e2e`, specs in `e2e/`), starting with the setup redirect of a fresh instance.
+
 - Simulations joins the navigation (#244, DESIGN.md section 19, "Way in"). The phone tab bar is now Overview, Calendar, Accounts, Simulations (`ArrowsSplit`); Imports leaves it and becomes the first row of the More list of `/settings` (`TrayArrowDown`). The wide sidebar keeps Imports and lists Simulations after Planned. `/simulations` and its sub-pages mark Simulations as the current page. Translation keys `navigation.simulations` and `settings.links.imports`.
 
 - Prettier formats the code (#195): `prettier` as a dev dependency with `printWidth: 100` as the only option, `npm run format` and `npm run format:check`, and a Format step in the CI after Lint. Markdown, migrations and generated files are not formatted (`.prettierignore`).
