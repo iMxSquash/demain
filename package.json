@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "auth:reset-password": "node scripts/reset-password.ts"
+    "auth:reset-password": "node scripts/reset-password.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
@@ -37,12 +38,14 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.2.0",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.0.4",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.12.0",
     "eslint-config-next": "^16.4.0",
