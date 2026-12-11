@@ -47,6 +47,15 @@
         ],
         "createdAt": "2026-12-11T11:00:02.009Z",
         "reason": "agent: static resolver pairs on-primary with control fills it never sits on (:has(input:checked) not resolved); rendered contrast measured in the page, every pair above threshold (DESIGN.md section 25)"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-calendar.html"
+        ],
+        "createdAt": "2026-12-11T13:27:18.713Z",
+        "reason": "Brume ground mist comes from brume.css, the identity approved by the owner on 2026-12-10 (DESIGN.md section 22); b-calendar.html declares no gradient"
       }
     ]
   }
