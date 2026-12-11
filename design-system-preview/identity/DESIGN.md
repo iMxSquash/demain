@@ -2188,3 +2188,12 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`calendar.*`, `
 
 1. **Overdue in the grid.** Section 18 draws no overdue mark in a cell; the day reads "1 prévue" and its details say "En retard". A `Warning` mark in the cell would add behaviour: the owner decides.
 2. **Category dots in the wide cell.** Asked by the issue, proposed as drawn (up to four, then "+n").
+
+### Owner adjustments (2026-12-11)
+
+These replace the matching rules above.
+
+- Row and card actions are 44 px icon buttons, with the former label as accessible name and tooltip: mark `ph-check`, link `ph-link`, change `ph-pencil-simple`, restore `ph-arrow-counter-clockwise`, filter `ph-magnifying-glass`.
+- Line view: actions are the last column of the entry row, so hover covers the whole entry. The table starts at a 1088 px page column.
+- Date fields open a date picker on click anywhere in the field.
+- Grid view from a 1180 px page column: day details are a 360 px sticky panel beside the grid.

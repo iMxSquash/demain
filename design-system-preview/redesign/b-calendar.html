@@ -202,7 +202,9 @@ main.page{container:page/inline-size}
 .cal-lines tr.is-planned td{border-top:1px dashed var(--border-control)}
 .cal-lines tr.is-planned td:not(.cal-bal-cell){color:var(--fg-muted)}
 .cal-lines tr.is-cancelled .name{text-decoration:line-through}
-.cal-lines tr.cal-acts-row td{border-top:0;height:auto;padding-bottom:12px}
+.cal-lines th:first-child,.cal-lines td:first-child{padding-left:12px}
+.cal-lines th:last-child,.cal-lines td:last-child{padding-right:12px}
+.cal-lines .cal-acts{flex-wrap:nowrap}
 .cal-lines .desc{display:flex;align-items:center;gap:12px;white-space:normal;min-width:160px}
 .cal-lines .cal-bal-cell{color:var(--fg)}
 .cal-lines .cal-bal-cell .is-below{display:block;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
@@ -219,7 +221,7 @@ main.page{container:page/inline-size}
 .cal-stack .after .is-below{color:var(--negative);margin-left:8px}
 .cal-stack .cal-acts{grid-column:2/-1;justify-content:flex-start}
 .cal-stack h2{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
-@container page (max-width:879px){.cal-lines{display:none}.cal-stack{display:block}}
+@container page (max-width:1087px){.cal-lines{display:none}.cal-stack{display:block}}
 
 /* To pay. */
 .due-sections{display:grid;gap:32px}
@@ -252,6 +254,24 @@ main.page{container:page/inline-size}
 .link-list li .when{font-size:var(--fs-caption);color:var(--fg-muted)}
 .link-list li .acct{grid-column:2/-1;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .link-list li .btn{grid-column:1/-1;width:100%;margin-top:8px}
+}
+
+.btn.btn-icon{width:44px;min-width:44px;padding:0;font-size:20px;justify-self:start}
+.due-card .btn.btn-icon{width:44px}
+.link-list li .btn.btn-icon{width:44px;justify-self:end}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:0}
+[data-theme=dark] input[type=date]{color-scheme:dark}
+.due-card{grid-template-columns:minmax(0,1fr) 176px 160px 44px}
+@container page (max-width:767px){.due-card{grid-template-columns:minmax(0,1fr)}}
+/* Wide screens: the day details sit beside the grid. */
+@container page (min-width:1180px){
+#cal-body:has(#cal-details){display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+#cal-body>#cal-details{margin-top:0;position:sticky;top:16px;max-height:calc(100vh - 128px);overflow:auto}
+#cal-details .cal-entry{grid-template-columns:8px minmax(0,1fr) auto;grid-template-areas:"dot what amount" ". kind kind" ". acts acts";gap:6px 12px;padding:12px 0}
+#cal-details .cal-kind{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#cal-details .cal-entry>.tag{display:none}
+#cal-details .cal-kind .tag{display:inline-flex}
+#cal-details .cal-acts{justify-content:flex-start}
 }
 
 @media (hover:hover) and (pointer:fine){
@@ -360,7 +380,7 @@ main.page{container:page/inline-size}
 <form method="dialog" class="dialog-body">
 <h2 id="change-title"></h2>
 <p>Seule cette occurrence change. Les autres occurrences restent comme prévu.</p>
-<div class="field"><label for="new-date">Nouvelle date <span class="opt">(facultatif)</span></label><div class="affix"><input class="input" id="new-date" placeholder="jj/mm/aaaa" aria-describedby="new-date-hint"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div><p class="hint" id="new-date-hint">Laissez vide pour garder la date prévue.</p></div>
+<div class="field"><label for="new-date">Nouvelle date <span class="opt">(facultatif)</span></label><div class="affix"><input class="input" type="date" id="new-date" aria-describedby="new-date-hint"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div><p class="hint" id="new-date-hint">Laissez vide pour garder la date prévue.</p></div>
 <div class="field"><label for="new-amount">Nouveau montant <span class="opt">(facultatif)</span></label><div class="affix"><input class="input is-amount" id="new-amount" inputmode="decimal" aria-describedby="new-amount-hint"><span class="suffix">€</span></div><p class="hint" id="new-amount-hint">Sans signe : le type donne le sens. Laissez vide pour garder le montant prévu.</p></div>
 <div class="dialog-actions" style="justify-content:flex-start"><button class="btn btn-primary" value="save">Enregistrer</button><button class="btn btn-secondary" value="skip">Ignorer cette occurrence</button><button class="btn btn-link" value="cancel">Annuler</button></div>
 </form>
@@ -438,7 +458,7 @@ const entriesOn=iso=>ENTRIES.filter(e=>e.date===iso);
 const tag=s=>{if(!s)return '';const [w,icon]=STATUS[s];return `<span class="tag${s==='cancelled'?' is-muted':''}${s==='overdue'?' is-warning':''}">${icon?`<i class="ph-light ${icon}" aria-hidden="true"></i>`:''}${w}</span>`};
 const amountOf=e=>e.type==='transfer'?`<span class="cal-amount"><i class="ph-light ph-arrows-left-right" role="img" aria-label="Virement interne"></i>${amt(plain(e.amount))}</span>`:`<span class="cal-amount">${amt(money(e.amount,'exceptZero'))}</span>`;
 const accountOf=e=>e.account||'Compte courant';
-function actionsOf(e){if(e.real||e.status==='confirmed')return '';const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});if(e.status==='cancelled')return `<button class="btn btn-secondary" type="button" data-restore="${e.id}" aria-label="Rétablir comme prévu, ${e.name}, ${when}">Rétablir comme prévu</button>`;const [label]=ACTION[e.type];const link=e.type==='transfer'?'':`<a class="btn btn-secondary" href="#lier" data-link="${e.id}" aria-label="Lier une transaction, ${e.name}, ${when}">Lier une transaction</a>`;return `<button class="btn btn-secondary" type="button" data-mark="${e.id}" aria-label="${label}, ${e.name}, ${when}">${label}</button>${link}<button class="btn btn-secondary" type="button" data-change="${e.id}" aria-label="Modifier, ${e.name}, ${when}">Modifier</button>`}
+function actionsOf(e){if(e.real||e.status==='confirmed')return '';const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});if(e.status==='cancelled')return `<button class="btn btn-secondary btn-icon" type="button" title="Rétablir comme prévu" data-restore="${e.id}" aria-label="Rétablir comme prévu, ${e.name}, ${when}"><i class="ph-light ph-arrow-counter-clockwise" aria-hidden="true"></i></button>`;const [label]=ACTION[e.type];const link=e.type==='transfer'?'':`<a class="btn btn-secondary btn-icon" title="Lier une transaction" href="#lier" data-link="${e.id}" aria-label="Lier une transaction, ${e.name}, ${when}"><i class="ph-light ph-link" aria-hidden="true"></i></a>`;return `<button class="btn btn-secondary btn-icon" type="button" title="${label}" data-mark="${e.id}" aria-label="${label}, ${e.name}, ${when}"><i class="ph-light ph-check" aria-hidden="true"></i></button>${link}<button class="btn btn-secondary btn-icon" type="button" title="Modifier" data-change="${e.id}" aria-label="Modifier, ${e.name}, ${when}"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></button>`}
 const counts=list=>{const r=list.filter(e=>e.real).length,p=list.filter(e=>!e.real).length;return {r,p}};
 const kindWord=e=>e.real?'Réel':'Prévu, daté';
 
@@ -469,9 +489,9 @@ ${list.length?`<p class="cal-entries-title" id="entries-title">${cnt}</p><div ro
 function renderLines(){const [y,m]=state.month.split('-').map(Number);const list=ENTRIES.filter(e=>e.date.startsWith(state.month)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length)return `<div class="cal-card"><div class="empty"><span class="empty-icon"><i class="ph-light ph-list" aria-hidden="true"></i></span><p>Aucune ligne ce mois-ci.</p></div></div>`;
 const lastOfDay=(e,i)=>i===list.length-1||list[i+1].date!==e.date;
 const bal=e=>{const b=balanceOn(e.date);return `${amt(money(b))}${b<0?'<span class="is-below">Sous zéro</span>':''}`};
-const rows=list.map((e,i)=>{const acts=actionsOf(e);return `<tr class="${e.real?'':'is-planned'}${e.status==='cancelled'?' is-cancelled':''}"><td>${shortDate(e.date)}</td><td><span class="desc"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><span class="name">${e.name}</span></span></td><td>${accountOf(e)}</td><td>${kindWord(e)}</td><td>${tag(e.status)}</td><td class="num">${amountOf(e)}</td><td class="num cal-bal-cell">${lastOfDay(e,i)?bal(e):''}</td></tr>${acts?`<tr class="cal-acts-row"><td colspan="7"><div class="cal-acts">${acts}</div></td></tr>`:''}`}).join('');
+const rows=list.map((e,i)=>{const acts=actionsOf(e);return `<tr class="${e.real?'':'is-planned'}${e.status==='cancelled'?' is-cancelled':''}"><td>${shortDate(e.date)}</td><td><span class="desc"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><span class="name">${e.name}</span></span></td><td>${accountOf(e)}</td><td>${kindWord(e)}</td><td>${tag(e.status)}</td><td class="num">${amountOf(e)}</td><td class="num cal-bal-cell">${lastOfDay(e,i)?bal(e):''}</td><td><div class="cal-acts">${acts}</div></td></tr>`}).join('');
 const stack=list.map((e,i)=>`<li class="${e.real?'':'is-planned'}${e.status==='cancelled'?' is-cancelled':''}"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><p><span class="when">${shortDate(e.date)}</span> <span class="name">${e.name}</span></p>${amountOf(e)}<p class="meta">${kindWord(e)} · ${accountOf(e)} ${tag(e.status)}</p>${lastOfDay(e,i)?`<p class="after">Solde en fin de journée ${amt(money(balanceOn(e.date)))}${balanceOn(e.date)<0?'<span class="is-below">Sous zéro</span>':''}</p>`:''}${actionsOf(e)?`<div class="cal-acts">${actionsOf(e)}</div>`:''}</li>`).join('');
-return `<div class="cal-card"><table class="data-table cal-lines"><caption>Lignes de ${monthLabel(state.month)}</caption><thead><tr><th style="width:96px">Date</th><th>Description</th><th style="width:136px">Compte</th><th style="width:96px">Nature</th><th style="width:120px">Statut</th><th class="num" style="width:112px">Montant</th><th class="num" style="width:144px">Solde en fin de journée</th></tr></thead><tbody>${rows}</tbody></table>
+return `<div class="cal-card"><table class="data-table cal-lines"><caption>Lignes de ${monthLabel(state.month)}</caption><thead><tr><th style="width:96px">Date</th><th>Description</th><th style="width:136px">Compte</th><th style="width:96px">Nature</th><th style="width:120px">Statut</th><th class="num" style="width:112px">Montant</th><th class="num" style="width:144px">Solde en fin de journée</th><th style="width:164px"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table>
 <div class="cal-stack"><h2>Lignes de ${monthLabel(state.month)}</h2><ul>${stack}</ul></div></div>`}
 
 function renderNoChecking(){return `<div class="cal-card"><div class="empty"><span class="empty-icon"><i class="ph-light ph-wallet" aria-hidden="true"></i></span><p>Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien.</p><a class="btn btn-secondary" href="#">Ajouter un compte</a></div></div>`}
@@ -499,9 +519,9 @@ e.preventDefault();j=Math.max(0,Math.min(cells.length-1,j));move(c,cells[j])})})
 function dueLists(){const open=ENTRIES.filter(e=>!e.real&&['planned','partial','overdue'].includes(e.status));const soonEnd='2026-12-18';return {due:open.filter(e=>e.date<=TODAY),soon:open.filter(e=>e.date>TODAY&&e.date<=soonEnd)}}
 function dueCard(e){const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const [label]=ACTION[e.type];const partial=e.status==='partial';
 return `<article class="due-card" data-due="${e.id}" aria-labelledby="due-${e.id}"><div class="due-what"><p class="line"><span id="due-${e.id}">${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Échéance le ${long}</p></div>
-<div class="field"><label for="d-${e.id}">Date<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input" id="d-${e.id}" value="${fmt(e.date,{day:'numeric',month:'short',year:'numeric'})}"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div>
+<div class="field"><label for="d-${e.id}">Date<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input" type="date" id="d-${e.id}" value="${e.date}"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div>
 <div class="field"><label for="a-${e.id}">${partial?'Montant restant':'Montant'}<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input is-amount" id="a-${e.id}" inputmode="decimal" value="${plain(e.amount).replace(/\s?€$/,'')}"><span class="suffix">€</span></div></div>
-<button class="btn btn-secondary" type="button" data-pay="${e.id}" aria-label="${label}, ${e.name}, échéance le ${when}">${label}</button></article>`}
+<button class="btn btn-secondary btn-icon" type="button" title="${label}" data-pay="${e.id}" aria-label="${label}, ${e.name}, échéance le ${when}"><i class="ph-light ph-check" aria-hidden="true"></i></button></article>`}
 function renderDue(){const {due,soon}=dueLists();const body=document.getElementById('due-body');
 if(state.nothingDue||(!due.length&&!soon.length)){body.innerHTML=`<div class="due-empty"><div class="empty"><span class="empty-icon"><i class="ph-light ph-receipt" aria-hidden="true"></i></span><p>Rien à régler.</p></div></div>`;return}
 body.innerHTML=(due.length?`<section class="due-section" aria-labelledby="due-now"><h2 id="due-now">À échéance</h2>${due.map(dueCard).join('')}</section>`:'')+(soon.length?`<section class="due-section" aria-labelledby="due-soon"><h2 id="due-soon">Dans les 7 prochains jours</h2>${soon.map(dueCard).join('')}</section>`:'');syncAmounts()}
@@ -510,10 +530,10 @@ function syncDueCount(){const n=state.nothingDue?0:dueLists().due.length;const a
 function renderLink(){const e=ENTRIES.find(x=>x.id===state.linkFor);const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const due=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});
 const rows=CANDIDATES.map(c=>{const when=fmt(c.date,{day:'numeric',month:'short',year:'numeric'});const label=`Lier, ${c.name}, ${when}, ${money(c.amount)}, à ${e.name} échéance le ${due}`;return {c,when,label}});
 document.getElementById('link-body').innerHTML=`<div class="link-occ"><div><p class="line"><span>${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Prévu le ${long}</p></div><p class="planned"><span class="word">Prévu</span>${amt(money(e.amount))}</p></div>
-<form class="link-filters" role="search" aria-label="Filtrer les transactions" onsubmit="return false"><div class="field"><label for="q">Recherche</label><input class="input" id="q" placeholder="Description"></div><div class="field"><label for="from">Du</label><div class="affix"><input class="input" id="from" value="1 déc. 2026"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><div class="field"><label for="to">Au</label><div class="affix"><input class="input" id="to" value="15 déc. 2026"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><button class="btn btn-secondary">Afficher</button></form>
+<form class="link-filters" role="search" aria-label="Filtrer les transactions" onsubmit="return false"><div class="field"><label for="q">Recherche</label><input class="input" id="q" placeholder="Description"></div><div class="field"><label for="from">Du</label><div class="affix"><input class="input" type="date" id="from" value="2026-12-01"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><div class="field"><label for="to">Au</label><div class="affix"><input class="input" type="date" id="to" value="2026-12-15"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><button class="btn btn-secondary btn-icon" title="Afficher" aria-label="Afficher"><i class="ph-light ph-magnifying-glass" aria-hidden="true"></i></button></form>
 <p class="link-count" role="status">${rows.length} transactions</p>
-<div class="cal-card link-list"><table class="data-table"><caption class="sr-only">Transactions non liées de Compte courant, en EUR</caption><thead><tr><th>Date</th><th>Description</th><th>Compte</th><th class="num">Montant</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map(({c,when,label})=>`<tr><td>${when}</td><td>${c.name}</td><td>Compte courant</td><td class="num">${amt(money(c.amount))}</td><td class="num"><button class="btn btn-secondary" type="button" data-link-tx="${c.name}" aria-label="${label}">Lier</button></td></tr>`).join('')}</tbody></table>
-<ul class="stack-only">${rows.map(({c,when,label})=>`<li><span class="when">${fmt(c.date,{day:'numeric',month:'short'})}</span><span>${c.name}</span>${amt(money(c.amount))}<span class="acct">Compte courant</span><button class="btn btn-secondary" type="button" data-link-tx="${c.name}" aria-label="${label}">Lier</button></li>`).join('')}</ul></div>`;syncAmounts()}
+<div class="cal-card link-list"><table class="data-table"><caption class="sr-only">Transactions non liées de Compte courant, en EUR</caption><thead><tr><th>Date</th><th>Description</th><th>Compte</th><th class="num">Montant</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map(({c,when,label})=>`<tr><td>${when}</td><td>${c.name}</td><td>Compte courant</td><td class="num">${amt(money(c.amount))}</td><td class="num"><button class="btn btn-secondary btn-icon" type="button" title="Lier" data-link-tx="${c.name}" aria-label="${label}"><i class="ph-light ph-link" aria-hidden="true"></i></button></td></tr>`).join('')}</tbody></table>
+<ul class="stack-only">${rows.map(({c,when,label})=>`<li><span class="when">${fmt(c.date,{day:'numeric',month:'short'})}</span><span>${c.name}</span>${amt(money(c.amount))}<span class="acct">Compte courant</span><button class="btn btn-secondary btn-icon" type="button" title="Lier" data-link-tx="${c.name}" aria-label="${label}"><i class="ph-light ph-link" aria-hidden="true"></i></button></li>`).join('')}</ul></div>`;syncAmounts()}
 
 // Screens follow the hash, so the view switch and the links are real links.
 function route(){const h=location.hash.slice(1)||'grille';const screen=h==='a-regler'?'due':h==='lier'?'link':'calendar';
@@ -526,7 +546,7 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 // Toasts (section 25).
 const region=document.getElementById('toasts');
 function toast(message){const t=document.createElement('div');t.className='toast is-entering';t.innerHTML=`<i class="ph-light ph-check-circle" aria-hidden="true"></i><p><strong>Succès.</strong> ${message}</p><button class="icon-plain" type="button" aria-label="Fermer la notification"><i class="ph-light ph-x" aria-hidden="true"></i></button>`;const close=()=>{t.classList.add('is-leaving');setTimeout(()=>t.remove(),200)};t.querySelector('button').addEventListener('click',close);region.append(t);setTimeout(close,8000)}
-function busy(btn,label,done){btn.setAttribute('aria-busy','true');btn.textContent=label;setTimeout(done,700)}
+function busy(btn,label,done){btn.setAttribute('aria-busy','true');if(btn.classList.contains('btn-icon')){btn.innerHTML='<i class="ph-light ph-circle-notch" aria-hidden="true"></i>';btn.setAttribute('aria-label',label)}else btn.textContent=label;setTimeout(done,700)}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
 if(t.dataset.mark){const x=ENTRIES.find(v=>v.id===t.dataset.mark);if(t.getAttribute('aria-busy'))return;busy(t,ACTION[x.type][1],()=>{x.real=true;x.status='confirmed';toast(`${x.name} marqué comme ${ACTION[x.type][2]}.`);route()})}
@@ -549,6 +569,7 @@ document.getElementById('privacy').addEventListener('click',e=>{const b=e.curren
 const themeBtn=document.getElementById('theme');
 function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
 themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});
+document.addEventListener('click',e=>{if(e.target.matches('input[type=date]'))e.target.showPicker?.()});
 syncTheme();route();
 </script>
 </body>
