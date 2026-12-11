@@ -126,7 +126,6 @@ main.page{container:page/inline-size}
 .cal-today-word{font-size:var(--fs-caption);line-height:var(--lh-caption)}
 .cal-bal{text-align:right;font-size:var(--fs-body);line-height:20px;margin-top:2px}
 .cal-flag{text-align:right;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
-.cal-flag.is-warning{color:var(--warning)}
 .cal-foot{margin-top:auto;padding-top:8px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
 .cal-counts{font-size:var(--fs-caption);line-height:var(--lh-caption)}
 .cal-counts .is-planned{color:var(--fg-muted);white-space:nowrap}
@@ -151,6 +150,8 @@ main.page{container:page/inline-size}
 .cal-grid{grid-template-columns:repeat(7,minmax(44px,1fr));gap:0}
 .cal-wd{justify-content:center;padding:0}
 .cal-cell{min-height:56px;padding:8px 4px 0;border:0;border-radius:12px;align-items:center}
+.cal-cell:focus-visible{outline-offset:-2px}
+.cal-cell[aria-selected="true"]:focus-visible{outline-color:var(--on-btn)}
 .cal-top{justify-content:center}
 .cal-num{width:auto;height:18px;font-size:var(--fs-caption)}
 .cal-today-word,.cal-bal,.cal-flag,.cal-foot{display:none}
@@ -434,15 +435,14 @@ const amt=(text,big)=>{if(!big)return `<span class="amount" data-amount>${text}<
 function balances(){const out={};let b=START_BALANCE;const days=[...new Set(ENTRIES.map(e=>e.date))].sort();for(const iso of days){for(const e of ENTRIES)if(e.date===iso&&e.status!=='cancelled')b+=e.amount;out[iso]=b}return out}
 function balanceOn(iso){const bs=balances();let b=START_BALANCE;for(const k of Object.keys(bs).sort())if(k<=iso)b=bs[k];return b}
 const entriesOn=iso=>ENTRIES.filter(e=>e.date===iso);
-const isOccurrence=e=>Boolean(e.type)&&!e.real||e.status==='confirmed';
 const tag=s=>{if(!s)return '';const [w,icon]=STATUS[s];return `<span class="tag${s==='cancelled'?' is-muted':''}${s==='overdue'?' is-warning':''}">${icon?`<i class="ph-light ${icon}" aria-hidden="true"></i>`:''}${w}</span>`};
-const amountOf=e=>e.type==='transfer'?`<span class="cal-amount"><i class="ph-light ph-arrows-left-right" aria-label="Virement interne"></i>${amt(plain(e.amount))}</span>`:`<span class="cal-amount">${amt(money(e.amount,'exceptZero'))}</span>`;
+const amountOf=e=>e.type==='transfer'?`<span class="cal-amount"><i class="ph-light ph-arrows-left-right" role="img" aria-label="Virement interne"></i>${amt(plain(e.amount))}</span>`:`<span class="cal-amount">${amt(money(e.amount,'exceptZero'))}</span>`;
 const accountOf=e=>e.account||'Compte courant';
 function actionsOf(e){if(e.real||e.status==='confirmed')return '';const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});if(e.status==='cancelled')return `<button class="btn btn-secondary" type="button" data-restore="${e.id}" aria-label="Rétablir comme prévu, ${e.name}, ${when}">Rétablir comme prévu</button>`;const [label]=ACTION[e.type];const link=e.type==='transfer'?'':`<a class="btn btn-secondary" href="#lier" data-link="${e.id}" aria-label="Lier une transaction, ${e.name}, ${when}">Lier une transaction</a>`;return `<button class="btn btn-secondary" type="button" data-mark="${e.id}" aria-label="${label}, ${e.name}, ${when}">${label}</button>${link}<button class="btn btn-secondary" type="button" data-change="${e.id}" aria-label="Modifier, ${e.name}, ${when}">Modifier</button>`}
 const counts=list=>{const r=list.filter(e=>e.real).length,p=list.filter(e=>!e.real).length;return {r,p}};
 const kindWord=e=>e.real?'Réel':'Prévu, daté';
 
-function cellName(iso,list,bal){const {r,p}=counts(list);const parts=[dayMonth(iso)];if(iso===TODAY)parts.push("aujourd'hui");parts.push(`solde de fin de journée ${forName(bal)}`);if(r)parts.push(`${r} ${r>1?'réelles':'réelle'}`);if(p)parts.push(`${p} ${p>1?'prévues':'prévue'}`);if(!r&&!p)parts.push('aucune écriture');if(bal<0)parts.push('sous zéro');return parts.join(', ')}
+function cellName(iso,list,bal){const {r,p}=counts(list);const parts=[dayMonth(iso)];if(iso===TODAY)parts.push("aujourd'hui");if(!hidden)parts.push(`solde de fin de journée ${forName(bal)}`);if(r)parts.push(`${r} ${r>1?'réelles':'réelle'}`);if(p)parts.push(`${p} ${p>1?'prévues':'prévue'}`);if(!r&&!p)parts.push('aucune écriture');if(bal<0)parts.push('sous zéro');return parts.join(', ')}
 
 function renderGrid(){const [y,m]=state.month.split('-').map(Number);const first=new Date(y,m-1,1);const lead=(first.getDay()+6)%7;const days=new Date(y,m,0).getDate();
 const wd=[['lun.','lundi'],['mar.','mardi'],['mer.','mercredi'],['jeu.','jeudi'],['ven.','vendredi'],['sam.','samedi'],['dim.','dimanche']];
@@ -457,14 +457,14 @@ c=`<div class="cal-cell" role="gridcell" data-date="${iso}" tabindex="-1" aria-s
 cells+=c;if(i%7===6){rows+=`<div role="row" style="display:contents">${cells}</div>`;cells=''}}
 return `<div class="cal-card is-grid"><p class="cal-legend" id="cal-legend">Point plein : écritures réelles. Anneau creux : écritures prévues. Losange : sous zéro.</p>
 <div class="cal-grid" role="grid" aria-label="${monthLabel(state.month)}" aria-describedby="cal-legend"><div role="row" style="display:contents">${wd.map(([s,l])=>`<div class="cal-wd" role="columnheader" aria-label="${l}">${s}</div>`).join('')}</div>${rows}</div></div>
-<section class="cal-card cal-details" id="cal-details" aria-labelledby="day-heading" aria-live="polite"></section>`}
+<section class="cal-card cal-details" id="cal-details" aria-labelledby="day-heading"></section><p class="sr-only" id="day-status" role="status"></p>`}
 
 function entryRow(e){return `<div class="cal-entry${e.real?'':' is-planned'}${e.status==='cancelled'?' is-cancelled':''}" role="listitem"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><div class="cal-what"><p class="name">${e.name}</p><p class="detail">${accountOf(e)}${e.detail?' · '+e.detail:''}</p></div><span class="cal-kind">${kindWord(e)}${tag(e.status)}</span>${tag(e.status)}${amountOf(e)}<div class="cal-acts">${actionsOf(e)}</div></div>`}
 
 function renderDetails(){const box=document.getElementById('cal-details');if(!box)return;const iso=state.selected;const list=entriesOn(iso);const bal=balanceOn(iso);const {r,p}=counts(list);const cnt=[r&&`${r} ${r>1?'réelles':'réelle'}`,p&&`${p} ${p>1?'prévues':'prévue'}`].filter(Boolean).join(', ');
 box.innerHTML=`<h3 id="day-heading">${longDate(iso)}${iso===TODAY?'<span class="cal-today-word">Aujourd\'hui</span>':''}</h3>
 <p class="cal-day-balance">${amt(money(bal),true)}</p><p class="cal-day-label"><span>Solde de fin de journée</span>${bal<0?'<span class="is-below">Sous zéro</span>':''}</p>
-${list.length?`<p class="cal-entries-title" id="entries-title">${cnt}</p><div role="list" aria-labelledby="entries-title">${list.map(entryRow).join('')}</div>`:'<p class="cal-none">Aucune écriture ce jour-là.</p>'}`;syncAmounts()}
+${list.length?`<p class="cal-entries-title" id="entries-title">${cnt}</p><div role="list" aria-labelledby="entries-title">${list.map(entryRow).join('')}</div>`:'<p class="cal-none">Aucune écriture ce jour-là.</p>'}`;const st=document.getElementById('day-status');if(st)st.textContent=longDate(iso);syncAmounts()}
 
 function renderLines(){const [y,m]=state.month.split('-').map(Number);const list=ENTRIES.filter(e=>e.date.startsWith(state.month)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length)return `<div class="cal-card"><div class="empty"><span class="empty-icon"><i class="ph-light ph-list" aria-hidden="true"></i></span><p>Aucune ligne ce mois-ci.</p></div></div>`;
 const lastOfDay=(e,i)=>i===list.length-1||list[i+1].date!==e.date;
@@ -490,7 +490,7 @@ function wireGrid(){const grid=document.querySelector('.cal-grid');const cells=[
 const select=c=>{state.selected=c.dataset.date;cells.forEach(x=>x.setAttribute('aria-selected',String(x===c)));renderDetails()};
 const move=(c,to)=>{c.tabIndex=-1;to.tabIndex=0;to.focus()};
 cells.forEach((c,i)=>{c.addEventListener('click',()=>{move(cells.find(x=>x.tabIndex===0)||c,c);select(c)});
-c.addEventListener('keydown',e=>{const k=e.key;const dow=(i+(7-cells.length%7))%7;let j=null;
+c.addEventListener('keydown',e=>{const k=e.key;let j=null;
 if(k==='ArrowLeft')j=i-1;else if(k==='ArrowRight')j=i+1;else if(k==='ArrowUp')j=i-7;else if(k==='ArrowDown')j=i+7;else if(k==='Home'){const w=(new Date(c.dataset.date+'T12:00').getDay()+6)%7;j=i-w}else if(k==='End'){const w=(new Date(c.dataset.date+'T12:00').getDay()+6)%7;j=i+6-w}
 else if(k==='PageUp'||k==='PageDown'){e.preventDefault();const day=+c.dataset.date.slice(8);state.month=shiftMonth(state.month,(k==='PageUp'?-1:1)*(e.shiftKey?12:1));const [y,m]=state.month.split('-').map(Number);state.selected=isoOf(y,m,Math.min(day,new Date(y,m,0).getDate()));renderCalendar('grille');document.querySelector('.cal-cell[tabindex="0"]')?.focus();return}
 else if(k==='Enter'||k===' '){e.preventDefault();select(c);return}else return;
@@ -500,7 +500,7 @@ function dueLists(){const open=ENTRIES.filter(e=>!e.real&&['planned','partial','
 function dueCard(e){const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const [label]=ACTION[e.type];const partial=e.status==='partial';
 return `<article class="due-card" data-due="${e.id}" aria-labelledby="due-${e.id}"><div class="due-what"><p class="line"><span id="due-${e.id}">${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Échéance le ${long}</p></div>
 <div class="field"><label for="d-${e.id}">Date<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input" id="d-${e.id}" value="${fmt(e.date,{day:'numeric',month:'short',year:'numeric'})}"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div>
-<div class="field"><label for="a-${e.id}">${partial?'Montant restant':'Montant'}<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input is-amount" id="a-${e.id}" inputmode="decimal" value="${plain(e.amount).replace(/\s?€$/,'')}" data-amount><span class="suffix">€</span></div></div>
+<div class="field"><label for="a-${e.id}">${partial?'Montant restant':'Montant'}<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input is-amount" id="a-${e.id}" inputmode="decimal" value="${plain(e.amount).replace(/\s?€$/,'')}"><span class="suffix">€</span></div></div>
 <button class="btn btn-secondary" type="button" data-pay="${e.id}" aria-label="${label}, ${e.name}, échéance le ${when}">${label}</button></article>`}
 function renderDue(){const {due,soon}=dueLists();const body=document.getElementById('due-body');
 if(state.nothingDue||(!due.length&&!soon.length)){body.innerHTML=`<div class="due-empty"><div class="empty"><span class="empty-icon"><i class="ph-light ph-receipt" aria-hidden="true"></i></span><p>Rien à régler.</p></div></div>`;return}
@@ -529,7 +529,7 @@ function toast(message){const t=document.createElement('div');t.className='toast
 function busy(btn,label,done){btn.setAttribute('aria-busy','true');btn.textContent=label;setTimeout(done,700)}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
-if(t.dataset.mark){const x=ENTRIES.find(v=>v.id===t.dataset.mark);busy(t,ACTION[x.type][1],()=>{x.real=true;x.status='confirmed';toast(`${x.name} marqué comme ${ACTION[x.type][2]}.`);route()})}
+if(t.dataset.mark){const x=ENTRIES.find(v=>v.id===t.dataset.mark);if(t.getAttribute('aria-busy'))return;busy(t,ACTION[x.type][1],()=>{x.real=true;x.status='confirmed';toast(`${x.name} marqué comme ${ACTION[x.type][2]}.`);route()})}
 if(t.dataset.pay){const x=ENTRIES.find(v=>v.id===t.dataset.pay);if(t.getAttribute('aria-busy'))return;busy(t,ACTION[x.type][1],()=>{const card=t.closest('.due-card');const next=card.nextElementSibling?.querySelector('[data-pay]')||card.parentElement.nextElementSibling?.querySelector('[data-pay]');x.real=true;x.status='confirmed';toast(`${x.name} marqué comme ${ACTION[x.type][2]}.`);renderDue();syncDueCount();(next?document.querySelector(`[data-pay="${next.dataset.pay}"]`):document.getElementById('due-h1'))?.focus()})}
 if(t.dataset.link){state.linkFor=t.dataset.link}
 if(t.dataset.linkTx){const x=ENTRIES.find(v=>v.id===state.linkFor);if(t.getAttribute('aria-busy'))return;busy(t,'Liaison…',()=>{x.real=true;x.status='confirmed';toast(`${t.dataset.linkTx} liée à ${x.name}.`);location.hash='grille'})}
@@ -545,7 +545,7 @@ document.getElementById('mock-nothing-due').addEventListener('change',e=>{state.
 // Shell: hide amounts and the theme, as on the other Brume pages.
 let hidden=false;
 function syncAmounts(){document.querySelectorAll('[data-amount]').forEach(el=>{el.classList.toggle('is-hidden',hidden);if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden')})}
-document.getElementById('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;syncAmounts()});
+document.getElementById('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;route();syncAmounts()});
 const themeBtn=document.getElementById('theme');
 function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
 themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});

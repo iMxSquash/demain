@@ -815,7 +815,7 @@ A column of cards at most 720 px wide, 16 px apart, padding 24 (16 on a phone). 
 
 ## 18. Calendar
 
-**Brume.** [Section 26](#26-brume-calendar-to-pay-and-link) draws these screens in Brume (B03, #304, awaiting the owner's approval). The layouts, behaviour, copy, measures, grid roles and keyboard model below stay; the look, the today mark, the phone glyph for below zero and the category dots of the wide cell come from section 26.
+**Brume.** [Section 26](#26-brume-calendar-to-pay-and-link) draws these screens in Brume (B03, #304, awaiting the owner's approval). The layouts, behaviour, copy, grid roles and keyboard model below stay, and so do the measures that section 26 does not restate; the look, the today mark, the phone glyph for below zero and the category dots of the wide cell come from section 26.
 
 The month grid, the monthly line view, the actions on one occurrence, the "To pay" page, the "Link a transaction" page, the navigation entries they need, and the phone layout of all of them (issue #177, DOMAIN "Occurrence status", "Occurrence override", "The real chart", "Deposit ceiling and overflow"). They are drawn on `components.html`, in the section "Calendar", one card per screen, wide and on a 375 px phone, light and dark. DECISIONS.md, "Calendar", records who decided each point. The owner approved the rendered references on `components.html` on 24 Nov 2026: every value that DECISIONS.md still marks "Proposed" is accepted as rendered (approved as rendered on 24 Nov 2026). The "Link a transaction" page was designed after that approval and approved as drawn on 25 Nov 2026, with the scope and filters below (issue #178).
 
@@ -1685,7 +1685,7 @@ Measured on the mockups on 10 Dec 2026 (WCAG 2.x relative luminance, alpha compo
 | `focus` on `bg`, on `surface` | 11.13, 9.90 | 4.54, 4.98 |
 | `chart-savings`, `chart-checking` on `surface` | 9.63, 7.80 | 4.05, 4.79 |
 | Category marks on `bg` (lowest) | 5.01 (`cat-neutral`) | 3.41 (`cat-aqua`) |
-| Category marks on `surface` (lowest) | 4.46 (`cat-other`) | 3.75 (`cat-transport`) |
+| Category marks on `surface` (lowest) | 4.46 (`cat-neutral`) | 3.75 (`cat-aqua`) |
 | `divider`, `border-glass` | 1.15 to 1.43 | 1.19 to 1.34 |
 
 Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders stay under 3:1: they never carry information alone, and a glass control is identified by its icon or its label (3:1 and 4.5:1 and more). A field border needs 3:1, so `border-glass` cannot be one: fields use `border-control` ([section 25](#25-brume-components-and-inner-pages)). Text over the mist is measured against the page ground above; it is measured again by sampling the rendered mist when the integration lands.
@@ -2058,7 +2058,7 @@ Words drawn on the page. Those marked new are not in `messages/` yet; the others
 
 **Status.** Drawn on [`../redesign/b-calendar.html`](../redesign/b-calendar.html) (B03, #304), in both themes, at 375, 768, 1024, 1280 and 1440 px. Proposed, awaiting the owner's approval on the rendered page (DECISIONS.md, "Redesign Brume", row "Calendar, To pay and Link"). It covers the four screens of [section 18](#18-calendar): `/calendar`, `/calendar/lines`, `/planned/due` and `/planned/link`, and answers point 1 of section 22, "Open", for them, and the calendar part of point 8.
 
-**How it applies.** The layouts, behaviour, copy, measures, grid roles and keyboard model of section 18 stay; this section gives their Brume look, built from the kit of [section 25](#25-brume-components-and-inner-pages). Where the two differ, this section wins for new work. Exact values not repeated here are those of the `<style>` of `b-calendar.html`, which copies the kit rules it uses from `b-components.html` and adds the calendar rules (prefixed `cal-`, `due-` and `link-`); `brume.css` does not change. Every figure on the page is synthetic. The dashed "Maquette" bar at the top of the mockup (links to the four screens, "Aucun compte courant", "Rien à régler") is a preview convenience, not part of the app.
+**How it applies.** The layouts, behaviour, copy, grid roles and keyboard model of section 18 stay, and so do its measures except those restated here (cell height, the 752 px threshold, the day number, the card padding, the entry columns); this section gives their Brume look, built from the kit of [section 25](#25-brume-components-and-inner-pages). Where the two differ, this section wins for new work. Exact values not repeated here are those of the `<style>` of `b-calendar.html`, which copies the kit rules it uses from `b-components.html` and adds the calendar rules (prefixed `cal-`, `due-` and `link-`); `brume.css` does not change. Every figure on the page is synthetic. The dashed "Maquette" bar at the top of the mockup (links to the four screens, "Aucun compte courant", "Rien à régler") is a preview convenience, not part of the app.
 
 ### Rules for every screen
 
@@ -2099,7 +2099,7 @@ Words drawn on the page. Those marked new are not in `messages/` yet; the others
   | Today | The today mark of section 25: a 14 x 2 px bar in `currentColor`, radius 1 px, 7 px above the bottom of the 36 px number box (4 px under the digits); the word "Aujourd'hui"; `aria-current="date"`. It replaces the 1.5 px `accent` ring of section 18 |
   | Selected | `primary` fill and border. Every element turns `on-primary`: the number, the bar, the balance, "Sous zéro", the counts, the dash and the category dots (pastel marks fall under 3:1 on `primary`) |
   | Selected and today | Drawn selected, the bar in `on-primary`, the word kept, `aria-current="date"` kept |
-  | Focus | The 2 px `focus` outline at 2 px, over the 4 px gap and above the neighbours. It lies on `surface` (9.90:1 dark, 4.98:1 light), never on the `primary` fill (1.14:1 in dark) |
+  | Focus | Wide cell: the 2 px `focus` outline at 2 px, over the 4 px gap and above the neighbours, on `surface` (9.90:1 dark, 4.98:1 light), never on the `primary` fill (1.14:1 in dark). Compact cell (no gap): the outline is inset by 2 px so it never spills onto a neighbour; on the selected cell it turns `on-primary` (12.66:1 dark, 15.18:1 light) |
 
 - **Compact cell** (page column under 752 px): 49 x 56 px at 375 px, no border, no gap, radius 12 px, padding 8 4 0 px. The day number, 13 px, centred; 4 px under it, a row of glyphs 3 px apart, each 6 px:
   - a solid dot in `text`: real entries;
@@ -2111,10 +2111,10 @@ Words drawn on the page. Those marked new are not in `messages/` yet; the others
 
 ### Day details
 
-- **One card** under the grid, 24 px below it: `surface`, radius 28 px, padding 28 px (20 px and radius 24 px under 761 px), a region named by its heading and polite, so a selected day is announced. The entries are rows of this card, never a second card or a table card inside it. (The app draws them today as a line table under the card; the restyle, B27 #328, brings them inside.)
+- **One card** under the grid, 24 px below it: `surface`, radius 28 px, padding 28 px (20 px and radius 24 px under 761 px), a region named by its heading. A visually hidden `role="status"` line beside it receives the long date, so a selected day is announced without reading the whole card again. The entries are rows of this card, never a second card or a table card inside it. (The app draws them today as a line table under the card; the restyle, B27 #328, brings them inside.)
 - **Heading:** an h3 of 20/28 px at 400 with the long date, "Mardi 8 décembre 2026"; on today, "Aujourd'hui" 8 px after it, 15 px `text-muted`.
 - **Balance:** 40/44 px at 300 (32/36 px under 761 px), the minor units and the currency in `text-dim` (24 px and more, section 22); under it, 4 px below, "Solde de fin de journée" in 13 px `text-muted`, sentence case, and "Sous zéro" in 13 px `negative` beside it when it applies.
-- **Entries:** 24 px below, the counts in words ("1 réelle, 1 prévue", 13 px `text-muted`, 12 px above the rows) name the list. Rows of 64 px at least, 10 px of vertical padding, between `divider` rules (a dashed `border-control` rule for a planned entry), on `8px minmax(0,1fr) 104px 128px 120px auto` with 16 px gaps: the dot; the name (15 px) over the account (13 px `text-muted`); the kind word (13 px); the tag; the amount (15 px, right aligned); the actions, 8 px apart. Under a 1280 px page column the actions take a second line, right aligned. Under 640 px a row stacks: the dot, the name and the amount; then the kind word, the account and the tag; then the actions, left aligned, wrapping.
+- **Entries:** 24 px below, the counts in words ("1 réelle, 1 prévue", 13 px `text-muted`, 12 px above the rows) name the list. Rows of 64 px at least, 10 px of vertical padding, between `divider` rules (a dashed `border-control` rule for a planned entry), on `8px minmax(0,1fr) 104px 128px 120px auto` with 16 px gaps: the dot; the name (15 px) over the account (13 px `text-muted`); the kind word (13 px); the tag; the amount (15 px, right aligned); the actions, 8 px apart. Under a 1280 px page column the actions take a second line, right aligned. Under 640 px a row stacks: the dot, the name and the amount; the account stays under the name; then the kind word and the tag; then the actions, left aligned, wrapping.
 - **No entry:** "Aucune écriture ce jour-là." in 15 px `text-muted`, 24 px under the balance.
 
 ### Monthly line view
@@ -2164,7 +2164,7 @@ Measured on the rendered page on 11 Dec 2026 with the canvas method of section 2
 | `border-control` on `surface`, on `bg` (dashed rules, occurrence card) | 3.78, 4.25 | 4.20, 3.83 | 3 |
 | `focus` on `surface` (outline beside a cell) | 9.90 | 4.98 | 3 |
 | `focus` on `primary` (why the outline never lies on the fill) | 1.14 | 3.12 | 3 |
-| Category dots on `surface`, lowest | 4.46 (`cat-other`) | 3.75 (`cat-transport`) | 3 |
+| Category dots on `surface`, lowest | 4.46 (`cat-neutral`) | 3.75 (`cat-aqua`) | 3 |
 
 ### Copy
 
@@ -2181,7 +2181,8 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`calendar.*`, `
 - Nothing by colour alone: statuses are words (En retard with its icon), below zero is "Sous zéro" or the diamond with its legend, real and planned have their word and the dashed mark, today has the word, the bar and `aria-current="date"`.
 - Targets: cells, buttons and links reach 44 x 44 px; the view switch links reach 44 px with a pseudo-element; fields are 48 px. Nothing scrolls sideways at 375 px.
 - The month name, the day details and the count of the Link page are live regions; the To pay focus moves to the next button after a card leaves.
-- Every amount carries the hide-amounts behaviour of section 22.
+- Every amount carries the hide-amounts behaviour of section 22. While amounts are hidden, the name of a cell drops its balance clause. The amount fields of To pay are not blurred: they are controls the user types in.
+- Each week row uses `display: contents` around its cells; older WebKit dropped the `row` role there, so the built grid must be checked with VoiceOver in Safari.
 
 ### Open for the owner
 
