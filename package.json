@@ -19,7 +19,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "auth:reset-password": "node scripts/reset-password.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "demo:seed": "vitest run --config scripts/demo/vitest.config.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",

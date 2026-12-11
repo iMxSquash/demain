@@ -81,6 +81,7 @@ The interface is available in French and English. The language is the one chosen
 | `npm run typecheck` | Run the TypeScript compiler without emitting files. |
 | `npm test` | Run the Vitest suite once. |
 | `npm run auth:reset-password` | Reset the password of the single account (see above). |
+| `npm run demo:seed` | Fill an empty data directory with synthetic data for visual checks (see [CONTRIBUTING](CONTRIBUTING.md#visual-checks-with-demo-data)). Not part of `npm test`. |
 | `npm run db:generate` | Generate a SQL migration in `drizzle/` after a change to `src/storage/schema.ts`. Migrations are committed and never edited once released. |
 
 ## Installation

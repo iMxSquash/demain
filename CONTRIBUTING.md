@@ -63,6 +63,26 @@ Axe is not part of the CI: it needs a browser on real pages with a session. Befo
 3. Run `await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })` and expect no violation. The text of the chart axes is reported as "incomplete" for the contrast rule, because axe cannot read a background under an SVG: check it by hand (the text is `neutral-700` on white).
 4. Check the keyboard by hand: the first Tab reaches the "Skip to content" link, Enter moves to the content, every control is reachable with a visible focus, a confirmation dialog opens on its cancel button and Escape closes it, and the chart is read with the arrow keys.
 
+### Visual checks with demo data
+
+To check a screen in the browser against the mockups, fill an empty data directory with synthetic data instead of entering it by hand:
+
+```
+DEMAIN_DATA_DIR=<an empty directory> DEMAIN_DEMO_PASSWORD=<a password of 12 characters or more> npm run demo:seed
+```
+
+- `DEMAIN_DATA_DIR` must be empty or new. The seed refuses a directory that is not empty, so it never writes into one already in use. Never point it at a directory that holds real data.
+- `DEMAIN_DEMO_PASSWORD` is the password of the demo account. Choose your own; none is written in the repository.
+
+The seed writes through the ledger only, dated from today: 4 open accounts and 1 archived, categories and rules, 6 months of history plus the current month, 7 transactions to categorize, planned items with 2 due payments and several occurrences before the end of the month (next month when today is its last day), a balance assertion and a draft scenario. It prints a summary without amounts. It runs through Vitest with its own configuration (`scripts/demo/`), and is not part of `npm test`.
+
+Then:
+
+1. `npm run build`.
+2. `DEMAIN_DATA_DIR=<the same directory> npx next start --port 3100`. Keep any `next dev` on port 3000 running; if 3100 is taken, use the next free port.
+3. Open `http://localhost:3100/login` in a private window (cookies on localhost are shared across ports) and sign in with the demo password. `/`, `/accounts`, `/transactions`, `/categories`, `/calendar`, `/planned/due`, `/planned` and `/simulations` all show data.
+4. Stop the server and delete the directory afterwards.
+
 ### End-to-end journeys
 
 The Playwright specs in `e2e/` cover only part of a journey so far (see the [testing strategy](docs/ARCHITECTURE.md#testing-strategy)). Walk the three journeys below by hand in a real browser, on a throwaway instance, before closing a milestone and after any change to what they cross (authentication, import, categorization, synthesis, planned items, simulations, comparison, validation). Write the result in the pull request.
