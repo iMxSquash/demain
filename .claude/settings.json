@@ -50,7 +50,6 @@
       "Bash(gh pr merge:*)",
       "Bash(gh pr close:*)",
       "Bash(gh issue create:*)",
-      "Bash(gh issue edit:*)",
       "Bash(gh issue close:*)",
       "Bash(gh release:*)",
       "Bash(gh repo:*)",
