@@ -4,7 +4,7 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
-**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, waiting for approval. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
 
 ## Contents
 
@@ -32,6 +32,7 @@ The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in
 22. [Brume: the identity of the redesign](#22-brume-the-identity-of-the-redesign)
 23. [Home (`/`)](#23-home-)
 24. [Overview (`/dashboard`)](#24-overview-dashboard)
+25. [Brume: components and inner pages](#25-brume-components-and-inner-pages)
 
 ## 1. Principles
 
@@ -98,7 +99,7 @@ The icons (section 7) need `@phosphor-icons/react`, added the same way, in its o
 
 ## 4. Colour
 
-Brume gives these tokens new values, adds glass, dim text, chart, mist and category tokens, and leaves the state colours open ([section 22](#22-brume-the-identity-of-the-redesign), "Tokens").
+Brume gives these tokens new values, adds glass, dim text, chart, mist and category tokens ([section 22](#22-brume-the-identity-of-the-redesign), "Tokens"). [section 25](#25-brume-components-and-inner-pages) gives the state colours, the control, floating and dialog tokens, and lists the tokens removed with their replacement.
 
 ### Semantic tokens
 
@@ -197,7 +198,7 @@ Brume replaces Host Grotesk with Outfit 300 to 500, self-hosted, with its own sc
 
 ## 6. Layout, space, shape and motion
 
-Brume replaces the cards, the radii, "Navigation, wide" and "Navigation, narrow" (one floating capsule at every width) and the press and page rows of "Motion" ([section 22](#22-brume-the-identity-of-the-redesign)). Targets, focus and the reduced-motion rule stand; the widths become those of section 22, "Space, layout and targets" (phone layout up to 760 px, full navigation from 961 px).
+Brume replaces the cards, the radii, "Navigation, wide" and "Navigation, narrow" (one floating capsule at every width) and the press and page rows of "Motion" ([section 22](#22-brume-the-identity-of-the-redesign)). Targets, focus and the reduced-motion rule stand; the widths become those of section 22, "Space, layout and targets" (phone layout up to 760 px, full navigation from 961 px). [section 25](#25-brume-components-and-inner-pages) gives the inner page template (three content widths, the title row, the bottom clearance), the control radius and the motion of floating layers.
 
 - **Grid:** 4 px. Tailwind's spacing step is 4 px, so use the identity steps only: `1` (4), `2` (8), `3` (12), `4` (16), `6` (24), `8` (32), `12` (48), `16` (64).
 - **Cards:** `rounded-card` (20 px), `bg-surface`, padding `p-6` (24), gaps `gap-4` (16). In narrow views, padding 16 and gaps 12.
@@ -317,6 +318,8 @@ Brume uses the Light weight of Phosphor and new navigation icons ([section 22](#
 
 ## 8. Components
 
+Brume redraws every component below on `../redesign/b-components.html`: sizes, radii, states and motion are in [section 25](#25-brume-components-and-inner-pages), which wins for new work.
+
 Open `components.html` next to this section: every state below is drawn there in both themes.
 
 ### Buttons
@@ -404,6 +407,8 @@ Menus, pickers and suggestions open 6 px under their trigger:
 
 ## 9. Forms
 
+Brume redraws fields, checkboxes, selects and the date picker, with a 3:1 `border-control` border, in [section 25](#25-brume-components-and-inner-pages), "Components". The anatomy and behaviour below stand.
+
 ### Field anatomy
 
 ```
@@ -470,6 +475,8 @@ The field has a 44 px icon button inside it, on the right (eye and eye off):
 - the right padding of the field leaves room for the button.
 
 ## 10. Add-transaction flow
+
+Under Brume the steps keep their content; their chips, tiles, later tone and today mark are those of [section 25](#25-brume-components-and-inner-pages), and money in shows in `positive`.
 
 The add-transaction form becomes a three-step flow (`form-proposals.html`, "Retained flow"). A usual expense needs the amount and, if wanted, a label. Everything else has a default: type Expense, date Today, the account used last.
 
@@ -1577,7 +1584,7 @@ The validation follows "Validate a draft", with these differences:
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
-- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1, 2 (attention, error and destruction), 3, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
+- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303) and wait for the owner's approval. Point 1 for each screen, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
@@ -1607,7 +1614,7 @@ A private bank at night (dark theme) or at dawn (light theme). A graphite or pal
 These replace principles 1, 2 and 5 of section 1. Principles 3 (never colour alone), 4 (number first) and 6 (WCAG 2.2 AA) stand.
 
 1. **One mist, behind the balance only.** The mist is a brand moment: the hero of Home and the balance card of Overview, nowhere else, never animated. It carries no meaning, so it may sit behind the real balance (owner, 10 Dec 2026: a deliberate departure from principle 1 for the redesign).
-2. **Colour only for categories and the two curves.** The interface is neutral. Colour appears on category marks (8 px dots and the segments of the category bar), on the two curves of the month-end chart and on the focus ring. Amounts are uncoloured: the sign gives the direction (`+`, and the minus sign U+2212), and an internal transfer has no sign and the `ArrowsLeftRight` icon. One exception: on the transaction screens, money in keeps a green (owner, 10 Dec 2026, #301 answer 7 B). They are the screens of B04 (#305): the transaction list and edit page, the to-categorize queue and the add-transaction flow. Money out stays uncoloured there, and Home and Overview stay uncoloured, as approved. The Brume value of that green (`positive`) comes with B02 (#303). Blue no longer means today.
+2. **Colour only for categories and the two curves.** The interface is neutral. Colour appears on category marks (8 px dots and the segments of the category bar), on the two curves of the month-end chart and on the focus ring. Amounts are uncoloured: the sign gives the direction (`+`, and the minus sign U+2212), and an internal transfer has no sign and the `ArrowsLeftRight` icon. One exception: on the transaction screens, money in keeps a green (owner, 10 Dec 2026, #301 answer 7 B). They are the screens of B04 (#305): the transaction list and edit page, the to-categorize queue and the add-transaction flow. Money out stays uncoloured there, and Home and Overview stay uncoloured, as approved. The Brume value of that green (`positive`) is given in section 25. Blue no longer means today.
 3. **No shadow.** `box-shadow` is not used. A card is `surface` on `bg`. What floats is glass: the shortcuts on the mist, the round buttons, the navigation capsule, the chart tooltip and its Today pill.
 
 ### Theme
@@ -1659,7 +1666,7 @@ The dark values of the curves, the mist and the categories are the colours of th
 
 **Decided** (owner, 10 Dec 2026, #301 answer 6 A): each category stores one colour key, chosen in the category form, from the closed set `peach`, `blue`, `aqua`, `rose`, `sand`, `sky` and `neutral` (the default). It takes one migration (B09, #310).
 
-**Tokens of section 4 without a Brume value** (Open, drawn with the first screen that needs them): `surface-sunken`, `control`, `border-control`, `accent` and `accent-tint`, `positive`, `negative`, `warning`, `danger` and their tints, `on-danger`, `backdrop`, `on-holo`, `chart-real`, `chart-planned`, `chart-today`. `shadow-overlay` and `shadow-raised` are dropped (principle 3).
+**Tokens of section 4 without a value above:** [section 25](#25-brume-components-and-inner-pages) gives `control`, `border-control`, `positive`, `negative`, `warning`, `danger`, `on-danger` and `backdrop` their Brume values, and removes `surface-sunken`, `accent`, `accent-tint`, the tints, `on-holo`, `chart-real`, `chart-planned` and `chart-today`, naming each replacement. `shadow-overlay` and `shadow-raised` are dropped (principle 3).
 
 **Radii.** `--radius-big` 28 px for cards (24 px under 761 px), `--radius-capsule` 16 px for glass capsules (shortcuts, tooltip), a full pill for buttons, segmented controls, the navigation and tags, a circle for round buttons. No card inside a card.
 
@@ -1679,7 +1686,7 @@ Measured on the mockups on 10 Dec 2026 (WCAG 2.x relative luminance, alpha compo
 | Category marks on `surface` (lowest) | 4.46 (`cat-neutral`) | 3.75 (`cat-aqua`) |
 | `divider`, `border-glass` | 1.15 to 1.43 | 1.19 to 1.34 |
 
-Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders stay under 3:1: they never carry information alone, and a glass control is identified by its icon or its label (3:1 and 4.5:1 and more). A field border needs 3:1, so `border-glass` cannot be one (Open, with the forms). Text over the mist is measured against the page ground above; it is measured again by sampling the rendered mist when the integration lands.
+Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders stay under 3:1: they never carry information alone, and a glass control is identified by its icon or its label (3:1 and 4.5:1 and more). A field border needs 3:1, so `border-glass` cannot be one: fields use `border-control` ([section 25](#25-brume-components-and-inner-pages)). Text over the mist is measured against the page ground above; it is measured again by sampling the rendered mist when the integration lands.
 
 ### Typography
 
@@ -1789,25 +1796,25 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 | --- | --- |
 | Ink fill for a chosen chip, segment or date | `primary`, same meaning |
 | Sidebar, tab bar, More list | The capsule above; the More list is unchanged |
-| Blue for today (calendar cell, Today chip, chart rule) | Open: the chart marks today with a glass pill and a `text-dim` rule; the calendar is not drawn |
-| Amber, red and green (needs attention, errors, money in and out) | Green stays for money in on the transaction screens (principle 2), with its value from B02. Amber and red: Open |
+| Blue for today (calendar cell, Today chip, chart rule) | The chart marks today with a glass pill and a `text-dim` rule; chips and days take the today mark of [section 25](#25-brume-components-and-inner-pages); the calendar screen is not drawn |
+| Amber, red and green (needs attention, errors, money in and out) | `warning`, `negative` and `positive` of [section 25](#25-brume-components-and-inner-pages); green for money in on the transaction screens only (principle 2); red and amber always with a word or an icon |
 | Holographic blur and "Estimate" tag (simulations) | Open; the tag in words stays |
-| `surface-sunken` panels and zones | Open (no card inside a card) |
-| `shadow-overlay` on popovers, dialogs and toasts | Open; the glass of the tooltip is the candidate |
-| Fields and pickers of section 9 | Open: a field border needs 3:1 |
+| `surface-sunken` panels and zones | `control` or a `divider` rule ([section 25](#25-brume-components-and-inner-pages); no card inside a card) |
+| `shadow-overlay` on popovers, dialogs and toasts | Solid `surface-float` with a `border-glass` border for popovers and toasts, `surface` over `backdrop` for dialogs ([section 25](#25-brume-components-and-inner-pages)) |
+| Fields and pickers of section 9 | [section 25](#25-brume-components-and-inner-pages), with the 3:1 `border-control` border |
 
 ### Open
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Open: the Brume composition of every other screen: calendar, transactions, accounts, imports, planned items, simulations, settings, forms, dialogs, toasts, empty, error and loading states.
-2. Open in part: the colours of attention, error and destruction. Decided: money in keeps a green on the transaction screens (principle 2).
-3. Open: fields, pickers, popovers and dialogs: their surfaces and a 3:1 field border.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), waiting for approval): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Still open: the composition of each screen (calendar, transactions, accounts, imports, planned items, simulations, settings), drawn with its issue.
+2. Answered in [section 25](#25-brume-components-and-inner-pages) (waiting for approval): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
+3. Answered in [section 25](#25-brume-components-and-inner-pages) (waiting for approval): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
 5. Decided: a Light or Dark toggle, System in Settings ("Theme").
 6. Decided: a one-year cookie, every page, tables and tooltips included ("Hide amounts").
 7. Decided: the capsule stays, in words of done ("Navigation").
-8. Open: the estimate signal in simulations, and today in the calendar.
+8. Open: the estimate signal in simulations. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages); the calendar screen applies it when it is drawn.
 9. Decided: shown in a closed Disclosure ("The month-end chart").
 10. Decided: the page fade of section 6 stays on every page except Home and Overview ("Motion").
 11. Open: text over the mist, measured on the rendered mist.
@@ -1898,3 +1905,142 @@ From 851 to 1100 px: 24 px edges, spans of 7 and 5, 7 and 5, then 6 and 6; the b
 | Tag | À catégoriser | To categorize |
 
 **Accessibility.** As Home: one h1, an h2 per card and an h3 for the breakdown, `aria-current="page"` on the Overview item, a name on every round link, the chart label and table, no information by colour alone (every category is named, every share written).
+
+## 25. Brume: components and inner pages
+
+**Status.** Drawn on [`../redesign/b-components.html`](../redesign/b-components.html) (B02, #303), in both themes, at 375 and 1440 px; it waits for the owner's approval (DECISIONS.md, "Redesign Brume", row "Component kit"). It answers points 1 (the template of an inner page), 2 and 3 of section 22, "Open". Each screen of the milestone "Brume redesign" builds from this section; what a screen needs and this page does not draw is drawn with that screen.
+
+**How it applies.** This section wins over sections 4, 6, 8 and 9 for new work, as section 22 does. The new tokens are appended at the end of [`../redesign/brume.css`](../redesign/brume.css), so Home and Overview do not change. Exact values not repeated here are those of the `<style>` of `b-components.html`. Every figure on the page is synthetic.
+
+### Tokens
+
+Names follow section 4. New tokens are marked; the last column gives what a removed token becomes.
+
+| Token | In `brume.css` | Dark | Light | Use |
+| --- | --- | --- | --- | --- |
+| `--color-control` | `--control` | `oklch(0.255 0.009 264)` | `oklch(0.93 0.004 286)` | Fill of fields, secondary buttons, chips, tiles, notices, badges, skeleton blocks |
+| `--color-control-fill-hover` (new) | `--control-fill-hover` | `oklch(0.29 0.01 264)` | `oklch(0.9 0.005 286)` | Hover of a `control` fill; active option of a list; skeleton band |
+| `--color-border-control` | `--border-control` | `oklch(0.56 0.016 277)` | `oklch(0.58 0.014 277)` | Field and checkbox border (3:1 on `bg`, `surface` and `control`); the dashed border of the later tone and of the Estimate tag |
+| `--color-surface-float` (new) | `--surface-float` | `oklch(0.25 0.009 264)` | `oklch(0.993 0.002 286)` | Lists, pickers, menus and toasts: solid, with a `border-glass` border |
+| `--color-positive` | `--positive` | `oklch(0.8 0.11 158)` | `oklch(0.5 0.11 155)` | Money in, on the transaction screens only (principle 2 of section 22) |
+| `--color-negative` | `--negative` | `oklch(0.72 0.14 20)` | `oklch(0.52 0.17 27)` | Errors: the word "Erreur", its icon, an invalid field border, the Delete icon |
+| `--color-warning` | `--warning` | `oklch(0.84 0.11 82)` | `oklch(0.5 0.1 70)` | Needs attention: the word "Attention", its icon, the Overdue tag |
+| `--color-danger` | `--danger` | `var(--negative)` | `var(--negative)` | Fill of the destructive button, in the confirmation dialog only |
+| `--color-danger-hover` (new) | `--danger-hover` | `oklch(0.77 0.13 20)` | `oklch(0.46 0.17 27)` | Hover of the destructive button |
+| `--color-on-danger` | `--on-danger` | `oklch(0.145 0.002 286)` | `oklch(0.985 0.003 286)` | Label on `danger` |
+| `--color-backdrop` | `--backdrop` | `oklch(0.145 0.002 286 / 72%)` | `oklch(0.255 0.012 286 / 32%)` | Behind a dialog |
+| `--radius-control` (new) | `--radius-control` | 16 px | 16 px | Fields, lists, pickers, notices, toasts, tiles |
+
+Red (hue 20 in dark) stays away from the peach category (hue 52) and amber (hue 82, more saturated) from sand, so a category mark never reads as an error. Red and amber always come with a word or an icon (owner, 10 Dec 2026).
+
+**Removed, with their replacement:**
+
+| Section 4 token | Under Brume |
+| --- | --- |
+| `surface-sunken` | `control`. No sunken panel: a zone inside a card is a `divider` rule or a `control` fill, never a card inside a card |
+| `accent`, `accent-tint`, `on-accent` | Removed. Focus uses `focus`; today uses its mark (below); links are underlined `text` |
+| `positive-tint`, `negative-tint`, `warning-tint`, `danger-tint` | Removed: no tinted fills. A notice is `control` with the state colour on its first word and its icon |
+| `on-holo` | Removed with the holographic signature (the mist of section 22 replaces it and carries no text) |
+| `chart-real`, `chart-planned` | `chart-checking` and `chart-savings` of section 22; planned is the dashed `5 5` stroke of the same colour |
+| `chart-today` | The 1 px `text-dim` rule and the glass Today pill of section 22 |
+| `shadow-overlay`, `shadow-raised` | Already dropped in section 22 (no shadow) |
+
+### Measured contrast
+
+Measured on the rendered page on 11 Dec 2026: each colour is painted on a 1 x 1 canvas and read back, alpha composited on its ground (WCAG 2.x relative luminance). The page recomputes the table at each theme switch.
+
+| Pair | Dark | Light | Needs |
+| --- | --- | --- | --- |
+| `text` on `bg`, `surface`, `control`, `control-fill-hover`, `surface-float` | 12.66, 11.26, 10.07, 9.06, 10.22 | 14.16, 15.53, 12.82, 11.68, 15.53 | 4.5 |
+| `text-muted` on `bg`, `surface`, `control`, `surface-float` | 5.86, 5.21, 4.66, 4.73 | 5.85, 6.42, 5.30, 6.42 | 4.5 |
+| `on-primary` on `primary` | 12.66 | 15.18 | 4.5 |
+| `on-danger` on `danger`, on `danger-hover` | 7.51, 9.05 | 5.78, 7.46 | 4.5 |
+| `positive` on `bg`, `surface` | 11.04, 9.82 | 5.10, 5.59 | 4.5 |
+| `negative` on `bg`, `surface`, `control`, `surface-float` | 7.51, 6.68, 5.97, 6.06 | 5.40, 5.92, 4.89, 5.92 | 4.5 |
+| `warning` on `bg`, `surface`, `control` | 12.05, 10.71, 9.58 | 5.47, 6.00, 4.95 | 4.5 |
+| `border-control` on `bg`, `surface`, `control` | 4.25, 3.78, 3.38 | 3.83, 4.20, 3.47 | 3 |
+| `primary` (a chosen chip or tile) on `control`, `bg`, `surface` | 10.07, 12.66, 11.26 | 12.82, 14.16, 15.53 | 3 |
+| `focus` on `bg`, `surface` | 11.13, 9.90 | 4.54, 4.98 | 3 |
+
+### Type scale
+
+Outfit, one family. Weight 500 for buttons and for the first word of a notice or a toast, never more.
+
+| Role | Size / line height | Weight | Under 761 px |
+| --- | --- | --- | --- |
+| `label` | 14 / 20 px | 400 | Same |
+| `caption` | 13 / 18 px | 400 | Same |
+| `body` | 15 / 22 px | 400 | Same |
+| `title` (h2 of a card, dialog title) | 20 / 28 px | 400 | Same |
+| `heading` (h1 of an inner page) | 36 / 40 px, tracking -0.01 em | 300 | 28 / 32 px |
+| `amount` (amount in a list or a card) | 24 / 28 px | 300 | Same |
+| `display` (a lone big figure) | 56 / 56 px | 300 | 48 / 48 px |
+
+Home and Overview keep their own sizes (section 22, "Typography").
+
+### Radii
+
+`radius-control` 16 px for fields, lists, pickers, notices, toasts and tiles. A full pill for buttons, chips, segments and tags. A circle for round buttons and icon chips. `radius-big` 28 px for cards and dialogs (24 px under 761 px). A checkbox 6 px, a list option 10 px.
+
+### Components
+
+Every state below is drawn on `b-components.html`; forced states carry an `is-hover`, `is-press` or `is-focus` class there for display only.
+
+- **Buttons.** 44 px high, a pill, padding 0 20 px, 15 px at 500, an icon of 20 px 8 px from the label. Primary: `primary` with `on-primary`, one per screen. Secondary: `control`, hover `control-fill-hover`. Destructive: `danger` with `on-danger`, hover `danger-hover`, in the confirmation dialog only. Link: `text` underlined 1 px at 4 px, 2 px on hover, a 44 px hit area. Disabled: transparent, `border-glass` border, `text-muted`, `disabled`. Press: `scale(0.97)`, 120 ms (section 22, "Motion").
+- **Round buttons.** Glass: 48 px (44 px under 761 px), for what floats (the top bar). Plain: 44 px, transparent, `text-muted` icon, hover `control-hover` and `text`; inside a card, a field or a list header. Delete: the `Trash` icon in `negative`, always opening the dialog. Each has a name.
+- **Card links.** Round link: 36 px visible, `border-glass` border, `ArrowUpRight` 18 px, a 44 px hit area from a pseudo-element at -4 px. Bordered pill link: 44 px, padding 0 18 px, glass, 15 px `text-muted`, to a neighbouring page.
+- **Segmented control.** Native radios in a `fieldset` with its 14 px legend. A glass track, padding 4 px, equal segments of 36 px (a 44 px hit area), 44 px under 761 px or at full width. The `primary` pill slides in 200 ms, `cubic-bezier(0.23, 1, 0.32, 1)`, on `transform`, in CSS only (`:has`).
+- **Status tags.** 26 px, a pill, padding 0 10 px, `border-glass` border, 13 px, a 15 px icon. A status, never a button. Neutral in `text`; Cancelled and Archived in `text-muted`; Overdue in `warning` with its icon; Estimate with a dashed `border-control` border, the word kept (the estimate signal of simulations stays open, point 8).
+- **Badges.** Count: 24 px, `control`, 13 px. Account badge: 32 px, `control`, a 22 px disc bordered `border-glass` with the account icon, 13 px.
+- **Choice chips.** 44 px, a pill, padding 0 18 px, `control`, 15 px, a native radio or checkbox under it and the focus ring on the chip; chosen in `primary`. Tiles: 76 px high, 4 columns 8 px apart, radius 16 px, `control`, a 32 px disc bordered `border-glass`, an 18 px icon and a 13 px word; chosen in `primary`, the disc bordered `on-primary` at 40 %. Icon chips: a grid of 44 px circles, 8 px apart, each radio named after its icon.
+- **Later tone.** A chip or tile for "later" (no date yet): transparent with a dashed `border-control` border and the `Tray` icon, hover `control-hover`; chosen in `primary` like the others. It comes first in its group.
+- **Today.** Blue no longer means today. Its mark is a bar of 14 x 2 px in `currentColor`, radius 1 px, 7 px above the bottom of the chip or the day, with `aria-current="date"` on a day. On a chosen day the bar takes `on-primary`. The calendar screen uses the same mark when it is drawn.
+- **Category colour picker.** Keys `peach`, `blue`, `aqua`, `rose`, `sand`, `sky` and `neutral` (the default), as decided in section 22. Swatches of 24 px in a 44 px hit area, native radios named after their colour; chosen: a 2 px `text` ring at 3 px. The chosen name is written after the legend ("Couleur : Neutre"), so colour never carries the choice alone.
+- **Fields.** 48 px, radius 16 px, `control` fill, a 1 px `border-control` border, padding 0 16 px, 15 px. Label 14 px `text` above, help and error 13 px, 6 px gaps, fields 20 px apart. Amounts right aligned, `€` in `text-muted`. Hover: `text` border. Focus: `text` border and the 2 px `focus` ring at 2 px. Invalid: `aria-invalid`, a 2 px `negative` border and the message "Erreur : ..." with `WarningCircle`, linked by `aria-describedby`. Disabled: no fill, `border-glass` border, `text-muted`, not focusable. Read only: no fill, `border-control` border, `text`, focusable. Password: a plain 44 px button inside the field, at the right.
+- **Checkbox.** 20 px, radius 6 px, a 1.5 px `border-control` border; checked in `primary` with a 2 px `on-primary` tick; in a 44 px row.
+- **Select list.** 6 px under the field, `surface-float`, `border-glass` border, radius 16 px, padding 6 px. Options 44 px, radius 10 px; active option `control-fill-hover` (an inner ring from the keyboard); chosen at 500 with `Check`; disabled in `text-muted`. Escape and a click outside close it.
+- **Date picker.** 332 px, padding 12 px, round days of 44 px, `surface-float`. Today carries its mark; chosen in `primary`; hover `control-fill-hover`. A link "Aujourd'hui" at the foot.
+- **Floating surface.** Lists, pickers, menus and toasts are solid `surface-float`, not glass: in glass their text falls under 4.5:1 above a `primary` button (measured: `text-muted` at 4.15:1 even at 94 % opacity, in dark). In dark `surface-float` is one step lighter than `surface`, so a list over a card stands out; in light it equals `surface`, with the `border-glass` border. Glass stays for what floats with no choice text on it: the capsule, round buttons, shortcuts and the chart tooltip.
+- **Notices.** `control`, radius 16 px, padding 14 16 px, a 20 px icon. The first word ("Attention :", "Erreur :") at 500 in the state colour with its icon, the rest in `text`. An error notice has `role="alert"`.
+- **Field error.** 13 px `negative`, `WarningCircle` 16 px, under the field.
+- **Toasts.** `surface-float`, `border-glass` border, radius 16 px, 420 px at most, padding 8 8 8 16 px. A 20 px icon with no disc: `CheckCircle` in `text`, `WarningCircle` in `negative`; "Succès." or "Erreur." at 500; a plain 44 px close button. The region sits 92 px above the bottom (capsule 24 + 56 + 12; 16 + 64 + 12 under 761 px). In: fade and 8 px rise, 200 ms; out: fade, 140 ms. Success has `role="status"` and leaves after 8 s; an error has `role="alert"` and stays.
+- **Confirmation dialog.** A native `<dialog>`, solid `surface`, radius 28 px, padding 28 px, 420 px at most, over `backdrop`. Title in `title`, text in `text-muted`, actions at the right: Cancel (focused first), then the destructive action. In: fade and 8 px rise, 200 ms. Escape closes it and focus returns to its opener.
+- **Disclosure.** A native `<details>` between two `divider` rules, a 48 px summary in 15 px, `CaretDown` 20 px turning 180 degrees in 200 ms; the content fades in, 200 ms.
+- **Empty state.** Inside the card, no fill of its own: a 48 px circle bordered `border-glass` with the page icon, 15 px `text-muted` at 36 characters a line at most, one secondary action.
+- **Skeletons.** The card and its title stay; only the data become `control` pill blocks (12 px for a line, 20 px for an amount) at the size of the content, in the real markup for a table. A `control-fill-hover` band, 1500 ms, the only repeating motion; none under reduced motion. On the page ground the blocks are `surface`; a field becomes a 48 px block at radius 16, a button a 44 px pill.
+- **Wide table.** Caption 13 px `text-muted` above; headers 13 px `text-muted`, 40 px, sentence case; rows 56 px between `divider` rules, hover `control-hover`; figures right aligned, tabular, uncoloured; actions as 44 px links named with their row. The table scrolls inside its card, never the page. Under a 560 px card each row stacks: name and balance on top, then one label and value pair per column in 13 px, then the actions.
+- **List in a card.** Rows of 64 px between `divider` rules, the last with none; name 15 px, detail 13 px `text-muted`; amount in `amount` or 15 px; a status tag at the end. Under 521 px the tag moves under the amount. Money in is `positive` on the transaction screens only; money out stays `text` with the minus sign U+2212; an internal transfer has no sign and `ArrowsLeftRight`.
+- **Rows on the ground.** As on Home: a `divider` rule on top and between rows, 80 px rows, no card. For a page with few items at its first level.
+
+Motion follows section 22 and `animate`: hover tone changes only under `(hover: hover) and (pointer: fine)`, and every duration is 0 under `prefers-reduced-motion: reduce`.
+
+### Inner page template
+
+- **Shell.** The top bar and the capsule of section 22. Home and Overview keep their own layouts.
+- **Three content widths,** plus the page edge of 32 px (16 px under 761 px): narrow 640 px (forms, settings), default 960 px (lists, detail pages), wide 1376 px (tables, calendar, simulations). Today's pages (`max-w-2xl` to `max-w-7xl`) each take one of the three.
+- **Title row.** A "Retour à ..." link when the page has a parent (`ArrowLeft` 20 px, 15 px `text-muted`, 44 px high), then the h1 in `heading` and the page actions at the right (secondary then primary, 12 px apart). Under 761 px the actions move under the title. 8 px above, 32 px under the row (24 px under 761 px).
+- **Sections.** `surface` cards, the h2 in `title` with the round link at the right when it leads elsewhere, 24 px between cards (16 px under 761 px). A list section uses 64 px rows; a form section uses fields 20 px apart, two columns from a 640 px card, the primary button at the end.
+- **Bottom clearance:** 120 px under the last block (100 px under 761 px), for the capsule.
+- **Motion:** no fade of its own per section; the whole page fades in 200 ms (section 22).
+- **Sample:** `/accounts` drawn wide (1440 px) and on a phone (375 px): the title row with "Ajouter un compte", the active accounts as a list card, the add form in a second card.
+
+### System pages
+
+- **Error and not found:** under the top bar, no capsule (they have no place in the navigation). A 13 px kind line ("Erreur" with `WarningCircle` in `negative`, or "404"), the title in `heading`, the text in `text-muted` at 60 characters a line at most, one action: Try again (primary) for an error, Back to home for not found.
+- **Sign in** (and the second factor and setup pages): outside the shell, on `bg`, the 28 px logo centred, a `surface` card of 400 px at most, radius 28 px, padding 32 px (20 px under 761 px), the title in `title`, the primary button at full width.
+
+### Copy
+
+Words drawn on the page. Those marked new are not in `messages/` yet; the others already exist there.
+
+| Where | French | English |
+| --- | --- | --- |
+| Later chip or tile | Plus tard | Later |
+| Today chip, date picker link | Aujourd'hui | Today |
+| Toast, success / error | Succès. / Erreur. | Success. / Error. |
+| Notice, attention / error | Attention : / Erreur : | Warning: / Error: |
+| Status tags | Brouillon, Validé (new), En retard, À régler, Payé (new), Annulé, Archivé (new), Estimation, À catégoriser | Draft, Validated (new), Overdue, To pay, Paid (new), Cancelled, Archived (new), Estimate, To categorize |
+| Colour picker legend (new) | Couleur | Colour |
+| Colour names (new) | Pêche, Bleu, Aqua, Rose, Sable, Ciel, Neutre | Peach, Blue, Aqua, Rose, Sand, Sky, Neutral |
+| Confirmation dialog | Archiver {name} ? ; Annuler ; Archiver le compte | Archive {name}? ; Cancel ; Archive account |
+| System pages | Une erreur est survenue ; Réessayer ; Page introuvable ; Retour à l'accueil | Something went wrong ; Try again ; Page not found ; Back to home |
