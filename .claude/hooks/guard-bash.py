@@ -20,6 +20,10 @@ MESSAGE_COMMAND = re.compile(
     r"|gh\s+issue\s+(?:create|edit|comment)"
     r"|gh\s+release\s+(?:create|edit))\b"
 )
+ISSUE_EDIT = re.compile(r"\bgh\b.*\bissue\s+edit\b")
+PIPELINE_LABEL_EDIT = re.compile(
+    r"gh issue edit \d+(?: --(?:add|remove)-label agent-(?:wip|blocked))+(?: 2>&1)?"
+)
 FORBIDDEN_TEXT = [
     (re.compile(r"co-authored-by", re.IGNORECASE), "a Co-Authored-By line"),
     (re.compile(r"generated with", re.IGNORECASE), "a 'Generated with' mention"),
@@ -76,6 +80,15 @@ def check_commit(rest):
     return None
 
 
+def issue_edit_decision(segments):
+    """Pipeline label changes pass silently, every other issue edit asks the owner."""
+    if all(PIPELINE_LABEL_EDIT.fullmatch(s) for s in segments):
+        return "allow"
+    if any(ISSUE_EDIT.search(s) and not PIPELINE_LABEL_EDIT.fullmatch(s) for s in segments):
+        return "ask"
+    return None
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -110,6 +123,11 @@ def main():
                     file=sys.stderr,
                 )
                 return 2
+
+    decision = issue_edit_decision(segments)
+    if decision:
+        output = {"hookEventName": "PreToolUse", "permissionDecision": decision}
+        print(json.dumps({"hookSpecificOutput": output}))
     return 0
 
 
