@@ -4,7 +4,7 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
-**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, waiting for approval. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
 
 ## Contents
 
@@ -1584,7 +1584,7 @@ The validation follows "Validate a draft", with these differences:
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
-- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303) and wait for the owner's approval. Point 1 for each screen, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
+- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. Point 1 for each screen, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
@@ -1807,9 +1807,9 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), waiting for approval): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Still open: the composition of each screen (calendar, transactions, accounts, imports, planned items, simulations, settings), drawn with its issue.
-2. Answered in [section 25](#25-brume-components-and-inner-pages) (waiting for approval): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
-3. Answered in [section 25](#25-brume-components-and-inner-pages) (waiting for approval): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Still open: the composition of each screen (calendar, transactions, accounts, imports, planned items, simulations, settings), drawn with its issue.
+2. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
+3. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
 5. Decided: a Light or Dark toggle, System in Settings ("Theme").
 6. Decided: a one-year cookie, every page, tables and tooltips included ("Hide amounts").
@@ -1908,7 +1908,7 @@ From 851 to 1100 px: 24 px edges, spans of 7 and 5, 7 and 5, then 6 and 6; the b
 
 ## 25. Brume: components and inner pages
 
-**Status.** Drawn on [`../redesign/b-components.html`](../redesign/b-components.html) (B02, #303), in both themes, at 375 and 1440 px; it waits for the owner's approval (DECISIONS.md, "Redesign Brume", row "Component kit"). It answers points 1 (the template of an inner page), 2 and 3 of section 22, "Open". Each screen of the milestone "Brume redesign" builds from this section; what a screen needs and this page does not draw is drawn with that screen.
+**Status.** Drawn on [`../redesign/b-components.html`](../redesign/b-components.html) (B02, #303), in both themes, at 375 and 1440 px; approved by the owner on 11 Dec 2026, after the review that brought the icon row actions and the sign control (DECISIONS.md, "Redesign Brume", rows "Component kit" and "Row actions and sign control"). It answers points 1 (the template of an inner page), 2 and 3 of section 22, "Open". Each screen of the milestone "Brume redesign" builds from this section; what a screen needs and this page does not draw is drawn with that screen.
 
 **How it applies.** This section wins over sections 4, 6, 8 and 9 for new work, as section 22 does. The new tokens are appended at the end of [`../redesign/brume.css`](../redesign/brume.css), so Home and Overview do not change. Exact values not repeated here are those of the `<style>` of `b-components.html`. Every figure on the page is synthetic.
 
