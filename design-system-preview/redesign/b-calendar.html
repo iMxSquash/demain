@@ -417,7 +417,7 @@ const state={month:'2026-12',selected:'2026-12-08',noChecking:false,nothingDue:f
 
 // Formatting: Intl, then U+00A0 for the thousands (section 22) and U+2212 for minus.
 const nf=(sign)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',signDisplay:sign});
-const fix=s=>s.replace(/ /g,' ').replace(/^-/,'−').replace(/^\+/,'+');
+const fix=s=>s.replace(/ /g,' ').replace(/^-/,'−');
 const money=(m,sign='auto')=>fix(nf(sign).format(m/100));
 const plain=m=>fix(nf('never').format(Math.abs(m)/100));
 const forName=(m)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',currencyDisplay:'code',signDisplay:'auto'}).format(m/100).replace(/ /g,' ');
