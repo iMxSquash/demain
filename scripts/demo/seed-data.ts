@@ -1,9 +1,16 @@
 // Synthetic demo data for visual checks. Writes only through the ledger, so every domain rule
 // holds. Everything is dated from `today`, so the screens look current on any day.
-import { addDays, addMonths, daysInMonth, parseDate } from "../../src/domain/calendar-date";
+import {
+  addDays,
+  addMonths,
+  clampedDate,
+  daysInMonth,
+  parseDate,
+} from "../../src/domain/calendar-date";
+import { monthOf } from "../../src/domain/synthesis";
 import type { Repetition } from "../../src/domain/recurrence";
 import { archiveAccount, createAccount } from "../../src/ledger/accounts";
-import { saveBalanceAssertion } from "../../src/ledger/balance-assertions";
+import { listAccountMovements, saveBalanceAssertion } from "../../src/ledger/balance-assertions";
 import { archiveCategory, createCategory } from "../../src/ledger/categories";
 import { createRule } from "../../src/ledger/categorization-rules";
 import { saveExchangeRate, setReferenceCurrency } from "../../src/ledger/exchange-rates";
@@ -31,13 +38,13 @@ export interface DemoSummary {
 }
 
 function firstOfMonth(date: string): string {
-  return `${date.slice(0, 8)}01`;
+  return `${monthOf(date)}-01`;
 }
 
 /** The day of the month, clamped to that month's length; null when it is after today. */
 function dayOf(monthStart: string, day: number, today: string): string | null {
   const { year, month } = parseDate(monthStart);
-  const date = `${monthStart.slice(0, 8)}${String(Math.min(day, daysInMonth(year, month))).padStart(2, "0")}`;
+  const date = clampedDate(year, month, day);
   return date <= today ? date : null;
 }
 
@@ -104,8 +111,6 @@ export function seedDemo(db: AppDatabase, today: string): DemoSummary {
   createRule(db, { operator: "contains", value: "LOYER", categoryId: logement });
   createRule(db, { operator: "starts_with", value: "CARTE MARCHE", categoryId: courses });
 
-  // The balance of Compte courant at the end of last month, for a gapless assertion.
-  let courantAtMonthEnd = courant.openingBalance;
   const spend = (
     date: string | null,
     amount: number,
@@ -122,7 +127,6 @@ export function seedDemo(db: AppDatabase, today: string): DemoSummary {
       paymentMode: amount < 0 ? "card" : "transfer",
       categoryId,
     });
-    if (date <= lastDayOfPreviousMonth) courantAtMonthEnd += amount;
   };
 
   for (let index = 0; index <= HISTORY_MONTHS; index += 1) {
@@ -138,7 +142,6 @@ export function seedDemo(db: AppDatabase, today: string): DemoSummary {
         date: savingsDate,
         label: "Épargne mensuelle",
       });
-      if (savingsDate <= lastDayOfPreviousMonth) courantAtMonthEnd -= 20_000;
     }
     spend(at(12), -72_000, "Loyer", logement);
     const groceries = 8 + (index % 3);
@@ -165,7 +168,10 @@ export function seedDemo(db: AppDatabase, today: string): DemoSummary {
   saveBalanceAssertion(db, {
     accountId: courant.id,
     date: lastDayOfPreviousMonth,
-    amount: courantAtMonthEnd,
+    // The ledger balance at that date, so the assertion shows no gap.
+    amount: listAccountMovements(db, courant.id)
+      .filter(({ date }) => date <= lastDayOfPreviousMonth)
+      .reduce((balance, { amount }) => balance + amount, courant.openingBalance),
   });
 
   // Recurring items start tomorrow, so none is due: their first occurrences fall between

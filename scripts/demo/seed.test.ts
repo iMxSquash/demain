@@ -2,31 +2,30 @@
 // Vitest because the ledger modules import each other without an extension, which plain Node
 // cannot resolve. It is not part of `npm test`.
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { expect, test } from "vitest";
 
-import { checkPassword, hasOwner, MIN_PASSWORD_LENGTH, setupOwner } from "../../src/auth/owner";
+import { checkPassword, MIN_PASSWORD_LENGTH, setupOwner } from "../../src/auth/owner";
 import { listAccounts } from "../../src/ledger/accounts";
+import { listBalanceAssertions } from "../../src/ledger/balance-assertions";
 import { listDueOccurrences } from "../../src/ledger/planned-matching";
 import { listPlannedItems } from "../../src/ledger/planned-items";
 import { countUncategorizedTransactions } from "../../src/ledger/transactions";
 import { todayIn } from "../../src/i18n/dates";
-import {
-  DATABASE_FILE_NAME,
-  migrateDatabase,
-  openDatabase,
-  type AppDatabase,
-} from "../../src/storage/database";
+import { migrateDatabase, openDatabase, type AppDatabase } from "../../src/storage/database";
 import { parseEnv } from "../../src/storage/env";
 import { seedDemo } from "./seed-data";
 
 function expectDemoCounts(db: AppDatabase, today: string): void {
   expect(countUncategorizedTransactions(db)).toBe(7);
   expect(listDueOccurrences(db, today).due).toHaveLength(2);
-  expect(listAccounts(db)).toHaveLength(4);
+  const accounts = listAccounts(db);
+  expect(accounts).toHaveLength(4);
+  // The assertion on Compte courant (created first) matches the ledger.
+  expect(listBalanceAssertions(db, accounts[0]?.id ?? 0).map(({ gap }) => gap)).toEqual([0]);
   expect(listPlannedItems(db, { includeCancelled: true }).length).toBeGreaterThanOrEqual(6);
 }
 
@@ -45,16 +44,15 @@ test("seeds the demo data dir", async () => {
         : "DEMAIN_DEMO_PASSWORD is too long.",
     );
   }
-  const isNewDatabase = !existsSync(path.join(dataDir, DATABASE_FILE_NAME));
+  // Stronger than `hasOwner`: even opening an existing database writes its WAL files.
+  if (existsSync(dataDir) && readdirSync(dataDir).length > 0) {
+    throw new Error(
+      `${dataDir} is not empty and may already hold an account. Point DEMAIN_DATA_DIR at an empty or new directory.`,
+    );
+  }
 
   const db = openDatabase(dataDir);
   try {
-    // Checked before the migration, which would write into the existing file.
-    if (!isNewDatabase && hasOwner(db)) {
-      throw new Error(
-        `${dataDir} already has an account. Point DEMAIN_DATA_DIR at an empty directory.`,
-      );
-    }
     migrateDatabase(db);
     const token = randomBytes(32).toString("hex");
     const setup = await setupOwner(db, {
@@ -80,7 +78,8 @@ test("seeds the demo data dir", async () => {
         upcomingNextMonth
           ? "Today is the last day of the month: the coming occurrences fall next month."
           : "The coming occurrences fall between tomorrow and the end of the month.",
-        `Start: DEMAIN_DATA_DIR=${dataDir} npx next start --port 3100`,
+        "Run `npm run build` once, then start the server:",
+        `DEMAIN_DATA_DIR=${dataDir} npx next start --port 3100`,
         "Open http://localhost:3100/login and sign in with DEMAIN_DEMO_PASSWORD.",
       ].join("\n"),
     );

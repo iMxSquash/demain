@@ -71,7 +71,7 @@ To check a screen in the browser against the mockups, fill an empty data directo
 DEMAIN_DATA_DIR=<an empty directory> DEMAIN_DEMO_PASSWORD=<a password of 12 characters or more> npm run demo:seed
 ```
 
-- `DEMAIN_DATA_DIR` must be empty or new. The seed refuses a directory whose database already has an account, and never writes into it. Never point it at a directory that holds real data.
+- `DEMAIN_DATA_DIR` must be empty or new. The seed refuses a directory that is not empty, so it never writes into one already in use. Never point it at a directory that holds real data.
 - `DEMAIN_DEMO_PASSWORD` is the password of the demo account. Choose your own; none is written in the repository.
 
 The seed writes through the ledger only, dated from today: 4 open accounts and 1 archived, categories and rules, 6 months of history plus the current month, 7 transactions to categorize, planned items with 2 due payments and several occurrences before the end of the month (next month when today is its last day), a balance assertion and a draft scenario. It prints a summary without amounts. It runs through Vitest with its own configuration (`scripts/demo/`), and is not part of `npm test`.
