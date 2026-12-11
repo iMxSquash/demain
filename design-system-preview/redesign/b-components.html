@@ -65,6 +65,11 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .btn-link.is-hover{text-decoration-thickness:2px}
 .icon-plain{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;font-size:20px;color:var(--fg-muted);transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
 .icon-plain:active{transform:scale(.97)}
+a.icon-plain{text-decoration:none}
+.row-actions>:last-child::after{left:auto;right:0;transform:translateY(4px)}
+.row-actions>:last-child:is(:focus-visible,.is-tip,:hover)::after{transform:none}
+[data-tip]::after{content:attr(data-tip);position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translate(-50%,4px);padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-float);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:400;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms ease-out,transform 120ms ease-out}
+[data-tip]:focus-visible::after,[data-tip]:has(input:focus-visible)::after,[data-tip].is-tip::after{opacity:1;transform:translate(-50%,0)}
 .icon-plain.is-danger{color:var(--negative)}
 .icon-plain.is-hover,.icon-btn.is-hover{background:var(--hover);color:var(--fg)}
 .icon-plain.is-danger.is-hover{color:var(--negative)}
@@ -162,6 +167,14 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .affix{position:relative}
 .affix .input{padding-right:44px}
 .affix .input.is-amount{text-align:right}
+.affix .input.has-sign{padding-left:40px;text-align:left}
+.affix .prefix{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:20px;line-height:1;color:var(--positive);pointer-events:none}
+.affix .prefix.is-minus{color:var(--negative)}
+.seg.is-sign label{min-width:52px;padding:0 12px;font-size:22px;font-weight:300}
+.seg.is-sign .seg-indicator{transition:transform 200ms cubic-bezier(.23,1,.32,1),background-color 200ms ease-out}
+.seg.is-sign:has(label:nth-of-type(1) input:checked) .seg-indicator{background:var(--positive)}
+.seg.is-sign:has(label:nth-of-type(2) input:checked) .seg-indicator{background:var(--negative)}
+.seg.is-sign label:has(input:checked){color:var(--on-positive)}
 .affix .suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--fg-muted);pointer-events:none}
 .affix .icon-plain{position:absolute;right:2px;top:2px}
 .affix .input.has-button{padding-right:52px}
@@ -278,7 +291,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .data-table .num{text-align:right}
 .data-table .muted{color:var(--fg-muted)}
 .data-table tbody tr{transition:background-color 160ms ease-out}
-.row-actions{display:flex;gap:16px;justify-content:flex-end}
+.row-actions{display:flex;gap:4px;justify-content:flex-end}
 .list{display:grid}
 .list-row{min-height:64px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
 .list-row:last-child{border-bottom:0}
@@ -303,11 +316,11 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .data-table.stacks td[data-label]::before{content:attr(data-label);color:var(--fg-muted)}
 .data-table.stacks .cell-name{grid-column:1}
 .data-table.stacks .cell-balance{grid-column:2;grid-row:1;text-align:right}
-.data-table.stacks .row-actions{grid-column:1/-1;justify-content:flex-start;margin-top:4px}
+.data-table.stacks .row-actions{grid-column:1/-1;justify-content:flex-start;margin:4px 0 0 -12px}
 }
 
 /* Template frames, sized by container queries so a phone frame renders as a phone at any width. */
-.frame{position:relative;container-type:inline-size;border:1px solid var(--line-strong);border-radius:var(--radius-big);background:var(--bg);overflow:hidden}
+.frame{position:relative;container:frame/inline-size;border:1px solid var(--line-strong);border-radius:var(--radius-big);background:var(--bg);overflow:hidden}
 .frame.is-phone{width:100%;max-width:375px}
 .f-top{height:72px;margin:0 32px;display:flex;align-items:center;justify-content:space-between}
 .f-top .logo{height:28px}
@@ -325,6 +338,11 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .f-capsule .f-wide-only{display:flex}
 .f-capsule .f-sep{width:1px;height:26px;background:var(--line-strong);margin:0 3px}
 @container (max-width:960px){.f-capsule .f-wide-only{display:none}.f-actions .f-only-phone{display:grid}}
+@container frame (max-width:760px){
+.frame .list-row{grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:row;row-gap:0;padding:8px 0}
+.frame .list-row>div{grid-row:span 2}
+.frame .list-row .row-actions{margin-right:-12px}
+}
 @container (max-width:760px){
 .f-top{height:64px;margin:0 16px}.f-top .logo{height:24px}.f-actions{gap:8px}.f-actions .icon-btn{width:44px;height:44px;font-size:20px}
 .f-actions .add-btn{width:44px;height:44px;padding:0;justify-content:center;font-size:20px}.f-actions .add-btn .add-label{display:none}
@@ -376,6 +394,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .btn-link:hover{text-decoration-thickness:2px}
 .btn:disabled:hover{background:transparent}
 .icon-plain:hover{background:var(--hover);color:var(--fg)}
+[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:400ms}
 .icon-plain.is-danger:hover{color:var(--negative)}
 .round-link:hover{background:var(--hover);color:var(--fg)}
 .back-link:hover{color:var(--fg)}
@@ -554,17 +573,14 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <label><input type="radio" name="horizon" value="12">12 mois</label>
 </div></fieldset>
 <fieldset class="seg-field"><legend>Sens du solde</legend>
-<div class="seg is-two"><span class="seg-indicator" aria-hidden="true"></span>
-<label><input type="radio" name="side-demo" value="credit" checked>Crédit</label>
-<label><input type="radio" name="side-demo" value="debit">Débit</label>
-</div></fieldset>
+<div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label data-tip="Crédit"><input type="radio" name="side-demo" value="credit" aria-label="Crédit" checked><span aria-hidden="true">+</span></label><label data-tip="Débit"><input type="radio" name="side-demo" value="debit" aria-label="Débit"><span aria-hidden="true">−</span></label></div></fieldset>
 <fieldset class="seg-field"><legend>Apparence</legend>
 <div class="seg"><span class="seg-indicator" aria-hidden="true"></span>
 <label><input type="radio" name="appearance" value="system" checked><i class="ph-light ph-desktop" aria-hidden="true"></i>Système</label>
 <label><input type="radio" name="appearance" value="light"><i class="ph-light ph-sun" aria-hidden="true"></i>Clair</label>
 <label><input type="radio" name="appearance" value="dark"><i class="ph-light ph-moon" aria-hidden="true"></i>Sombre</label>
 </div></fieldset>
-<p class="spec">Boutons radio natifs dans un <b>fieldset</b> avec sa légende (14 px). Piste en verre, padding 4 px, segments égaux de <b>36 px</b> (44 px de zone), 44 px sous 761 px ou en pleine largeur. La pilule <b>primary</b> glisse en 200 ms, cubic-bezier(0.23, 1, 0.32, 1), sur transform, en CSS seul (:has).</p>
+<p class="spec">Boutons radio natifs dans un <b>fieldset</b> avec sa légende (14 px). Piste en verre, padding 4 px, segments égaux de <b>36 px</b> (44 px de zone), 44 px sous 761 px ou en pleine largeur. La pilule <b>primary</b> glisse en 200 ms, cubic-bezier(0.23, 1, 0.32, 1), sur transform, en CSS seul (:has). Sens d'un montant : deux segments <b>+</b> et <b>−</b> de 52 px, glyphe 22 px 300, noms accessibles « Crédit » et « Débit », info-bulle du nom ; la pilule choisie passe en <b>positive</b> (+) ou <b>negative</b> (−) avec le signe en <b>on-positive</b>. Le signe porte l'information, la couleur la redouble.</p>
 </div>
 <div class="card">
 <h3>Tags de statut</h3>
@@ -681,15 +697,15 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <button class="input picker" type="button" id="f-date" aria-haspopup="dialog" aria-expanded="false" aria-controls="f-date-pop"><span>3 déc. 2026</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button>
 <div class="pop is-floating datepicker" id="f-date-pop" role="dialog" aria-label="Choisir une date" hidden><div class="dp-head"><button class="icon-plain" type="button" aria-label="Mois précédent"><i class="ph-light ph-caret-left" aria-hidden="true"></i></button><h3>décembre 2026</h3><button class="icon-plain" type="button" aria-label="Mois suivant"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button></div><div class="dp-grid"><span class="wd" aria-hidden="true">lun.</span><span class="wd" aria-hidden="true">mar.</span><span class="wd" aria-hidden="true">mer.</span><span class="wd" aria-hidden="true">jeu.</span><span class="wd" aria-hidden="true">ven.</span><span class="wd" aria-hidden="true">sam.</span><span class="wd" aria-hidden="true">dim.</span><span></span><button class="day" type="button" aria-pressed="false" aria-label="1 décembre 2026">1</button><button class="day" type="button" aria-pressed="false" aria-label="2 décembre 2026">2</button><button class="day" type="button" aria-pressed="true" aria-label="3 décembre 2026">3</button><button class="day" type="button" aria-pressed="false" aria-label="4 décembre 2026">4</button><button class="day" type="button" aria-pressed="false" aria-label="5 décembre 2026">5</button><button class="day" type="button" aria-pressed="false" aria-label="6 décembre 2026">6</button><button class="day" type="button" aria-pressed="false" aria-label="7 décembre 2026">7</button><button class="day" type="button" aria-pressed="false" aria-label="8 décembre 2026">8</button><button class="day" type="button" aria-pressed="false" aria-label="9 décembre 2026">9</button><button class="day" type="button" aria-pressed="false" aria-label="10 décembre 2026">10</button><button class="day is-today" type="button" aria-pressed="false" aria-current="date" aria-label="11 décembre 2026, aujourd'hui">11</button><button class="day" type="button" aria-pressed="false" aria-label="12 décembre 2026">12</button><button class="day" type="button" aria-pressed="false" aria-label="13 décembre 2026">13</button><button class="day" type="button" aria-pressed="false" aria-label="14 décembre 2026">14</button><button class="day" type="button" aria-pressed="false" aria-label="15 décembre 2026">15</button><button class="day" type="button" aria-pressed="false" aria-label="16 décembre 2026">16</button><button class="day" type="button" aria-pressed="false" aria-label="17 décembre 2026">17</button><button class="day" type="button" aria-pressed="false" aria-label="18 décembre 2026">18</button><button class="day" type="button" aria-pressed="false" aria-label="19 décembre 2026">19</button><button class="day" type="button" aria-pressed="false" aria-label="20 décembre 2026">20</button><button class="day" type="button" aria-pressed="false" aria-label="21 décembre 2026">21</button><button class="day" type="button" aria-pressed="false" aria-label="22 décembre 2026">22</button><button class="day" type="button" aria-pressed="false" aria-label="23 décembre 2026">23</button><button class="day" type="button" aria-pressed="false" aria-label="24 décembre 2026">24</button><button class="day" type="button" aria-pressed="false" aria-label="25 décembre 2026">25</button><button class="day" type="button" aria-pressed="false" aria-label="26 décembre 2026">26</button><button class="day" type="button" aria-pressed="false" aria-label="27 décembre 2026">27</button><button class="day" type="button" aria-pressed="false" aria-label="28 décembre 2026">28</button><button class="day" type="button" aria-pressed="false" aria-label="29 décembre 2026">29</button><button class="day" type="button" aria-pressed="false" aria-label="30 décembre 2026">30</button><button class="day" type="button" aria-pressed="false" aria-label="31 décembre 2026">31</button></div><div class="dp-foot"><button class="btn btn-link" type="button" data-today>Aujourd'hui</button></div></div></div>
 <div class="field"><div class="balance-row">
-<div class="field"><label for="f-open">Solde d'ouverture</label><div class="affix"><input class="input is-amount" id="f-open" inputmode="decimal" value="1 000,00"><span class="suffix" aria-hidden="true">€</span></div></div>
-<fieldset><legend class="sr-only">Sens du solde</legend><div class="seg is-two"><span class="seg-indicator" aria-hidden="true"></span><label><input type="radio" name="side-f" checked>Crédit</label><label><input type="radio" name="side-f">Débit</label></div></fieldset>
+<div class="field"><label for="f-open">Solde d'ouverture</label><div class="affix"><span class="prefix" aria-hidden="true">+</span><input class="input is-amount has-sign" id="f-open" inputmode="decimal" value="1 000,00"><span class="suffix" aria-hidden="true">€</span></div></div>
+<fieldset><legend class="sr-only">Sens du solde</legend><div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label data-tip="Crédit"><input type="radio" name="side-f" value="credit" aria-label="Crédit" checked><span aria-hidden="true">+</span></label><label data-tip="Débit"><input type="radio" name="side-f" value="debit" aria-label="Débit"><span aria-hidden="true">−</span></label></div></fieldset>
 </div></div>
 <div class="field"><label for="f-ceiling">Plafond de dépôt <span class="opt">(facultatif)</span></label><p class="hint" id="f-ceiling-hint">Laissez vide s'il n'y en a pas.</p><div class="affix"><input class="input is-amount" id="f-ceiling" inputmode="decimal" placeholder="0,00" aria-describedby="f-ceiling-hint"><span class="suffix" aria-hidden="true">€</span></div></div>
 <label class="check-row"><input class="check" type="checkbox" checked>Inclure dans le solde disponible</label>
 <div class="field"><label for="f-pass">Mot de passe</label><div class="affix"><input class="input has-button" id="f-pass" type="password" value="un-mot-de-passe"><button class="icon-plain" type="button" id="f-pass-toggle" aria-label="Afficher le mot de passe" aria-pressed="false" aria-controls="f-pass"><i class="ph-light ph-eye" aria-hidden="true"></i></button></div></div>
 <div class="field"><span class="label" id="f-file-label">Fichier du relevé</span><label class="file-row"><input type="file" aria-labelledby="f-file-label"><span class="btn btn-secondary"><i class="ph-light ph-file" aria-hidden="true"></i>Choisir un fichier</span><span class="spec" data-file-name>Aucun fichier choisi</span></label></div>
 </div>
-<p class="spec"><b>48 px</b>, rayon 16 px, fond <b>control</b>, bordure 1 px <b>border-control</b> (3:1 sur bg, surface et control), padding 0 16 px, 15 px. Libellé 14 px text au-dessus, aide et erreur 13 px, 6 px d'écart ; champs à 20 px l'un de l'autre. Montant à droite, € en text-muted. Mot de passe : bouton plain de 44 px dans le champ, à droite.</p>
+<p class="spec"><b>48 px</b>, rayon 16 px, fond <b>control</b>, bordure 1 px <b>border-control</b> (3:1 sur bg, surface et control), padding 0 16 px, 15 px. Libellé 14 px text au-dessus, aide et erreur 13 px, 6 px d'écart ; champs à 20 px l'un de l'autre. Montant à droite, € en text-muted. Montant signé : le signe choisi (+ en positive, − en negative, 20 px) se place à 16 px du bord gauche et le montant suit à gauche. Mot de passe : bouton plain de 44 px dans le champ, à droite.</p>
 </div>
 <div class="ground">
 <h3>Sur le fond (bg), états</h3>
@@ -825,11 +841,11 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <caption>Comptes actifs avec leur solde et leur plafond de dépôt</caption>
 <thead><tr role="row"><th role="columnheader" scope="col">Nom</th><th role="columnheader" scope="col">Type</th><th role="columnheader" scope="col">Devise</th><th role="columnheader" scope="col" class="num">Solde d'ouverture</th><th role="columnheader" scope="col" class="num">Solde</th><th role="columnheader" scope="col" class="num">Plafond de dépôt</th><th role="columnheader" scope="col">Compte de débordement</th><th role="columnheader" scope="col" class="num">Actions</th></tr></thead>
 <tbody>
-<tr role="row"><td role="cell" class="cell-name">Compte courant</td><td role="cell" data-label="Type">Courant</td><td role="cell" data-label="Devise">EUR</td><td role="cell" class="num" data-label="Solde d'ouverture"><span class="amount" data-amount>0,00&nbsp;€</span></td><td role="cell" class="num cell-balance"><span class="amount" data-amount>2&nbsp;318,42&nbsp;€</span></td><td role="cell" class="num muted" data-label="Plafond de dépôt">Aucun</td><td role="cell" class="muted" data-label="Compte de débordement">Aucun</td><td role="cell"><div class="row-actions"><a class="btn-link btn" href="#gabarit">Modifier<span class="sr-only"> Compte courant</span></a><button class="btn btn-link" type="button" data-archive>Archiver<span class="sr-only"> Compte courant</span></button></div></td></tr>
-<tr role="row"><td role="cell" class="cell-name">Livret A</td><td role="cell" data-label="Type">Épargne</td><td role="cell" data-label="Devise">EUR</td><td role="cell" class="num" data-label="Solde d'ouverture"><span class="amount" data-amount>1&nbsp;000,00&nbsp;€</span></td><td role="cell" class="num cell-balance"><span class="amount" data-amount>8&nbsp;563,94&nbsp;€</span></td><td role="cell" class="num" data-label="Plafond de dépôt"><span class="amount" data-amount>22&nbsp;950,00&nbsp;€</span></td><td role="cell" class="muted" data-label="Compte de débordement">Aucun</td><td role="cell"><div class="row-actions"><a class="btn-link btn" href="#gabarit">Modifier<span class="sr-only"> Livret A</span></a><button class="btn btn-link" type="button" data-archive>Archiver<span class="sr-only"> Livret A</span></button></div></td></tr>
-<tr role="row"><td role="cell" class="cell-name">Livret Jeune</td><td role="cell" data-label="Type">Épargne</td><td role="cell" data-label="Devise">EUR</td><td role="cell" class="num" data-label="Solde d'ouverture"><span class="amount" data-amount>0,00&nbsp;€</span></td><td role="cell" class="num cell-balance"><span class="amount" data-amount>1&nbsp;600,00&nbsp;€</span></td><td role="cell" class="num" data-label="Plafond de dépôt"><span class="amount" data-amount>1&nbsp;600,00&nbsp;€</span></td><td role="cell" data-label="Compte de débordement">Livret A</td><td role="cell"><div class="row-actions"><a class="btn-link btn" href="#gabarit">Modifier<span class="sr-only"> Livret Jeune</span></a><button class="btn btn-link" type="button" data-archive>Archiver<span class="sr-only"> Livret Jeune</span></button></div></td></tr>
+<tr role="row"><td role="cell" class="cell-name">Compte courant</td><td role="cell" data-label="Type">Courant</td><td role="cell" data-label="Devise">EUR</td><td role="cell" class="num" data-label="Solde d'ouverture"><span class="amount" data-amount>0,00&nbsp;€</span></td><td role="cell" class="num cell-balance"><span class="amount" data-amount>2&nbsp;318,42&nbsp;€</span></td><td role="cell" class="num muted" data-label="Plafond de dépôt">Aucun</td><td role="cell" class="muted" data-label="Compte de débordement">Aucun</td><td role="cell"><div class="row-actions"><a class="icon-plain" href="#gabarit" aria-label="Modifier Compte courant" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" aria-label="Archiver Compte courant" data-tip="Archiver" data-archive="Compte courant"><i class="ph-light ph-archive" aria-hidden="true"></i></button></div></td></tr>
+<tr role="row"><td role="cell" class="cell-name">Livret A</td><td role="cell" data-label="Type">Épargne</td><td role="cell" data-label="Devise">EUR</td><td role="cell" class="num" data-label="Solde d'ouverture"><span class="amount" data-amount>1&nbsp;000,00&nbsp;€</span></td><td role="cell" class="num cell-balance"><span class="amount" data-amount>8&nbsp;563,94&nbsp;€</span></td><td role="cell" class="num" data-label="Plafond de dépôt"><span class="amount" data-amount>22&nbsp;950,00&nbsp;€</span></td><td role="cell" class="muted" data-label="Compte de débordement">Aucun</td><td role="cell"><div class="row-actions"><a class="icon-plain" href="#gabarit" aria-label="Modifier Livret A" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" aria-label="Archiver Livret A" data-tip="Archiver" data-archive="Livret A"><i class="ph-light ph-archive" aria-hidden="true"></i></button></div></td></tr>
+<tr role="row"><td role="cell" class="cell-name">Livret Jeune</td><td role="cell" data-label="Type">Épargne</td><td role="cell" data-label="Devise">EUR</td><td role="cell" class="num" data-label="Solde d'ouverture"><span class="amount" data-amount>0,00&nbsp;€</span></td><td role="cell" class="num cell-balance"><span class="amount" data-amount>1&nbsp;600,00&nbsp;€</span></td><td role="cell" class="num" data-label="Plafond de dépôt"><span class="amount" data-amount>1&nbsp;600,00&nbsp;€</span></td><td role="cell" data-label="Compte de débordement">Livret A</td><td role="cell"><div class="row-actions"><a class="icon-plain" href="#gabarit" aria-label="Modifier Livret Jeune" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" aria-label="Archiver Livret Jeune" data-tip="Archiver" data-archive="Livret Jeune"><i class="ph-light ph-archive" aria-hidden="true"></i></button></div></td></tr>
 </tbody></table></div>
-<p class="spec">Légende 13 px text-muted au-dessus ; en-têtes 13 px text-muted, 40 px, casse de phrase ; lignes de <b>56 px</b> séparées par divider, survol control-hover ; chiffres à droite, tabulaires, non colorés ; actions en liens de 44 px, nommées avec leur ligne. Le tableau défile dans sa carte, jamais la page. <b>Sous 560 px de carte</b>, chaque ligne s'empile : nom et solde en haut, puis une paire libellé et valeur par colonne en 13 px, puis les actions.</p>
+<p class="spec">Légende 13 px text-muted au-dessus ; en-têtes 13 px text-muted, 40 px, casse de phrase ; lignes de <b>56 px</b> séparées par divider, survol control-hover ; chiffres à droite, tabulaires, non colorés ; actions en boutons icône de 44 px, écart 4 px : <b>PencilSimple</b> pour modifier, <b>Archive</b> en <b>negative</b> pour archiver (décision de l'owner) ; nom accessible avec la ligne (« Archiver Livret A »), info-bulle du verbe au survol (après 400 ms) et au focus. Le tableau défile dans sa carte, jamais la page. <b>Sous 560 px de carte</b>, chaque ligne s'empile : nom et solde en haut, puis une paire libellé et valeur par colonne en 13 px, puis les actions.</p>
 </div>
 <div class="grid-2">
 <div class="card">
@@ -873,9 +889,9 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="stack" style="gap:inherit">
 <section class="card"><div class="row" style="justify-content:space-between"><h2>Comptes actifs</h2><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
 <div class="list">
-<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p><span class="row-actions"><span class="icon-plain"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></span><span class="icon-plain is-danger"><i class="ph-light ph-archive" aria-hidden="true"></i></span></span></div>
+<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p><span class="row-actions"><span class="icon-plain"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></span><span class="icon-plain is-danger"><i class="ph-light ph-archive" aria-hidden="true"></i></span></span></div>
+<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p><span class="row-actions"><span class="icon-plain"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></span><span class="icon-plain is-danger"><i class="ph-light ph-archive" aria-hidden="true"></i></span></span></div>
 </div></section>
 <section class="card"><details class="disclosure" style="border:0"><summary>Comptes archivés (1)<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary></details></section>
 </div>
@@ -885,7 +901,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <fieldset class="span-2"><legend class="field-legend">Type</legend><div class="chips"><span class="chip is-chosen">Courant</span><span class="chip">Épargne</span><span class="chip">Autre</span></div></fieldset>
 <div class="field"><label>Devise</label><span class="input picker"><span>EUR</span><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
 <div class="field"><label>Date d'ouverture</label><span class="input picker"><span>11 déc. 2026</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div>
-<div class="field span-2"><label>Solde d'ouverture</label><div class="balance-row"><div class="affix"><span class="input is-amount" style="display:flex;align-items:center;justify-content:flex-end;padding-right:44px">0,00</span><span class="suffix">€</span></div><div class="seg is-two"><span class="seg-indicator"></span><label><input type="radio" checked>Crédit</label><label><input type="radio">Débit</label></div></div></div>
+<div class="field span-2"><label>Solde d'ouverture</label><div class="balance-row"><div class="affix"><span class="prefix">+</span><span class="input is-amount has-sign" style="display:flex;align-items:center;padding-right:44px">0,00</span><span class="suffix">€</span></div><div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label><input type="radio" aria-label="Crédit" checked><span aria-hidden="true">+</span></label><label><input type="radio" aria-label="Débit"><span aria-hidden="true">−</span></label></div></div></div>
 <div class="field span-2"><label>Plafond de dépôt <span class="opt">(facultatif)</span></label><p class="hint">Laissez vide s'il n'y en a pas.</p><div class="affix"><span class="input" style="display:block"></span><span class="suffix">€</span></div></div>
 <div class="span-2"><span class="btn btn-primary">Ajouter le compte</span></div>
 </div></section>
@@ -903,9 +919,9 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="stack" style="gap:inherit">
 <section class="card"><div class="row" style="justify-content:space-between"><h2>Comptes actifs</h2><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
 <div class="list">
-<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p><span class="row-actions"><span class="icon-plain"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></span><span class="icon-plain is-danger"><i class="ph-light ph-archive" aria-hidden="true"></i></span></span></div>
+<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p><span class="row-actions"><span class="icon-plain"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></span><span class="icon-plain is-danger"><i class="ph-light ph-archive" aria-hidden="true"></i></span></span></div>
+<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p><span class="row-actions"><span class="icon-plain"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></span><span class="icon-plain is-danger"><i class="ph-light ph-archive" aria-hidden="true"></i></span></span></div>
 </div></section>
 <section class="card"><details class="disclosure" style="border:0"><summary>Comptes archivés (1)<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary></details></section>
 </div>
@@ -915,7 +931,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <fieldset class="span-2"><legend class="field-legend">Type</legend><div class="chips"><span class="chip is-chosen">Courant</span><span class="chip">Épargne</span><span class="chip">Autre</span></div></fieldset>
 <div class="field"><label>Devise</label><span class="input picker"><span>EUR</span><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
 <div class="field"><label>Date d'ouverture</label><span class="input picker"><span>11 déc. 2026</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div>
-<div class="field span-2"><label>Solde d'ouverture</label><div class="balance-row"><div class="affix"><span class="input is-amount" style="display:flex;align-items:center;justify-content:flex-end;padding-right:44px">0,00</span><span class="suffix">€</span></div><div class="seg is-two"><span class="seg-indicator"></span><label><input type="radio" checked>Crédit</label><label><input type="radio">Débit</label></div></div></div>
+<div class="field span-2"><label>Solde d'ouverture</label><div class="balance-row"><div class="affix"><span class="prefix">+</span><span class="input is-amount has-sign" style="display:flex;align-items:center;padding-right:44px">0,00</span><span class="suffix">€</span></div><div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label><input type="radio" aria-label="Crédit" checked><span aria-hidden="true">+</span></label><label><input type="radio" aria-label="Débit"><span aria-hidden="true">−</span></label></div></div></div>
 <div class="field span-2"><label>Plafond de dépôt <span class="opt">(facultatif)</span></label><p class="hint">Laissez vide s'il n'y en a pas.</p><div class="affix"><span class="input" style="display:block"></span><span class="suffix">€</span></div></div>
 <div class="span-2"><span class="btn btn-primary">Ajouter le compte</span></div>
 </div></section>
@@ -993,8 +1009,8 @@ const pairs=[
 ['text','--fg',['--bg'],4.5],['text','--fg',['--surface'],4.5],['text','--fg',['--surface','--control'],4.5],['text','--fg',['--surface','--control-fill-hover'],4.5],['text','--fg',['--surface','--surface-float'],4.5],
 ['text-muted','--fg-muted',['--bg'],4.5],['text-muted','--fg-muted',['--surface'],4.5],['text-muted','--fg-muted',['--surface','--control'],4.5],['text-muted','--fg-muted',['--surface','--surface-float'],4.5],
 ['on-primary','--on-btn',['--btn'],4.5],['on-danger','--on-danger',['--danger'],4.5],['on-danger','--on-danger',['--danger-hover'],4.5],
-['positive','--positive',['--bg'],4.5],['positive','--positive',['--surface'],4.5],
-['negative','--negative',['--bg'],4.5],['negative','--negative',['--surface'],4.5],['negative','--negative',['--surface','--control'],4.5],['negative','--negative',['--surface','--surface-float'],4.5],
+['positive','--positive',['--bg'],4.5],['positive (signe)','--positive',['--surface','--control'],4.5],['on-positive','--on-positive',['--positive'],4.5],['positive','--positive',['--surface'],4.5],
+['negative','--negative',['--bg'],4.5],['negative','--negative',['--surface'],4.5],['negative','--negative',['--surface','--control'],4.5],['negative','--negative',['--surface','--surface-float'],4.5],['negative (icône)','--negative',['--surface','--hover'],3],
 ['warning','--warning',['--bg'],4.5],['warning','--warning',['--surface'],4.5],['warning','--warning',['--surface','--control'],4.5],
 ['border-control','--border-control',['--bg'],3],['border-control','--border-control',['--surface'],3],['border-control','--border-control',['--surface','--control'],3],
 ['primary (choisi)','--btn',['--surface','--control'],3],['primary (choisi)','--btn',['--bg'],3],['primary (choisi)','--btn',['--surface'],3],
@@ -1020,6 +1036,8 @@ document.querySelectorAll('.affix .icon-plain[aria-pressed]').forEach(b=>b.addEv
 // Colour picker: the chosen name is written after the legend.
 document.getElementById('swatches').addEventListener('change',e=>{document.getElementById('swatch-value').textContent=`: ${e.target.value}`});
 document.querySelectorAll('input[type=file]').forEach(i=>i.addEventListener('change',()=>{i.parentElement.querySelector('[data-file-name]').textContent=i.files[0]?.name||'Aucun fichier choisi'}));
+// Signed amount: the field repeats the sign chosen in its control.
+document.querySelectorAll('.balance-row').forEach(row=>{const prefix=row.querySelector('.prefix');if(!prefix)return;row.addEventListener('change',e=>{if(e.target.type!=='radio')return;const minus=e.target.getAttribute('aria-label')==='Débit';prefix.textContent=minus?'−':'+';prefix.classList.toggle('is-minus',minus)})});
 // Toasts.
 const region=document.getElementById('toasts');
 function toast(kind,message){const error=kind==='error';const t=document.createElement('div');t.className=`toast is-entering${error?' is-error':''}`;if(error)t.setAttribute('role','alert');t.innerHTML=`<i class="ph-light ${error?'ph-warning-circle':'ph-check-circle'}" aria-hidden="true"></i><p><strong>${error?'Erreur.':'Succès.'}</strong> ${message||(error?"Le compte n'a pas pu être archivé.":'Livret A est ajouté.')}</p><button class="icon-plain" type="button" aria-label="Fermer la notification"><i class="ph-light ph-x" aria-hidden="true"></i></button>`;const close=()=>{t.classList.add('is-leaving');t.addEventListener('animationend',()=>t.remove(),{once:true});setTimeout(()=>t.remove(),400)};t.querySelector('button').addEventListener('click',close);region.append(t);if(!error){let timer=setTimeout(close,8000);const hold=()=>clearTimeout(timer),go=()=>{clearTimeout(timer);timer=setTimeout(close,8000)};t.addEventListener('pointerenter',hold);t.addEventListener('focusin',hold);t.addEventListener('pointerleave',go);t.addEventListener('focusout',go)}}
@@ -1028,7 +1046,7 @@ document.getElementById('toast-demo-error').addEventListener('click',()=>toast('
 // Confirm dialog.
 const dialog=document.getElementById('confirm');let opener=null;
 let archived='Livret Jeune';
-function openDialog(e){opener=e.currentTarget;archived=opener.querySelector('.sr-only')?.textContent.trim()||'Livret Jeune';document.getElementById('confirm-title').textContent=`Archiver ${archived} ?`;dialog.returnValue='';dialog.showModal()}
+function openDialog(e){opener=e.currentTarget;archived=opener.dataset.archive||'Livret Jeune';document.getElementById('confirm-title').textContent=`Archiver ${archived} ?`;dialog.returnValue='';dialog.showModal()}
 document.getElementById('dialog-demo').addEventListener('click',openDialog);
 document.querySelectorAll('[data-archive]').forEach(b=>b.addEventListener('click',openDialog));
 dialog.addEventListener('close',()=>{opener?.focus();if(dialog.returnValue==='confirm')toast('success',`${archived} est archivé.`)});
