@@ -29,7 +29,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .page-actions{display:flex;gap:12px;flex-wrap:wrap}
 .page-intro{color:var(--fg-muted);max-width:60ch}
 .sections{display:grid;gap:64px}
-.kit-group{display:grid;gap:24px;scroll-margin-top:24px}
+.kit-group{min-width:0;display:grid;gap:24px;scroll-margin-top:24px}
 .kit-group>h2{font-size:28px;line-height:32px;font-weight:300;letter-spacing:-.01em}
 .kit-group>p{color:var(--fg-muted);max-width:68ch}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
@@ -41,7 +41,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .stack{display:grid;gap:16px}
 .spec{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .spec b{font-weight:400;color:var(--fg)}
-.sample{display:grid;gap:8px;justify-items:start}
+.sample{display:grid;gap:8px;justify-items:start;align-content:start}
 .state-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
 .bottom-clearance{height:120px}
 
@@ -66,7 +66,8 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .icon-plain.is-danger{color:var(--negative)}
 .icon-plain.is-hover,.icon-btn.is-hover{background:var(--hover);color:var(--fg)}
 .icon-plain.is-danger.is-hover{color:var(--negative)}
-.round-link{position:relative}
+.round-link{position:relative;width:36px;height:36px;flex:none;border:1px solid var(--line-strong);border-radius:50%;background:transparent;display:grid;place-items:center;text-decoration:none;font-size:18px;color:var(--fg-muted);transition:background-color 160ms ease-out,color 160ms ease-out,transform 120ms ease-out}
+.round-link:active{transform:scale(.97)}
 .round-link::before{content:"";position:absolute;inset:-5px;border-radius:50%}
 .round-link.is-hover{background:var(--hover);color:var(--fg)}
 .calendar-link{margin-top:0}
@@ -278,11 +279,12 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .data-table tbody tr{transition:background-color 160ms ease-out}
 .row-actions{display:flex;gap:16px;justify-content:flex-end}
 .list{display:grid}
-.list-row{min-height:64px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
+.list-row{min-height:64px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
 .list-row:last-child{border-bottom:0}
 .list-name{line-height:20px}
 .list-detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .list-amount{font-size:var(--fs-amount);font-weight:300;line-height:1;text-align:right;white-space:nowrap}
+@media (max-width:520px){.list-row{grid-auto-flow:row;grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:12px 0}.list-row>div{grid-row:span 2}.list-row>.tag{justify-self:end}}
 .list-amount .dim{color:var(--fg-dim)}
 .ground-list{border-top:1px solid var(--line)}
 .ground-list .list-row{min-height:80px}
@@ -305,7 +307,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 
 /* Template frames, sized by container queries so a phone frame renders as a phone at any width. */
 .frame{position:relative;container-type:inline-size;border:1px solid var(--line-strong);border-radius:var(--radius-big);background:var(--bg);overflow:hidden}
-.frame.is-phone{width:375px;max-width:100%}
+.frame.is-phone{width:100%;max-width:375px}
 .f-top{height:72px;margin:0 32px;display:flex;align-items:center;justify-content:space-between}
 .f-top .logo{height:28px}
 .f-actions{display:flex;gap:12px;align-items:center}
@@ -701,7 +703,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 </div>
 <p class="spec">Survol : bordure <b>text</b>. Focus : bordure text et anneau 2 px à 2 px. Erreur : <b>aria-invalid</b>, bordure 2 px <b>negative</b>, message « Erreur : » avec WarningCircle, relié par aria-describedby. Désactivé : sans fond, bordure border-glass, texte muted, non focalisable. Lecture seule : sans fond, bordure border-control, texte text, focalisable. Case : 20 px, rayon 6 px, bordure 1,5 px border-control ; cochée primary et coche 2 px on-primary ; dans une ligne de 44 px.</p>
 <h3>Ouverts</h3>
-<div class="grid-2" style="gap:24px">
+<div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(min(332px,100%),1fr))">
 <div class="field"><span class="label" id="o-sel-label">Compte de débordement</span>
 <button class="input picker" type="button" role="combobox" aria-expanded="true" aria-labelledby="o-sel-label" tabindex="-1"><span>Livret A</span><i class="ph-light ph-caret-down" aria-hidden="true"></i></button>
 <div class="pop"><div class="listbox" role="listbox" aria-labelledby="o-sel-label">
@@ -841,8 +843,8 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="ground">
 <h3>Lignes sur le fond</h3>
 <div class="list ground-list">
-<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Fin de mois prévue <span class="amount" data-amount>1&nbsp;296,93&nbsp;€</span></p></div><span></span><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter" role="img" aria-label="Plafond rempli à 37 %"><span style="width:37%"></span></div></div><span></span><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Fin de mois prévue <span class="amount" data-amount>1&nbsp;296,93&nbsp;€</span></p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter" role="img" aria-label="Plafond rempli à 37 %"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
 </div>
 <p class="spec">Comme sur l'accueil : filet divider en haut et entre les lignes, lignes de 80 px, pas de carte. Pour une page qui liste peu d'éléments au premier niveau.</p>
 </div>
@@ -870,9 +872,9 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="stack" style="gap:inherit">
 <section class="card"><div class="row" style="justify-content:space-between"><h3>Comptes actifs</h3><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
 <div class="list">
-<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><span></span><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><span></span><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><span></span><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p></div>
 </div></section>
 <section class="card"><details class="disclosure" style="border:0"><summary>Comptes archivés (1)<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary></details></section>
 </div>
@@ -900,9 +902,9 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="stack" style="gap:inherit">
 <section class="card"><div class="row" style="justify-content:space-between"><h3>Comptes actifs</h3><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
 <div class="list">
-<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><span></span><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><span></span><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
-<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><span></span><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
+<div class="list-row"><div><p class="list-name">Livret Jeune</p><p class="list-detail">Plein · déborde vers Livret A</p><div class="meter"><span style="width:100%"></span></div></div><p class="list-amount"><span class="amount" data-amount>1&nbsp;600<span class="dim">,00&nbsp;€</span></span></p></div>
 </div></section>
 <section class="card"><details class="disclosure" style="border:0"><summary>Comptes archivés (1)<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary></details></section>
 </div>
