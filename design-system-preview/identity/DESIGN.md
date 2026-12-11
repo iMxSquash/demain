@@ -815,6 +815,8 @@ A column of cards at most 720 px wide, 16 px apart, padding 24 (16 on a phone). 
 
 ## 18. Calendar
 
+**Brume.** [Section 26](#26-brume-calendar-to-pay-and-link) draws these screens in Brume (B03, #304, awaiting the owner's approval). The layouts, behaviour, copy, measures, grid roles and keyboard model below stay; the look, the today mark, the phone glyph for below zero and the category dots of the wide cell come from section 26.
+
 The month grid, the monthly line view, the actions on one occurrence, the "To pay" page, the "Link a transaction" page, the navigation entries they need, and the phone layout of all of them (issue #177, DOMAIN "Occurrence status", "Occurrence override", "The real chart", "Deposit ceiling and overflow"). They are drawn on `components.html`, in the section "Calendar", one card per screen, wide and on a 375 px phone, light and dark. DECISIONS.md, "Calendar", records who decided each point. The owner approved the rendered references on `components.html` on 24 Nov 2026: every value that DECISIONS.md still marks "Proposed" is accepted as rendered (approved as rendered on 24 Nov 2026). The "Link a transaction" page was designed after that approval and approved as drawn on 25 Nov 2026, with the scope and filters below (issue #178).
 
 **Rules for every screen**
@@ -1584,7 +1586,7 @@ The validation follows "Validate a draft", with these differences:
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
-- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. Point 1 for each screen, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
+- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. The calendar, To pay and Link a transaction are drawn in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304) and wait for the owner's approval. Point 1 for the other screens, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
@@ -1683,7 +1685,7 @@ Measured on the mockups on 10 Dec 2026 (WCAG 2.x relative luminance, alpha compo
 | `focus` on `bg`, on `surface` | 11.13, 9.90 | 4.54, 4.98 |
 | `chart-savings`, `chart-checking` on `surface` | 9.63, 7.80 | 4.05, 4.79 |
 | Category marks on `bg` (lowest) | 5.01 (`cat-neutral`) | 3.41 (`cat-aqua`) |
-| Category marks on `surface` (lowest) | 4.46 (`cat-neutral`) | 3.75 (`cat-aqua`) |
+| Category marks on `surface` (lowest) | 4.46 (`cat-other`) | 3.75 (`cat-transport`) |
 | `divider`, `border-glass` | 1.15 to 1.43 | 1.19 to 1.34 |
 
 Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders stay under 3:1: they never carry information alone, and a glass control is identified by its icon or its label (3:1 and 4.5:1 and more). A field border needs 3:1, so `border-glass` cannot be one: fields use `border-control` ([section 25](#25-brume-components-and-inner-pages)). Text over the mist is measured against the page ground above; it is measured again by sampling the rendered mist when the integration lands.
@@ -1796,7 +1798,7 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 | --- | --- |
 | Ink fill for a chosen chip, segment or date | `primary`, same meaning |
 | Sidebar, tab bar, More list | The capsule above; the More list is unchanged |
-| Blue for today (calendar cell, Today chip, chart rule) | The chart marks today with a glass pill and a `text-dim` rule; chips and days take the today mark of [section 25](#25-brume-components-and-inner-pages); the calendar screen is not drawn |
+| Blue for today (calendar cell, Today chip, chart rule) | The chart marks today with a glass pill and a `text-dim` rule; chips and days take the today mark of [section 25](#25-brume-components-and-inner-pages); the calendar draws it in [section 26](#26-brume-calendar-to-pay-and-link), under the day number of a wide cell and at the foot of a phone cell |
 | Amber, red and green (needs attention, errors, money in and out) | `warning`, `negative` and `positive` of [section 25](#25-brume-components-and-inner-pages); green for money in on the transaction screens only (principle 2); red and amber always with a word or an icon |
 | Holographic blur and "Estimate" tag (simulations) | Open; the tag in words stays |
 | `surface-sunken` panels and zones | `control` or a `divider` rule ([section 25](#25-brume-components-and-inner-pages); no card inside a card) |
@@ -1807,14 +1809,14 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Still open: the composition of each screen (calendar, transactions, accounts, imports, planned items, simulations, settings), drawn with its issue.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval). Still open: the composition of the other screens (transactions, accounts, imports, planned items, simulations, settings), drawn with their issue.
 2. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
 3. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
 5. Decided: a Light or Dark toggle, System in Settings ("Theme").
 6. Decided: a one-year cookie, every page, tables and tooltips included ("Hide amounts").
 7. Decided: the capsule stays, in words of done ("Navigation").
-8. Open: the estimate signal in simulations. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages); the calendar screen applies it when it is drawn.
+8. Open: the estimate signal in simulations. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages) and drawn on the calendar in [section 26](#26-brume-calendar-to-pay-and-link) (answered for the calendar, awaiting the owner's approval).
 9. Decided: shown in a closed Disclosure ("The month-end chart").
 10. Decided: the page fade of section 6 stays on every page except Home and Overview ("Motion").
 11. Open: text over the mist, measured on the rendered mist.
@@ -1999,7 +2001,7 @@ Every state below is drawn on `b-components.html`; forced states carry an `is-ho
 - **Badges.** Count: 24 px, `control`, 13 px. Account badge: 32 px, `control`, a 22 px disc bordered `border-glass` with the account icon, 13 px.
 - **Choice chips.** 44 px, a pill, padding 0 18 px, `control`, 15 px, a native radio or checkbox under it and the focus ring on the chip; chosen in `primary`; disabled transparent with a dashed `border-glass` border and `text-muted`. Tiles: 76 px high, 4 columns 8 px apart, radius 16 px, `control`, a 32 px disc bordered `border-glass`, an 18 px icon and a 13 px word; chosen in `primary`, the disc bordered `on-primary` at 40 %. Icon chips: a grid of 44 px circles, 8 px apart, each radio named after its icon.
 - **Later tone.** A chip or tile for "later" (no date yet): transparent with a dashed `border-control` border and the `Tray` icon, hover `control-hover`; chosen in `primary` like the others. It comes first in its group.
-- **Today.** Blue no longer means today. Its mark is a bar of 14 x 2 px in `currentColor`, radius 1 px, 7 px above the bottom of the chip or the day, with `aria-current="date"` on a day. On a chosen day the bar takes `on-primary`. The calendar screen uses the same mark when it is drawn.
+- **Today.** Blue no longer means today. Its mark is a bar of 14 x 2 px in `currentColor`, radius 1 px, 7 px above the bottom of the chip or the day, with `aria-current="date"` on a day. On a chosen day the bar takes `on-primary`. The calendar uses the same mark ([section 26](#26-brume-calendar-to-pay-and-link)).
 - **Category colour picker.** Keys `peach`, `blue`, `aqua`, `rose`, `sand`, `sky` and `neutral` (the default), as decided in section 22. Swatches of 24 px in a 44 px hit area, native radios named after their colour; chosen: a 2 px `text` ring at 3 px. The chosen name is written after the legend ("Couleur : Neutre"), so colour never carries the choice alone.
 - **Fields.** 48 px, radius 16 px, `control` fill, a 1 px `border-control` border, padding 0 16 px, 15 px. Label 14 px `text` above, help and error 13 px, 6 px gaps, fields 20 px apart. Amounts right aligned, `€` in `text-muted`. Hover: `text` border. Focus: `text` border and the 2 px `focus` ring at 2 px. Invalid: `aria-invalid`, a 2 px `negative` border and the message "Erreur : ..." with `WarningCircle`, linked by `aria-describedby`. Disabled: no fill, `border-glass` border, `text-muted`, not focusable. Read only: no fill, `border-control` border, `text`, focusable. Password: a plain 44 px button inside the field, at the right.
 - **Checkbox.** 20 px, radius 6 px, a 1.5 px `border-control` border; checked in `primary` with a 2 px `on-primary` tick; in a 44 px row.
@@ -2051,3 +2053,137 @@ Words drawn on the page. Those marked new are not in `messages/` yet; the others
 | Colour names (new) | Pêche, Bleu, Aqua, Rose, Sable, Ciel, Neutre | Peach, Blue, Aqua, Rose, Sand, Sky, Neutral |
 | Confirmation dialog | Archiver {name} ? ; Annuler ; Archiver le compte | Archive {name}? ; Cancel ; Archive account |
 | System pages | Une erreur est survenue ; Réessayer ; Page introuvable ; Retour à l'accueil | Something went wrong ; Try again ; Page not found ; Back to home |
+
+## 26. Brume: calendar, To pay and Link
+
+**Status.** Drawn on [`../redesign/b-calendar.html`](../redesign/b-calendar.html) (B03, #304), in both themes, at 375, 768, 1024, 1280 and 1440 px. Proposed, awaiting the owner's approval on the rendered page (DECISIONS.md, "Redesign Brume", row "Calendar, To pay and Link"). It covers the four screens of [section 18](#18-calendar): `/calendar`, `/calendar/lines`, `/planned/due` and `/planned/link`, and answers point 1 of section 22, "Open", for them, and the calendar part of point 8.
+
+**How it applies.** The layouts, behaviour, copy, measures, grid roles and keyboard model of section 18 stay; this section gives their Brume look, built from the kit of [section 25](#25-brume-components-and-inner-pages). Where the two differ, this section wins for new work. Exact values not repeated here are those of the `<style>` of `b-calendar.html`, which copies the kit rules it uses from `b-components.html` and adds the calendar rules (prefixed `cal-`, `due-` and `link-`); `brume.css` does not change. Every figure on the page is synthetic. The dashed "Maquette" bar at the top of the mockup (links to the four screens, "Aucun compte courant", "Rien à régler") is a preview convenience, not part of the app.
+
+### Rules for every screen
+
+- **Width and shell.** The wide content width of section 25 (1376 px plus the 32 px page edge, 16 px under 761 px). The top bar and the capsule of section 22; Calendar is the current capsule item on the grid, the lines and the Link page. On To pay no item is current: To pay is a shortcut of Home and Overview, not a navigation item.
+- **Title row** of section 25: the h1 in `heading` (36/40 px, 300; 28/32 px under 761 px), the page actions at the right, 32 px under the row (24 px under 761 px).
+- **Amounts** are uncoloured, signed with `+` and the minus sign U+2212; an internal transfer has no sign and the `ArrowsLeftRight` icon, named "Virement interne". The green of money in is not used here (principle 2 of section 22; #301 answer 7). A planned amount is `text-muted`, a real one `text`, as in section 18.
+- **Statuses** are the status tags of section 25 with the names of DOMAIN: Prévu, Partiel, Confirmé, En retard, Annulé. En retard is `warning` with the `Warning` icon (15 px); Annulé is `text-muted`; the others are `text`. A tag is never a button. "À échéance" and "Dans les 7 prochains jours" are the sections of To pay, not statuses.
+- **Real and planned** keep the three signals of section 18, together: the word ("Réel", "Prévu, daté"), the muted text, and the dashed mark (a 1 px dashed `border-control` top border on a planned row; a 12 px dash of 1.5 px in `currentColor`, 6 px before the planned count of a cell).
+- **Below zero** is the words "Sous zéro", 13 px, in `negative`. The unplaced surplus and the ceiling line keep the words and the `warning` colour of section 18; the mockup does not draw them again.
+- **Category dots.** An 8 px dot in the category's colour token sits before each entry (day details, line table, stacked list), and a wide cell shows up to four. They are `aria-hidden`: they add the category at a glance, and none of these screens has to give the category (section 18 lists none), so nothing is lost without them.
+- **Occurrence actions** keep their words ("Marquer comme payé", "Lier une transaction", "Modifier", "Rétablir comme prévu") on the secondary buttons of section 25, with the names of section 18. The icon row actions of section 25 stay for edit and archive rows: three verbs side by side need their words.
+- **Motion:** nothing new. The page fade of 200 ms (section 22), the sliding pill of the view switch (200 ms, `cubic-bezier(0.23, 1, 0.32, 1)`), the dialog and the toasts of section 25, the press scale of 0.97, and a 160 ms tone change on a hovered cell under `(hover: hover) and (pointer: fine)`. Everything is instant under `prefers-reduced-motion: reduce`.
+
+### Month header
+
+- **Row 1:** the h1 "Calendrier"; at the right, 12 px apart, the bordered pill links of section 25 (44 px, padding 0 18 px, glass, 15 px `text-muted`): "À régler (4)", named "À régler, 4 à régler", and "Éléments planifiés".
+- **Row 2**, 24 px above the grid, wrapping with 16 px gaps:
+  - **Navigator:** plain round buttons of 44 px with `CaretLeft` and `CaretRight` (20 px; they replace the turned `CaretDown`), named "Mois précédent, novembre 2026" and "Mois suivant, janvier 2027"; between them the month in an h2 of 20/28 px at 400, 160 px at least, centred, `aria-live="polite"`.
+  - **View switch:** the glass track of the segmented control of section 25 (padding 4 px, 1 px `border-glass` border) in a `nav` named "Vue du calendrier", holding the two links "Grille" and "Lignes": 88 px at least, 36 px visible with a 44 px hit area, the `primary` pill sliding under the current one (`aria-current="page"`).
+  - **Account select:** the field of section 25, 280 px: the label "Solde quotidien" (14 px), a 48 px control with `CaretDown`, the hint "Uniquement les transactions réelles et les éléments planifiés datés." (13 px `text-muted`) under it, linked by `aria-describedby`. The navigator and the switch sit on the line of the control: 28 px and 27 px from the top of the row (the 20 px label and its 6 px gap).
+- **Page column under 640 px:** one column, 12 px apart: the navigator full width (previous at the left edge, next at the right edge), the switch full width with two equal 44 px segments, the select full width.
+
+### Month grid
+
+- **Card:** `surface`, radius 28 px, padding 28 px. On a phone: 12 px above and below, 0 on the sides, radius 24 px, so that seven cells keep 49 px. The grid is wide from a page column of **752 px** (7 x 96 + 6 x 4 + 2 x 28; section 18 counted 744 with a 24 px padding).
+- **Weekday row:** 32 px, 13 px `text-muted`, the short name in sentence case from `Intl` ("lun."), the full name in `aria-label`. No uppercase in Brume.
+- **Wide cell:** 96 x 112 px at least (185 x 112 measured at 1440 px, 120 px in a row with two counts), radius 14 px, no fill, a 1 px `divider` border, 4 px between cells, padding 6 10 10 6 px. Top to bottom:
+  1. The day number, 15 px, centred in a 36 x 36 px box at the top left (7 px from the cell edge). On today, "Aujourd'hui" (13 px, `text`) at the right of that line.
+  2. The end-of-day balance, right aligned, 15 px `text` (13 px when the page column is under 1000 px, so "−1 234,56 €" fits 80 px), signed only when negative.
+  3. "Sous zéro", 13 px `negative`, right aligned, when the balance is below zero.
+  4. At the foot, 8 px at least below: the counts at the left, one per line, 13 px ("2 réelles" in `text`, then the dash and "1 prévue" in `text-muted`); at the right, up to four category dots of 8 px, 4 px apart, then "+2" in 13 px.
+- **States:**
+
+  | State | Treatment |
+  | --- | --- |
+  | Rest | No fill, `divider` border |
+  | Hover (fine pointer) | `control` fill. Not `control-hover`: `text-muted` falls to 4.32:1 on it in dark, and keeps 4.66:1 on `control` |
+  | Today | The today mark of section 25: a 14 x 2 px bar in `currentColor`, radius 1 px, 7 px above the bottom of the 36 px number box (4 px under the digits); the word "Aujourd'hui"; `aria-current="date"`. It replaces the 1.5 px `accent` ring of section 18 |
+  | Selected | `primary` fill and border. Every element turns `on-primary`: the number, the bar, the balance, "Sous zéro", the counts, the dash and the category dots (pastel marks fall under 3:1 on `primary`) |
+  | Selected and today | Drawn selected, the bar in `on-primary`, the word kept, `aria-current="date"` kept |
+  | Focus | The 2 px `focus` outline at 2 px, over the 4 px gap and above the neighbours. It lies on `surface` (9.90:1 dark, 4.98:1 light), never on the `primary` fill (1.14:1 in dark) |
+
+- **Compact cell** (page column under 752 px): 49 x 56 px at 375 px, no border, no gap, radius 12 px, padding 8 4 0 px. The day number, 13 px, centred; 4 px under it, a row of glyphs 3 px apart, each 6 px:
+  - a solid dot in `text`: real entries;
+  - a hollow ring, 1.5 px `text-muted`: planned entries;
+  - a diamond, a square of radius 1 px turned 45 degrees and scaled to 0.85, in `negative`: below zero.
+
+  The diamond replaces the 12 x 3 px bar of section 18, because the today mark is now a bar too: the 14 x 2 px bar sits 7 px above the bottom of the cell (47 to 49 px), 11 px under the glyph row (30 to 36 px). In the selected cell every glyph turns `on-primary`. The legend above the weekday row changes with it (Copy, below). Balance, counts and words stay out of the compact cell, as in section 18.
+- **Name, roles and keyboard:** unchanged from section 18 (one `role="grid"` named by the month, `columnheader`, `row`, `gridcell`; the name of a cell; one tab stop with a roving `tabindex`; the arrow, Home, End, Page Up and Page Down keys; Enter and Space select).
+
+### Day details
+
+- **One card** under the grid, 24 px below it: `surface`, radius 28 px, padding 28 px (20 px and radius 24 px under 761 px), a region named by its heading and polite, so a selected day is announced. The entries are rows of this card, never a second card or a table card inside it. (The app draws them today as a line table under the card; the restyle, B27 #328, brings them inside.)
+- **Heading:** an h3 of 20/28 px at 400 with the long date, "Mardi 8 décembre 2026"; on today, "Aujourd'hui" 8 px after it, 15 px `text-muted`.
+- **Balance:** 40/44 px at 300 (32/36 px under 761 px), the minor units and the currency in `text-dim` (24 px and more, section 22); under it, 4 px below, "Solde de fin de journée" in 13 px `text-muted`, sentence case, and "Sous zéro" in 13 px `negative` beside it when it applies.
+- **Entries:** 24 px below, the counts in words ("1 réelle, 1 prévue", 13 px `text-muted`, 12 px above the rows) name the list. Rows of 64 px at least, 10 px of vertical padding, between `divider` rules (a dashed `border-control` rule for a planned entry), on `8px minmax(0,1fr) 104px 128px 120px auto` with 16 px gaps: the dot; the name (15 px) over the account (13 px `text-muted`); the kind word (13 px); the tag; the amount (15 px, right aligned); the actions, 8 px apart. Under a 1280 px page column the actions take a second line, right aligned. Under 640 px a row stacks: the dot, the name and the amount; then the kind word, the account and the tag; then the actions, left aligned, wrapping.
+- **No entry:** "Aucune écriture ce jour-là." in 15 px `text-muted`, 24 px under the balance.
+
+### Monthly line view
+
+- **Wide** (page column of 880 px and more): one card, radius 28 px, padding 28 px, holding the wide table of section 25: the caption "Lignes de décembre 2026" (13 px `text-muted`), headers of 40 px in 13 px `text-muted`, rows of 56 px. Columns and widths of section 18; the description has its category dot 12 px before the name. A real row has a `divider` top border; a planned row a dashed `border-control` one and `text-muted` text, except the balance, which stays `text`. The balance sits on the last row of a day only, with "Sous zéro" (13 px `negative`) under it. The action row of section 18 stays: a cell over the seven columns, the secondary buttons right aligned, 8 px apart, 12 px under them, no top border. A cancelled row strikes its name, carries the tag "Annulé" and only "Rétablir comme prévu".
+- **Stacked** (under 880 px): in the same card, the caption becomes an h2 of 13 px `text-muted`, then a list. Each entry, 12 px of vertical padding under its rule (dashed when planned), on `8px minmax(0,1fr) auto`: the dot; the date (13 px `text-muted`) and the name; the amount at the right; under them in 13 px `text-muted`, the kind word, the account and the tag; on the last entry of a day, "Solde en fin de journée" and the figure in `text`, "Sous zéro" 8 px after it; then the actions, left aligned.
+- **Empty month:** the empty state of section 25 in the card, the `List` icon and "Aucune ligne ce mois-ci."
+
+### No checking account
+
+When no checking account is active, the header stays and the grid or the table is replaced by one card with the empty state of section 25: the 48 px circle bordered `border-glass` with `Wallet`, "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien." (15 px `text-muted`, 36 characters a line at most) and the secondary button "Ajouter un compte".
+
+### To pay
+
+- **Page:** the title row with the h1 "À régler" and the intro under it (15 px `text-muted`, 60 characters a line at most). Sections 32 px apart, each an h2 of 20/28 px at 400 ("À échéance", "Dans les 7 prochains jours"), then the cards, 12 px apart.
+- **Card:** `surface`, radius 28 px, padding 24 px, on `minmax(0,1fr) 176px 160px 192px` with 16 px gaps, aligned to the bottom: the name (15 px) and its tag, over the account and "Échéance le mar. 8 déc. 2026" (13 px `text-muted`); the date field (48 px, the field of section 25 with `CalendarBlank` inside at the right); the amount field (48 px, right aligned, "€" in `text-muted`, no sign, "Montant restant" for a partial one); the secondary button of the type, filling its 192 px column. Under a 768 px page column the card is one column, padding 20 px, radius 24 px, the fields and the button full width.
+- **Nothing to pay:** one card with the empty state of section 25, the `Receipt` icon and "Rien à régler.", no action. It replaces the `surface-sunken` block of section 18 (no sunken surface in Brume).
+- **After a click:** the pending label ("Marquage comme payé…", `aria-busy="true"`), then the card leaves, the toast says "Internet marqué comme payé." and the focus goes to the next card's button, or to the h1 when none is left.
+
+### Link a transaction
+
+- **Back link** of section 25, "Retour au calendrier", with `ArrowLeft` (20 px) in place of the turned caret; then the h1 "Lier une transaction".
+- **The occurrence:** a `surface` card, radius 28 px, padding 24 px (20 px and radius 24 px under 768 px), with a 1 px dashed `border-control` border, the planned mark. At the left the name (15 px) and its tag, over the account and "Prévu le mar. 8 déc. 2026" (13 px `text-muted`); at the right, in `text-muted`, "Prévu" (13 px) over the amount in `amount` (24/28 px at 300). Under 768 px the right part wraps under the left one, left aligned.
+- **Filters**, on the ground, 24 px below: a `form` with `role="search"` named "Filtrer les transactions", on `minmax(0,1fr) 176px 176px auto` with 16 px gaps, aligned to the bottom: "Recherche" (placeholder "Description"), "Du", "Au" (date fields with `CalendarBlank`), all 48 px, and the secondary button "Afficher". Under a 768 px page column: one column, the button full width.
+- **Count:** "3 transactions", 13 px `text-muted`, `role="status"`, 24 px above and 12 px below.
+- **List:** one card, radius 28 px, padding 28 px, holding the wide table of section 25 with the visually hidden caption "Transactions non liées de Compte courant, en EUR": Date, Description, Compte, Montant (right aligned) and a last column whose hidden header is "Action", with the secondary button "Lier" named as in section 18. Under 640 px a stacked list: the date (13 px `text-muted`, 72 px), the name and the amount; the account under them; "Lier" full width, 44 px.
+- **Nothing matches:** the empty state of section 25 in the list card, with "Aucune transaction non liée ne correspond." (the pattern of To pay; not drawn on the mockup).
+- **After a click:** "Liaison…", then back to the calendar with the toast "Pharmacie liée à Internet."; the occurrence becomes Confirmé.
+
+### The dialog "Modifier"
+
+Drawn as the app builds it, which differs from section 18 (its Move, Change and Skip control was replaced by two optional fields in the code): the dialog of section 25 (`surface`, radius 28 px, padding 28 px, 420 px at most, over `backdrop`), the title "Modifier Internet, 8 déc. 2026" in 20/28 px, the line "Seule cette occurrence change. Les autres occurrences restent comme prévu." in `text-muted`, the fields "Nouvelle date (facultatif)" and "Nouveau montant (facultatif)" (right aligned, "€" at the end) with their hints, then left aligned, 12 px apart: "Enregistrer" (primary), "Ignorer cette occurrence" (secondary) and "Annuler" (link). For an occurrence with an override, "Rétablir comme prévu" (secondary) follows in its own form under a `divider` rule (not drawn). Escape closes it and the focus returns to its opener.
+
+### Measured contrast
+
+Measured on the rendered page on 11 Dec 2026 with the canvas method of section 25 (each colour painted on its ground and read back).
+
+| Pair | Dark | Light | Needs |
+| --- | --- | --- | --- |
+| `text` on `surface` (number, balance, real text) | 11.26 | 15.53 | 4.5 |
+| `text-muted` on `surface` (planned text, labels, counts) | 5.21 | 6.42 | 4.5 |
+| `text`, `text-muted` on `control` (hovered cell) | 10.07, 4.66 | 12.82, 5.30 | 4.5 |
+| `text-muted` on `control-hover` (rejected for the hover) | 4.32 | 5.73 | 4.5 |
+| `negative` on `surface`, on `control` ("Sous zéro", diamond) | 6.68, 5.97 | 5.92, 4.89 | 4.5 |
+| `warning` on `surface` (tag En retard) | 10.71 | 6.00 | 4.5 |
+| `on-primary` on `primary` (selected cell, every element) | 12.66 | 15.18 | 4.5 |
+| `border-control` on `surface`, on `bg` (dashed rules, occurrence card) | 3.78, 4.25 | 4.20, 3.83 | 3 |
+| `focus` on `surface` (outline beside a cell) | 9.90 | 4.98 | 3 |
+| `focus` on `primary` (why the outline never lies on the fill) | 1.14 | 3.12 | 3 |
+| Category dots on `surface`, lowest | 4.46 (`cat-other`) | 3.75 (`cat-transport`) | 3 |
+
+### Copy
+
+Every word comes from `messages/fr.json` and `messages/en.json` (`calendar.*`, `planned.due.*`, `planned.link.*`, the toasts of `feedback.*`), except:
+
+| Where | French | English |
+| --- | --- | --- |
+| Phone legend (changed: "Barre" becomes "Losange") | Point plein : écritures réelles. Anneau creux : écritures prévues. Losange : sous zéro. | Solid dot: real entries. Hollow ring: planned entries. Diamond: below zero. |
+| Transfer icon name (from section 22) | Virement interne | Internal transfer |
+
+### Accessibility
+
+- The grid keeps the roles, names and keyboard model of section 18. Every glyph, dot and the today bar are `aria-hidden`; what they show is in the name of the cell ("aujourd'hui", the counts, "sous zéro") and in the details.
+- Nothing by colour alone: statuses are words (En retard with its icon), below zero is "Sous zéro" or the diamond with its legend, real and planned have their word and the dashed mark, today has the word, the bar and `aria-current="date"`.
+- Targets: cells, buttons and links reach 44 x 44 px; the view switch links reach 44 px with a pseudo-element; fields are 48 px. Nothing scrolls sideways at 375 px.
+- The month name, the day details and the count of the Link page are live regions; the To pay focus moves to the next button after a card leaves.
+- Every amount carries the hide-amounts behaviour of section 22.
+
+### Open for the owner
+
+1. **Overdue in the grid.** Section 18 draws no overdue mark in a cell; the day reads "1 prévue" and its details say "En retard". A `Warning` mark in the cell would add behaviour: the owner decides.
+2. **Category dots in the wide cell.** Asked by the issue, proposed as drawn (up to four, then "+n").
