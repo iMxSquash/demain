@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendrier · Demain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css" integrity="sha384-GzhNOdwUkh38xzoNEY1vRdLr+w8q+bXEJsd/km6Ef61w1Kfk+lself6cn14ilrpO" crossorigin="anonymous">
+<link rel="stylesheet" href="brume.css">
+<script>(()=>{let t=null;try{t=localStorage.getItem('demain-theme')}catch(e){/* storage blocked: fall back to the system theme */}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')})()</script>
+<style>
+/* Kit rules of b-components.html (section 25) used by this page, copied as they are. */
+:root{--fs-label:14px;--lh-label:20px;--fs-caption:13px;--lh-caption:18px;--fs-body:15px;--lh-body:22px;--fs-title:20px;--lh-title:28px;--fs-heading:36px;--lh-heading:40px;--fs-amount:24px;--ease-enter:cubic-bezier(.2,0,0,1);--ease-exit:cubic-bezier(.4,0,1,1)}
+body{font-size:var(--fs-body);line-height:var(--lh-body)}
+h1,h2,h3,p,ul,ol,figure,fieldset{margin:0;padding:0}
+h1,h2,h3,b,strong{font-weight:inherit}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+input,select{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.page{margin:0 auto;padding:0 32px;width:100%}
+.page-wide{max-width:1440px}
+.title-row{display:grid;gap:8px;padding:8px 0 32px}
+.back-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;width:max-content;color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);border-radius:999px;padding-right:8px;transition:color 160ms ease-out}
+.back-link i{font-size:20px}
+.title-line{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.title-line h1{font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:300;letter-spacing:-.01em}
+.page-actions{display:flex;gap:12px;flex-wrap:wrap}
+.page-intro{color:var(--fg-muted);max-width:60ch}
+.calendar-link{margin-top:0}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:999px;font:500 var(--fs-body)/20px Outfit,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out,border-color 160ms ease-out}
+.btn i{font-size:20px}
+.btn-primary{background:var(--btn);color:var(--on-btn)}
+.btn-secondary{background:var(--control);color:var(--fg)}
+.btn-link{min-height:44px;padding:0 2px;background:transparent;color:var(--fg);font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:4px}
+.btn:active{transform:scale(.97)}
+.btn[aria-busy="true"]{cursor:progress}
+.icon-plain{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;font-size:20px;color:var(--fg-muted);transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.icon-plain:active{transform:scale(.97)}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border:1px solid var(--line-strong);background:var(--surface-glass);border-radius:999px;isolation:isolate}
+.seg-indicator{position:absolute;z-index:-1;top:4px;left:4px;height:calc(100% - 8px);width:calc((100% - 8px)/var(--seg-count,3));border-radius:999px;background:var(--btn);transform:translateX(calc(var(--active-index,0)*100%));transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+.seg.is-two{--seg-count:2}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line-strong);border-radius:999px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg);white-space:nowrap}
+.tag i{font-size:15px}
+.tag.is-muted{color:var(--fg-muted)}
+.tag.is-warning{color:var(--warning)}
+.field{display:grid;gap:6px;min-width:0;align-content:start}
+.field>label,.field .label{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg)}
+.opt{color:var(--fg-muted)}
+.hint{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.input{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--control);color:var(--fg);font-size:var(--fs-body);line-height:20px;text-align:left;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.input::placeholder{color:var(--fg-muted);opacity:1}
+.input:focus-visible{border-color:var(--fg);outline:2px solid var(--ring);outline-offset:2px}
+.affix{position:relative}
+.affix .input{padding-right:44px}
+.affix .input.is-amount{text-align:right}
+.affix .suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--fg-muted);pointer-events:none}
+.affix .suffix i{font-size:20px;display:block}
+select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer}
+.toast{display:grid;grid-template-columns:20px minmax(0,1fr) 44px;align-items:center;gap:12px;width:min(420px,100%);min-height:60px;padding:8px 8px 8px 16px;background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);color:var(--fg)}
+.toast>i{font-size:20px}
+.toast strong{font-weight:500}
+.toast-region{position:fixed;z-index:6;left:50%;bottom:92px;transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;gap:8px}
+.toast.is-entering{animation:toast-in 200ms var(--ease-enter)}
+.toast.is-leaving{animation:toast-out 140ms var(--ease-exit) forwards}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes toast-out{to{opacity:0}}
+.dialog{width:calc(100% - 32px);max-width:420px;padding:28px;border:0;border-radius:var(--radius-big);background:var(--surface);color:var(--fg)}
+.dialog::backdrop{background:var(--backdrop)}
+.dialog[open]{animation:dialog-in 200ms var(--ease-enter)}
+.dialog[open]::backdrop{animation:fade-in 200ms var(--ease-enter)}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.dialog-body{display:grid;gap:12px}
+.dialog-body h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.dialog-body p{color:var(--fg-muted)}
+.dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:12px}
+.empty{display:grid;justify-items:center;gap:16px;padding:32px 16px;text-align:center}
+.empty .empty-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:22px;color:var(--fg-muted)}
+.empty p{max-width:36ch;color:var(--fg-muted)}
+.data-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.data-table caption{text-align:left;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
+.data-table th{height:40px;padding:0 12px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line)}
+.data-table td{height:56px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table th:first-child,.data-table td:first-child{padding-left:0}
+.data-table th:last-child,.data-table td:last-child{padding-right:0}
+.data-table .num{text-align:right}
+.data-table tbody tr{transition:background-color 160ms ease-out}
+.today-mark{position:relative}
+.today-mark::after{content:"";position:absolute;left:50%;bottom:7px;width:14px;height:2px;margin-left:-7px;border-radius:1px;background:currentColor}
+.cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.cat-housing{background:var(--cat-housing)}.cat-groceries{background:var(--cat-groceries)}.cat-transport{background:var(--cat-transport)}.cat-subscription{background:var(--cat-subscription)}.cat-provision{background:var(--cat-provision)}.cat-savings{background:var(--cat-savings)}.cat-other{background:var(--cat-other)}
+.bottom-clearance{height:120px}
+
+/* Calendar (section 26). The page column is the container: layouts follow it, as section 18 asks. */
+main.page{container:page/inline-size}
+.screen[hidden]{display:none}
+.mock-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;padding:8px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.mock-bar a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg-muted);border-radius:4px}
+.mock-bar a[aria-current="page"]{color:var(--fg)}
+.mock-bar label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.mock-bar input{width:18px;height:18px;accent-color:var(--btn);margin:0}
+.amount{white-space:nowrap}
+
+/* Month header. */
+.cal-tools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;margin-bottom:24px}
+/* The navigator and the switch sit on the line of the 48 px select, under its 20 px label and 6 px gap. */
+.cal-nav{display:flex;align-items:center;gap:4px;margin-top:28px}
+.cal-views{margin-top:27px}
+.cal-month{min-width:160px;text-align:center;font-size:var(--fs-title);line-height:var(--lh-title)}
+.cal-views a{position:relative;display:flex;align-items:center;justify-content:center;min-height:36px;min-width:88px;padding:0 16px;border-radius:999px;color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);transition:color 160ms ease-out}
+.cal-views a::before{content:"";position:absolute;inset:-4px 0}
+.cal-views a[aria-current="page"]{color:var(--on-btn)}
+.cal-account{margin-left:auto;width:280px}
+
+/* Month grid. Wide from a 752 px page column: 7 x 96 + 6 x 4 + 2 x 28. */
+.cal-card{background:var(--surface);border-radius:var(--radius-big);padding:28px}
+.cal-legend{display:none;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding:0 16px 8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));gap:4px}
+.cal-wd{height:32px;display:flex;align-items:center;padding-left:8px;font-size:var(--fs-caption);color:var(--fg-muted)}
+.cal-cell{position:relative;min-height:112px;padding:6px 10px 10px 6px;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;cursor:pointer;transition:background-color 160ms ease-out}
+.cal-cell.is-out{border-color:transparent;cursor:default}
+.cal-cell:focus-visible{outline:2px solid var(--ring);outline-offset:2px;z-index:1}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.cal-num{width:36px;height:36px;display:grid;place-items:center;font-size:var(--fs-body)}
+.cal-today-word{font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.cal-bal{text-align:right;font-size:var(--fs-body);line-height:20px;margin-top:2px}
+.cal-flag{text-align:right;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
+.cal-flag.is-warning{color:var(--warning)}
+.cal-foot{margin-top:auto;padding-top:8px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.cal-counts{font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.cal-counts .is-planned{color:var(--fg-muted);white-space:nowrap}
+.cal-dash{display:inline-block;width:12px;border-top:1.5px dashed currentColor;vertical-align:middle;margin-right:6px}
+.cal-dots{display:flex;gap:4px;padding-bottom:5px}
+.cal-glyphs{display:none}
+.cal-cell[aria-selected="true"]{background:var(--btn);border-color:var(--btn);color:var(--on-btn)}
+.cal-cell[aria-selected="true"] :is(.cal-flag,.cal-counts .is-planned){color:var(--on-btn)}
+.cal-cell[aria-selected="true"] .cat-dot{background:var(--on-btn)}
+@container page (max-width:999px){.cal-bal{font-size:var(--fs-caption);line-height:var(--lh-caption)}}
+
+/* Compact cell under a 752 px page column: 49 x 56 px at 375. */
+.cal-glyph{width:6px;height:6px;border-radius:50%;flex:none}
+.cal-glyph.is-real{background:currentColor}
+.cal-glyph.is-planned{border:1.5px solid var(--fg-muted)}
+.cal-glyph.is-below{border-radius:1px;background:var(--negative);transform:rotate(45deg) scale(.85)}
+.cal-cell[aria-selected="true"] .cal-glyph.is-planned{border-color:var(--on-btn)}
+.cal-cell[aria-selected="true"] .cal-glyph.is-below{background:var(--on-btn)}
+@container page (max-width:751px){
+.cal-card.is-grid{padding:12px 0;border-radius:24px}
+.cal-legend{display:block}
+.cal-grid{grid-template-columns:repeat(7,minmax(44px,1fr));gap:0}
+.cal-wd{justify-content:center;padding:0}
+.cal-cell{min-height:56px;padding:8px 4px 0;border:0;border-radius:12px;align-items:center}
+.cal-top{justify-content:center}
+.cal-num{width:auto;height:18px;font-size:var(--fs-caption)}
+.cal-today-word,.cal-bal,.cal-flag,.cal-foot{display:none}
+.cal-glyphs{display:flex;gap:3px;margin-top:4px;height:6px}
+.cal-cell[aria-current="date"] .cal-num::after{display:none}
+.cal-cell[aria-current="date"]::after{content:"";position:absolute;left:50%;bottom:7px;width:14px;height:2px;margin-left:-7px;border-radius:1px;background:currentColor}
+}
+
+/* Day details: one card, the entries are rows inside it. */
+.cal-details{margin-top:24px;display:grid;gap:0}
+.cal-details h3{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.cal-details h3 .cal-today-word{margin-left:8px;color:var(--fg-muted);font-size:var(--fs-body)}
+.cal-day-balance{margin-top:16px;font-size:40px;line-height:44px;font-weight:300;letter-spacing:-.01em}
+.cal-day-balance .dim{color:var(--fg-dim)}
+.cal-day-label{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);margin-top:4px}
+.cal-day-label .is-below{color:var(--negative)}
+.cal-entries-title{margin-top:24px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
+.cal-none{margin-top:24px;color:var(--fg-muted)}
+.cal-entry{display:grid;grid-template-columns:8px minmax(0,1fr) 104px 128px 120px auto;grid-template-areas:"dot what kind tag amount acts";align-items:center;gap:8px 16px;min-height:64px;padding:10px 0;border-top:1px solid var(--line)}
+.cal-entry.is-planned{border-top:1px dashed var(--border-control)}
+.cal-entry>.cat-dot{grid-area:dot}
+.cal-what{grid-area:what;min-width:0}
+.cal-what .name{line-height:20px}
+.cal-entry.is-planned .name,.cal-entry.is-planned .cal-amount,.cal-entry.is-planned .cal-kind{color:var(--fg-muted)}
+.cal-entry.is-cancelled .name{text-decoration:line-through}
+.cal-what .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.cal-kind{grid-area:kind;font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.cal-entry>.tag{grid-area:tag;justify-self:start}
+.cal-amount{grid-area:amount;text-align:right;white-space:nowrap}
+.cal-amount i{font-size:18px;vertical-align:-3px;margin-right:4px}
+.cal-kind .tag{display:none}
+.cal-acts{grid-area:acts;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+@container page (max-width:1279px){
+.cal-entry{grid-template-columns:8px minmax(0,1fr) 104px 128px 120px;grid-template-areas:"dot what kind tag amount" ". acts acts acts acts"}
+.cal-acts:empty{display:none}
+}
+@container page (max-width:639px){
+.cal-entry{grid-template-columns:8px minmax(0,1fr) auto;grid-template-areas:"dot what amount" ". kind kind" ". acts acts";gap:6px 12px;padding:12px 0}
+.cal-kind{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.cal-entry>.tag{display:none}
+.cal-kind .tag{display:inline-flex}
+.cal-acts{justify-content:flex-start}
+}
+
+/* Monthly line view. Table from an 880 px page column, stacked list below. */
+.cal-lines{width:100%}
+.cal-lines td{border-bottom:0;border-top:1px solid var(--line)}
+.cal-lines tr.is-planned td{border-top:1px dashed var(--border-control)}
+.cal-lines tr.is-planned td:not(.cal-bal-cell){color:var(--fg-muted)}
+.cal-lines tr.is-cancelled .name{text-decoration:line-through}
+.cal-lines tr.cal-acts-row td{border-top:0;height:auto;padding-bottom:12px}
+.cal-lines .desc{display:flex;align-items:center;gap:12px;white-space:normal;min-width:160px}
+.cal-lines .cal-bal-cell{color:var(--fg)}
+.cal-lines .cal-bal-cell .is-below{display:block;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
+.cal-lines th.num{white-space:normal;line-height:16px}
+.cal-stack{display:none}
+.cal-stack li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.cal-stack li.is-planned{border-top:1px dashed var(--border-control)}
+.cal-stack li.is-planned :is(.name,.cal-amount,.when){color:var(--fg-muted)}
+.cal-stack li.is-cancelled .name{text-decoration:line-through}
+.cal-stack .when{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.cal-stack .meta{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.cal-stack .after{grid-column:2/-1;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.cal-stack .after .amount{color:var(--fg)}
+.cal-stack .after .is-below{color:var(--negative);margin-left:8px}
+.cal-stack .cal-acts{grid-column:2/-1;justify-content:flex-start}
+.cal-stack h2{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
+@container page (max-width:879px){.cal-lines{display:none}.cal-stack{display:block}}
+
+/* To pay. */
+.due-sections{display:grid;gap:32px}
+.due-section{display:grid;gap:12px}
+.due-section h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400;margin-bottom:4px}
+.due-card{background:var(--surface);border-radius:var(--radius-big);padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 176px 160px 192px;align-items:end;gap:16px}
+.due-what{align-self:center;display:grid;gap:4px}
+.due-what .line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.due-what .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.due-card .btn{width:100%}
+@container page (max-width:767px){.due-card{grid-template-columns:minmax(0,1fr);padding:20px;border-radius:24px}}
+.due-empty{background:var(--surface);border-radius:var(--radius-big)}
+
+/* Link a transaction. */
+.link-occ{background:var(--surface);border:1px dashed var(--border-control);border-radius:var(--radius-big);padding:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.link-occ .line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.link-occ .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);margin-top:4px}
+.link-occ .planned{text-align:right;color:var(--fg-muted)}
+.link-occ .planned .word{display:block;font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.link-occ .planned .amount{font-size:var(--fs-amount);line-height:28px;font-weight:300}
+.link-filters{margin-top:24px;display:grid;grid-template-columns:minmax(0,1fr) 176px 176px auto;align-items:end;gap:16px}
+.link-count{margin:24px 0 12px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.link-list .stack-only{display:none}
+@container page (max-width:767px){.link-filters{grid-template-columns:minmax(0,1fr)}.link-filters .btn{width:100%}.link-occ{padding:20px;border-radius:24px}.link-occ .planned{text-align:left}}
+@container page (max-width:639px){
+.link-list .data-table{display:none}
+.link-list .stack-only{display:block}
+.link-list li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.link-list li:first-child{border-top:0}
+.link-list li .when{font-size:var(--fs-caption);color:var(--fg-muted)}
+.link-list li .acct{grid-column:2/-1;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.link-list li .btn{grid-column:1/-1;width:100%;margin-top:8px}
+}
+
+@media (hover:hover) and (pointer:fine){
+.btn-primary:hover{background:var(--btn-hover)}
+.btn-secondary:hover{background:var(--control-fill-hover)}
+.btn-link:hover{text-decoration-thickness:2px}
+.icon-plain:hover{background:var(--hover);color:var(--fg)}
+.back-link:hover,.mock-bar a:hover{color:var(--fg)}
+.cal-views a:not([aria-current="page"]):hover{color:var(--fg)}
+.input:hover{border-color:var(--fg)}
+.cal-cell:not(.is-out):not([aria-selected="true"]):hover{background:var(--hover)}
+.data-table tbody tr:hover{background:var(--hover)}
+}
+@media(max-width:760px){
+.page{padding:0 16px}
+.title-line h1{font-size:28px;line-height:32px}
+.title-line{align-items:flex-start;flex-direction:column}
+.title-row{padding-bottom:24px}
+.cal-card,.cal-details.cal-card{padding:20px;border-radius:24px}
+.cal-day-balance{font-size:32px;line-height:36px}
+.bottom-clearance{height:100px}
+}
+@container page (max-width:639px){
+.cal-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.cal-nav{justify-content:space-between;margin-top:0}
+.cal-views{margin-top:0}
+.cal-month{flex:1;min-width:0}
+.cal-views{width:100%}
+.cal-views a{min-height:44px}
+.cal-account{width:auto;margin-left:0}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1003 256"><defs><linearGradient id="db" gradientUnits="userSpaceOnUse" x1="75.92" y1="42.6" x2="159.92" y2="210.6"><stop offset="0" stop-color="#9ac6f8"/><stop offset=".45" stop-color="#bbebf6"/><stop offset="1" stop-color="#f9e1cf"/></linearGradient><radialGradient id="ds" gradientUnits="userSpaceOnUse" cx="84.32" cy="59.4" r="100.8"><stop offset="0" stop-color="#6eb1f8"/><stop offset="1" stop-color="#6eb1f8" stop-opacity="0"/></radialGradient><radialGradient id="dp" gradientUnits="userSpaceOnUse" cx="134.72" cy="101.4" r="92.4"><stop offset="0" stop-color="#f2cee1"/><stop offset="1" stop-color="#f2cee1" stop-opacity="0"/></radialGradient><radialGradient id="dr" gradientUnits="userSpaceOnUse" cx="147.32" cy="193.8" r="117.6"><stop offset="0" stop-color="#f1b28d"/><stop offset="1" stop-color="#f1b28d" stop-opacity="0"/></radialGradient></defs><path fill="url(#db)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#ds)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dp)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dr)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path class="logo-ink" d="M24.23 42.6H56.54V210.6H24.23Z"/><path class="logo-ink" d="M284.02 213.4Q267.44 213.4 254.53 205.47Q241.62 197.53 234.27 183.69Q226.92 169.85 226.92 152.5Q226.92 135 234.27 121.35Q241.62 107.7 254.57 99.88Q267.52 92.07 284.1 92.07Q297.57 92.07 307.7 97.25Q317.83 102.44 323.66 111.72V42.6H350.73V210.6H323.66V193.29Q318.22 201.16 308.63 207.28Q299.05 213.4 284.02 213.4ZM289.24 189.81Q299.46 189.81 307.26 185.05Q315.06 180.29 319.51 171.9Q323.96 163.51 323.96 152.73Q323.96 141.8 319.51 133.45Q315.06 125.09 307.26 120.37Q299.46 115.65 289.24 115.65Q279.26 115.65 271.34 120.37Q263.42 125.09 258.98 133.37Q254.53 141.65 254.53 152.58Q254.53 163.51 258.98 171.9Q263.42 180.29 271.34 185.05Q279.26 189.81 289.24 189.81ZM422.25 213.4Q404.84 213.4 391.48 205.82Q378.11 198.23 370.57 184.74Q363.03 171.24 363.03 153.42Q363.03 135.29 370.45 121.45Q377.88 107.61 391.32 99.84Q404.77 92.07 422.41 92.07Q439.52 92.07 452.34 99.57Q465.16 107.08 472.22 119.75Q479.29 132.42 479.29 148.11Q479.29 150.44 479.29 153.24Q479.29 156.03 478.9 159.15H382.68V141.47H452.08Q451.38 128.88 443.02 121.54Q434.66 114.19 422.32 114.19Q413.51 114.19 406.02 118.09Q398.53 121.99 394.08 129.75Q389.63 137.51 389.63 149.27V155.88Q389.63 167.07 394.01 175Q398.38 182.93 405.76 187.02Q413.14 191.12 422.1 191.12Q431.94 191.12 438.66 186.66Q445.38 182.21 448.66 174.69H476.02Q472.92 185.65 465.46 194.44Q458 203.22 447.05 208.31Q436.09 213.4 422.25 213.4ZM493.51 210.6V94.87H520.58V109.67Q526.18 101.41 535.28 96.74Q544.38 92.07 555.97 92.07Q569.28 92.07 578.97 97.4Q588.66 102.73 594.1 113.25Q600.39 103.36 610.97 97.71Q621.55 92.07 634.14 92.07Q656.2 92.07 668.42 105.35Q680.64 118.63 680.64 144.69V210.6H653.72V147.32Q653.72 131.41 647.56 123.22Q641.39 115.04 628.92 115.04Q616.45 115.04 608.57 124.4Q600.68 133.77 600.68 150.79V210.6H573.77V147.32Q573.77 131.41 567.45 123.22Q561.13 115.04 548.66 115.04Q536.34 115.04 528.46 124.4Q520.58 133.77 520.58 150.79V210.6ZM737.06 213.4Q723.66 213.4 714.25 208.65Q704.84 203.91 699.94 195.93Q695.04 187.96 695.04 178.63Q695.04 160.27 708.31 150.31Q721.58 140.35 743.14 140.35Q753.02 140.35 760.57 141.79Q768.13 143.23 772.88 144.79V139.43Q772.88 126.32 765.67 120.03Q758.46 113.73 746.84 113.73Q738.08 113.73 731.4 117.29Q724.72 120.85 722.92 129.84H697Q698.4 117.39 705.4 109Q712.4 100.61 723.25 96.34Q734.1 92.07 746.84 92.07Q772.25 92.07 786.1 104.64Q799.95 117.21 799.95 139.43V168.59Q799.95 177.29 801 181.41Q802.05 185.53 804.5 186.57Q806.96 187.62 811.01 187.62H812.26V210.6H806.31Q794.35 210.6 786.47 207.17Q778.59 203.74 775.34 193.6Q769.6 202.09 760.07 207.75Q750.54 213.4 737.06 213.4ZM742.68 192.35Q751.12 192.35 757.15 188.35Q763.17 184.35 766.88 177.62Q770.58 170.89 771.66 163Q766.67 161.52 759.77 160.2Q752.86 158.87 745.84 158.87Q734.53 158.87 728.44 163.73Q722.34 168.59 722.34 176.63Q722.34 183.43 727.74 187.89Q733.13 192.35 742.68 192.35ZM823.44 210.6V94.87H850.51V210.6ZM823.08 74.67V46.5H851.02V74.67ZM868 210.6V94.87H895.07V112.94Q900.75 103.28 910.71 97.67Q920.68 92.07 933.66 92.07Q954.96 92.07 966.86 105.35Q978.77 118.63 978.77 144.69V210.6H951.7V147.32Q951.7 131.41 945.19 123.22Q938.67 115.04 925.34 115.04Q912.24 115.04 903.65 124.4Q895.07 133.77 895.07 150.79V210.6Z"/></symbol></svg>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="logo-link" href="b-brume.html" aria-label="Demain, accueil"><svg class="logo" viewBox="0 0 1003 256" aria-hidden="true"><use href="#logo"/></svg></a>
+<div class="actions">
+<button class="icon-btn" id="privacy" aria-label="Masquer les montants" aria-pressed="false"><i class="ph-light ph-eye" aria-hidden="true"></i></button>
+<button class="icon-btn" id="theme" aria-label="Thème sombre" aria-pressed="true"><i class="ph-light ph-moon" aria-hidden="true"></i></button>
+<button class="icon-btn mobile-only" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+<button class="add-btn" aria-label="Ajouter une transaction"><i class="ph-light ph-plus" aria-hidden="true"></i><span class="add-label">Ajouter une transaction</span></button>
+</div>
+</header>
+
+<main id="contenu" class="page page-wide">
+<nav class="mock-bar" aria-label="Écrans de la maquette">
+<span>Maquette, données fictives :</span>
+<a href="#grille" data-screen-link="grille">/calendar</a>
+<a href="#lignes" data-screen-link="lignes">/calendar/lines</a>
+<a href="#a-regler" data-screen-link="a-regler">/planned/due</a>
+<a href="#lier" data-screen-link="lier">/planned/link</a>
+<label><input type="checkbox" id="mock-no-checking">Aucun compte courant</label>
+<label><input type="checkbox" id="mock-nothing-due">Rien à régler</label>
+</nav>
+
+<!-- /calendar and /calendar/lines share the month header. -->
+<section class="screen" id="screen-calendar" aria-labelledby="cal-h1">
+<div class="title-row">
+<div class="title-line">
+<h1 id="cal-h1">Calendrier</h1>
+<div class="page-actions"><a class="calendar-link" href="#a-regler" id="due-link" aria-label="À régler, 4 à régler">À régler (4)</a><a class="calendar-link" href="#grille">Éléments planifiés</a></div>
+</div>
+</div>
+<div class="cal-tools" id="cal-tools">
+<div class="cal-nav">
+<button class="icon-plain" type="button" id="prev-month"><i class="ph-light ph-caret-left" aria-hidden="true"></i></button>
+<h2 class="cal-month" id="month-name" aria-live="polite"></h2>
+<button class="icon-plain" type="button" id="next-month"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button>
+</div>
+<nav class="cal-views" aria-label="Vue du calendrier"><div class="seg is-two" id="view-seg"><span class="seg-indicator" aria-hidden="true"></span><a href="#grille" id="view-grid">Grille</a><a href="#lignes" id="view-lines">Lignes</a></div></nav>
+<div class="field cal-account">
+<label for="account">Solde quotidien</label>
+<div class="affix"><select class="input" id="account" aria-describedby="account-hint"><option>Comptes courants, EUR</option><option>Compte courant, EUR</option><option>Livret A, EUR</option></select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<p class="hint" id="account-hint">Uniquement les transactions réelles et les éléments planifiés datés.</p>
+</div>
+</div>
+<div id="cal-body"></div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen" id="screen-due" aria-labelledby="due-h1" hidden>
+<div class="title-row">
+<div class="title-line"><h1 id="due-h1" tabindex="-1">À régler</h1></div>
+<p class="page-intro">Les occurrences arrivées à échéance. Vérifiez la date et le montant, puis marquez chacune comme payée, reçue ou virée.</p>
+</div>
+<div class="due-sections" id="due-body"></div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen" id="screen-link" aria-labelledby="link-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#grille"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Retour au calendrier</a>
+<div class="title-line"><h1 id="link-h1">Lier une transaction</h1></div>
+</div>
+<div id="link-body"></div>
+<div class="bottom-clearance"></div>
+</section>
+</main>
+
+<div class="toast-region" id="toasts" aria-live="polite"></div>
+
+<dialog class="dialog" id="change-dialog" aria-labelledby="change-title">
+<form method="dialog" class="dialog-body">
+<h2 id="change-title"></h2>
+<p>Seule cette occurrence change. Les autres occurrences restent comme prévu.</p>
+<div class="field"><label for="new-date">Nouvelle date <span class="opt">(facultatif)</span></label><div class="affix"><input class="input" id="new-date" placeholder="jj/mm/aaaa" aria-describedby="new-date-hint"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div><p class="hint" id="new-date-hint">Laissez vide pour garder la date prévue.</p></div>
+<div class="field"><label for="new-amount">Nouveau montant <span class="opt">(facultatif)</span></label><div class="affix"><input class="input is-amount" id="new-amount" inputmode="decimal" aria-describedby="new-amount-hint"><span class="suffix">€</span></div><p class="hint" id="new-amount-hint">Sans signe : le type donne le sens. Laissez vide pour garder le montant prévu.</p></div>
+<div class="dialog-actions" style="justify-content:flex-start"><button class="btn btn-primary" value="save">Enregistrer</button><button class="btn btn-secondary" value="skip">Ignorer cette occurrence</button><button class="btn btn-link" value="cancel">Annuler</button></div>
+</form>
+</dialog>
+
+<nav class="nav-float desktop-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i>Aperçu</a>
+<a class="nav-item" href="#grille" data-calendar-nav><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>Calendrier</a>
+<a class="nav-item" href="#"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i>Transactions</a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i>Comptes</a>
+<a class="nav-item" href="#"><i class="ph-light ph-upload-simple" aria-hidden="true"></i>Imports</a>
+<a class="nav-item" href="#"><i class="ph-light ph-calendar-check" aria-hidden="true"></i>Prévu</a>
+<a class="nav-item" href="#"><i class="ph-light ph-chart-line" aria-hidden="true"></i>Simulations</a>
+<span class="nav-separator" aria-hidden="true"></span>
+<a class="settings-btn" href="#" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></a>
+</nav>
+<nav class="nav-float mobile-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i><span>Aperçu</span></a>
+<a class="nav-item" href="#grille" data-calendar-nav><i class="ph-light ph-calendar-blank" aria-hidden="true"></i><span>Calendrier</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i><span>Comptes</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-chart-line" aria-hidden="true"></i><span>Simulations</span></a>
+</nav>
+
+<script>
+const root=document.documentElement;
+const TODAY='2026-12-11';
+// Synthetic month: December 2026 on the checking accounts. Kinds: expense, income, transfer.
+const START_BALANCE=123500;
+const ENTRIES=[
+{id:'e1',date:'2026-12-01',name:'Loyer',cat:'housing',amount:-65000,real:true,status:'confirmed',type:'expense'},
+{id:'e2',date:'2026-12-02',name:'Monoprix',cat:'groceries',amount:-8430,real:true},
+{id:'e3',date:'2026-12-03',name:'Navigo',cat:'transport',amount:-8640,real:true,status:'confirmed',type:'expense'},
+{id:'e4',date:'2026-12-04',name:'Pharmacie',cat:'other',amount:-1850,real:true},
+{id:'e5',date:'2026-12-06',name:'Marché',cat:'groceries',amount:-5610,real:true},
+{id:'e6',date:'2026-12-07',name:'Remboursement santé',cat:'other',amount:2400,real:true},
+{id:'e7',date:'2026-12-07',name:'Librairie',cat:'other',amount:-3920,real:true},
+{id:'o1',date:'2026-12-08',name:'Internet',cat:'subscription',amount:-2999,real:false,status:'overdue',type:'expense'},
+{id:'e8',date:'2026-12-08',name:'Remboursement mutuelle',cat:'other',amount:12000,real:true},
+{id:'o2',date:'2026-12-09',name:'Carburant',cat:'provision',amount:-4230,real:false,status:'partial',type:'expense',detail:'Provision · reste 42,30 € sur 90,00 €'},
+{id:'e9',date:'2026-12-09',name:'Station Total',cat:'transport',amount:-4770,real:true,status:'confirmed',type:'expense'},
+{id:'o3',date:'2026-12-10',name:"Facture d'eau",cat:'housing',amount:-4250,real:false,status:'planned',type:'expense'},
+{id:'o4',date:'2026-12-11',name:'Virement épargne',cat:'savings',amount:-20000,real:false,status:'planned',type:'transfer',account:'Compte courant vers Livret A'},
+{id:'o5',date:'2026-12-15',name:'Assurance auto',cat:'transport',amount:-4820,real:false,status:'planned',type:'expense'},
+{id:'o6',date:'2026-12-16',name:'Téléphone',cat:'subscription',amount:-1599,real:false,status:'planned',type:'expense'},
+{id:'o7',date:'2026-12-20',name:'Streaming',cat:'subscription',amount:-1349,real:false,status:'cancelled',type:'expense'},
+{id:'o8',date:'2026-12-22',name:'Électricité',cat:'housing',amount:-6400,real:false,status:'planned',type:'expense'},
+{id:'o9',date:'2026-12-28',name:'Salaire',cat:'other',amount:245000,real:false,status:'planned',type:'income'}];
+// Unlinked transactions of Compte courant, the candidates of the Link page.
+const CANDIDATES=[
+{date:'2026-12-04',name:'Pharmacie',amount:-1850},{date:'2026-12-07',name:'Librairie',amount:-3920},{date:'2026-12-02',name:'Monoprix',amount:-8430}];
+const STATUS={planned:['Prévu'],partial:['Partiel'],confirmed:['Confirmé'],overdue:['En retard','ph-warning'],cancelled:['Annulé']};
+const ACTION={expense:['Marquer comme payé','Marquage comme payé…','payé'],income:['Marquer comme reçu','Marquage comme reçu…','reçu'],transfer:['Marquer comme viré','Marquage comme viré…','viré']};
+const state={month:'2026-12',selected:'2026-12-08',noChecking:false,nothingDue:false,linkFor:'o1'};
+
+// Formatting: Intl, then U+00A0 for the thousands (section 22) and U+2212 for minus.
+const nf=(sign)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',signDisplay:sign});
+const fix=s=>s.replace(/ /g,' ').replace(/^-/,'−').replace(/^\+/,'+');
+const money=(m,sign='auto')=>fix(nf(sign).format(m/100));
+const plain=m=>fix(nf('never').format(Math.abs(m)/100));
+const forName=(m)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',currencyDisplay:'code',signDisplay:'auto'}).format(m/100).replace(/ /g,' ');
+const d=iso=>new Date(iso+'T12:00:00');
+const fmt=(iso,o)=>new Intl.DateTimeFormat('fr-FR',o).format(d(iso));
+const shortDate=iso=>fmt(iso,{weekday:'short',day:'numeric',month:'short'});
+const longDate=iso=>{const s=fmt(iso,{weekday:'long',day:'numeric',month:'long',year:'numeric'});return s[0].toUpperCase()+s.slice(1)};
+const dayMonth=iso=>fmt(iso,{day:'numeric',month:'long'});
+const isoOf=(y,m,day)=>`${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+const monthLabel=ym=>fmt(ym+'-01',{month:'long',year:'numeric'});
+const shiftMonth=(ym,n)=>{const [y,m]=ym.split('-').map(Number);const t=new Date(y,m-1+n,1);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`};
+const amt=(text,big)=>{if(!big)return `<span class="amount" data-amount>${text}</span>`;const i=text.lastIndexOf(',');return `<span class="amount" data-amount>${text.slice(0,i)}<span class="dim">${text.slice(i)}</span></span>`};
+
+// End-of-day balance of every day: real transactions and dated planned items only (ADR-011).
+function balances(){const out={};let b=START_BALANCE;const days=[...new Set(ENTRIES.map(e=>e.date))].sort();for(const iso of days){for(const e of ENTRIES)if(e.date===iso&&e.status!=='cancelled')b+=e.amount;out[iso]=b}return out}
+function balanceOn(iso){const bs=balances();let b=START_BALANCE;for(const k of Object.keys(bs).sort())if(k<=iso)b=bs[k];return b}
+const entriesOn=iso=>ENTRIES.filter(e=>e.date===iso);
+const isOccurrence=e=>Boolean(e.type)&&!e.real||e.status==='confirmed';
+const tag=s=>{if(!s)return '';const [w,icon]=STATUS[s];return `<span class="tag${s==='cancelled'?' is-muted':''}${s==='overdue'?' is-warning':''}">${icon?`<i class="ph-light ${icon}" aria-hidden="true"></i>`:''}${w}</span>`};
+const amountOf=e=>e.type==='transfer'?`<span class="cal-amount"><i class="ph-light ph-arrows-left-right" aria-label="Virement interne"></i>${amt(plain(e.amount))}</span>`:`<span class="cal-amount">${amt(money(e.amount,'exceptZero'))}</span>`;
+const accountOf=e=>e.account||'Compte courant';
+function actionsOf(e){if(e.real||e.status==='confirmed')return '';const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});if(e.status==='cancelled')return `<button class="btn btn-secondary" type="button" data-restore="${e.id}" aria-label="Rétablir comme prévu, ${e.name}, ${when}">Rétablir comme prévu</button>`;const [label]=ACTION[e.type];const link=e.type==='transfer'?'':`<a class="btn btn-secondary" href="#lier" data-link="${e.id}" aria-label="Lier une transaction, ${e.name}, ${when}">Lier une transaction</a>`;return `<button class="btn btn-secondary" type="button" data-mark="${e.id}" aria-label="${label}, ${e.name}, ${when}">${label}</button>${link}<button class="btn btn-secondary" type="button" data-change="${e.id}" aria-label="Modifier, ${e.name}, ${when}">Modifier</button>`}
+const counts=list=>{const r=list.filter(e=>e.real).length,p=list.filter(e=>!e.real).length;return {r,p}};
+const kindWord=e=>e.real?'Réel':'Prévu, daté';
+
+function cellName(iso,list,bal){const {r,p}=counts(list);const parts=[dayMonth(iso)];if(iso===TODAY)parts.push("aujourd'hui");parts.push(`solde de fin de journée ${forName(bal)}`);if(r)parts.push(`${r} ${r>1?'réelles':'réelle'}`);if(p)parts.push(`${p} ${p>1?'prévues':'prévue'}`);if(!r&&!p)parts.push('aucune écriture');if(bal<0)parts.push('sous zéro');return parts.join(', ')}
+
+function renderGrid(){const [y,m]=state.month.split('-').map(Number);const first=new Date(y,m-1,1);const lead=(first.getDay()+6)%7;const days=new Date(y,m,0).getDate();
+const wd=[['lun.','lundi'],['mar.','mardi'],['mer.','mercredi'],['jeu.','jeudi'],['ven.','vendredi'],['sam.','samedi'],['dim.','dimanche']];
+let cells='';const total=Math.ceil((lead+days)/7)*7;let rows='';
+for(let i=0;i<total;i++){const day=i-lead+1;let c;if(day<1||day>days){c='<div class="cal-cell is-out" role="gridcell"></div>'}else{const iso=isoOf(y,m,day);const list=entriesOn(iso);const bal=balanceOn(iso);const {r,p}=counts(list);const today=iso===TODAY;const sel=iso===state.selected;
+const dots=list.slice(0,4).map(e=>`<span class="cat-dot cat-${e.cat}"></span>`).join('')+(list.length>4?`<span class="cal-counts">+${list.length-4}</span>`:'');
+c=`<div class="cal-cell" role="gridcell" data-date="${iso}" tabindex="-1" aria-selected="${sel}"${today?' aria-current="date"':''} aria-label="${cellName(iso,list,bal)}">
+<div class="cal-top" aria-hidden="true"><span class="cal-num${today?' today-mark':''}">${day}</span>${today?'<span class="cal-today-word">Aujourd\'hui</span>':''}</div>
+<div class="cal-bal" aria-hidden="true">${amt(money(bal))}</div>${bal<0?'<div class="cal-flag" aria-hidden="true">Sous zéro</div>':''}
+<div class="cal-foot" aria-hidden="true"><div class="cal-counts">${r?`<div>${r} ${r>1?'réelles':'réelle'}</div>`:''}${p?`<div class="is-planned"><span class="cal-dash"></span>${p} ${p>1?'prévues':'prévue'}</div>`:''}</div><div class="cal-dots">${dots}</div></div>
+<div class="cal-glyphs" aria-hidden="true">${r?'<span class="cal-glyph is-real"></span>':''}${p?'<span class="cal-glyph is-planned"></span>':''}${bal<0?'<span class="cal-glyph is-below"></span>':''}</div></div>`}
+cells+=c;if(i%7===6){rows+=`<div role="row" style="display:contents">${cells}</div>`;cells=''}}
+return `<div class="cal-card is-grid"><p class="cal-legend" id="cal-legend">Point plein : écritures réelles. Anneau creux : écritures prévues. Losange : sous zéro.</p>
+<div class="cal-grid" role="grid" aria-label="${monthLabel(state.month)}" aria-describedby="cal-legend"><div role="row" style="display:contents">${wd.map(([s,l])=>`<div class="cal-wd" role="columnheader" aria-label="${l}">${s}</div>`).join('')}</div>${rows}</div></div>
+<section class="cal-card cal-details" id="cal-details" aria-labelledby="day-heading" aria-live="polite"></section>`}
+
+function entryRow(e){return `<div class="cal-entry${e.real?'':' is-planned'}${e.status==='cancelled'?' is-cancelled':''}" role="listitem"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><div class="cal-what"><p class="name">${e.name}</p><p class="detail">${accountOf(e)}${e.detail?' · '+e.detail:''}</p></div><span class="cal-kind">${kindWord(e)}${tag(e.status)}</span>${tag(e.status)}${amountOf(e)}<div class="cal-acts">${actionsOf(e)}</div></div>`}
+
+function renderDetails(){const box=document.getElementById('cal-details');if(!box)return;const iso=state.selected;const list=entriesOn(iso);const bal=balanceOn(iso);const {r,p}=counts(list);const cnt=[r&&`${r} ${r>1?'réelles':'réelle'}`,p&&`${p} ${p>1?'prévues':'prévue'}`].filter(Boolean).join(', ');
+box.innerHTML=`<h3 id="day-heading">${longDate(iso)}${iso===TODAY?'<span class="cal-today-word">Aujourd\'hui</span>':''}</h3>
+<p class="cal-day-balance">${amt(money(bal),true)}</p><p class="cal-day-label"><span>Solde de fin de journée</span>${bal<0?'<span class="is-below">Sous zéro</span>':''}</p>
+${list.length?`<p class="cal-entries-title" id="entries-title">${cnt}</p><div role="list" aria-labelledby="entries-title">${list.map(entryRow).join('')}</div>`:'<p class="cal-none">Aucune écriture ce jour-là.</p>'}`;syncAmounts()}
+
+function renderLines(){const [y,m]=state.month.split('-').map(Number);const list=ENTRIES.filter(e=>e.date.startsWith(state.month)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length)return `<div class="cal-card"><div class="empty"><span class="empty-icon"><i class="ph-light ph-list" aria-hidden="true"></i></span><p>Aucune ligne ce mois-ci.</p></div></div>`;
+const lastOfDay=(e,i)=>i===list.length-1||list[i+1].date!==e.date;
+const bal=e=>{const b=balanceOn(e.date);return `${amt(money(b))}${b<0?'<span class="is-below">Sous zéro</span>':''}`};
+const rows=list.map((e,i)=>{const acts=actionsOf(e);return `<tr class="${e.real?'':'is-planned'}${e.status==='cancelled'?' is-cancelled':''}"><td>${shortDate(e.date)}</td><td><span class="desc"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><span class="name">${e.name}</span></span></td><td>${accountOf(e)}</td><td>${kindWord(e)}</td><td>${tag(e.status)}</td><td class="num">${amountOf(e)}</td><td class="num cal-bal-cell">${lastOfDay(e,i)?bal(e):''}</td></tr>${acts?`<tr class="cal-acts-row"><td colspan="7"><div class="cal-acts">${acts}</div></td></tr>`:''}`}).join('');
+const stack=list.map((e,i)=>`<li class="${e.real?'':'is-planned'}${e.status==='cancelled'?' is-cancelled':''}"><span class="cat-dot cat-${e.cat}" aria-hidden="true"></span><p><span class="when">${shortDate(e.date)}</span> <span class="name">${e.name}</span></p>${amountOf(e)}<p class="meta">${kindWord(e)} · ${accountOf(e)} ${tag(e.status)}</p>${lastOfDay(e,i)?`<p class="after">Solde après la journée : ${amt(money(balanceOn(e.date)))}${balanceOn(e.date)<0?'<span class="is-below">Sous zéro</span>':''}</p>`:''}${actionsOf(e)?`<div class="cal-acts">${actionsOf(e)}</div>`:''}</li>`).join('');
+return `<div class="cal-card"><table class="data-table cal-lines"><caption>Lignes de ${monthLabel(state.month)}</caption><thead><tr><th style="width:96px">Date</th><th>Description</th><th style="width:136px">Compte</th><th style="width:96px">Nature</th><th style="width:120px">Statut</th><th class="num" style="width:112px">Montant</th><th class="num" style="width:144px">Solde en fin de journée</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="cal-stack"><h2>Lignes de ${monthLabel(state.month)}</h2><ul>${stack}</ul></div></div>`}
+
+function renderNoChecking(){return `<div class="cal-card"><div class="empty"><span class="empty-icon"><i class="ph-light ph-wallet" aria-hidden="true"></i></span><p>Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien.</p><a class="btn btn-secondary" href="#">Ajouter un compte</a></div></div>`}
+
+function renderCalendar(view){document.getElementById('month-name').textContent=monthLabel(state.month).replace(/^./,c=>c.toUpperCase());
+document.getElementById('prev-month').setAttribute('aria-label',`Mois précédent, ${monthLabel(shiftMonth(state.month,-1))}`);
+document.getElementById('next-month').setAttribute('aria-label',`Mois suivant, ${monthLabel(shiftMonth(state.month,1))}`);
+const g=document.getElementById('view-grid'),l=document.getElementById('view-lines');g.toggleAttribute('aria-current',view==='grille');l.toggleAttribute('aria-current',view==='lignes');if(view==='grille')g.setAttribute('aria-current','page');else l.setAttribute('aria-current','page');
+document.getElementById('view-seg').style.setProperty('--active-index',view==='grille'?0:1);
+document.title=`${view==='grille'?'Calendrier':'Lignes du calendrier'}, ${monthLabel(state.month)} | Demain`;
+const body=document.getElementById('cal-body');body.innerHTML=state.noChecking?renderNoChecking():view==='grille'?renderGrid():renderLines();
+if(view==='grille'&&!state.noChecking){renderDetails();wireGrid()}syncAmounts()}
+
+// Grid keyboard: one tab stop, roving tabindex, the date picker model (section 18).
+function wireGrid(){const grid=document.querySelector('.cal-grid');const cells=[...grid.querySelectorAll('.cal-cell[data-date]')];const entry=cells.find(c=>c.dataset.date===state.selected)||cells.find(c=>c.dataset.date===TODAY)||cells[0];entry.tabIndex=0;
+const select=c=>{state.selected=c.dataset.date;cells.forEach(x=>x.setAttribute('aria-selected',String(x===c)));renderDetails()};
+const move=(c,to)=>{c.tabIndex=-1;to.tabIndex=0;to.focus()};
+cells.forEach((c,i)=>{c.addEventListener('click',()=>{move(cells.find(x=>x.tabIndex===0)||c,c);select(c)});
+c.addEventListener('keydown',e=>{const k=e.key;const dow=(i+(7-cells.length%7))%7;let j=null;
+if(k==='ArrowLeft')j=i-1;else if(k==='ArrowRight')j=i+1;else if(k==='ArrowUp')j=i-7;else if(k==='ArrowDown')j=i+7;else if(k==='Home'){const w=(new Date(c.dataset.date+'T12:00').getDay()+6)%7;j=i-w}else if(k==='End'){const w=(new Date(c.dataset.date+'T12:00').getDay()+6)%7;j=i+6-w}
+else if(k==='PageUp'||k==='PageDown'){e.preventDefault();const day=+c.dataset.date.slice(8);state.month=shiftMonth(state.month,(k==='PageUp'?-1:1)*(e.shiftKey?12:1));const [y,m]=state.month.split('-').map(Number);state.selected=isoOf(y,m,Math.min(day,new Date(y,m,0).getDate()));renderCalendar('grille');document.querySelector('.cal-cell[tabindex="0"]')?.focus();return}
+else if(k==='Enter'||k===' '){e.preventDefault();select(c);return}else return;
+e.preventDefault();j=Math.max(0,Math.min(cells.length-1,j));move(c,cells[j])})})}
+
+function dueLists(){const open=ENTRIES.filter(e=>!e.real&&['planned','partial','overdue'].includes(e.status));const soonEnd='2026-12-18';return {due:open.filter(e=>e.date<=TODAY),soon:open.filter(e=>e.date>TODAY&&e.date<=soonEnd)}}
+function dueCard(e){const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const [label]=ACTION[e.type];const partial=e.status==='partial';
+return `<article class="due-card" data-due="${e.id}" aria-labelledby="due-${e.id}"><div class="due-what"><p class="line"><span id="due-${e.id}">${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Échéance le ${long}</p></div>
+<div class="field"><label for="d-${e.id}">Date<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input" id="d-${e.id}" value="${fmt(e.date,{day:'numeric',month:'short',year:'numeric'})}"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div>
+<div class="field"><label for="a-${e.id}">${partial?'Montant restant':'Montant'}<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input is-amount" id="a-${e.id}" inputmode="decimal" value="${plain(e.amount).replace(/\s?€$/,'')}" data-amount><span class="suffix">€</span></div></div>
+<button class="btn btn-secondary" type="button" data-pay="${e.id}" aria-label="${label}, ${e.name}, échéance le ${when}">${label}</button></article>`}
+function renderDue(){const {due,soon}=dueLists();const body=document.getElementById('due-body');
+if(state.nothingDue||(!due.length&&!soon.length)){body.innerHTML=`<div class="due-empty"><div class="empty"><span class="empty-icon"><i class="ph-light ph-receipt" aria-hidden="true"></i></span><p>Rien à régler.</p></div></div>`;return}
+body.innerHTML=(due.length?`<section class="due-section" aria-labelledby="due-now"><h2 id="due-now">À échéance</h2>${due.map(dueCard).join('')}</section>`:'')+(soon.length?`<section class="due-section" aria-labelledby="due-soon"><h2 id="due-soon">Dans les 7 prochains jours</h2>${soon.map(dueCard).join('')}</section>`:'');syncAmounts()}
+function syncDueCount(){const n=state.nothingDue?0:dueLists().due.length;const a=document.getElementById('due-link');a.textContent=`À régler (${n})`;a.setAttribute('aria-label',`À régler, ${n} à régler`)}
+
+function renderLink(){const e=ENTRIES.find(x=>x.id===state.linkFor);const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const due=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});
+const rows=CANDIDATES.map(c=>{const when=fmt(c.date,{day:'numeric',month:'short',year:'numeric'});const label=`Lier, ${c.name}, ${when}, ${money(c.amount)}, à ${e.name} échéance le ${due}`;return {c,when,label}});
+document.getElementById('link-body').innerHTML=`<div class="link-occ"><div><p class="line"><span>${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Prévu le ${long}</p></div><p class="planned"><span class="word">Prévu</span>${amt(money(e.amount))}</p></div>
+<form class="link-filters" role="search" aria-label="Filtrer les transactions" onsubmit="return false"><div class="field"><label for="q">Recherche</label><input class="input" id="q" placeholder="Description"></div><div class="field"><label for="from">Du</label><div class="affix"><input class="input" id="from" value="1 déc. 2026"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><div class="field"><label for="to">Au</label><div class="affix"><input class="input" id="to" value="15 déc. 2026"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><button class="btn btn-secondary">Afficher</button></form>
+<p class="link-count" role="status">${rows.length} transactions</p>
+<div class="cal-card link-list"><table class="data-table"><caption class="sr-only">Transactions non liées de Compte courant, en EUR</caption><thead><tr><th>Date</th><th>Description</th><th>Compte</th><th class="num">Montant</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map(({c,when,label})=>`<tr><td>${when}</td><td>${c.name}</td><td>Compte courant</td><td class="num">${amt(money(c.amount))}</td><td class="num"><button class="btn btn-secondary" type="button" data-link-tx="${c.name}" aria-label="${label}">Lier</button></td></tr>`).join('')}</tbody></table>
+<ul class="stack-only">${rows.map(({c,when,label})=>`<li><span class="when">${fmt(c.date,{day:'numeric',month:'short'})}</span><span>${c.name}</span>${amt(money(c.amount))}<span class="acct">Compte courant</span><button class="btn btn-secondary" type="button" data-link-tx="${c.name}" aria-label="${label}">Lier</button></li>`).join('')}</ul></div>`;syncAmounts()}
+
+// Screens follow the hash, so the view switch and the links are real links.
+function route(){const h=location.hash.slice(1)||'grille';const screen=h==='a-regler'?'due':h==='lier'?'link':'calendar';
+document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==`screen-${screen}`);
+document.querySelectorAll('[data-screen-link]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.screenLink===h));document.querySelectorAll('[data-screen-link][aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
+document.querySelectorAll('[data-calendar-nav]').forEach(a=>{if(screen==='due')a.removeAttribute('aria-current');else a.setAttribute('aria-current','page')});
+syncDueCount();if(screen==='calendar')renderCalendar(h==='lignes'?'lignes':'grille');if(screen==='due'){document.title='À régler | Demain';renderDue()}if(screen==='link'){document.title='Lier une transaction | Demain';renderLink()}}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+// Toasts (section 25).
+const region=document.getElementById('toasts');
+function toast(message){const t=document.createElement('div');t.className='toast is-entering';t.innerHTML=`<i class="ph-light ph-check-circle" aria-hidden="true"></i><p><strong>Succès.</strong> ${message}</p><button class="icon-plain" type="button" aria-label="Fermer la notification"><i class="ph-light ph-x" aria-hidden="true"></i></button>`;const close=()=>{t.classList.add('is-leaving');setTimeout(()=>t.remove(),200)};t.querySelector('button').addEventListener('click',close);region.append(t);setTimeout(close,8000)}
+function busy(btn,label,done){btn.setAttribute('aria-busy','true');btn.textContent=label;setTimeout(done,700)}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
+if(t.dataset.mark){const x=ENTRIES.find(v=>v.id===t.dataset.mark);busy(t,ACTION[x.type][1],()=>{x.real=true;x.status='confirmed';toast(`${x.name} marqué comme ${ACTION[x.type][2]}.`);route()})}
+if(t.dataset.pay){const x=ENTRIES.find(v=>v.id===t.dataset.pay);if(t.getAttribute('aria-busy'))return;busy(t,ACTION[x.type][1],()=>{const card=t.closest('.due-card');const next=card.nextElementSibling?.querySelector('[data-pay]')||card.parentElement.nextElementSibling?.querySelector('[data-pay]');x.real=true;x.status='confirmed';toast(`${x.name} marqué comme ${ACTION[x.type][2]}.`);renderDue();syncDueCount();(next?document.querySelector(`[data-pay="${next.dataset.pay}"]`):document.getElementById('due-h1'))?.focus()})}
+if(t.dataset.link){state.linkFor=t.dataset.link}
+if(t.dataset.linkTx){const x=ENTRIES.find(v=>v.id===state.linkFor);if(t.getAttribute('aria-busy'))return;busy(t,'Liaison…',()=>{x.real=true;x.status='confirmed';toast(`${t.dataset.linkTx} lié à ${x.name}.`);location.hash='grille'})}
+if(t.dataset.restore){const x=ENTRIES.find(v=>v.id===t.dataset.restore);x.status='planned';toast(`${x.name} est de nouveau prévu.`);route()}
+if(t.dataset.change){const x=ENTRIES.find(v=>v.id===t.dataset.change);opener=t;document.getElementById('change-title').textContent=`Modifier ${x.name}, ${fmt(x.date,{day:'numeric',month:'short',year:'numeric'})}`;document.getElementById('new-amount').value='';dialog.showModal()}});
+const dialog=document.getElementById('change-dialog');let opener=null;
+dialog.addEventListener('close',()=>{opener?.focus()});
+document.getElementById('prev-month').addEventListener('click',()=>{state.month=shiftMonth(state.month,-1);renderCalendar(location.hash==='#lignes'?'lignes':'grille')});
+document.getElementById('next-month').addEventListener('click',()=>{state.month=shiftMonth(state.month,1);renderCalendar(location.hash==='#lignes'?'lignes':'grille')});
+document.getElementById('mock-no-checking').addEventListener('change',e=>{state.noChecking=e.target.checked;route()});
+document.getElementById('mock-nothing-due').addEventListener('change',e=>{state.nothingDue=e.target.checked;route()});
+
+// Shell: hide amounts and the theme, as on the other Brume pages.
+let hidden=false;
+function syncAmounts(){document.querySelectorAll('[data-amount]').forEach(el=>{el.classList.toggle('is-hidden',hidden);if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden')})}
+document.getElementById('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;syncAmounts()});
+const themeBtn=document.getElementById('theme');
+function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
+themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});
+syncTheme();route();
+</script>
+</body>
+</html>
