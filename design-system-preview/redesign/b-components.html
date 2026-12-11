@@ -37,6 +37,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .card{min-width:0;background:var(--surface);border-radius:var(--radius-big);padding:28px;display:grid;gap:20px;align-content:start;container-type:inline-size}
 .card>h3,.ground>h3{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.frame .card h2{font-size:var(--fs-title);line-height:var(--lh-title)}
 .ground{min-width:0;display:grid;gap:20px;align-content:start;padding:28px 0}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .stack{display:grid;gap:16px}
@@ -378,7 +379,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 .icon-plain.is-danger:hover{color:var(--negative)}
 .round-link:hover{background:var(--hover);color:var(--fg)}
 .back-link:hover{color:var(--fg)}
-.chip:not(:has(input:checked)):not(:has(input:disabled)):hover,.tile:not(:has(input:checked)):hover,.icon-chip:not(:has(input:checked)):hover{background:var(--control-fill-hover)}
+.chip:not(:has(input:checked)):not(:has(input:disabled)):not(.is-disabled):hover,.tile:not(:has(input:checked)):hover,.icon-chip:not(:has(input:checked)):hover{background:var(--control-fill-hover)}
 .chip.is-later:not(:has(input:checked)):hover,.tile.is-later:not(:has(input:checked)):hover{background:var(--hover)}
 .swatch:hover{background:var(--hover)}
 .seg label:not(:has(input:checked)):hover{color:var(--fg)}
@@ -870,7 +871,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="title-row"><div class="title-line"><h1>Comptes</h1><div class="page-actions"><span class="btn btn-secondary"><i class="ph-light ph-scales" aria-hidden="true"></i>Soldes</span><span class="btn btn-primary"><i class="ph-light ph-plus" aria-hidden="true"></i>Ajouter un compte</span></div></div></div>
 <div class="f-cards">
 <div class="stack" style="gap:inherit">
-<section class="card"><div class="row" style="justify-content:space-between"><h3>Comptes actifs</h3><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
+<section class="card"><div class="row" style="justify-content:space-between"><h2>Comptes actifs</h2><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
 <div class="list">
 <div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
 <div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
@@ -878,7 +879,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 </div></section>
 <section class="card"><details class="disclosure" style="border:0"><summary>Comptes archivés (1)<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary></details></section>
 </div>
-<section class="card"><h3>Ajouter un compte</h3>
+<section class="card"><h2>Ajouter un compte</h2>
 <div class="form-2">
 <div class="field span-2"><label>Nom</label><span class="input" style="display:flex;align-items:center;color:var(--fg-muted)">Nom du compte</span></div>
 <fieldset class="span-2"><legend class="field-legend">Type</legend><div class="chips"><span class="chip is-chosen">Courant</span><span class="chip">Épargne</span><span class="chip">Autre</span></div></fieldset>
@@ -900,7 +901,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 <div class="title-row"><div class="title-line"><h1>Comptes</h1><div class="page-actions"><span class="btn btn-secondary"><i class="ph-light ph-scales" aria-hidden="true"></i>Soldes</span><span class="btn btn-primary"><i class="ph-light ph-plus" aria-hidden="true"></i>Ajouter un compte</span></div></div></div>
 <div class="f-cards">
 <div class="stack" style="gap:inherit">
-<section class="card"><div class="row" style="justify-content:space-between"><h3>Comptes actifs</h3><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
+<section class="card"><div class="row" style="justify-content:space-between"><h2>Comptes actifs</h2><span class="round-link"><i class="ph-light ph-arrow-up-right" aria-hidden="true"></i></span></div>
 <div class="list">
 <div class="list-row"><div><p class="list-name">Compte courant</p><p class="list-detail">Courant · EUR</p></div><p class="list-amount"><span class="amount" data-amount>2&nbsp;318<span class="dim">,42&nbsp;€</span></span></p></div>
 <div class="list-row"><div><p class="list-name">Livret A</p><p class="list-detail">Plafond 22&nbsp;950,00&nbsp;€ (rempli à 37&nbsp;%)</p><div class="meter"><span style="width:37%"></span></div></div><p class="list-amount"><span class="amount" data-amount>8&nbsp;563<span class="dim">,94&nbsp;€</span></span></p></div>
@@ -908,7 +909,7 @@ input:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid 
 </div></section>
 <section class="card"><details class="disclosure" style="border:0"><summary>Comptes archivés (1)<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary></details></section>
 </div>
-<section class="card"><h3>Ajouter un compte</h3>
+<section class="card"><h2>Ajouter un compte</h2>
 <div class="form-2">
 <div class="field span-2"><label>Nom</label><span class="input" style="display:flex;align-items:center;color:var(--fg-muted)">Nom du compte</span></div>
 <fieldset class="span-2"><legend class="field-legend">Type</legend><div class="chips"><span class="chip is-chosen">Courant</span><span class="chip">Épargne</span><span class="chip">Autre</span></div></fieldset>
