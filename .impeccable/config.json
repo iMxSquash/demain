@@ -11,6 +11,42 @@
         ],
         "createdAt": "2026-11-12T15:02:26.914Z",
         "reason": "Claude, 2026-11-12: the flagged pair (#090909 on #242424) is the selected segment label on the sliding ::before pill (#ffffff in dark, 19.9:1), which the detector cannot see; the page computes its own contrast table, 54 pairs, 0 below threshold"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-components.html"
+        ],
+        "createdAt": "2026-12-11T11:00:01.965Z",
+        "reason": "agent: skeleton shimmer is the 1500 ms band of DESIGN.md section 6 and 25, removed under reduced motion"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-components.html"
+        ],
+        "createdAt": "2026-12-11T11:00:01.980Z",
+        "reason": "agent: the mist comes from brume.css, approved by the owner on 10 Dec 2026 (DESIGN.md section 22)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-components.html"
+        ],
+        "createdAt": "2026-12-11T11:00:01.995Z",
+        "reason": "agent: flagged boxes are 44-48 px controls with centred text, full-height pills, rule-separated disclosures and inert page frames; padding values are specified in DESIGN.md section 25"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-components.html"
+        ],
+        "createdAt": "2026-12-11T11:00:02.009Z",
+        "reason": "agent: static resolver pairs on-primary with control fills it never sits on (:has(input:checked) not resolved); rendered contrast measured in the page, every pair above threshold (DESIGN.md section 25)"
       }
     ]
   }
