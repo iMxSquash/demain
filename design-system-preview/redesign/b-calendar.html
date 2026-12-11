@@ -261,7 +261,8 @@ main.page{container:page/inline-size}
 .back-link:hover,.mock-bar a:hover{color:var(--fg)}
 .cal-views a:not([aria-current="page"]):hover{color:var(--fg)}
 .input:hover{border-color:var(--fg)}
-.cal-cell:not(.is-out):not([aria-selected="true"]):hover{background:var(--hover)}
+/* control, not hover: text-muted on hover over surface is 4.32:1 in dark, on control 4.66:1. */
+.cal-cell:not(.is-out):not([aria-selected="true"]):hover{background:var(--control)}
 .data-table tbody tr:hover{background:var(--hover)}
 }
 @media(max-width:760px){
