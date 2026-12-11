@@ -259,8 +259,6 @@ main.page{container:page/inline-size}
 .btn.btn-icon{width:44px;min-width:44px;padding:0;font-size:20px;justify-self:start}
 .due-card .btn.btn-icon{width:44px}
 .link-list li .btn.btn-icon{width:44px;justify-self:end}
-input[type=date]::-webkit-calendar-picker-indicator{opacity:0}
-[data-theme=dark] input[type=date]{color-scheme:dark}
 .due-card{grid-template-columns:minmax(0,1fr) 176px 160px 44px}
 @container page (max-width:767px){.due-card{grid-template-columns:minmax(0,1fr)}}
 /* Wide screens: the day details sit beside the grid. */
@@ -304,6 +302,40 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:0}
 .cal-views a{min-height:44px}
 .cal-account{width:auto;margin-left:0}
 }
+
+/* Kit (b-components.html): tooltip, picker field and date picker. */
+.anchor{position:relative}
+[data-tip]::after{content:attr(data-tip) / "";position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translate(-50%,4px);padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-float);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:400;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms ease-out,transform 120ms ease-out}
+[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+/* At the right edge of a row or card, the tooltip aligns to the button's right edge. */
+:is(.cal-acts>:last-child,.due-card .btn-icon,.link-list .btn-icon,.link-filters .btn-icon)::after{left:auto;right:0;transform:translateY(4px)}
+:is(.cal-acts>:last-child,.due-card .btn-icon,.link-list .btn-icon,.link-filters .btn-icon):focus-visible::after{transform:none}
+@media(hover:hover) and (pointer:fine){[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:400ms}:is(.cal-acts>:last-child,.due-card .btn-icon,.link-list .btn-icon,.link-filters .btn-icon):hover::after{transform:none}}
+.picker{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker i{font-size:20px;color:var(--fg-muted);flex:none}
+.pop{background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);padding:6px;color:var(--fg)}
+.pop.is-floating{position:absolute;z-index:6;top:calc(100% + 6px)}
+.pop[hidden]{display:none}
+.datepicker{width:min(332px,calc(100vw - 32px));padding:12px}
+.datepicker.is-floating{left:50%;transform:translateX(-50%)}
+.datepicker.is-floating.is-opening{animation:pop-in-centred 200ms var(--ease-enter)}
+@keyframes pop-in-centred{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translateX(-50%)}}
+.dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.dp-head h3{font-size:var(--fs-body);font-weight:400}
+.dp-grid{display:grid;grid-template-columns:repeat(7,44px);justify-content:center}
+.dp-grid .wd{height:32px;display:grid;place-items:center;font-size:var(--fs-caption);color:var(--fg-muted)}
+.day{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--fg);font-size:var(--fs-body);display:grid;place-items:center;cursor:pointer;transition:background-color 160ms ease-out}
+.day[aria-pressed="true"]{background:var(--btn);color:var(--on-btn)}
+.day:focus-visible{outline:2px solid var(--ring);outline-offset:2px;z-index:1}
+@media(hover:hover) and (pointer:fine){.day:not([aria-pressed="true"]):hover{background:var(--control-fill-hover)}}
+.dp-foot{display:flex;justify-content:center;margin-top:4px;border-top:1px solid var(--line);padding-top:4px}
+/* View switch with icons: 56 px segments, the name in the tooltip. */
+.cal-views a{min-width:56px;padding:0 16px;font-size:20px}
+.cal-lines .desc .name{white-space:nowrap}
+/* Line view: the hover fill gets the row radius instead of square edges. */
+.cal-lines tbody td:first-child{border-radius:12px 0 0 12px}.cal-lines tbody td:last-child{border-radius:0 12px 12px 0}
+@media(prefers-reduced-motion:reduce){.datepicker.is-floating.is-opening{animation:none}[data-tip]::after{transition:none}}
 </style>
 </head>
 <body>
@@ -344,7 +376,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:0}
 <h2 class="cal-month" id="month-name" aria-live="polite"></h2>
 <button class="icon-plain" type="button" id="next-month"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button>
 </div>
-<nav class="cal-views" aria-label="Vue du calendrier"><div class="seg is-two" id="view-seg"><span class="seg-indicator" aria-hidden="true"></span><a href="#grille" id="view-grid">Grille</a><a href="#lignes" id="view-lines">Lignes</a></div></nav>
+<nav class="cal-views" aria-label="Vue du calendrier"><div class="seg is-two" id="view-seg"><span class="seg-indicator" aria-hidden="true"></span><a href="#grille" id="view-grid" aria-label="Grille" data-tip="Grille"><i class="ph-light ph-calendar-dots" aria-hidden="true"></i></a><a href="#lignes" id="view-lines" aria-label="Lignes" data-tip="Lignes"><i class="ph-light ph-list" aria-hidden="true"></i></a></div></nav>
 <div class="field cal-account">
 <label for="account">Solde quotidien</label>
 <div class="affix"><select class="input" id="account" aria-describedby="account-hint"><option>Comptes courants, EUR</option><option>Compte courant, EUR</option><option>Livret A, EUR</option></select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
@@ -380,7 +412,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:0}
 <form method="dialog" class="dialog-body">
 <h2 id="change-title"></h2>
 <p>Seule cette occurrence change. Les autres occurrences restent comme prévu.</p>
-<div class="field"><label for="new-date">Nouvelle date <span class="opt">(facultatif)</span></label><div class="affix"><input class="input" type="date" id="new-date" aria-describedby="new-date-hint"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div><p class="hint" id="new-date-hint">Laissez vide pour garder la date prévue.</p></div>
+<div class="field anchor"><label for="new-date">Nouvelle date <span class="opt">(facultatif)</span></label><button class="input picker" type="button" id="new-date" data-date="" aria-haspopup="dialog" aria-expanded="false" aria-controls="new-date-pop" aria-describedby="new-date-hint"><span></span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button><div class="pop is-floating datepicker" id="new-date-pop" role="dialog" aria-label="Choisir une date" hidden></div><p class="hint" id="new-date-hint">Laissez vide pour garder la date prévue.</p></div>
 <div class="field"><label for="new-amount">Nouveau montant <span class="opt">(facultatif)</span></label><div class="affix"><input class="input is-amount" id="new-amount" inputmode="decimal" aria-describedby="new-amount-hint"><span class="suffix">€</span></div><p class="hint" id="new-amount-hint">Sans signe : le type donne le sens. Laissez vide pour garder le montant prévu.</p></div>
 <div class="dialog-actions" style="justify-content:flex-start"><button class="btn btn-primary" value="save">Enregistrer</button><button class="btn btn-secondary" value="skip">Ignorer cette occurrence</button><button class="btn btn-link" value="cancel">Annuler</button></div>
 </form>
@@ -458,7 +490,7 @@ const entriesOn=iso=>ENTRIES.filter(e=>e.date===iso);
 const tag=s=>{if(!s)return '';const [w,icon]=STATUS[s];return `<span class="tag${s==='cancelled'?' is-muted':''}${s==='overdue'?' is-warning':''}">${icon?`<i class="ph-light ${icon}" aria-hidden="true"></i>`:''}${w}</span>`};
 const amountOf=e=>e.type==='transfer'?`<span class="cal-amount"><i class="ph-light ph-arrows-left-right" role="img" aria-label="Virement interne"></i>${amt(plain(e.amount))}</span>`:`<span class="cal-amount">${amt(money(e.amount,'exceptZero'))}</span>`;
 const accountOf=e=>e.account||'Compte courant';
-function actionsOf(e){if(e.real||e.status==='confirmed')return '';const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});if(e.status==='cancelled')return `<button class="btn btn-secondary btn-icon" type="button" title="Rétablir comme prévu" data-restore="${e.id}" aria-label="Rétablir comme prévu, ${e.name}, ${when}"><i class="ph-light ph-arrow-counter-clockwise" aria-hidden="true"></i></button>`;const [label]=ACTION[e.type];const link=e.type==='transfer'?'':`<a class="btn btn-secondary btn-icon" title="Lier une transaction" href="#lier" data-link="${e.id}" aria-label="Lier une transaction, ${e.name}, ${when}"><i class="ph-light ph-link" aria-hidden="true"></i></a>`;return `<button class="btn btn-secondary btn-icon" type="button" title="${label}" data-mark="${e.id}" aria-label="${label}, ${e.name}, ${when}"><i class="ph-light ph-check" aria-hidden="true"></i></button>${link}<button class="btn btn-secondary btn-icon" type="button" title="Modifier" data-change="${e.id}" aria-label="Modifier, ${e.name}, ${when}"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></button>`}
+function actionsOf(e){if(e.real||e.status==='confirmed')return '';const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});if(e.status==='cancelled')return `<button class="btn btn-secondary btn-icon" type="button" data-tip="Rétablir comme prévu" data-restore="${e.id}" aria-label="Rétablir comme prévu, ${e.name}, ${when}"><i class="ph-light ph-arrow-counter-clockwise" aria-hidden="true"></i></button>`;const [label]=ACTION[e.type];const link=e.type==='transfer'?'':`<a class="btn btn-secondary btn-icon" data-tip="Lier une transaction" href="#lier" data-link="${e.id}" aria-label="Lier une transaction, ${e.name}, ${when}"><i class="ph-light ph-link" aria-hidden="true"></i></a>`;return `<button class="btn btn-secondary btn-icon" type="button" data-tip="${label}" data-mark="${e.id}" aria-label="${label}, ${e.name}, ${when}"><i class="ph-light ph-check" aria-hidden="true"></i></button>${link}<button class="btn btn-secondary btn-icon" type="button" data-tip="Modifier" data-change="${e.id}" aria-label="Modifier, ${e.name}, ${when}"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></button>`}
 const counts=list=>{const r=list.filter(e=>e.real).length,p=list.filter(e=>!e.real).length;return {r,p}};
 const kindWord=e=>e.real?'Réel':'Prévu, daté';
 
@@ -519,9 +551,9 @@ e.preventDefault();j=Math.max(0,Math.min(cells.length-1,j));move(c,cells[j])})})
 function dueLists(){const open=ENTRIES.filter(e=>!e.real&&['planned','partial','overdue'].includes(e.status));const soonEnd='2026-12-18';return {due:open.filter(e=>e.date<=TODAY),soon:open.filter(e=>e.date>TODAY&&e.date<=soonEnd)}}
 function dueCard(e){const when=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const [label]=ACTION[e.type];const partial=e.status==='partial';
 return `<article class="due-card" data-due="${e.id}" aria-labelledby="due-${e.id}"><div class="due-what"><p class="line"><span id="due-${e.id}">${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Échéance le ${long}</p></div>
-<div class="field"><label for="d-${e.id}">Date<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input" type="date" id="d-${e.id}" value="${e.date}"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div>
+<div class="field anchor"><label for="d-${e.id}">Date<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label>${dateButton(`d-${e.id}`,e.date)}</div>
 <div class="field"><label for="a-${e.id}">${partial?'Montant restant':'Montant'}<span class="sr-only"> de ${e.name}, échéance le ${when}</span></label><div class="affix"><input class="input is-amount" id="a-${e.id}" inputmode="decimal" value="${plain(e.amount).replace(/\s?€$/,'')}"><span class="suffix">€</span></div></div>
-<button class="btn btn-secondary btn-icon" type="button" title="${label}" data-pay="${e.id}" aria-label="${label}, ${e.name}, échéance le ${when}"><i class="ph-light ph-check" aria-hidden="true"></i></button></article>`}
+<button class="btn btn-secondary btn-icon" type="button" data-tip="${label}" data-pay="${e.id}" aria-label="${label}, ${e.name}, échéance le ${when}"><i class="ph-light ph-check" aria-hidden="true"></i></button></article>`}
 function renderDue(){const {due,soon}=dueLists();const body=document.getElementById('due-body');
 if(state.nothingDue||(!due.length&&!soon.length)){body.innerHTML=`<div class="due-empty"><div class="empty"><span class="empty-icon"><i class="ph-light ph-receipt" aria-hidden="true"></i></span><p>Rien à régler.</p></div></div>`;return}
 body.innerHTML=(due.length?`<section class="due-section" aria-labelledby="due-now"><h2 id="due-now">À échéance</h2>${due.map(dueCard).join('')}</section>`:'')+(soon.length?`<section class="due-section" aria-labelledby="due-soon"><h2 id="due-soon">Dans les 7 prochains jours</h2>${soon.map(dueCard).join('')}</section>`:'');syncAmounts()}
@@ -530,10 +562,10 @@ function syncDueCount(){const n=state.nothingDue?0:dueLists().due.length;const a
 function renderLink(){const e=ENTRIES.find(x=>x.id===state.linkFor);const long=fmt(e.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'});const due=fmt(e.date,{day:'numeric',month:'short',year:'numeric'});
 const rows=CANDIDATES.map(c=>{const when=fmt(c.date,{day:'numeric',month:'short',year:'numeric'});const label=`Lier, ${c.name}, ${when}, ${money(c.amount)}, à ${e.name} échéance le ${due}`;return {c,when,label}});
 document.getElementById('link-body').innerHTML=`<div class="link-occ"><div><p class="line"><span>${e.name}</span>${tag(e.status)}</p><p class="detail">${accountOf(e)}. Prévu le ${long}</p></div><p class="planned"><span class="word">Prévu</span>${amt(money(e.amount))}</p></div>
-<form class="link-filters" role="search" aria-label="Filtrer les transactions" onsubmit="return false"><div class="field"><label for="q">Recherche</label><input class="input" id="q" placeholder="Description"></div><div class="field"><label for="from">Du</label><div class="affix"><input class="input" type="date" id="from" value="2026-12-01"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><div class="field"><label for="to">Au</label><div class="affix"><input class="input" type="date" id="to" value="2026-12-15"><span class="suffix"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></span></div></div><button class="btn btn-secondary btn-icon" title="Afficher" aria-label="Afficher"><i class="ph-light ph-magnifying-glass" aria-hidden="true"></i></button></form>
+<form class="link-filters" role="search" aria-label="Filtrer les transactions" onsubmit="return false"><div class="field"><label for="q">Recherche</label><input class="input" id="q" placeholder="Description"></div><div class="field anchor"><label for="from">Du</label>${dateButton('from','2026-12-01')}</div><div class="field anchor"><label for="to">Au</label>${dateButton('to','2026-12-15')}</div><button class="btn btn-secondary btn-icon" data-tip="Afficher" aria-label="Afficher"><i class="ph-light ph-magnifying-glass" aria-hidden="true"></i></button></form>
 <p class="link-count" role="status">${rows.length} transactions</p>
-<div class="cal-card link-list"><table class="data-table"><caption class="sr-only">Transactions non liées de Compte courant, en EUR</caption><thead><tr><th>Date</th><th>Description</th><th>Compte</th><th class="num">Montant</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map(({c,when,label})=>`<tr><td>${when}</td><td>${c.name}</td><td>Compte courant</td><td class="num">${amt(money(c.amount))}</td><td class="num"><button class="btn btn-secondary btn-icon" type="button" title="Lier" data-link-tx="${c.name}" aria-label="${label}"><i class="ph-light ph-link" aria-hidden="true"></i></button></td></tr>`).join('')}</tbody></table>
-<ul class="stack-only">${rows.map(({c,when,label})=>`<li><span class="when">${fmt(c.date,{day:'numeric',month:'short'})}</span><span>${c.name}</span>${amt(money(c.amount))}<span class="acct">Compte courant</span><button class="btn btn-secondary btn-icon" type="button" title="Lier" data-link-tx="${c.name}" aria-label="${label}"><i class="ph-light ph-link" aria-hidden="true"></i></button></li>`).join('')}</ul></div>`;syncAmounts()}
+<div class="cal-card link-list"><table class="data-table"><caption class="sr-only">Transactions non liées de Compte courant, en EUR</caption><thead><tr><th>Date</th><th>Description</th><th>Compte</th><th class="num">Montant</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map(({c,when,label})=>`<tr><td>${when}</td><td>${c.name}</td><td>Compte courant</td><td class="num">${amt(money(c.amount))}</td><td class="num"><button class="btn btn-secondary btn-icon" type="button" data-tip="Lier" data-link-tx="${c.name}" aria-label="${label}"><i class="ph-light ph-link" aria-hidden="true"></i></button></td></tr>`).join('')}</tbody></table>
+<ul class="stack-only">${rows.map(({c,when,label})=>`<li><span class="when">${fmt(c.date,{day:'numeric',month:'short'})}</span><span>${c.name}</span>${amt(money(c.amount))}<span class="acct">Compte courant</span><button class="btn btn-secondary btn-icon" type="button" data-tip="Lier" data-link-tx="${c.name}" aria-label="${label}"><i class="ph-light ph-link" aria-hidden="true"></i></button></li>`).join('')}</ul></div>`;syncAmounts()}
 
 // Screens follow the hash, so the view switch and the links are real links.
 function route(){const h=location.hash.slice(1)||'grille';const screen=h==='a-regler'?'due':h==='lier'?'link':'calendar';
@@ -569,7 +601,24 @@ document.getElementById('privacy').addEventListener('click',e=>{const b=e.curren
 const themeBtn=document.getElementById('theme');
 function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
 themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});
-document.addEventListener('click',e=>{if(e.target.matches('input[type=date]'))e.target.showPicker?.()});
+// Date picker of the kit (section 25): opens on a click anywhere in the field.
+const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const dpShort=iso=>iso?fmt(iso,{day:'numeric',month:'short',year:'numeric'}):'';
+function dateButton(id,iso,extra=''){return `<button class="input picker" type="button" id="${id}" data-date="${iso}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-pop" ${extra}><span>${dpShort(iso)}</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button><div class="pop is-floating datepicker" id="${id}-pop" role="dialog" aria-label="Choisir une date" hidden></div>`}
+function dpRender(pop,month,focusIso){const btn=document.getElementById(pop.id.slice(0,-4));const sel=btn.dataset.date;const [y,m]=month.split('-').map(Number);pop.dataset.month=month;
+const lead=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,len=new Date(Date.UTC(y,m,0)).getUTCDate();
+let days='';for(let d=1;d<=len;d++){const iso=isoOf(y,m,d);days+=`<button class="day${iso===TODAY?' today-mark':''}" type="button" data-day="${iso}" tabindex="-1" aria-pressed="${iso===sel}" aria-label="${d} ${MONTHS[m-1]} ${y}"${iso===TODAY?' aria-current="date"':''}>${d}</button>`}
+pop.innerHTML=`<div class="dp-head"><button class="icon-plain" type="button" data-dp-step="-1" aria-label="Mois précédent"><i class="ph-light ph-caret-left" aria-hidden="true"></i></button><h3>${MONTHS[m-1]} ${y}</h3><button class="icon-plain" type="button" data-dp-step="1" aria-label="Mois suivant"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button></div><div class="dp-grid">${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(w=>`<span class="wd" aria-hidden="true">${w}</span>`).join('')}${'<span></span>'.repeat(lead)}${days}</div><div class="dp-foot"><button class="btn btn-link" type="button" data-dp-today>Aujourd'hui</button></div>`;
+const target=pop.querySelector(`[data-day="${focusIso}"]`)||pop.querySelector('[aria-pressed="true"]')||pop.querySelector('.day');target.tabIndex=0;if(focusIso!==undefined)target.focus()}
+function dpClose(pop,refocus){if(!pop||pop.hidden)return;pop.hidden=true;const btn=document.getElementById(pop.id.slice(0,-4));btn.setAttribute('aria-expanded','false');if(refocus)btn.focus()}
+function dpOpen(btn){document.querySelectorAll('.datepicker:not([hidden])').forEach(p=>dpClose(p));const pop=document.getElementById(btn.getAttribute('aria-controls'));const start=btn.dataset.date||TODAY;pop.hidden=false;btn.setAttribute('aria-expanded','true');pop.classList.remove('is-opening');void pop.offsetWidth;pop.classList.add('is-opening');dpRender(pop,start.slice(0,7),start)}
+function dpPick(pop,iso){const btn=document.getElementById(pop.id.slice(0,-4));btn.dataset.date=iso;btn.querySelector('span').textContent=dpShort(iso);dpClose(pop,true)}
+document.addEventListener('click',e=>{const picker=e.target.closest('.picker[aria-haspopup="dialog"]');if(picker){picker.getAttribute('aria-expanded')==='true'?dpClose(document.getElementById(picker.getAttribute('aria-controls'))):dpOpen(picker);return}
+const pop=e.target.closest('.datepicker');if(!pop){document.querySelectorAll('.datepicker:not([hidden])').forEach(p=>dpClose(p));return}
+const step=e.target.closest('[data-dp-step]');if(step){const [y,m]=pop.dataset.month.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+ +step.dataset.dpStep,1));dpRender(pop,d.toISOString().slice(0,7));return}
+const day=e.target.closest('[data-day]');if(day)dpPick(pop,day.dataset.day);if(e.target.closest('[data-dp-today]'))dpPick(pop,TODAY)});
+document.addEventListener('keydown',e=>{const pop=e.target.closest?.('.datepicker');if(!pop)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dpClose(pop,true);return}
+const day=e.target.closest('[data-day]');const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(!day||!move)return;e.preventDefault();const d=new Date(day.dataset.day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+move);const iso=d.toISOString().slice(0,10);dpRender(pop,iso.slice(0,7),iso)},true);
 syncTheme();route();
 </script>
 </body>
