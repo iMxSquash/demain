@@ -513,7 +513,7 @@ a.chip{text-decoration:none}
 <div class="field full"><label for="b-label">Libellé</label><input class="input" id="b-label" value="Tapis de voiture" aria-describedby="b-label-h"><p class="hint" id="b-label-h">De 1 à 80 caractères. Le nom de l'élément planifié qu'elle crée.</p></div>
 <div class="field"><label for="b-acc">Compte</label><span class="sel"><select class="input" id="b-acc"><option>Compte courant</option><option>Livret A</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
 <div class="field"><label for="b-cat">Catégorie</label><span class="sel"><select class="input" id="b-cat"><option>Aucune catégorie</option><option selected>Transport</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
-<div class="field"><label for="b-date">Date</label><span class="date-field"><input class="input" id="b-date" value="20/01/2027" aria-describedby="b-date-h" inputmode="numeric"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="b-date-h">Après aujourd'hui.</p></div>
+<div class="field"><label for="b-date">Date</label><span class="date-field"><input class="input" id="b-date" value="20/01/2027" aria-describedby="b-date-h" inputmode="numeric"><button class="icon-plain" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="b-date-h">Après aujourd'hui.</p></div>
 <div class="field"><label for="b-amt">Montant</label><span class="affix"><input class="input is-amount" id="b-amt" value="89,00" inputmode="decimal" aria-describedby="b-amt-h"><span class="suffix">€</span></span><p class="hint" id="b-amt-h">Sans signe. C'est une dépense.</p></div>
 </div>
 <div class="form-foot"><button class="btn btn-primary full-phone" type="button">Ajouter l'achat ponctuel</button></div>
@@ -535,10 +535,10 @@ a.chip{text-decoration:none}
 <div class="field full"><label for="g-label">Libellé</label><input class="input" id="g-label" value="Fonds voiture" aria-describedby="g-label-h"><p class="hint" id="g-label-h">De 1 à 80 caractères. Le nom de l'élément planifié qu'elle crée.</p></div>
 <div class="field"><label for="g-from">Depuis</label><span class="sel"><select class="input" id="g-from"><option>Compte courant</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
 <div class="field"><label for="g-to">Vers, le compte d'épargne</label><span class="sel"><select class="input" id="g-to" aria-describedby="g-to-h"><option>Livret A</option><option>Livret B</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span><p class="hint" id="g-to-h">Comptes d'épargne seulement, autres que Depuis.</p></div>
-<div class="field full"><label for="g-first">Premier virement</label><span class="date-field"><input class="input" id="g-first" value="15/12/2026" inputmode="numeric" aria-describedby="g-first-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-first-h">Après aujourd'hui. Les virements se répètent chaque mois ce jour-là.</p></div>
+<div class="field full"><label for="g-first">Premier virement</label><span class="date-field"><input class="input" id="g-first" value="15/12/2026" inputmode="numeric" aria-describedby="g-first-h"><button class="icon-plain" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-first-h">Après aujourd'hui. Les virements se répètent chaque mois ce jour-là.</p></div>
 <fieldset class="field full"><legend class="field-legend">Objectif</legend><div class="chips"><label class="chip"><input type="radio" name="g-mode">Montant mensuel</label><label class="chip"><input type="radio" name="g-mode" checked>Cible</label></div></fieldset>
 <div class="field"><label for="g-amt">Montant cible</label><span class="affix"><input class="input is-amount" id="g-amt" value="1 800,00" inputmode="decimal" aria-describedby="g-amt-h"><span class="suffix">€</span></span><p class="hint" id="g-amt-h">Le total du compte d'épargne et de ses comptes de débordement à la date cible.</p></div>
-<div class="field"><label for="g-date">Date cible</label><span class="date-field"><input class="input" id="g-date" value="15/06/2027" inputmode="numeric" aria-describedby="g-date-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-date-h">Le jour du premier virement ou après.</p></div>
+<div class="field"><label for="g-date">Date cible</label><span class="date-field"><input class="input" id="g-date" value="15/06/2027" inputmode="numeric" aria-describedby="g-date-h"><button class="icon-plain" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-date-h">Le jour du premier virement ou après.</p></div>
 <div class="estimate full" role="group" aria-label="Montant mensuel nécessaire, estimation" aria-live="polite">
 <p class="estimate-head"><span>Montant mensuel nécessaire<span class="vh">, estimation</span></span></p>
 <p class="estimate-figure is-title"><span class="amount" data-amount>257,15 €</span> par mois</p>
@@ -579,7 +579,7 @@ a.chip{text-decoration:none}
 <div class="split">
 <section class="card split-rail" aria-labelledby="win-h2">
 <h2 id="win-h2">Fenêtre</h2>
-<fieldset class="field"><legend class="field-legend">Mois révolus pris en moyenne</legend><div class="chips" aria-describedby="win-h" id="win-chips"><label class="chip"><input type="radio" name="win" value="3" checked>3</label><label class="chip"><input type="radio" name="win" value="6">6</label><label class="chip"><input type="radio" name="win" value="12">12</label></div><p class="hint" id="win-h">Les derniers mois révolus avant ce mois-ci, à partir de la date d'ouverture de chaque compte. Enregistré dès le choix.</p></fieldset>
+<fieldset class="field" aria-describedby="win-h"><legend class="field-legend">Mois révolus pris en moyenne</legend><div class="chips" id="win-chips"><label class="chip"><input type="radio" name="win" value="3" checked>3</label><label class="chip"><input type="radio" name="win" value="6">6</label><label class="chip"><input type="radio" name="win" value="12">12</label></div><p class="hint" id="win-h">Les derniers mois révolus avant ce mois-ci, à partir de la date d'ouverture de chaque compte. Enregistré dès le choix.</p></fieldset>
 <p class="save-status" role="status" id="win-status"></p>
 <p class="notice is-error" id="win-err" role="alert" hidden><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span><strong>Erreur :</strong> la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez.</span></p>
 <div class="estimate" role="group" aria-label="Dépenses variables estimées">
@@ -672,7 +672,7 @@ a.chip{text-decoration:none}
 <p class="error-line" id="drafts-err" role="alert" hidden><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span><strong>Erreur :</strong> gardez au moins un brouillon.</span></p>
 </fieldset>
 <fieldset class="field"><legend class="field-legend">Horizon</legend><div class="chips" id="hz-chips"><label class="chip"><input type="radio" name="hz" value="6">6 mois</label><label class="chip"><input type="radio" name="hz" value="12" checked>12 mois</label><label class="chip"><input type="radio" name="hz" value="24">24 mois</label></div></fieldset>
-<div class="field"><label for="c-at">Épargne au</label><span class="date-field"><input class="input" id="c-at" value="30/06/2027" inputmode="numeric" aria-describedby="c-at-h"><button class="icon-plain" type="button" aria-label="Choisir une date, Épargne au"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="c-at-h">Une date de l'horizon. Vide : son dernier jour.</p></div>
+<div class="field"><label for="c-at">Épargne au</label><span class="date-field"><input class="input" id="c-at" value="30/06/2027" inputmode="numeric" aria-describedby="c-at-h"><button class="icon-plain" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Choisir une date, Épargne au"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="c-at-h">Une date de l'horizon. Vide : son dernier jour.</p></div>
 <p class="save-status" role="status" id="cmp-status"></p>
 </form>
 </section>
@@ -747,6 +747,7 @@ const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 // U+202F renders too narrow in Outfit: a no-break space keeps the digits apart; the minus is U+2212.
 const fmt=v=>(v<0?'−':'')+nf.format(Math.abs(v)).replace(/ /g,' ')+' €';
+let hidden=false;
 const A=s=>`<span class="amount" data-amount>${s}</span>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const iconBtn=(icon,label,tip,extra='')=>`<button class="icon-plain${icon==='trash'?' is-danger':''}" type="button" aria-label="${esc(label)}" data-tip="${tip}" ${extra}><i class="ph-light ph-${icon}" aria-hidden="true"></i></button>`;
@@ -800,7 +801,7 @@ function renderMods(){$('draft-mods').innerHTML=MODS.map((m,i,l)=>modRow(m,i,l,'
 $('add-pop').innerHTML=popLinks(false);
 document.addEventListener('click',e=>{
 const mv=e.target.closest('[data-move]');
-if(mv){const [path,i,d]=mv.dataset.move.split('|');const list=path==='t'?MODS:MODS[3].kids;const a=+i,b=a+ +d;[list[a],list[b]]=[list[b],list[a]];renderMods();
+if(mv){const [path,i,d]=mv.dataset.move.split('|');const list=path==='t'?MODS:MODS.find(m=>m.kids).kids;const a=+i,b=a+ +d;[list[a],list[b]]=[list[b],list[a]];renderMods();
 const label=list[b].l;$('move-status').textContent=`${label} déplacé en position ${b+1}.`;
 const again=document.querySelector(`[data-move="${path}|${b}|${d}"]`)||document.querySelector(`[data-move^="${path}|${b}|"]`);again?.focus();return}
 const pb=e.target.closest('#add-mod,[data-pop]');
@@ -811,8 +812,8 @@ if(del){const [n,t]=del.dataset.delete.split('|');$('confirm-title').textContent
 let opener=null;$('confirm').addEventListener('close',()=>opener?.focus());
 function popOf(b){return $(b.getAttribute('aria-controls'))}
 function togglePop(b,force){const open=force??b.getAttribute('aria-expanded')!=='true';closePops(b);b.setAttribute('aria-expanded',String(open));popOf(b).hidden=!open}
-function closePops(except){document.querySelectorAll('[aria-controls][aria-expanded="true"]').forEach(b=>{if(b===except)return;b.setAttribute('aria-expanded','false');popOf(b).hidden=true})}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const b=document.querySelector('[aria-controls][aria-expanded="true"]');if(b){closePops();b.focus()}});
+function closePops(except){document.querySelectorAll('[aria-controls][aria-expanded="true"]:not([aria-haspopup="dialog"])').forEach(b=>{if(b===except)return;b.setAttribute('aria-expanded','false');popOf(b).hidden=true})}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const b=document.querySelector('[aria-controls][aria-expanded="true"]:not([aria-haspopup="dialog"])');if(b){closePops();b.focus()}});
 
 /* ---------- /simulations/settings ---------- */
 const EST=[
@@ -888,7 +889,7 @@ const tx=xi(TODAY)-pw/(d1-d0)/30;// 29 Nov, one day before the month end
 const R=mL+pw,clip=`clip-${kind}`;
 let g=`<defs><clipPath id="${clip}"><rect x="${mL}" y="${top-8}" width="${pw}" height="${bot-top+16}"/></clipPath></defs>`;
 if(tx<R){const bx=Math.max(mL,tx);g+=`<path d="M${bx} ${top}H${R-12}Q${R} ${top} ${R} ${top+12}V${bot-12}Q${R} ${bot} ${R-12} ${bot}H${bx}Z" fill="var(--control)"/>`}
-g+=ticks.map(v=>`<line x1="${mL}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')).join('');
+g+=ticks.map(v=>`<line x1="${mL}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),`text-anchor="end" font-size="12" fill="var(--fg-muted)" class="amount${hidden?' is-hidden':''}" data-amount`)).join('');
 // Months: at least 52 px apart, aligned on today's month, pulled inside near the plot edges.
 const step=Math.max(1,Math.ceil(52/(pw/(d1-d0))));
 for(let i=Math.ceil(d0-1e-6);i<=Math.floor(d1+1e-6);i++){if((i-TODAY)%step)continue;const x=xs[i],a=x-mL<22?'start':R-x<22?'end':'middle';g+=svgText(x,H-12,short(MONTHS[i]),`font-size="12" fill="var(--fg-muted)" text-anchor="${a}"`)}
@@ -919,7 +920,7 @@ const tick=now=>{const k=Math.min(1,(now-t0)/ZOOM_MS),e=EASE_MOVE(k);host.dom=[f
 if(k<1){anim=requestAnimationFrame(tick);host.draw()}else{anim=0;host.dom=target;host.draw()}};
 anim=requestAnimationFrame(tick)}
 function zoomBy(dir,animate){const [a,b]=host.dom,span=b-a,c=at!==null?at:(a+b)/2;if(dir==='all'){setDom([0,N-1],animate);return}
-const s=dir==='in'?Math.max(MIN_SPAN,span-4):Math.min(N-1,span+4);const f=(c-a)/span;setDom([c-f*s,c-f*s+s],animate)}
+const s=dir==='in'?Math.max(MIN_SPAN,span-4):Math.min(N-1,span+4);const f=(c-a)/span;setDom([Math.round(c-f*s),Math.round(c-f*s)+s],animate)}
 zoom.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||b.getAttribute('aria-disabled')==='true')return;zoomBy(b.dataset.z,true)});
 // Table: a real month is one cell across the simulation columns.
 host.table=()=>{sims=SIMS.map(s=>s[kind]);host.querySelector('table').innerHTML=`<caption>Soldes de fin de mois, ${label}, en EUR, une colonne par simulation ; les mois simulés sont des estimations</caption><thead><tr><th scope="col">Mois</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}<th scope="col">Nature</th></tr></thead><tbody>`+
@@ -932,7 +933,7 @@ const kindTxt=at<TODAY?'Réel, commun':at===TODAY?"Aujourd'hui, commun":'Estimat
 host.querySelector('.reading').innerHTML=`<line x1="${x}" x2="${x}" y1="${top}" y2="${bot}" stroke="var(--fg)" stroke-width="1"/>`+(at<=TODAY?`<circle cx="${x}" cy="${sys[0][at]}" r="5.5" fill="var(--line-${kind})" stroke="var(--surface)" stroke-width="1.5"/>`:sys.map((s,p)=>marker(p,x,s[at],5.5,'var(--control)')).join(''));
 tip.innerHTML=`<strong>${MONTHS[at]}</strong><span class="k">${kindTxt}</span>`+(at<=TODAY?`<span class="r"><span></span><span class="n">Toutes les simulations</span><span class="v">${A(fmt(at<TODAY?real[at]:sims[0][0]))}</span></span>`:SIMS.map((s,p)=>`<span class="r">${sample(p)}<span class="n">${s.n}</span><span class="v">${A(fmt(sims[p][at-TODAY]))}</span></span>`).join(''));
 tip.classList.add('is-on');const w=tip.offsetWidth,pwid=plot.clientWidth;tip.style.left=Math.max(0,x+12+w<=pwid?x+12:x-12-w)+'px';syncAmounts();
-if(announce)live.textContent=`${MONTHS[at]}, ${kindTxt}. `+(at<=TODAY?`Toutes les simulations ${fmt(at<TODAY?real[at]:sims[0][0])}`:SIMS.map((s,p)=>`${s.n} ${fmt(sims[p][at-TODAY])}`).join(', '))}
+if(announce)live.textContent=`${MONTHS[at]}, ${kindTxt}.`+(hidden?'':' '+(at<=TODAY?`Toutes les simulations ${fmt(at<TODAY?real[at]:sims[0][0])}`:SIMS.map((s,p)=>`${s.n} ${fmt(sims[p][at-TODAY])}`).join(', ')))}
 function hide(){at=null;const r=host.querySelector('.reading');if(r)r.innerHTML='';tip.classList.remove('is-on')}
 plot.addEventListener('focus',()=>{if(at===null)read(TODAY,true)});
 plot.addEventListener('blur',hide);
@@ -961,7 +962,7 @@ $('ind-table').innerHTML=`<caption class="vh">Indicateurs estimés du 29 nov. 20
 <tr><th scope="row">Solde minimum<small>et son premier jour</small></th>${SIMS.map(s=>{const i=minOf(s);return `<td>${A(fmt(s.total[i]-180))}<small>le 27 ${SIM_M[i]}</small></td>`}).join('')}</tr>
 <tr><th scope="row">Épargne au 30 juin 2027</th>${SIMS.map(s=>`<td>${A(fmt(s.savings[jun]))}</td>`).join('')}</tr>
 <tr><th scope="row">Coût total<small>sorties, par rapport au rythme constant</small></th>${SIMS.map((_,p)=>`<td>${cost(p)}</td>`).join('')}</tr>
-<tr><th scope="row">Problèmes</th>${SIMS.map(s=>`<td>${s.n==='Acheter une voiture'?'<a class="btn btn-link" href="#problem-1" style="min-height:0;padding:0">1 problème (Tapis de voiture)</a>':'<span class="muted">Aucun</span>'}</td>`).join('')}</tr>
+<tr><th scope="row">Problèmes</th>${SIMS.map(s=>`<td>${s.n==='Acheter une voiture'?'<a class="btn btn-link" href="#problem-1">1 problème (Tapis de voiture)</a>':'<span class="muted">Aucun</span>'}</td>`).join('')}</tr>
 <tr><th scope="row"><span class="vh">Valider</span></th>${SIMS.map((s,p)=>`<td>${p===0?'':`<a class="btn btn-secondary" href="${s.href}" aria-label="Valider ${esc(s.n)}">Valider</a>`}</td>`).join('')}</tr></tbody>`}
 function renderCompare(){
 const hold=$('balance-charts');hold.innerHTML='';$('zoom-slot').innerHTML='';
@@ -969,31 +970,31 @@ charts=[balanceChart('checking','Comptes courants'),balanceChart('savings','Épa
 refreshCompare()}
 // Every choice updates the comparison at once; the app also keeps it in the URL (s, h, at, section 20), which the preview does not.
 function refreshCompare(){syncSims();renderWho();renderIndicators();charts.forEach(c=>c.table());if(!$('screen-comparer').hidden)showAcct();
-renderIE(ieShown!==null&&ieShown<SIMS.length?ieShown:null);renderCats();
+const ie=SIMS.findIndex(s=>s.n===ieName);renderIE(ie<0?null:ie);renderCats();
 const n=SIMS.length-1,hz=document.querySelector('input[name="hz"]:checked').value,end={6:'31 mai 2027',12:'30 nov. 2027',24:'30 nov. 2028'}[hz];
 $('cmp-intro').textContent=`Le rythme constant et ${n} brouillon${n>1?'s':''}, du 29 nov. 2026 au ${end}.`;syncAmounts()}
 function announce(el,text){clearTimeout(el.t);el.innerHTML=`<i class="ph-light ph-check" aria-hidden="true"></i>${text}`;el.t=setTimeout(()=>{el.textContent=''},4000)}
 $('cmp-form').addEventListener('change',e=>{const pk=e.target.dataset.pick;
-if(pk!==undefined){if(!e.target.checked&&picked.filter(Boolean).length===1){e.target.checked=true;$('drafts-err').hidden=false;return}$('drafts-err').hidden=true;picked[+pk]=e.target.checked;refreshCompare();document.querySelector(`[data-pick="${pk}"]`).focus()}
+$('drafts-err').hidden=true;if(pk!==undefined){if(!e.target.checked&&picked.filter(Boolean).length===1){e.target.checked=true;$('drafts-err').hidden=false;return}$('drafts-err').hidden=true;picked[+pk]=e.target.checked;refreshCompare();document.querySelector(`[data-pick="${pk}"]`).focus()}
 else refreshCompare();
 announce($('cmp-status'),`Comparaison à jour : ${SIMS.map(s=>s.n).join(', ')}.`)});
 document.addEventListener('change',e=>{if(e.target.name==='acct')showAcct();
 if(e.target.name==='view'){['bal','ie','cat'].forEach(v=>$('view-'+v).hidden=v!==e.target.value);if(e.target.value==='bal')showAcct();if(e.target.value==='ie')drawIE()}});
 
 /* Diagram 2: grouped by default; one simulation through the chips (links in the app). */
-let ieShown=null;
-function renderIE(shown){ieShown=shown;
+let ieShown=null,ieName=null;
+function renderIE(shown){ieShown=shown;ieName=shown===null?null:SIMS[shown].n;
 $('shown-chips').innerHTML=[{n:'Toutes les simulations',id:null},...SIMS.map((s,p)=>({n:s.n,id:p}))].map(c=>`<a class="chip" href="#comparer" data-shown="${c.id}"${c.id===shown?' aria-current="true" style="background:var(--btn);color:var(--on-btn)"':''}>${c.n}</a>`).join('');
 $('ie-legend').textContent=shown===null?"Revenus au-dessus de zéro, dépenses en dessous. Chaque simulation par le motif de ses barres et son nom à droite : pleine, rayée, pointillée, puis contour.":"Revenus au-dessus de zéro, pleins. Dépenses sous zéro, hachurées. Un trait : le même mois au rythme constant.";
 drawIE();
-$('ie-table').innerHTML=`<caption>Revenus et dépenses par mois en EUR, un groupe de colonnes par simulation</caption><thead><tr><td rowspan="2"></td>${SIMS.map(s=>`<th scope="colgroup" colspan="2">${s.n}</th>`).join('')}</tr><tr>${SIMS.map(()=>'<th scope="col" class="num">Revenus</th><th scope="col" class="num">Dépenses</th>').join('')}</tr></thead><tbody>`+
+$('ie-table').innerHTML=`<caption>Revenus et dépenses par mois en EUR, un groupe de colonnes par simulation. Les mois sont des estimations.</caption><thead><tr><td rowspan="2"></td>${SIMS.map(s=>`<th scope="colgroup" colspan="2">${s.n}</th>`).join('')}</tr><tr>${SIMS.map(()=>'<th scope="col" class="num">Revenus</th><th scope="col" class="num">Dépenses</th>').join('')}</tr></thead><tbody>`+
 SIM_M.map((m,i)=>`<tr><th scope="row"><time>${i===0?'depuis le 29 nov.':m}</time></th>${SIMS.map(s=>`<td class="num">${A(fmt(INCOME[i]))}</td><td class="num">${A(fmt(-s.exp[i]))}</td>`).join('')}</tr>`).join('')+'</tbody>';syncAmounts()}
 function drawIE(){const host=$('ie-plot');if(!host.clientWidth)return;const W=Math.max(280,Math.round(host.clientWidth)),H=280,mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB,N=SIM_M.length,slot=pw/N;
 const m=Math.max(...INCOME,...SIMS.flatMap(s=>s.exp)),ticks=niceTicks(0,m),hi=ticks[ticks.length-1];
 const y=v=>top+(bot-top)/2-v/hi*(bot-top)/2,y0=y(0);
 const defs=`<defs><pattern id="pt-2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="var(--series-2)"/></pattern><pattern id="pt-3" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--series-3)"/></pattern>${SIMS.map((_,p)=>`<pattern id="hatch-${p}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="var(--series-${p+1})"/></pattern>`).join('')}</defs>`;
 let g=defs+`<rect x="${mL}" y="${top}" width="${pw}" height="${bot-top}" rx="12" fill="var(--control)"/>`;
-[...ticks.slice(1).map(v=>-v).reverse(),...ticks].forEach(v=>{g+=`<line x1="${mL}" x2="${mL+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')});
+[...ticks.slice(1).map(v=>-v).reverse(),...ticks].forEach(v=>{g+=`<line x1="${mL}" x2="${mL+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),`text-anchor="end" font-size="12" fill="var(--fg-muted)" class="amount${hidden?' is-hidden':''}" data-amount`)});
 const step=Math.ceil(52/slot);g+=SIM_M.map((mm,i)=>(i%step===0||i===N-1)&&!(i!==N-1&&N-1-i<step)?svgText(mL+slot*(i+.5),H-12,i===0?'29 nov.':short(mm),`font-size="12" fill="var(--fg-muted)" text-anchor="middle"`):'').join('');
 // A bar with its outer end rounded (radius half the bar, 5 px at most); the end on the zero line stays square.
 const bar=(x,w,v,fill,stroke)=>{if(!v)return '';const r=Math.min(w/2,5),yv=y(v),up=v>0,h=Math.abs(yv-y0);const rr=Math.min(r,h);
@@ -1015,7 +1016,7 @@ const keys=[...new Set(tot.flatMap(Object.keys))].filter(k=>k!=='Autres').sort((
 const top6=keys.slice(0,6),rest=keys.slice(6);const rows=[...top6,'Autres'];const val=(t,k)=>k==='Autres'?(t.Autres||0)+rest.reduce((a,r)=>a+(t[r]||0),0):(t[k]||0);
 const max=Math.max(...tot.flatMap(t=>rows.map(k=>val(t,k))));
 $('cat-groups').innerHTML=SIMS.map((s,p)=>`<section class="estimate cat-group" aria-label="${s.n}, dépenses par catégorie, estimation"><p class="cat-head">${sample(p)}<span>${s.n}</span></p><div class="cat-rows">${rows.map(k=>`<span>${k}</span><span class="bar" aria-hidden="true"><span style="display:block;height:10px;border-radius:5px;background:var(--series-${p+1});width:${(val(tot[p],k)/max*100).toFixed(2)}%"></span></span><span class="amt">${A(fmt(val(tot[p],k)))}</span>`).join('')}</div></section>`).join('');
-$('cat-table').innerHTML=`<caption>Dépenses par catégorie, tableau de données</caption><thead><tr><th scope="col">Catégorie</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}</tr></thead><tbody>${rows.map(k=>`<tr><th scope="row">${k}</th>${tot.map(t=>`<td class="num">${A(fmt(val(t,k)))}</td>`).join('')}</tr>`).join('')}</tbody>`}
+$('cat-table').innerHTML=`<caption>Dépenses par catégorie, tableau de données. Les montants sont des estimations.</caption><thead><tr><th scope="col">Catégorie</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}</tr></thead><tbody>${rows.map(k=>`<tr><th scope="row">${k}</th>${tot.map(t=>`<td class="num">${A(fmt(val(t,k)))}</td>`).join('')}</tr>`).join('')}</tbody>`}
 
 /* Measured contrast: each colour painted on a 1 x 1 canvas over its ground and read back (WCAG 2.x). */
 const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});const probe=document.createElement('span');document.body.appendChild(probe);
@@ -1032,7 +1033,7 @@ const TODAY_D=new Date(2026,10,29);
 const pad=n=>String(n).padStart(2,'0');
 const parseFr=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v.trim());if(!m)return null;const d=new Date(+m[3],+m[2]-1,+m[1]);return d.getMonth()===+m[2]-1?d:null};
 let dp=null;
-function closeDp(focusBtn){if(!dp)return;const {btn,pop}=dp;pop.remove();btn.setAttribute('aria-expanded','false');dp=null;if(focusBtn)btn.focus()}
+function closeDp(focusBtn){if(!dp)return;const {btn,pop}=dp;pop.remove();btn.setAttribute('aria-expanded','false');btn.removeAttribute('aria-controls');dp=null;if(focusBtn)btn.focus()}
 function openDp(btn){closeDp(false);const field=btn.closest('.date-field'),input=field.querySelector('input');
 const chosen=parseFr(input.value);let view=new Date((chosen||TODAY_D).getFullYear(),(chosen||TODAY_D).getMonth(),1),focus=chosen||TODAY_D;
 const pop=document.createElement('div');pop.className='datepicker';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Choisir une date');pop.id='dp-pop';
@@ -1045,10 +1046,10 @@ function pick(d){input.value=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.get
 pop.addEventListener('click',e=>{const n=e.target.closest('[data-nav]'),d=e.target.closest('[data-d]');if(n){view=new Date(view.getFullYear(),view.getMonth()+ +n.dataset.nav,1);render()}else if(d)pick(new Date(view.getFullYear(),view.getMonth(),+d.dataset.d));else if(e.target.closest('[data-today]'))pick(TODAY_D)});
 pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDp(true);return}if(!e.target.classList.contains('day'))return;
 const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const f=new Date(focus);
-if(step){e.preventDefault();f.setDate(f.getDate()+step);move(f)}else if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();f.setMonth(f.getMonth()+(e.key==='PageUp'?-1:1));move(f)}
+if(step){e.preventDefault();f.setDate(f.getDate()+step);move(f)}else if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();const d=f.getDate();f.setDate(1);f.setMonth(f.getMonth()+(e.key==='PageUp'?-1:1));f.setDate(Math.min(d,new Date(f.getFullYear(),f.getMonth()+1,0).getDate()));move(f)}
 else if(e.key==='Home'||e.key==='End'){e.preventDefault();const wd=(f.getDay()+6)%7;f.setDate(f.getDate()+(e.key==='Home'?-wd:6-wd));move(f)}});
 render();field.appendChild(pop);dp={btn,pop};pop.querySelector('.day[tabindex="0"]').focus()}
-document.addEventListener('click',e=>{const b=e.target.closest('.date-field>.icon-plain');if(b){e.preventDefault();b.getAttribute('aria-expanded')==='true'?closeDp(true):openDp(b);return}if(dp&&!dp.pop.contains(e.target))closeDp(false)});
+document.addEventListener('click',e=>{const b=e.target.closest('.date-field>.icon-plain');if(b){e.preventDefault();b.getAttribute('aria-expanded')==='true'?closeDp(true):openDp(b);return}if(dp&&e.target.isConnected&&!dp.pop.contains(e.target))closeDp(false)});
 
 /* The window of the settings saves on change: status, or an error that puts the previous choice back. */
 let winSaved=document.querySelector('input[name="win"]:checked').value,winTimer;
@@ -1073,7 +1074,6 @@ $('mock-rate').addEventListener('change',e=>{$('rate-notice').hidden=!e.target.c
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('screen-comparer').hidden){showAcct();drawIE()}},80)});
 
 /* Shell: hide amounts and the theme, as on the other Brume pages. */
-let hidden=false;
 function syncAmounts(){document.querySelectorAll('[data-amount]').forEach(el=>{el.classList.toggle('is-hidden',hidden);if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden')})}
 $('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;syncAmounts()});
 const themeBtn=$('theme');

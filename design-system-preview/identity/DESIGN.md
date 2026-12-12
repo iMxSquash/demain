@@ -2513,7 +2513,7 @@ The owner approved the section on #306 with these answers, all written above:
 
 - **Amounts are not coloured** on these screens: balances, deltas and per-month figures stay in `text`, signed with U+2212.
 - **One primary per screen:** "Créer le scénario", "Ajouter une modification", "Enregistrer", "Valider ce scénario". The comparison has none: it updates on change. Save buttons are the kit's 44 px (52 px in section 19).
-- **Row actions** of the scenario table and of the modifications list are the kit's plain icon buttons (44 px, `data-tip` tooltip, accessible name in words); delete is `danger`. Move up and move down are plain icon buttons; the first and last rows carry `aria-disabled`.
+- **Row actions** of the scenario table and of the modifications list are the kit's plain icon buttons (44 px, `data-tip` tooltip, accessible name in words); delete is `danger`. Move up and move down are plain icon buttons; the first row has no move up and the last no move down, an empty 44 px slot keeping the columns aligned.
 - **Status pill:** the kit tag (26 px): "Référence", "Brouillon", "Validé le {date}".
 - **Date fields:** the calendar icon of every date field opens the date picker of section 25 under its field (332 px, right-aligned to the field, `surface-float`, 44 px round days, the today mark, "Aujourd'hui" in the foot). The focus goes to the chosen day (or today); arrows move by a day or a week, Page Up and Page Down by a month, Home and End to the week edges, Enter picks, Escape closes; the focus returns to the icon. Picking fires the field's change.
 
@@ -2528,7 +2528,7 @@ The owner approved the section on #306 with these answers, all written above:
 
 There is no type picker page: an unknown or missing type is not found. The picker is the popover of the "Ajouter une modification" button (eight links) and of "Ajouter à cet événement" (seven, no life event inside a life event). Each link is a 44 px row with the type name in `text` and its one-line description in `text-muted`.
 
-**Surface (approved, 12 Dec 2026):** solid `surface-float` with a 1 px `border-glass` border, radius 16, no shadow, the kit popover. Glass was measured and rejected: over the modifications list it drops `text-muted` to 4.15:1 (section 25). Escape and an outside click close it and return the focus to its button.
+**Surface (approved, 12 Dec 2026):** solid `surface-float` with a 1 px `border-glass` border, radius 16, no shadow, the kit popover. Glass was measured and rejected: over the modifications list it drops `text-muted` to 4.15:1 (section 25). Escape closes it and returns the focus to its button; an outside click closes it.
 
 ### The life event (composite)
 
@@ -2570,7 +2570,7 @@ For assistive technology: chart names end with "Les mois après aujourd'hui sont
 | 2 | dotted `0 5` | half-filled disc | dots, r 1 every 4 px (`pt-3`) |
 | 3 | dash-dot `8 4 0 4` | ring with a 1.6 px dot | outline only |
 
-  Markers drawn on the band take a `control` ground ring instead of `surface`. In the single-series form of the per-month bars, income is filled, expenses hatched at 45° (`hatch-{n}`), and the net is an ink tick.
+  Markers drawn on the band take a `control` ground ring instead of `surface`. In the single-series form of the per-month bars, income is filled, expenses hatched at 45° (`hatch-{n}`), and an ink tick marks the same month at the constant pace.
 - **Names at the end of lines** are 12 px at weight 400, ellipsised to fit the right margin.
 
 ### `/simulations/compare`
@@ -2583,7 +2583,7 @@ For assistive technology: chart names end with "Les mois après aujourd'hui sont
 
 ### `/simulations/settings`
 
-Split: the rail holds "Fenêtre" (chips 3, 6, 12 saved on change, hint ending "Enregistré dès le choix.", status, error notice) and, under it, the estimate block "Dépenses variables estimées"; the main column holds "Lignes d'estimation" (the seven-column table, which keeps its 848 px at 1016 px) and "Enregistrer les remplacements". Under 1120 px the rail stacks; under a 640 px card the table becomes the list of blocks of section 19.
+Split: the rail holds "Fenêtre" (chips 3, 6, 12 saved on change, hint ending "Enregistré dès le choix.", status, error notice) and, under it, the estimate block "Dépenses variables estimées"; the main column holds "Lignes d'estimation" (the seven-column table) and "Enregistrer les remplacements". Under 1120 px the rail stacks; under a 640 px card the table becomes the list of blocks of section 19.
 
 ### Charts
 
@@ -2633,7 +2633,7 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`simulations.*`
 - **Estimates without the visible tag:** chart names, tooltips, data tables and captions say "estimation" (above).
 - **Saving on change:** the status is polite, the error is an alert and puts the previous choice back, so the screen never shows a choice that was not saved.
 - **Popovers and date picker:** the button has `aria-expanded` and `aria-controls` (`aria-haspopup="dialog"` for the date picker); Escape closes and returns the focus.
-- **Charts:** each plot is a focusable group with a name and the keyboard hint, backed by its data table; zoom controls are named, with `aria-disabled` at the limits.
+- **Charts:** each balance plot is a focusable group with a name and the keyboard hint, backed by its data table; zoom controls are named, with `aria-disabled` at the limits. The income and expense bars are an image (`role="img"` with a name) backed by their table.
 - **Targets:** buttons, chips (44 px), checkboxes (a 44 px label), popover rows, days and icon buttons are at least 44 px; fields 48 px. Nothing scrolls sideways at 375 px; the scenario table becomes a list under a 560 px container.
 - **Hide amounts** blurs shown amounts, rail figures, tooltips and data tables included; fields stay readable.
 
