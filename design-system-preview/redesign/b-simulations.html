@@ -128,8 +128,8 @@ main.page{container:page/inline-size}
 
 
 /* Simulations (section 29). New tokens: the four series, named by position (section 4 naming). */
-:root{--series-1:var(--fg);--series-2:oklch(.64 .17 290);--series-3:oklch(.73 .14 300);--series-4:oklch(.82 .11 310)}
-:root[data-theme="light"]{--series-2:oklch(.38 .17 290);--series-3:oklch(.47 .15 300);--series-4:oklch(.56 .14 310)}
+:root{--series-1:var(--fg);--series-2:oklch(.84 .1 205);--series-3:oklch(.78 .1 350);--series-4:oklch(.88 .09 92)}
+:root[data-theme="light"]{--series-2:oklch(.5 .08 205);--series-3:oklch(.5 .12 350);--series-4:oklch(.52 .09 80)}
 .screen.page-narrow{max-width:640px}
 .screen{margin:0 auto}
 .title-line .actions-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
@@ -145,7 +145,6 @@ main.page{container:page/inline-size}
 .row-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .row-actions>[data-tip]:last-child::after{left:auto;right:0;transform:translateY(4px)}
 .row-actions>[data-tip]:last-child:focus-visible::after{transform:none}
-.tag.is-estimate{border-style:dashed;border-color:var(--border-control)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
 a.chip{text-decoration:none}
@@ -319,8 +318,6 @@ a.chip{text-decoration:none}
 .chart-tip.is-on{opacity:1}
 .chart-tip strong{display:block;font-weight:400;font-size:var(--fs-body);line-height:var(--lh-body)}
 .chart-tip .k{color:var(--fg-muted);display:block;margin-bottom:4px}
-.chart-tip .r{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.chart-tip .r span{display:flex;align-items:center;gap:6px}
 .scroll{overflow-x:auto;overscroll-behavior-x:contain;border-radius:12px}
 .scroll:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .data-table th[scope="row"]{font-weight:400;text-align:left;color:var(--fg)}
@@ -372,6 +369,47 @@ a.chip{text-decoration:none}
 .bottom-clearance{height:100px}
 .title-line .actions-row .btn{flex:1 1 100%}
 }
+/* Round 2: compare and settings split, autosave status, date picker, tooltip rows. */
+.split{display:grid;gap:24px;align-items:start}
+.split-main{display:grid;gap:24px;min-width:0}
+@container page (min-width:1120px){.split{grid-template-columns:336px minmax(0,1fr)}.split-rail{position:sticky;top:16px}}
+.title-row.is-compact{padding-bottom:20px}
+.title-row.is-compact .title-line{align-items:baseline;justify-content:flex-start}
+.title-row.is-compact .intro{margin:0}
+.who-list{list-style:none;margin:0;padding:0;display:grid}
+.who-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}
+.who-row:first-child{border-top:0}
+.who-row .check-row{width:auto;min-width:0}
+.who-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:44px;min-width:0}
+.who-fig{text-align:right;white-space:nowrap}
+.save-status{display:flex;align-items:center;gap:6px;min-height:20px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.save-status i{font-size:16px}
+.save-status:empty{min-height:0;margin-top:-20px}
+.view-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
+.view-head .seg{min-width:min(100%,420px)}
+.seg.is-wrap label{white-space:normal;text-align:center;line-height:18px;min-height:44px}
+.bal-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.bal-head .seg{min-width:min(100%,300px)}
+.icon-plain[aria-disabled="true"],.btn-link[aria-disabled="true"]{color:var(--fg-dim);cursor:default}
+.plot-svg-clip{overflow:hidden}
+.chart-tip{width:max-content;max-width:min(300px,calc(100% - 16px))}
+.chart-tip .r{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding-top:6px}
+.chart-tip .r .n{overflow-wrap:anywhere}
+.chart-tip .r .v{white-space:nowrap;text-align:right}
+@container (max-width:420px){.chart-tip .r{grid-template-columns:34px minmax(0,1fr)}.chart-tip .r .v{grid-column:2;text-align:left}}
+.datepicker{position:absolute;z-index:6;right:0;top:calc(100% + 6px);width:min(332px,calc(100vw - 32px));padding:12px;background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);animation:pop-in 200ms var(--ease-enter)}
+@keyframes pop-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.dp-head h3{font-size:var(--fs-body);font-weight:400}
+.dp-grid{display:grid;grid-template-columns:repeat(7,44px);justify-content:center}
+.dp-grid .wd{height:32px;display:grid;place-items:center;font-size:var(--fs-caption);color:var(--fg-muted)}
+.day{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--fg);font-size:var(--fs-body);display:grid;place-items:center;transition:background-color 160ms ease-out}
+.day[aria-pressed="true"]{background:var(--btn);color:var(--on-btn)}
+.day.is-today::after{content:"";position:absolute;left:50%;bottom:7px;width:14px;height:2px;margin-left:-7px;border-radius:1px;background:currentColor}
+.day:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.dp-foot{display:flex;justify-content:center;margin-top:4px;border-top:1px solid var(--line);padding-top:4px}
+@media (hover:hover) and (pointer:fine){.day:hover{background:var(--control-fill-hover)}.day[aria-pressed="true"]:hover{background:var(--btn-hover)}}
+@media(prefers-reduced-motion:reduce){.datepicker{animation:fade-in 200ms var(--ease-enter)}}
 @media(prefers-reduced-motion:reduce){.seg-indicator,.btn .caret{transition:none}.dialog[open]{animation:fade-in 200ms var(--ease-enter)}[data-tip]::after,.chart-tip{transition:none}}
 </style>
 </head>
@@ -403,6 +441,7 @@ a.chip{text-decoration:none}
 <a href="#valider-refus" data-screen-link="valider-refus">validation refusée</a>
 <a href="#comparer" data-screen-link="comparer">/simulations/compare</a>
 <label><input type="checkbox" id="mock-rate">Taux manquant</label>
+<label><input type="checkbox" id="mock-fail">Échec d'enregistrement</label>
 <a href="#contrastes" data-screen-link="contrastes">contrastes mesurés</a>
 </nav>
 
@@ -528,7 +567,7 @@ a.chip{text-decoration:none}
 <div class="field"><label for="g-amt">Montant cible</label><span class="affix"><input class="input is-amount" id="g-amt" value="1 800,00" inputmode="decimal" aria-describedby="g-amt-h"><span class="suffix">€</span></span><p class="hint" id="g-amt-h">Le total du compte d'épargne et de ses comptes de débordement à la date cible.</p></div>
 <div class="field"><label for="g-date">Date cible</label><span class="date-field"><input class="input" id="g-date" value="15/06/2027" inputmode="numeric" aria-describedby="g-date-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-date-h">Le jour du premier virement ou après.</p></div>
 <div class="estimate full" role="group" aria-label="Montant mensuel nécessaire, estimation" aria-live="polite">
-<p class="estimate-head"><span>Montant mensuel nécessaire</span><span class="tag is-estimate">Estimation</span></p>
+<p class="estimate-head"><span>Montant mensuel nécessaire<span class="vh">, estimation</span></span></p>
 <p class="estimate-figure is-title"><span class="amount" data-amount>257,15 €</span> par mois</p>
 <p>7 virements, du 15 déc. 2026 au 15 juin 2027, d'après les soldes et les estimations d'aujourd'hui.</p>
 </div>
@@ -558,27 +597,26 @@ a.chip{text-decoration:none}
 </section>
 
 <!-- /simulations/settings -->
-<section class="screen page-default" id="screen-reglages" aria-labelledby="set-h1" hidden>
-<div class="title-row">
+<section class="screen" id="screen-reglages" aria-labelledby="set-h1" hidden>
+<div class="title-row is-compact">
 <a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Simulations</a>
 <div class="title-line"><h1 id="set-h1">Réglages de l'estimation</h1></div>
 <p class="intro">Partagés par toutes les simulations, rythme constant compris. Un changement pour un seul scénario est une modification du budget d'une catégorie.</p>
 </div>
-<div class="cards">
-<section class="card" aria-labelledby="win-h2">
+<div class="split">
+<section class="card split-rail" aria-labelledby="win-h2">
 <h2 id="win-h2">Fenêtre</h2>
-<form class="form" onsubmit="return false">
-<fieldset class="field"><legend class="field-legend">Mois révolus pris en moyenne</legend><div class="chips" aria-describedby="win-h"><label class="chip"><input type="radio" name="win" checked>3</label><label class="chip"><input type="radio" name="win">6</label><label class="chip"><input type="radio" name="win">12</label></div><p class="hint" id="win-h">Les derniers mois révolus avant ce mois-ci, à partir de la date d'ouverture de chaque compte.</p></fieldset>
-<div class="form-foot"><button class="btn btn-secondary" type="button">Enregistrer la fenêtre</button></div>
-</form>
+<fieldset class="field"><legend class="field-legend">Mois révolus pris en moyenne</legend><div class="chips" aria-describedby="win-h" id="win-chips"><label class="chip"><input type="radio" name="win" value="3" checked>3</label><label class="chip"><input type="radio" name="win" value="6">6</label><label class="chip"><input type="radio" name="win" value="12">12</label></div><p class="hint" id="win-h">Les derniers mois révolus avant ce mois-ci, à partir de la date d'ouverture de chaque compte. Enregistré dès le choix.</p></fieldset>
+<p class="save-status" role="status" id="win-status"></p>
+<p class="notice is-error" id="win-err" role="alert" hidden><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span><strong>Erreur :</strong> la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez.</span></p>
+<div class="estimate" role="group" aria-label="Dépenses variables estimées">
+<p class="estimate-head"><span>Dépenses variables estimées</span></p>
+<p class="estimate-figure"><span class="amount" data-amount>−1 002,00 €</span> <span class="small muted">par mois</span></p>
+<p>La somme des estimations, répartie sur les jours de chaque mois dans toutes les simulations. Ne fait jamais partie de votre trajectoire.</p>
+</div>
 </section>
 <section class="card" aria-labelledby="lines-h2">
 <h2 id="lines-h2">Lignes d'estimation</h2>
-<div class="estimate" role="group" aria-label="Dépenses variables estimées, estimation">
-<p class="estimate-head"><span>Dépenses variables estimées</span><span class="tag is-estimate">Estimation</span></p>
-<p class="estimate-figure"><span class="amount" data-amount>−1 002,00 €</span> <span class="small muted">par mois</span></p>
-<p>La somme des estimations ci-dessous, répartie sur les jours de chaque mois dans toutes les simulations. Ne fait jamais partie de votre trajectoire.</p>
-</div>
 <form class="form" onsubmit="return false" novalidate>
 <div class="est-wrap">
 <table class="est-table">
@@ -646,66 +684,56 @@ a.chip{text-decoration:none}
 
 <!-- /simulations/compare -->
 <section class="screen" id="screen-comparer" aria-labelledby="cmp-h1" hidden>
-<div class="title-row">
+<div class="title-row is-compact">
 <a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Simulations</a>
-<div class="title-line"><h1 id="cmp-h1">Comparer des simulations</h1></div>
-<p class="intro">Le rythme constant et 2 brouillons, du 29 nov. 2026 au 30 nov. 2027.</p>
+<div class="title-line"><h1 id="cmp-h1">Comparer des simulations</h1><p class="intro" id="cmp-intro">Le rythme constant et 2 brouillons, du 29 nov. 2026 au 30 nov. 2027.</p></div>
 </div>
-<div class="cards">
-<p class="notice is-warning" id="rate-notice" hidden><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> aucun taux de USD vers EUR n'est connu : chaque total, courbe et coût laisse de côté Compte US.</span></p>
-<section class="card" aria-labelledby="what-h2">
+<p class="notice is-warning" id="rate-notice" hidden style="margin-bottom:24px"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> aucun taux de USD vers EUR n'est connu : chaque total, courbe et coût laisse de côté Compte US.</span></p>
+<div class="split">
+<section class="card split-rail" aria-labelledby="what-h2">
 <h2 id="what-h2">Que comparer</h2>
-<form class="form" onsubmit="return false" novalidate>
-<div class="grid-2">
-<fieldset class="field"><legend class="field-legend">Brouillons</legend>
-<p class="hint" id="drafts-h" style="margin-bottom:4px">1 à 3 brouillons, chacun comparé au rythme constant.</p>
-<div class="ref-row" data-sample="0"><span>Rythme constant</span><span class="tag">Référence</span></div>
-<div class="draft-row" data-sample="1"><label class="check-row"><input class="check" type="checkbox" checked aria-describedby="drafts-h">Musique annuelle</label></div>
-<div class="draft-row" data-sample="2"><label class="check-row"><input class="check" type="checkbox" checked aria-describedby="drafts-h">Acheter une voiture</label></div>
-<div class="draft-row" data-sample="-1"><label class="check-row"><input class="check" type="checkbox" aria-describedby="drafts-h">Épargner plus</label></div>
+<form class="form" onsubmit="return false" novalidate id="cmp-form">
+<fieldset class="field"><legend class="field-legend">Simulations</legend>
+<p class="hint" id="drafts-h">1 à 3 brouillons, chacun comparé au rythme constant. À droite, le solde final.</p>
+<ul class="who-list" id="who-list"></ul>
+<p class="error-line" id="drafts-err" role="alert" hidden><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span><strong>Erreur :</strong> gardez au moins un brouillon.</span></p>
 </fieldset>
-<div class="form">
-<fieldset class="field"><legend class="field-legend">Horizon</legend><div class="chips"><label class="chip"><input type="radio" name="hz">6 mois</label><label class="chip"><input type="radio" name="hz" checked>12 mois</label><label class="chip"><input type="radio" name="hz">24 mois</label><label class="chip"><input type="radio" name="hz">Personnalisé</label></div><p class="hint">D'aujourd'hui à la fin du mois dans 6, 12 ou 24 mois.</p></fieldset>
-<div class="field"><label for="c-at">Épargne au</label><span class="date-field"><input class="input" id="c-at" value="30/06/2027" inputmode="numeric" aria-describedby="c-at-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="c-at-h">Une date de l'horizon, du 29 nov. 2026 au 30 nov. 2027. Vide : son dernier jour.</p></div>
-</div>
-</div>
-<div class="form-foot"><button class="btn btn-secondary full-phone" type="button">Mettre à jour la comparaison</button></div>
+<fieldset class="field"><legend class="field-legend">Horizon</legend><div class="chips" id="hz-chips"><label class="chip"><input type="radio" name="hz" value="6">6 mois</label><label class="chip"><input type="radio" name="hz" value="12" checked>12 mois</label><label class="chip"><input type="radio" name="hz" value="24">24 mois</label></div></fieldset>
+<div class="field"><label for="c-at">Épargne au</label><span class="date-field"><input class="input" id="c-at" value="30/06/2027" inputmode="numeric" aria-describedby="c-at-h"><button class="icon-plain" type="button" aria-label="Choisir une date, Épargne au"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="c-at-h">Une date de l'horizon. Vide : son dernier jour.</p></div>
+<p class="save-status" role="status" id="cmp-status"></p>
 </form>
 </section>
-
-<section class="card" aria-labelledby="bal-h2">
-<h2 id="bal-h2">Soldes de fin de mois</h2>
-<p class="intro">Les mois réels sont communs et tracés une seule fois. Chaque simulation part d'aujourd'hui.</p>
+<div class="split-main">
+<section class="card" aria-labelledby="view-h2">
+<div class="view-head"><h2 id="view-h2">Diagrammes</h2>
+<div class="seg is-wrap" style="--seg-count:3" role="radiogroup" aria-labelledby="view-h2" id="view-seg"><span class="seg-indicator" aria-hidden="true"></span><label><input type="radio" name="view" value="bal" checked>Soldes</label><label><input type="radio" name="view" value="ie">Revenus et dépenses</label><label><input type="radio" name="view" value="cat">Catégories</label></div>
+</div>
+<div id="view-bal" class="chart-block">
+<h3 class="vh">Soldes de fin de mois</h3>
+<p class="vh" id="chart-hint">Les flèches avancent d'un mois, Début et Fin vont aux extrémités, plus et moins zooment sur les mois, Maj avec une flèche déplace la vue, 0 montre tous les mois, Échap masque la lecture. Le tableau de données ci-dessous contient les mêmes valeurs.</p>
+<div class="bal-head"><div class="seg" style="--seg-count:2" role="radiogroup" aria-label="Comptes" id="acct-seg"><span class="seg-indicator" aria-hidden="true"></span><label><input type="radio" name="acct" value="checking" checked>Comptes courants</label><label><input type="radio" name="acct" value="savings">Épargne</label></div><div id="zoom-slot"></div></div>
 <div id="balance-charts"></div>
-<p class="legend">Mois réels en trait plein, jusqu'à la règle Aujourd'hui. Après elle, sur la bande en estimation, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne.</p>
-</section>
-
-<section class="card" aria-labelledby="ind-h2">
-<div class="card-head"><div class="h2-line"><h2 id="ind-h2">Indicateurs</h2><span class="tag is-estimate">Estimation</span></div></div>
-<div class="scroll" role="region" tabindex="0" aria-label="Tableau des indicateurs"><table class="data-table ind-table" id="ind-table"></table></div>
-<p class="notice is-warning" id="problem-1"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> Acheter une voiture, Tapis de voiture (Achat ponctuel) : un compte de cette modification est archivé. Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>
-</section>
-
-<section class="card" aria-labelledby="ie-h2" id="compare-income-expenses">
-<h2 id="ie-h2">Revenus et dépenses par mois</h2>
+</div>
+<div id="view-ie" class="chart-block" hidden>
+<h3 class="vh">Revenus et dépenses par mois</h3>
 <div class="field"><span class="field-legend" id="shown-l">Simulation affichée</span><div class="chips" role="group" aria-labelledby="shown-l" id="shown-chips"></div></div>
 <div class="plot" id="ie-plot"></div>
 <p class="legend" id="ie-legend"></p>
 <details class="disclosure"><summary>Tableau de données, revenus et dépenses<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="scroll" role="region" tabindex="0" aria-label="Tableau de données, revenus et dépenses"><table class="data-table" id="ie-table"></table></div></div></details>
-</section>
-
-<section class="card" aria-labelledby="cat-h2">
-<h2 id="cat-h2">Dépenses par catégorie</h2>
+</div>
+<div id="view-cat" class="chart-block" hidden>
+<h3 class="vh">Dépenses par catégorie</h3>
 <p class="intro">Du 29 nov. 2026 au 30 nov. 2027. Les 6 catégories au montant le plus élevé dans une simulation, dans cet ordre, puis Autres.</p>
 <div class="cat-groups" id="cat-groups"></div>
 <details class="disclosure"><summary>Tableau de données, dépenses par catégorie<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="scroll" role="region" tabindex="0" aria-label="Tableau de données, dépenses par catégorie"><table class="data-table" id="cat-table"></table></div></div></details>
+</div>
 </section>
-
-<section class="card" aria-labelledby="vdr-h2">
-<h2 id="vdr-h2">Valider un brouillon</h2>
-<p class="intro">Ses modifications deviennent des éléments planifiés. La page suivante liste chaque changement avant toute écriture.</p>
-<div class="validate-actions"><a class="btn btn-secondary" href="#valider">Valider Musique annuelle</a><a class="btn btn-secondary" href="#valider-refus">Valider Acheter une voiture</a></div>
+<section class="card" aria-labelledby="ind-h2">
+<h2 id="ind-h2">Indicateurs</h2>
+<div class="scroll" role="region" tabindex="0" aria-label="Tableau des indicateurs"><table class="data-table ind-table" id="ind-table"></table></div>
+<p class="notice is-warning" id="problem-1"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> Acheter une voiture, Tapis de voiture (Achat ponctuel) : un compte de cette modification est archivé. Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>
 </section>
+</div>
 </div>
 <div class="bottom-clearance"></div>
 </section>
@@ -832,112 +860,168 @@ const REAL={checking:[2640.10,2912.35,2481.60,3050.20,2870.95],savings:[1500,160
 // Expenses of the constant pace per month (index 0 is today's month, partial from 29 Nov), by category.
 const E=[61.2,2512.4,2298.75,2251.3,2318.6,2287.45,2340.1,2305.85,2596.2,2488.9,2276.35,2330.7,2302.15];
 function catsRef(i){if(i===0)return {Courses:61.2};const fixed={Logement:950,Courses:540,Transport:180,Abonnements:64.99,Assurances:96,Autres:120};const sum=Object.values(fixed).reduce((a,b)=>a+b,0);return {...fixed,Loisirs:+(E[i]-sum).toFixed(2)}}
-const SIMS=[
-{n:'Rythme constant',kind:'Référence',cats:i=>catsRef(i),transfer:i=>i>0?100:0},
-{n:'Musique annuelle',kind:'Brouillon',cats:i=>{const c=catsRef(i);if(i>=2)c.Abonnements=+(c.Abonnements-9.99+(i===2?129.9:0)).toFixed(2);return c},transfer:i=>i>0?100:0},
-{n:'Acheter une voiture',kind:'Brouillon',cats:i=>{const c=catsRef(i);if(i>=1)c.Logement+=85;if(i>=2)c.Assurances+=62;if(i>=3)c.Transport=+(c.Transport+275.81).toFixed(2);if(i===2)c.Autres+=240;return c},transfer:i=>i>0?100+(i<=7?257.15:0):0}];
+const ALL=[
+{n:'Rythme constant',kind:'Référence',href:'',cats:i=>catsRef(i),transfer:i=>i>0?100:0},
+{n:'Musique annuelle',kind:'Brouillon',href:'#valider',cats:i=>{const c=catsRef(i);if(i>=2)c.Abonnements=+(c.Abonnements-9.99+(i===2?129.9:0)).toFixed(2);return c},transfer:i=>i>0?100:0},
+{n:'Acheter une voiture',kind:'Brouillon',href:'#valider-refus',cats:i=>{const c=catsRef(i);if(i>=1)c.Logement+=85;if(i>=2)c.Assurances+=62;if(i>=3)c.Transport=+(c.Transport+275.81).toFixed(2);if(i===2)c.Autres+=240;return c},transfer:i=>i>0?100+(i<=7?257.15:0):0},
+{n:'Épargner plus',kind:'Brouillon',href:'#valider',cats:i=>{const c=catsRef(i);if(i>=1)c.Loisirs=+(c.Loisirs-80).toFixed(2);return c},transfer:i=>i>0?250:0}];
 const INCOME=SIM_M.map((_,i)=>i===0?0:2450);
-SIMS.forEach(s=>{s.exp=SIM_M.map((_,i)=>+Object.values(s.cats(i)).reduce((a,b)=>a+b,0).toFixed(2));
+ALL.forEach(s=>{s.exp=SIM_M.map((_,i)=>+Object.values(s.cats(i)).reduce((a,b)=>a+b,0).toFixed(2));
 let c=3120.45,v=2000;s.checking=[c];s.savings=[v];
 for(let i=1;i<SIM_M.length;i++){c=+(c+INCOME[i]-s.exp[i]-s.transfer(i)).toFixed(2);v=+(v+s.transfer(i)).toFixed(2);s.checking.push(c);s.savings.push(v)}
 s.total=s.checking.map((x,i)=>x+s.savings[i])});
+// Compared set: the reference, then the checked drafts in list order; a series position follows that order.
+const picked=[true,true,false];
+let SIMS=[];
+const syncSims=()=>{SIMS=[ALL[0],...ALL.slice(1).filter((_,i)=>picked[i])]};
+syncSims();
 
 // Monotone cubic (Fritsch-Carlson, as curveMonotoneX): never above or below the values between two months.
 function tangents(xs,ys){const n=xs.length,m=[],t=[];for(let i=0;i<n-1;i++)m.push((ys[i+1]-ys[i])/(xs[i+1]-xs[i]));
 t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
 for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;if(s>9){const k=3/Math.sqrt(s);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}return t}
-function curve(xs,ys,t,from=0){let d=`M${xs[from]} ${ys[from]}`;for(let i=from;i<xs.length-1;i++){const h=(xs[i+1]-xs[i])/3;d+=`C${xs[i]+h} ${ys[i]+t[i]*h},${xs[i+1]-h} ${ys[i+1]-t[i+1]*h},${xs[i+1]} ${ys[i+1]}`}return d}
+function curve(xs,ys,t,from=0,to=xs.length-1){let d=`M${xs[from]} ${ys[from]}`;for(let i=from;i<to;i++){const h=(xs[i+1]-xs[i])/3;d+=`C${xs[i]+h} ${ys[i]+t[i]*h},${xs[i+1]-h} ${ys[i+1]-t[i+1]*h},${xs[i+1]} ${ys[i+1]}`}return d}
 function niceTicks(lo,hi){const raw=(hi-lo)/4,p=10**Math.floor(Math.log10(raw)),f=raw/p,step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;const out=[];for(let v=Math.floor(lo/step)*step;v<=hi+1e-6;v+=step)out.push(+v.toFixed(2));if(out[out.length-1]<hi)out.push(out[out.length-1]+step);return out}
-const axis=v=>v===0?'0 €':(v<0?'−':'')+(Math.abs(v)>=1000?`${+(Math.abs(v)/1000).toFixed(1)}`.replace('.',',')+' k €':Math.abs(v)+' €');
+const axis=v=>v===0?'0 €':(v<0?'−':'')+(Math.abs(v)>=1000?`${+(Math.abs(v)/1000).toFixed(1)}`.replace('.',',')+' k €':Math.abs(v)+' €');
 const svgText=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
-const tagW=t=>Math.round(t.length*6.6+22);
+// Strong ease-in-out of the motion rules (on-screen movement), solved for x so the zoom follows the same curve as CSS.
+function bezier(x1,y1,x2,y2){const c=(a,b,t)=>((1-3*b+3*a)*t+(3*b-6*a))*t*t+3*a*t;return x=>{let t=x;for(let k=0;k<8;k++){const d=(c(x1,x2,t+1e-4)-c(x1,x2,t))/1e-4;if(!d)break;t-=(c(x1,x2,t)-x)/d;t=Math.min(1,Math.max(0,t))}return c(y1,y2,t)}}
+const EASE_MOVE=bezier(.77,0,.175,1),ZOOM_MS=240,MIN_SPAN=6;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 
 const MONTHS=[...REAL_M,...SIM_M],TODAY=REAL_M.length;// index of today's month
+const rangeText=d=>`De ${MONTHS[Math.round(d[0])]} à ${MONTHS[Math.round(d[1])]}`;
 function balanceChart(kind,label){
-const host=document.createElement('div');host.className='chart-block';
-host.innerHTML=`<h3>${label}</h3><div class="zoom-row" role="group" aria-label="Zoom, ${label}"><button class="icon-plain" type="button" aria-label="Dézoomer" data-tip="Dézoomer" aria-disabled="true"><i class="ph-light ph-minus" aria-hidden="true"></i></button><button class="icon-plain" type="button" aria-label="Zoomer" data-tip="Zoomer"><i class="ph-light ph-plus" aria-hidden="true"></i></button><button class="btn btn-link" type="button" aria-disabled="true" style="text-decoration:none;color:var(--fg-muted)">Tout afficher</button><span class="status-line" aria-live="polite">De juin 2026 à nov. 2027</span></div>
-<div class="plot" tabindex="0" role="group" aria-label="Soldes de fin de mois, ${label}, de juin 2026 à nov. 2027" aria-describedby="chart-hint"><svg height="280" aria-hidden="true" focusable="false"></svg><div class="chart-tip"></div></div>
+const host=document.createElement('div');host.className='chart-block';host.dataset.kind=kind;
+host.innerHTML=`<div class="plot" tabindex="0" role="group" aria-label="Soldes de fin de mois, ${label}. Les mois après aujourd'hui sont des estimations." aria-describedby="chart-hint"><svg height="300" aria-hidden="true" focusable="false"></svg><div class="chart-tip"></div></div>
 <p class="vh" aria-live="polite"></p>
+<p class="legend">Mois réels en trait plein jusqu'à la règle Aujourd'hui. Après elle, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne.</p>
 <details class="disclosure"><summary>Tableau de données, ${label}<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="scroll" role="region" tabindex="0" aria-label="Tableau de données, ${label}"><table class="data-table"></table></div></div></details>`;
-const real=REAL[kind],sims=SIMS.map(s=>s[kind]);
-host.draw=()=>{const svg=host.querySelector('svg'),W=Math.max(280,Math.round(host.querySelector('.plot').clientWidth)),H=280;
-const mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB,N=MONTHS.length;
-const xs=MONTHS.map((_,i)=>mL+i*pw/(N-1));
-const all=[...real,...sims.flat(),0],ticks=niceTicks(Math.min(...all),Math.max(...all)),lo=ticks[0],hi=ticks[ticks.length-1];
+// The zoom row lives in the head of the card, beside the account choice; one row per chart, shown with it.
+const zoom=document.createElement('div');zoom.className='zoom-row';zoom.setAttribute('role','group');zoom.setAttribute('aria-label',`Zoom, ${label}`);
+zoom.innerHTML=`<button class="icon-plain" type="button" aria-label="Dézoomer" data-tip="Dézoomer" data-z="out"><i class="ph-light ph-minus" aria-hidden="true"></i></button><button class="icon-plain" type="button" aria-label="Zoomer" data-tip="Zoomer" data-z="in"><i class="ph-light ph-plus" aria-hidden="true"></i></button><button class="btn btn-link" type="button" data-z="all" style="text-decoration:none">Tout afficher</button><span class="status-line" aria-live="polite"></span>`;
+host.zoom=zoom;
+const real=REAL[kind],N=MONTHS.length;let sims=[];
+host.dom=[0,N-1];let anim=0;
+host.draw=()=>{sims=SIMS.map(s=>s[kind]);const plotEl=host.querySelector('.plot');if(!plotEl.clientWidth)return;
+const svg=host.querySelector('svg'),W=Math.max(280,Math.round(plotEl.clientWidth)),H=300;
+const mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB;
+const [d0,d1]=host.dom,xi=i=>mL+(i-d0)*pw/(d1-d0);
+const xs=MONTHS.map((_,i)=>xi(i));
+// The vertical scale stays the one of all months, so zooming never makes the curves jump up or down.
+const all=[...real,...ALL.flatMap(s=>s[kind]),0],ticks=niceTicks(Math.min(...all),Math.max(...all)),lo=ticks[0],hi=ticks[ticks.length-1];
 const y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
-const tx=xs[TODAY]-pw/(N-1)/30;// 29 Nov, one day before the month end
-let g=`<path d="M${tx} ${top}H${mL+pw-12}Q${mL+pw} ${top} ${mL+pw} ${top+12}V${bot-12}Q${mL+pw} ${bot} ${mL+pw-12} ${bot}H${tx}Z" fill="var(--control)"/>`;
-g+=ticks.map(v=>`<line x1="${mL}" x2="${mL+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')).join('');
-// Months: at least 52 px apart, first and last on the plot edges.
-const step=Math.ceil(52/(pw/(N-1)));
-g+=MONTHS.map((m,i)=>(i===0||i===N-1||(i%step===TODAY%step&&i>step/2&&i<N-1-step/2))?svgText(xs[i],H-12,short(m),`font-size="12" fill="var(--fg-muted)" text-anchor="${i===0?'start':i===N-1?'end':'middle'}"`):'').join('');
-// Today: the text-dim rule, the glass pill; "Jusqu'à aujourd'hui" before it, the dashed Estimation tag after it.
-const pw2=78;g+=`<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="var(--fg-dim)"/><rect x="${tx-pw2/2}" y="2" width="${pw2}" height="22" rx="11" fill="var(--surface-glass)" stroke="var(--line-strong)"/>`+svgText(tx,17,"Aujourd'hui",'text-anchor="middle" font-size="12" fill="var(--fg)"');
-if(tx-pw2/2-8-112>mL)g+=svgText(tx-pw2/2-8,17,"Jusqu'à aujourd'hui",'text-anchor="end" font-size="12" fill="var(--fg-muted)"');
-const ew=tagW('Estimation');g+=`<rect x="${tx+pw2/2+8}" y="2" width="${ew}" height="22" rx="11" fill="none" stroke="var(--border-control)" stroke-dasharray="3 3"/>`+svgText(tx+pw2/2+8+ew/2,17,'Estimation','text-anchor="middle" font-size="12" fill="var(--fg)"');
-// Real months, once, in the colour of the account kind (section 22); each simulation from today.
+const tx=xi(TODAY)-pw/(d1-d0)/30;// 29 Nov, one day before the month end
+const R=mL+pw,clip=`clip-${kind}`;
+let g=`<defs><clipPath id="${clip}"><rect x="${mL}" y="${top-8}" width="${pw}" height="${bot-top+16}"/></clipPath></defs>`;
+if(tx<R){const bx=Math.max(mL,tx);g+=`<path d="M${bx} ${top}H${R-12}Q${R} ${top} ${R} ${top+12}V${bot-12}Q${R} ${bot} ${R-12} ${bot}H${bx}Z" fill="var(--control)"/>`}
+g+=ticks.map(v=>`<line x1="${mL}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')).join('');
+// Months: at least 52 px apart, aligned on today's month, pulled inside near the plot edges.
+const step=Math.max(1,Math.ceil(52/(pw/(d1-d0))));
+for(let i=Math.ceil(d0-1e-6);i<=Math.floor(d1+1e-6);i++){if((i-TODAY)%step)continue;const x=xs[i],a=x-mL<22?'start':R-x<22?'end':'middle';g+=svgText(x,H-12,short(MONTHS[i]),`font-size="12" fill="var(--fg-muted)" text-anchor="${a}"`)}
+// Today: the text-dim rule and the glass pill; the band and the rule say the rest (owner, 12 Dec 2026).
+if(tx>=mL&&tx<=R){const pw2=78,px=Math.min(Math.max(tx,mL+pw2/2),R-pw2/2);g+=`<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="var(--fg-dim)"/><rect x="${px-pw2/2}" y="2" width="${pw2}" height="22" rx="11" fill="var(--surface-glass)" stroke="var(--line-strong)"/>`+svgText(px,17,"Aujourd'hui",'text-anchor="middle" font-size="12" fill="var(--fg)"')}
 const sys=sims.map(s=>[...real,...s].map(y));
-const t0=tangents(xs,sys[0]);g+=`<path d="${curve(xs.slice(0,TODAY+1),sys[0].slice(0,TODAY+1),t0)}" fill="none" stroke="var(--line-${kind})" stroke-width="2" stroke-linecap="round"/>`;
-sims.forEach((_,p)=>{const t=tangents(xs,sys[p]);g+=`<path d="${curve(xs,sys[p],t,TODAY)}" fill="none" stroke="var(--series-${p+1})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${DASH[p]?` stroke-dasharray="${DASH[p]}"`:''}/>`});
-sims.forEach((_,p)=>{for(let k=6+p;k<SIM_M.length-1;k+=6)g+=marker(p,xs[TODAY+k],sys[p][TODAY+k],4.5,'var(--control)');g+=marker(p,xs[N-1],sys[p][N-1],4.5,'var(--control)')});
-// Names at the end, 10 px right of the plot, pushed at least 16 px apart.
-const ends=sims.map((_,p)=>({p,y:sys[p][N-1]})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+16);
+let lines='';const t0=tangents(xs,sys[0]);lines+=`<path d="${curve(xs,sys[0],t0,0,TODAY)}" fill="none" stroke="var(--line-${kind})" stroke-width="2" stroke-linecap="round"/>`;
+sims.forEach((_,p)=>{const t=tangents(xs,sys[p]);lines+=`<path d="${curve(xs,sys[p],t,TODAY)}" fill="none" stroke="var(--series-${p+1})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${DASH[p]?` stroke-dasharray="${DASH[p]}"`:''}/>`});
+sims.forEach((_,p)=>{for(let k=6+p;k<SIM_M.length-1;k+=6)lines+=marker(p,xs[TODAY+k],sys[p][TODAY+k],4.5,'var(--control)');lines+=marker(p,xs[N-1],sys[p][N-1],4.5,'var(--control)')});
+g+=`<g clip-path="url(#${clip})">${lines}</g>`;
+// Names at the end of the visible range, 10 px right of the plot, pushed at least 16 px apart.
+if(d1>TODAY){const at=v=>{const a=Math.floor(d1),b=Math.min(N-1,a+1),f=d1-a;return v[a]+(v[b]-v[a])*f};
+const ends=sims.map((_,p)=>({p,y:at(sys[p])})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+16);
 const max=Math.floor((mR-28)/6.2);
-g+=ends.map(e=>{const n=SIMS[e.p].n,cut=n.length>max?n.slice(0,max-1).trimEnd()+'…':n;return marker(e.p,mL+pw+15,e.y,4.5)+`<text x="${mL+pw+26}" y="${e.y+4}" font-size="12" fill="var(--fg)"><title>${n}</title>${cut}</text>`}).join('');
+g+=ends.map(e=>{const n=SIMS[e.p].n,cut=n.length>max?n.slice(0,max-1).trimEnd()+'…':n;return marker(e.p,R+15,e.y,4.5)+`<text x="${R+26}" y="${e.y+4}" font-size="12" fill="var(--fg)"><title>${n}</title>${cut}</text>`}).join('')}
 g+=`<g class="reading"></g>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.innerHTML=g;
-host.geo={xs,sys,top,bot,tx,W,mL,pw}};
+host.geo={xs,sys,top,bot,W,mL,pw};
+// Zoom state: limits are aria-disabled, the range is announced politely.
+const span=d1-d0;const [zo,zi,za,zs]=zoom.children;
+zo.setAttribute('aria-disabled',String(span>=N-1-1e-6));zi.setAttribute('aria-disabled',String(span<=MIN_SPAN+1e-6));za.setAttribute('aria-disabled',String(span>=N-1-1e-6));
+if(!anim)zs.textContent=rangeText(host.dom);
+if(at!==null)read(at,false)};
+function setDom(target,animate){const N1=N-1;let [a,b]=target;const s=Math.min(N1,Math.max(MIN_SPAN,b-a));if(a<0){a=0}if(a+s>N1){a=N1-s}target=[a,a+s];
+cancelAnimationFrame(anim);anim=0;
+if(!animate||reduceMotion.matches){host.dom=target;host.draw();return}
+const from=[...host.dom],t0=performance.now();
+const tick=now=>{const k=Math.min(1,(now-t0)/ZOOM_MS),e=EASE_MOVE(k);host.dom=[from[0]+(target[0]-from[0])*e,from[1]+(target[1]-from[1])*e];
+if(k<1){anim=requestAnimationFrame(tick);host.draw()}else{anim=0;host.dom=target;host.draw()}};
+anim=requestAnimationFrame(tick)}
+function zoomBy(dir,animate){const [a,b]=host.dom,span=b-a,c=at!==null?at:(a+b)/2;if(dir==='all'){setDom([0,N-1],animate);return}
+const s=dir==='in'?Math.max(MIN_SPAN,span-4):Math.min(N-1,span+4);const f=(c-a)/span;setDom([c-f*s,c-f*s+s],animate)}
+zoom.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||b.getAttribute('aria-disabled')==='true')return;zoomBy(b.dataset.z,true)});
 // Table: a real month is one cell across the simulation columns.
-host.querySelector('table').innerHTML=`<caption>Soldes de fin de mois, ${label}, en EUR, une colonne par simulation</caption><thead><tr><th scope="col">Mois</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}<th scope="col">Nature</th></tr></thead><tbody>`+
-MONTHS.map((m,i)=>i<TODAY?`<tr><th scope="row"><time>${m}</time></th><td class="span" colspan="${SIMS.length}">${A(fmt(real[i]))}, toutes les simulations</td><td>Réel, commun</td></tr>`:i===TODAY?`<tr><th scope="row"><time>${m}</time></th><td class="span" colspan="${SIMS.length}">${A(fmt(sims[0][0]))}, toutes les simulations</td><td>Aujourd'hui, commun</td></tr>`:`<tr><th scope="row"><time>${m}</time></th>${sims.map(s=>`<td class="num">${A(fmt(s[i-TODAY]))}</td>`).join('')}<td>Simulé</td></tr>`).join('')+'</tbody>';
-// Reading: focus starts on today; arrows, Home, End, Escape. The tooltip is the glass capsule of section 22.
+host.table=()=>{sims=SIMS.map(s=>s[kind]);host.querySelector('table').innerHTML=`<caption>Soldes de fin de mois, ${label}, en EUR, une colonne par simulation ; les mois simulés sont des estimations</caption><thead><tr><th scope="col">Mois</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}<th scope="col">Nature</th></tr></thead><tbody>`+
+MONTHS.map((m,i)=>i<TODAY?`<tr><th scope="row"><time>${m}</time></th><td class="span" colspan="${SIMS.length}">${A(fmt(real[i]))}, toutes les simulations</td><td>Réel, commun</td></tr>`:i===TODAY?`<tr><th scope="row"><time>${m}</time></th><td class="span" colspan="${SIMS.length}">${A(fmt(sims[0][0]))}, toutes les simulations</td><td>Aujourd'hui, commun</td></tr>`:`<tr><th scope="row"><time>${m}</time></th>${sims.map(s=>`<td class="num">${A(fmt(s[i-TODAY]))}</td>`).join('')}<td>Estimation</td></tr>`).join('')+'</tbody>'};
+// Reading: focus starts on today; arrows, Home, End, Escape; plus and minus zoom, Shift and an arrow pan, 0 shows all.
 const plot=host.querySelector('.plot'),tip=host.querySelector('.chart-tip'),live=host.querySelector('.vh');let at=null;
-function read(i,announce){at=Math.max(0,Math.min(MONTHS.length-1,i));const {xs,sys,top,bot}=host.geo,x=xs[at];
-const kindTxt=at<TODAY?'Réel, commun':at===TODAY?"Aujourd'hui, commun":'Simulé';
+const vis=()=>[Math.ceil(host.dom[0]-1e-6),Math.floor(host.dom[1]+1e-6)];
+function read(i,announce){const [v0,v1]=vis();at=Math.max(v0,Math.min(v1,i));const {xs,sys,top,bot}=host.geo,x=xs[at];
+const kindTxt=at<TODAY?'Réel, commun':at===TODAY?"Aujourd'hui, commun":'Estimation';
 host.querySelector('.reading').innerHTML=`<line x1="${x}" x2="${x}" y1="${top}" y2="${bot}" stroke="var(--fg)" stroke-width="1"/>`+(at<=TODAY?`<circle cx="${x}" cy="${sys[0][at]}" r="5.5" fill="var(--line-${kind})" stroke="var(--surface)" stroke-width="1.5"/>`:sys.map((s,p)=>marker(p,x,s[at],5.5,'var(--control)')).join(''));
-tip.innerHTML=`<strong>${MONTHS[at]}</strong><span class="k">${kindTxt}</span>`+(at<=TODAY?`<span class="r"><span>Toutes les simulations</span>${A(fmt(at<TODAY?real[at]:sims[0][0]))}</span>`:SIMS.map((s,p)=>`<span class="r"><span>${sample(p)}${s.n}</span>${A(fmt(sims[p][at-TODAY]))}</span>`).join(''));
-const left=Math.min(Math.max(0,x+12),plot.clientWidth-262);tip.style.left=(x+272>plot.clientWidth?Math.max(0,x-272):left)+'px';tip.classList.add('is-on');syncAmounts();
+tip.innerHTML=`<strong>${MONTHS[at]}</strong><span class="k">${kindTxt}</span>`+(at<=TODAY?`<span class="r"><span></span><span class="n">Toutes les simulations</span><span class="v">${A(fmt(at<TODAY?real[at]:sims[0][0]))}</span></span>`:SIMS.map((s,p)=>`<span class="r">${sample(p)}<span class="n">${s.n}</span><span class="v">${A(fmt(sims[p][at-TODAY]))}</span></span>`).join(''));
+tip.classList.add('is-on');const w=tip.offsetWidth,pwid=plot.clientWidth;tip.style.left=Math.max(0,x+12+w<=pwid?x+12:x-12-w)+'px';syncAmounts();
 if(announce)live.textContent=`${MONTHS[at]}, ${kindTxt}. `+(at<=TODAY?`Toutes les simulations ${fmt(at<TODAY?real[at]:sims[0][0])}`:SIMS.map((s,p)=>`${s.n} ${fmt(sims[p][at-TODAY])}`).join(', '))}
-function hide(){at=null;host.querySelector('.reading').innerHTML='';tip.classList.remove('is-on')}
+function hide(){at=null;const r=host.querySelector('.reading');if(r)r.innerHTML='';tip.classList.remove('is-on')}
 plot.addEventListener('focus',()=>{if(at===null)read(TODAY,true)});
 plot.addEventListener('blur',hide);
-plot.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();read((at??TODAY)+k,true)}else if(e.key==='Home'){e.preventDefault();read(0,true)}else if(e.key==='End'){e.preventDefault();read(MONTHS.length-1,true)}else if(e.key==='Escape')hide()});
-plot.addEventListener('pointermove',e=>{const r=plot.getBoundingClientRect(),{xs}=host.geo,x=e.clientX-r.left;let best=0;xs.forEach((v,i)=>{if(Math.abs(v-x)<Math.abs(xs[best]-x))best=i});read(best,false)});
+// Keyboard zoom is instant: a shortcut is repeated, so it does not animate (motion rules).
+plot.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];
+if(k&&e.shiftKey){e.preventDefault();setDom([host.dom[0]+k,host.dom[1]+k],false)}
+else if(k){e.preventDefault();read((at??TODAY)+k,true)}
+else if(e.key==='Home'){e.preventDefault();read(0,true)}else if(e.key==='End'){e.preventDefault();read(N-1,true)}
+else if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy('in',false)}else if(e.key==='-'){e.preventDefault();zoomBy('out',false)}else if(e.key==='0'){e.preventDefault();zoomBy('all',false)}
+else if(e.key==='Escape')hide()});
+plot.addEventListener('pointermove',e=>{const r=plot.getBoundingClientRect(),{xs}=host.geo,x=e.clientX-r.left,[v0,v1]=vis();let best=v0;for(let i=v0;i<=v1;i++)if(Math.abs(xs[i]-x)<Math.abs(xs[best]-x))best=i;read(best,false)});
 plot.addEventListener('pointerleave',()=>{if(document.activeElement!==plot)hide()});
 return host}
 
 let charts=[];
-function renderCompare(){
-const hold=$('balance-charts');hold.innerHTML='<p class="vh" id="chart-hint">Les flèches avancent d\'un mois, Début et Fin vont aux extrémités, plus et moins zooment sur les mois, Maj avec une flèche déplace la vue, 0 montre tous les mois, Échap masque la lecture. Le tableau de données ci-dessous contient les mêmes valeurs.</p>';
-charts=[balanceChart('checking','Comptes courants'),balanceChart('savings','Épargne')];charts.forEach(c=>hold.appendChild(c));
-document.querySelectorAll('[data-sample]').forEach(r=>{const p=+r.dataset.sample;r.insertAdjacentHTML('afterbegin',p<0?'<svg class="sample is-empty" width="34" height="12" aria-hidden="true"></svg>':sample(p))});
-// Indicators: one column per simulation, the line sample heads it, so the table is also the legend.
-const last=SIM_M.length-1,jun=7;
+const acct=()=>document.querySelector('input[name="acct"]:checked').value;
+function showAcct(){charts.forEach(c=>{const on=c.dataset.kind===acct();c.hidden=!on;c.zoom.hidden=!on});charts.find(c=>!c.hidden).draw()}
+function renderWho(){const lastFig=s=>A(fmt(s.total[SIM_M.length-1]));let pos=0;
+$('who-list').innerHTML=ALL.map((s,i)=>{if(i===0){pos=1;return `<li class="who-row">${sample(0)}<span class="who-name">${s.n}<span class="tag">Référence</span></span><span class="who-fig"><span class="vh">Solde final au 30 nov. 2027 : </span>${lastFig(s)}</span></li>`}
+const on=picked[i-1],p=on?pos++:-1;return `<li class="who-row">${p<0?'<svg class="sample is-empty" width="34" height="12" aria-hidden="true"></svg>':sample(p)}<label class="check-row"><input class="check" type="checkbox" data-pick="${i-1}"${on?' checked':''} aria-describedby="drafts-h">${s.n}</label><span class="who-fig"><span class="vh">Solde final au 30 nov. 2027 : </span>${lastFig(s)}</span></li>`}).join('');syncAmounts()}
+function renderIndicators(){const last=SIM_M.length-1,jun=7;
 const minOf=s=>{let i=0;s.total.forEach((v,k)=>{if(k>0&&v<s.total[i])i=k});if(i===0)i=1;return i};
 const cost=p=>{const d=SIMS[p].exp.reduce((a,b)=>a+b,0)-SIMS[0].exp.reduce((a,b)=>a+b,0);return p===0?'<span class="muted">Référence</span>':Math.abs(d)<.005?'coûte autant':`coûte ${A(fmt(Math.abs(d)))} ${d>0?'de plus':'de moins'}`};
-$('ind-table').innerHTML=`<caption class="vh">Indicateurs du 29 nov. 2026 au 30 nov. 2027, une colonne par simulation</caption><thead><tr><td></td>${SIMS.map((s,p)=>`<th scope="col"><span class="who">${sample(p)}<span>${s.n}</span><small>${s.kind}</small></span></th>`).join('')}</tr></thead><tbody>
+$('ind-table').innerHTML=`<caption class="vh">Indicateurs estimés du 29 nov. 2026 au 30 nov. 2027, une colonne par simulation</caption><thead><tr><td></td>${SIMS.map((s,p)=>`<th scope="col"><span class="who">${sample(p)}<span>${s.n}</span><small>${s.kind}</small></span></th>`).join('')}</tr></thead><tbody>
 <tr><th scope="row">Solde final<small>au 30 nov. 2027</small></th>${SIMS.map(s=>`<td>${A(fmt(s.total[last]))}</td>`).join('')}</tr>
 <tr><th scope="row">Solde minimum<small>et son premier jour</small></th>${SIMS.map(s=>{const i=minOf(s);return `<td>${A(fmt(s.total[i]-180))}<small>le 27 ${SIM_M[i]}</small></td>`}).join('')}</tr>
 <tr><th scope="row">Épargne au 30 juin 2027</th>${SIMS.map(s=>`<td>${A(fmt(s.savings[jun]))}</td>`).join('')}</tr>
 <tr><th scope="row">Coût total<small>sorties, par rapport au rythme constant</small></th>${SIMS.map((_,p)=>`<td>${cost(p)}</td>`).join('')}</tr>
-<tr><th scope="row">Problèmes</th>${SIMS.map((_,p)=>`<td>${p===2?'<a class="btn btn-link" href="#problem-1" style="min-height:0;padding:0">1 problème (Tapis de voiture)</a>':'<span class="muted">Aucun</span>'}</td>`).join('')}</tr></tbody>`;
-renderIE(null);renderCats();syncAmounts()}
+<tr><th scope="row">Problèmes</th>${SIMS.map(s=>`<td>${s.n==='Acheter une voiture'?'<a class="btn btn-link" href="#problem-1" style="min-height:0;padding:0">1 problème (Tapis de voiture)</a>':'<span class="muted">Aucun</span>'}</td>`).join('')}</tr>
+<tr><th scope="row"><span class="vh">Valider</span></th>${SIMS.map((s,p)=>`<td>${p===0?'':`<a class="btn btn-secondary" href="${s.href}" aria-label="Valider ${esc(s.n)}">Valider</a>`}</td>`).join('')}</tr></tbody>`}
+function renderCompare(){
+const hold=$('balance-charts');hold.innerHTML='';$('zoom-slot').innerHTML='';
+charts=[balanceChart('checking','Comptes courants'),balanceChart('savings','Épargne')];charts.forEach(c=>{hold.appendChild(c);$('zoom-slot').appendChild(c.zoom)});
+refreshCompare()}
+// Every choice updates the comparison at once; the URL keeps it (s, h, at), as section 20 names them.
+function refreshCompare(){syncSims();renderWho();renderIndicators();charts.forEach(c=>c.table());if(!$('screen-comparer').hidden)showAcct();
+renderIE(ieShown!==null&&ieShown<SIMS.length?ieShown:null);renderCats();
+const n=SIMS.length-1,hz=document.querySelector('input[name="hz"]:checked').value,end={6:'31 mai 2027',12:'30 nov. 2027',24:'30 nov. 2028'}[hz];
+$('cmp-intro').textContent=`Le rythme constant et ${n} brouillon${n>1?'s':''}, du 29 nov. 2026 au ${end}.`;syncAmounts()}
+function announce(el,text){clearTimeout(el.t);el.innerHTML=`<i class="ph-light ph-check" aria-hidden="true"></i>${text}`;el.t=setTimeout(()=>{el.textContent=''},4000)}
+$('cmp-form').addEventListener('change',e=>{const pk=e.target.dataset.pick;
+if(pk!==undefined){if(!e.target.checked&&picked.filter(Boolean).length===1){e.target.checked=true;$('drafts-err').hidden=false;return}$('drafts-err').hidden=true;picked[+pk]=e.target.checked;refreshCompare();document.querySelector(`[data-pick="${pk}"]`).focus()}
+else refreshCompare();
+history.replaceState(null,'',`#comparer`);announce($('cmp-status'),`Comparaison à jour : ${SIMS.map(s=>s.n).join(', ')}.`)});
+document.addEventListener('change',e=>{if(e.target.name==='acct')showAcct();
+if(e.target.name==='view'){['bal','ie','cat'].forEach(v=>$('view-'+v).hidden=v!==e.target.value);if(e.target.value==='bal')showAcct();if(e.target.value==='ie')drawIE()}});
 
 /* Diagram 2: grouped by default; one simulation through the chips (links in the app). */
 let ieShown=null;
 function renderIE(shown){ieShown=shown;
-$('shown-chips').innerHTML=[{n:'Toutes les simulations',id:null},...SIMS.map((s,p)=>({n:s.n,id:p}))].map(c=>`<a class="chip" href="#compare-income-expenses" data-shown="${c.id}"${c.id===shown?' aria-current="true" style="background:var(--btn);color:var(--on-btn)"':''}>${c.n}</a>`).join('');
+$('shown-chips').innerHTML=[{n:'Toutes les simulations',id:null},...SIMS.map((s,p)=>({n:s.n,id:p}))].map(c=>`<a class="chip" href="#comparer" data-shown="${c.id}"${c.id===shown?' aria-current="true" style="background:var(--btn);color:var(--on-btn)"':''}>${c.n}</a>`).join('');
 $('ie-legend').textContent=shown===null?"Revenus au-dessus de zéro, dépenses en dessous. Chaque simulation par le motif de ses barres et son nom à droite : pleine, rayée, pointillée, puis contour.":"Revenus au-dessus de zéro, pleins. Dépenses sous zéro, hachurées. Un trait : le même mois au rythme constant.";
 drawIE();
 $('ie-table').innerHTML=`<caption>Revenus et dépenses par mois en EUR, un groupe de colonnes par simulation</caption><thead><tr><td rowspan="2"></td>${SIMS.map(s=>`<th scope="colgroup" colspan="2">${s.n}</th>`).join('')}</tr><tr>${SIMS.map(()=>'<th scope="col" class="num">Revenus</th><th scope="col" class="num">Dépenses</th>').join('')}</tr></thead><tbody>`+
 SIM_M.map((m,i)=>`<tr><th scope="row"><time>${i===0?'depuis le 29 nov.':m}</time></th>${SIMS.map(s=>`<td class="num">${A(fmt(INCOME[i]))}</td><td class="num">${A(fmt(-s.exp[i]))}</td>`).join('')}</tr>`).join('')+'</tbody>';syncAmounts()}
-function drawIE(){const host=$('ie-plot'),W=Math.max(280,Math.round(host.clientWidth)),H=280,mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB,N=SIM_M.length,slot=pw/N;
+function drawIE(){const host=$('ie-plot');if(!host.clientWidth)return;const W=Math.max(280,Math.round(host.clientWidth)),H=280,mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB,N=SIM_M.length,slot=pw/N;
 const m=Math.max(...INCOME,...SIMS.flatMap(s=>s.exp)),ticks=niceTicks(0,m),hi=ticks[ticks.length-1];
 const y=v=>top+(bot-top)/2-v/hi*(bot-top)/2,y0=y(0);
 const defs=`<defs><pattern id="pt-2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="var(--series-2)"/></pattern><pattern id="pt-3" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--series-3)"/></pattern>${SIMS.map((_,p)=>`<pattern id="hatch-${p}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="var(--series-${p+1})"/></pattern>`).join('')}</defs>`;
 let g=defs+`<rect x="${mL}" y="${top}" width="${pw}" height="${bot-top}" rx="12" fill="var(--control)"/>`;
 [...ticks.slice(1).map(v=>-v).reverse(),...ticks].forEach(v=>{g+=`<line x1="${mL}" x2="${mL+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')});
 const step=Math.ceil(52/slot);g+=SIM_M.map((mm,i)=>(i%step===0||i===N-1)&&!(i!==N-1&&N-1-i<step)?svgText(mL+slot*(i+.5),H-12,i===0?'29 nov.':short(mm),`font-size="12" fill="var(--fg-muted)" text-anchor="middle"`):'').join('');
-const ew=tagW('Estimation');g+=`<rect x="${mL}" y="2" width="${ew}" height="22" rx="11" fill="none" stroke="var(--border-control)" stroke-dasharray="3 3"/>`+svgText(mL+ew/2,17,'Estimation','text-anchor="middle" font-size="12" fill="var(--fg)"');
 // A bar with its outer end rounded (radius half the bar, 5 px at most); the end on the zero line stays square.
 const bar=(x,w,v,fill,stroke)=>{if(!v)return '';const r=Math.min(w/2,5),yv=y(v),up=v>0,h=Math.abs(yv-y0);const rr=Math.min(r,h);
 const d=up?`M${x} ${y0}V${yv+rr}Q${x} ${yv} ${x+rr} ${yv}H${x+w-rr}Q${x+w} ${yv} ${x+w} ${yv+rr}V${y0}Z`:`M${x} ${y0}V${yv-rr}Q${x} ${yv} ${x+rr} ${yv}H${x+w-rr}Q${x+w} ${yv} ${x+w} ${yv-rr}V${y0}Z`;
@@ -949,7 +1033,7 @@ g+=SIMS.map((s,p)=>{const yy=top+14+p*20,max=Math.floor((mR-30)/6.4),n=s.n.lengt
 else{const p=ieShown,w=Math.max(3,Math.min(14,slot*.6));SIM_M.forEach((_,i)=>{const x=mL+slot*(i+.5)-w/2;g+=bar(x,w,INCOME[i],`var(--series-${p+1})`)+bar(x,w,-SIMS[p].exp[i],`url(#hatch-${p})`,`var(--series-${p+1})`);
 if(p!==0){const tw=Math.min(w+8,slot*.95);g+=`<line x1="${x+w/2-tw/2}" x2="${x+w/2+tw/2}" y1="${y(INCOME[i])}" y2="${y(INCOME[i])}" stroke="var(--fg)" stroke-width="2"/><line x1="${x+w/2-tw/2}" x2="${x+w/2+tw/2}" y1="${y(-SIMS[0].exp[i])}" y2="${y(-SIMS[0].exp[i])}" stroke="var(--fg)" stroke-width="2"/>`}});
 g+=svgText(mL+pw+10,top+14,SIMS[p].n.length>15?SIMS[p].n.slice(0,14)+'…':SIMS[p].n,'font-size="12" fill="var(--fg)"')+svgText(mL+8,y0-8-(bot-top)/4,'Revenus','font-size="12" fill="var(--fg)"')+svgText(mL+8,bot-8,'Dépenses','font-size="12" fill="var(--fg)"')}
-host.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenus et dépenses par mois, ${ieShown===null?'toutes les simulations':SIMS[ieShown].n}">${g}</svg>`}
+host.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenus et dépenses par mois, estimations, ${ieShown===null?'toutes les simulations':SIMS[ieShown].n}">${g}</svg>`}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-shown]');if(!c)return;e.preventDefault();renderIE(c.dataset.shown==='null'?null:+c.dataset.shown);document.querySelector(`[data-shown="${c.dataset.shown}"]`).focus()});
 
 /* Diagram 3: small multiples, one estimate block per simulation, one shared order and scale. */
@@ -957,7 +1041,7 @@ function renderCats(){const tot=SIMS.map(s=>{const t={};SIM_M.forEach((_,i)=>Obj
 const keys=[...new Set(tot.flatMap(Object.keys))].filter(k=>k!=='Autres').sort((a,b)=>Math.max(...tot.map(t=>t[b]||0))-Math.max(...tot.map(t=>t[a]||0)));
 const top6=keys.slice(0,6),rest=keys.slice(6);const rows=[...top6,'Autres'];const val=(t,k)=>k==='Autres'?(t.Autres||0)+rest.reduce((a,r)=>a+(t[r]||0),0):(t[k]||0);
 const max=Math.max(...tot.flatMap(t=>rows.map(k=>val(t,k))));
-$('cat-groups').innerHTML=SIMS.map((s,p)=>`<section class="estimate cat-group" aria-label="${s.n}, dépenses par catégorie, estimation"><p class="cat-head">${sample(p)}<span>${s.n}</span><span class="tag is-estimate">Estimation</span></p><div class="cat-rows">${rows.map(k=>`<span>${k}</span><span class="bar" aria-hidden="true"><span style="display:block;height:10px;border-radius:5px;background:var(--series-${p+1});width:${(val(tot[p],k)/max*100).toFixed(2)}%"></span></span><span class="amt">${A(fmt(val(tot[p],k)))}</span>`).join('')}</div></section>`).join('');
+$('cat-groups').innerHTML=SIMS.map((s,p)=>`<section class="estimate cat-group" aria-label="${s.n}, dépenses par catégorie, estimation"><p class="cat-head">${sample(p)}<span>${s.n}</span></p><div class="cat-rows">${rows.map(k=>`<span>${k}</span><span class="bar" aria-hidden="true"><span style="display:block;height:10px;border-radius:5px;background:var(--series-${p+1});width:${(val(tot[p],k)/max*100).toFixed(2)}%"></span></span><span class="amt">${A(fmt(val(tot[p],k)))}</span>`).join('')}</div></section>`).join('');
 $('cat-table').innerHTML=`<caption>Dépenses par catégorie, tableau de données</caption><thead><tr><th scope="col">Catégorie</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}</tr></thead><tbody>${rows.map(k=>`<tr><th scope="row">${k}</th>${tot.map(t=>`<td class="num">${A(fmt(val(t,k)))}</td>`).join('')}</tr>`).join('')}</tbody>`}
 
 /* Measured contrast: each colour painted on a 1 x 1 canvas over its ground and read back (WCAG 2.x). */
@@ -966,8 +1050,37 @@ const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color
 function paint(layers){cx.clearRect(0,0,1,1);layers.forEach(c=>{cx.fillStyle=c;cx.fillRect(0,0,1,1)});const d=cx.getImageData(0,0,1,1).data;return [d[0],d[1],d[2]]}
 const L=rgb=>{const [r,g,b]=rgb.map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
 function ratio(fg,ground){const g=ground.map(css),a=L(paint(g)),b=L(paint([...g,css(fg)]));return ((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2)}
-const PAIRS=[['Série 1 (référence), trait et barres','--series-1',['--surface'],3],['Série 1 sur la bande en estimation','--series-1',['--surface','--control'],3],['Série 2','--series-2',['--surface'],3],['Série 2 sur la bande','--series-2',['--surface','--control'],3],['Série 3','--series-3',['--surface'],3],['Série 3 sur la bande','--series-3',['--surface','--control'],3],['Série 4','--series-4',['--surface'],3],['Série 4 sur la bande','--series-4',['--surface','--control'],3],['Mois réels, comptes courants','--line-checking',['--surface'],3],['Mois réels, épargne','--line-savings',['--surface'],3],["Règle Aujourd'hui sur la carte",'--fg-dim',['--surface'],3],["Règle Aujourd'hui sur la bande",'--fg-dim',['--surface','--control'],3],['Contour pointillé Estimation (bloc, étiquette)','--border-control',['--surface'],3],['Mot Estimation, texte du bloc','--fg',['--surface'],4.5],['Texte secondaire du bloc','--fg-muted',['--surface'],4.5],['Menu : libellé','--fg',['--surface','--surface-float'],4.5],['Menu : description','--fg-muted',['--surface','--surface-float'],4.5],['Infobulle de graphique sur la bande','--fg',['--surface','--control','--surface-glass'],4.5],['Infobulle : nature du mois','--fg-muted',['--surface','--control','--surface-glass'],4.5],['Zéro des graphiques','--border-control',['--surface','--control'],3],['Axes et mois','--fg-muted',['--surface'],4.5]];
+const PAIRS=[['Série 1 (référence), trait et barres','--series-1',['--surface'],3],['Série 1 sur la bande en estimation','--series-1',['--surface','--control'],3],['Série 2','--series-2',['--surface'],3],['Série 2 sur la bande','--series-2',['--surface','--control'],3],['Série 3','--series-3',['--surface'],3],['Série 3 sur la bande','--series-3',['--surface','--control'],3],['Série 4','--series-4',['--surface'],3],['Série 4 sur la bande','--series-4',['--surface','--control'],3],['Mois réels, comptes courants','--line-checking',['--surface'],3],['Mois réels, épargne','--line-savings',['--surface'],3],["Règle Aujourd'hui sur la carte",'--fg-dim',['--surface'],3],["Règle Aujourd'hui sur la bande",'--fg-dim',['--surface','--control'],3],['Contour pointillé des blocs estimés','--border-control',['--surface'],3],['Texte du bloc estimé','--fg',['--surface'],4.5],['Texte secondaire du bloc','--fg-muted',['--surface'],4.5],['Menu : libellé','--fg',['--surface','--surface-float'],4.5],['Menu : description','--fg-muted',['--surface','--surface-float'],4.5],['Infobulle de graphique sur la bande','--fg',['--surface','--control','--surface-glass'],4.5],['Infobulle : nature du mois','--fg-muted',['--surface','--control','--surface-glass'],4.5],['Zéro des graphiques','--border-control',['--surface','--control'],3],['Axes et mois','--fg-muted',['--surface'],4.5]];
 function renderContrast(){$('contrast-table').innerHTML=`<caption>Thème ${root.dataset.theme==='dark'?'sombre':'clair'}</caption><thead><tr><th scope="col">Usage</th><th scope="col">Couleur</th><th scope="col">Fond</th><th scope="col" class="num">Rapport</th><th scope="col" class="num">Seuil</th></tr></thead><tbody>${PAIRS.map(([u,c,g,n])=>{const r=ratio(c,g);return `<tr><td>${u}</td><td><code>${c.slice(2)}</code></td><td><code>${g.map(x=>x.slice(2)).join(' + ')}</code></td><td class="num">${r}${+r<n?' (sous le seuil)':''}</td><td class="num">${n}</td></tr>`}).join('')}</tbody>`}
+
+/* Date picker: the calendar icon of every date field opens the dialog of section 25 under its field. */
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const TODAY_D=new Date(2026,10,29);
+const pad=n=>String(n).padStart(2,'0');
+const parseFr=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v.trim());if(!m)return null;const d=new Date(+m[3],+m[2]-1,+m[1]);return d.getMonth()===+m[2]-1?d:null};
+let dp=null;
+function closeDp(focusBtn){if(!dp)return;const {btn,pop}=dp;pop.remove();btn.setAttribute('aria-expanded','false');dp=null;if(focusBtn)btn.focus()}
+function openDp(btn){closeDp(false);const field=btn.closest('.date-field'),input=field.querySelector('input');
+const chosen=parseFr(input.value);let view=new Date((chosen||TODAY_D).getFullYear(),(chosen||TODAY_D).getMonth(),1),focus=chosen||TODAY_D;
+const pop=document.createElement('div');pop.className='datepicker';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Choisir une date');pop.id='dp-pop';
+btn.setAttribute('aria-haspopup','dialog');btn.setAttribute('aria-controls','dp-pop');btn.setAttribute('aria-expanded','true');
+const same=(a,b)=>a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+function render(){const y=view.getFullYear(),m=view.getMonth(),lead=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+pop.innerHTML=`<div class="dp-head"><button class="icon-plain" type="button" aria-label="Mois précédent" data-nav="-1"><i class="ph-light ph-caret-left" aria-hidden="true"></i></button><h3 aria-live="polite">${MOIS[m]} ${y}</h3><button class="icon-plain" type="button" aria-label="Mois suivant" data-nav="1"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button></div><div class="dp-grid">${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(w=>`<span class="wd" aria-hidden="true">${w}</span>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({length:days},(_,k)=>{const d=new Date(y,m,k+1),t=same(d,TODAY_D);return `<button class="day${t?' is-today':''}" type="button" data-d="${k+1}" aria-pressed="${same(d,chosen)}"${t?' aria-current="date"':''} aria-label="${k+1} ${MOIS[m]} ${y}${t?", aujourd'hui":''}" tabindex="${same(d,focus)?0:-1}">${k+1}</button>`}).join('')}</div><div class="dp-foot"><button class="btn btn-link" type="button" data-today>Aujourd'hui</button></div>`}
+function move(d){focus=d;if(d.getMonth()!==view.getMonth()||d.getFullYear()!==view.getFullYear())view=new Date(d.getFullYear(),d.getMonth(),1);render();pop.querySelector(`[data-d="${d.getDate()}"]`).focus()}
+function pick(d){input.value=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;input.dispatchEvent(new Event('change',{bubbles:true}));closeDp(true)}
+pop.addEventListener('click',e=>{const n=e.target.closest('[data-nav]'),d=e.target.closest('[data-d]');if(n){view=new Date(view.getFullYear(),view.getMonth()+ +n.dataset.nav,1);render()}else if(d)pick(new Date(view.getFullYear(),view.getMonth(),+d.dataset.d));else if(e.target.closest('[data-today]'))pick(TODAY_D)});
+pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDp(true);return}if(!e.target.classList.contains('day'))return;
+const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const f=new Date(focus);
+if(step){e.preventDefault();f.setDate(f.getDate()+step);move(f)}else if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();f.setMonth(f.getMonth()+(e.key==='PageUp'?-1:1));move(f)}
+else if(e.key==='Home'||e.key==='End'){e.preventDefault();const wd=(f.getDay()+6)%7;f.setDate(f.getDate()+(e.key==='Home'?-wd:6-wd));move(f)}});
+render();field.appendChild(pop);dp={btn,pop};pop.querySelector('.day[tabindex="0"]').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('.date-field>.icon-plain');if(b){e.preventDefault();b.getAttribute('aria-expanded')==='true'?closeDp(true):openDp(b);return}if(dp&&!dp.pop.contains(e.target))closeDp(false)});
+
+/* The window of the settings saves on change: status, or an error that puts the previous choice back. */
+let winSaved=document.querySelector('input[name="win"]:checked').value,winTimer;
+$('win-chips').addEventListener('change',e=>{const v=e.target.value;clearTimeout(winTimer);$('win-err').hidden=true;$('win-status').textContent='Enregistrement…';
+winTimer=setTimeout(()=>{if($('mock-fail').checked){document.querySelector(`input[name="win"][value="${winSaved}"]`).checked=true;$('win-status').textContent='';$('win-err').hidden=false}else{winSaved=v;announce($('win-status'),`Enregistré : ${v} mois.`)}},500)});
 
 /* Screens follow the hash. */
 const MAP={'#liste':'liste','#liste-vide':'liste','#brouillon':'brouillon','#brouillon-menu':'brouillon','#valide':'valide','#achat':'achat','#objectif':'objectif','#evenement':'evenement','#reglages':'reglages','#valider':'valider','#valider-refus':'valider-refus','#comparer':'comparer','#contrastes':'contrastes'};
@@ -978,13 +1091,13 @@ document.querySelectorAll('[data-screen-link]').forEach(a=>{a.removeAttribute('a
 document.title=`${TITLES[s]} · Demain`;
 if(s==='liste')renderList(h==='#liste-vide');
 if(s==='brouillon'){renderMods();togglePop($('add-mod'),h==='#brouillon-menu')}
-if(s==='comparer')charts.forEach(c=>c.draw()),drawIE();
+if(s==='comparer'){showAcct();drawIE()}
 if(s==='contrastes')renderContrast();
 if(s==='valide')requestAnimationFrame(()=>$('val-h1').focus());
 syncAmounts()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 $('mock-rate').addEventListener('change',e=>{$('rate-notice').hidden=!e.target.checked});
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('screen-comparer').hidden){charts.forEach(c=>c.draw());drawIE()}},80)});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('screen-comparer').hidden){showAcct();drawIE()}},80)});
 
 /* Shell: hide amounts and the theme, as on the other Brume pages. */
 let hidden=false;
