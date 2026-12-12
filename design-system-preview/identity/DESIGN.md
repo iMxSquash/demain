@@ -4,7 +4,7 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
-**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) is proposed, and the transaction and import screens (sections 27 and 28) were approved on 12 Dec 2026. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) is proposed, the transaction and import screens (sections 27 and 28) and the simulation screens (section 29) were approved on 12 Dec 2026. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
 
 ## Contents
 
@@ -36,6 +36,7 @@ The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in
 26. [Brume: calendar, To pay and Link](#26-brume-calendar-to-pay-and-link)
 27. [Brume: transactions, categories and the add-transaction flow](#27-brume-transactions-categories-and-the-add-transaction-flow)
 28. [Brume: imports and review](#28-brume-imports-and-review)
+29. [Brume: simulations and comparison](#29-brume-simulations-and-comparison)
 
 ## 1. Principles
 
@@ -576,6 +577,8 @@ The reference implementation is in `react/`:
 
 ### Several simulations on one chart
 
+Under Brume, the series colours, patterns and estimate band are those of [section 29](#29-brume-simulations-and-comparison).
+
 Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/simulation-chart.tsx`, its table `SimulationTable` in `trajectory-table.tsx`, and the pure parts in `trajectory-geometry.ts` (`buildSimulationGeometry`, `restMarkerMonths`, `placeEndLabels`) and `month-window.ts` (zoom and pan). The real chart of the app is a separate component on the same geometry module and keeps its own rules above. The measures are those of section 20.
 
 | Rule | As built |
@@ -591,7 +594,7 @@ Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/s
 
 ## 12. The holographic signature
 
-Brume replaces it for brand moments with one mist behind the balance; how simulations mark an estimate is open ([section 22](#22-brume-the-identity-of-the-redesign), "The mist").
+Brume replaces it for brand moments with one mist behind the balance; simulations mark an estimate with a dashed outline on blocks and a `control` band after Today on charts, without a visible tag ([section 29](#29-brume-simulations-and-comparison)).
 
 - **What it is:** soft radial fields of sky, aqua, rose and peach over a blue-to-sand base, blurred 28 px, clipped by their container, on a cream ground. The `holo` utility draws it on a `::before` layer and sets the text colour to ink.
 - **Use it for:**
@@ -1124,7 +1127,7 @@ What the older texts say. Section 6: "the tab bar holds Overview, Transactions, 
 
 ## 19. Simulations: scenarios and settings
 
-The screens that manage simulations (DOMAIN, "Scenario and modification", "Estimated variable spending" and "Inputs of each modification type"): the list `/simulations`, the shared settings `/simulations/settings`, the scenario page `/simulations/[id]` for a draft and for a validated scenario, and the form of each of the 8 modification types (the routes of the forms belong to the issues that build them). They are drawn on `components.html`, in the section "Simulations", one card per screen and per form, wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations", records the owner's decisions of 26 Nov 2026 (#217: D3, D7, D14, D15) and what this pass proposes. The comparison, its diagrams and the validation confirmation are in section 20.
+The screens that manage simulations (DOMAIN, "Scenario and modification", "Estimated variable spending" and "Inputs of each modification type"): the list `/simulations`, the shared settings `/simulations/settings`, the scenario page `/simulations/[id]` for a draft and for a validated scenario, and the form of each of the 8 modification types (the routes of the forms belong to the issues that build them). They are drawn on `components.html`, in the section "Simulations", one card per screen and per form, wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations", records the owner's decisions of 26 Nov 2026 (#217: D3, D7, D14, D15) and what this pass proposes. The comparison, its diagrams and the validation confirmation are in section 20. Their Brume look (widths, estimate block, popovers) is in [section 29](#29-brume-simulations-and-comparison).
 
 The references use one synthetic today, **29 Nov 2026**, so that every "after today" hint and every example agrees; every name and figure is synthetic.
 
@@ -1335,7 +1338,7 @@ The messages are proposed: DOMAIN fixes the rules (D7), not the words. The error
 
 The screen M3 exists for (DOMAIN, "Comparison and diagrams", D10 to D13; PRODUCT journeys 4 and 5): `/simulations/compare`, its four diagrams, and the validation of a draft. It is drawn on `components.html`, in the section "Simulations: comparison", wide (a container of 896 px) and on a 375 px phone, with the numbers of this section. DECISIONS.md, "Simulations: comparison", records D10 to D13, the owner's decisions of 29 Nov 2026 and what this pass proposes.
 
-The references keep the synthetic world of section 19: today is **29 Nov 2026**, the horizon is 24 months (29 Nov 2026 to 30 Nov 2028), and every figure comes from one day-by-day model with the rounding of DOMAIN (D4). The constant pace and three drafts are compared:
+The references keep the synthetic world of section 19: today is **29 Nov 2026**, the horizon is 24 months (29 Nov 2026 to 30 Nov 2028), and every figure comes from one day-by-day model with the rounding of DOMAIN (D4). Their Brume look (series colours and patterns, estimate band, chart margins) is in [section 29](#29-brume-simulations-and-comparison). The constant pace and three drafts are compared:
 
 | Simulation | Modifications | Line |
 | --- | --- | --- |
@@ -1589,7 +1592,7 @@ The validation follows "Validate a draft", with these differences:
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
-- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. The calendar, To pay and Link a transaction are drawn in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304) and wait for the owner's approval. Point 1 for the other screens, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
+- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. The calendar, To pay and Link a transaction are drawn in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304) and wait for the owner's approval. Simulations and the comparison are drawn in [section 29](#29-brume-simulations-and-comparison) (B06, #307), which answers point 8 for them, approved by the owner on 12 Dec 2026. Point 1 for the other screens, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
@@ -1777,7 +1780,7 @@ With `prefers-reduced-motion: reduce`, every duration is 0, fades included.
 
 - **Home:** one element behind the hero, 760 x 608 px, at the top right of the page: four radial gradients (`mist-sky`, `mist-aqua`, `mist-rose`, `mist-peach`) along a diagonal from the top right to the bottom centre, `filter: blur(40px)`, `opacity: var(--mist-opacity)`, and a mask that fades its first and last 120 px (a blur is cut at the box of its element; the mask hides the cut). Under 761 px: 500 x 280 px at `right: -100px; top: -40px`, blur 22 px, `--mist-mobile-opacity`, masked over its left half and its bottom.
 - **Overview:** inside the balance card, clipped by its radius: 560 x 420 px at `right: -80px; top: -100px`, blur 40 px; under 761 px, 360 x 300 px at `right: -120px; top: -90px`, blur 32 px.
-- Always `aria-hidden` and `pointer-events: none`, never animated. It replaces the holographic signature of section 12 for brand moments. How simulations mark an estimate in Brume is Open; the "Estimate" tag in words stays.
+- Always `aria-hidden` and `pointer-events: none`, never animated. It replaces the holographic signature of section 12 for brand moments. Simulations mark an estimate with a dashed outline and a band after Today, without a visible tag ([section 29](#29-brume-simulations-and-comparison)).
 
 ### The month-end chart
 
@@ -1803,7 +1806,7 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 | Sidebar, tab bar, More list | The capsule above; the More list is unchanged |
 | Blue for today (calendar cell, Today chip, chart rule) | The chart marks today with a glass pill and a `text-dim` rule; chips and days take the today mark of [section 25](#25-brume-components-and-inner-pages); the calendar draws it in [section 26](#26-brume-calendar-to-pay-and-link), under the day number of a wide cell and at the foot of a phone cell |
 | Amber, red and green (needs attention, errors, money in and out) | `warning`, `negative` and `positive` of [section 25](#25-brume-components-and-inner-pages); green for money in on the transaction screens only (principle 2); red and amber always with a word or an icon |
-| Holographic blur and "Estimate" tag (simulations) | Open; the tag in words stays |
+| Holographic blur and "Estimate" tag (simulations) | A dashed `border-control` outline on blocks and a `control` band after Today on charts; no visible tag on simulation screens, the word kept for assistive technology ([section 29](#29-brume-simulations-and-comparison)) |
 | `surface-sunken` panels and zones | `control` or a `divider` rule ([section 25](#25-brume-components-and-inner-pages); no card inside a card) |
 | `shadow-overlay` on popovers, dialogs and toasts | Solid `surface-float` with a `border-glass` border for popovers and toasts, `surface` over `backdrop` for dialogs ([section 25](#25-brume-components-and-inner-pages)) |
 | Fields and pickers of section 9 | [section 25](#25-brume-components-and-inner-pages), with the 3:1 `border-control` border |
@@ -1812,14 +1815,14 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, approved on 12 Dec 2026), and for imports and the import review in [section 28](#28-brume-imports-and-review) (B05, #306, approved on 12 Dec 2026). Still open: the composition of the other screens (accounts, planned items, simulations, settings), drawn with their issue.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, approved on 12 Dec 2026), and for imports and the import review in [section 28](#28-brume-imports-and-review) (B05, #306, approved on 12 Dec 2026), and for simulations and the comparison in [section 29](#29-brume-simulations-and-comparison) (B06, #307, approved on 12 Dec 2026). Still open: the composition of the other screens (accounts, planned items, settings), drawn with their issue.
 2. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
 3. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
 5. Decided: a Light or Dark toggle, System in Settings ("Theme").
 6. Decided: a one-year cookie, every page, tables and tooltips included ("Hide amounts").
 7. Decided: the capsule stays, in words of done ("Navigation").
-8. Open: the estimate signal in simulations. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages) and drawn on the calendar in [section 26](#26-brume-calendar-to-pay-and-link) (answered for the calendar, awaiting the owner's approval).
+8. Answered for simulations in [section 29](#29-brume-simulations-and-comparison) (B06, #307, approved on 12 Dec 2026): the estimate signal is a dashed outline and a band after Today, meaning not yet real, with no visible tag. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages) and drawn on the calendar in [section 26](#26-brume-calendar-to-pay-and-link) (answered for the calendar, awaiting the owner's approval).
 9. Decided: shown in a closed Disclosure ("The month-end chart").
 10. Decided: the page fade of section 6 stays on every page except Home and Overview ("Motion").
 11. Open: text over the mist, measured on the rendered mist.
@@ -2000,7 +2003,7 @@ Every state below is drawn on `b-components.html`; forced states carry an `is-ho
 - **Card links.** Round link: 36 px visible, `border-glass` border, `ArrowUpRight` 18 px, a 44 px hit area from a pseudo-element at -5 px of its padding box (34 px inside the 1 px border). Bordered pill link: 44 px, padding 0 18 px, glass, 15 px `text-muted`, to a neighbouring page.
 - **Sign control.** The direction of an amount (an opening balance, a transaction amount) is chosen with two segments, `+` and `−` (U+2212), never the words Credit and Debit (owner, 11 Dec 2026: "on devrait pouvoir savoir quoi mettre du premier coup d'œil sans être obligé de lire quoi que ce soit"). Segments of 52 px (a 44 px hit area), the glyph at 22 px weight 300, accessible names "Crédit" and "Débit" on the radios and the same words as tooltips. The chosen pill is `positive` for `+` and `negative` for `−`, with the glyph in `on-positive`. The sign carries the meaning; the colour repeats it. The field repeats the sign: a 20 px `+` in `positive` or `−` in `negative` 16 px from its left edge, the amount left aligned after it (padding-left 40 px) and `€` at the right. This is a second exception to the uncoloured amounts of principle 2 of section 22, for the sign of an amount being entered only.
 - **Segmented control.** Native radios in a `fieldset` with its 14 px legend. A glass track, padding 4 px, equal segments of 36 px (a 44 px hit area), 44 px under 761 px or at full width. The `primary` pill slides in 200 ms, `cubic-bezier(0.23, 1, 0.32, 1)`, on `transform`, in CSS only (`:has`).
-- **Status tags.** 26 px, a pill, padding 0 10 px, `border-glass` border, 13 px, a 15 px icon. A status, never a button. Neutral in `text`; Cancelled and Archived in `text-muted`; Overdue in `warning` with its icon; Estimate with a dashed `border-control` border, the word kept (the estimate signal of simulations stays open, point 8).
+- **Status tags.** 26 px, a pill, padding 0 10 px, `border-glass` border, 13 px, a 15 px icon. A status, never a button. Neutral in `text`; Cancelled and Archived in `text-muted`; Overdue in `warning` with its icon; Estimate with a dashed `border-control` border, the word kept; simulation screens show no visible Estimate tag ([section 29](#29-brume-simulations-and-comparison)).
 - **Badges.** Count: 24 px, `control`, 13 px. Account badge: 32 px, `control`, a 22 px disc bordered `border-glass` with the account icon, 13 px.
 - **Choice chips.** 44 px, a pill, padding 0 18 px, `control`, 15 px, a native radio or checkbox under it and the focus ring on the chip; chosen in `primary`; disabled transparent with a dashed `border-glass` border and `text-muted`. Tiles: 76 px high, 4 columns 8 px apart, radius 16 px, `control`, a 32 px disc bordered `border-glass`, an 18 px icon and a 13 px word; chosen in `primary`, the disc bordered `on-primary` at 40 %. Icon chips: a grid of 44 px circles, 8 px apart, each radio named after its icon.
 - **Later tone.** A chip or tile for "later" (no date yet): transparent with a dashed `border-control` border and the `Tray` icon, hover `control-hover`; chosen in `primary` like the others. It comes first in its group.
@@ -2490,3 +2493,162 @@ The owner approved the section on #306 with these answers, all written above:
 2. **Blocked import:** `aria-disabled` with `aria-describedby`, in place of `disabled`.
 3. **Button roles:** one primary per screen, as in "Signalling a blocking choice".
 4. **Back link:** "Retour à l'accueil" leaves `/imports`.
+
+
+## 29. Brume: simulations and comparison
+
+**Status.** Drawn on [`../redesign/b-simulations.html`](../redesign/b-simulations.html) (B06, #307), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Approved by the owner on 12 Dec 2026, after a first review that approved the menu surface and the estimate signal with changes and had the series colours and the desktop composition redrawn ("Owner decisions (2026-12-12)" below; DECISIONS.md, "Redesign Brume", row "Simulations and comparison"). It covers `/simulations` (form, table, phone list, empty state), `/simulations/[id]` (draft, its two popovers, validated), the modification forms (one-off purchase, savings goal, life event), `/simulations/settings`, `/simulations/[id]/validate` (confirmation and refusal) and `/simulations/compare` (reference plus up to three drafts). It answers point 8 of section 22, "Open", for simulations, and point 1 for these screens.
+
+**How it applies.** Copy and measures stay those of [section 19](#19-simulations-scenarios-and-settings) and [section 20](#20-simulations-comparison), with their As built notes, except where this section says otherwise: the owner changed the composition of the comparison and of the settings, and some behaviours (below). Exact values not repeated here are those of the `<style>` and the script of `b-simulations.html`; `brume.css` does not change. Every figure and label is synthetic (today 29 Nov 2026); the preview data covers 12 months, and its horizon chips only change the intro text. The dashed "Maquette" bar (links to every screen, "Taux manquant", "Échec d'enregistrement", "contrastes") is a preview convenience, not part of the app; the "contrastes" screen measures the pairs below live on the rendered tokens.
+
+### Widths and composition
+
+- **Default (960 px):** the list, a scenario page (draft and validated).
+- **Narrow (640 px):** the modification forms and the validate page, which are one column of fields or one list.
+- **Wide (1376 px), split:** the comparison and the settings. From a 1120 px page column the page is two columns, 24 px apart: a **rail** of 336 px on the left (sticky, 16 px from the top) and the **main column** on the right. Below 1120 px the rail stacks above the main column.
+- **Compact title row** on the split pages: back link, then the h1 with its one-line intro beside it (20 px under it before the content).
+- **Measured target (owner, 12 Dec 2026):** at 1440 x 900 the choices, the key figures and the main chart of the comparison end above the navigation capsule (rail bottom 792 px, chart card bottom 790 px, capsule top 820 px), so nothing essential needs a scroll.
+
+### Rules for every screen
+
+- **Amounts are not coloured** on these screens: balances, deltas and per-month figures stay in `text`, signed with U+2212.
+- **One primary per screen:** "Créer le scénario", "Ajouter une modification", "Enregistrer", "Valider ce scénario". The comparison has none: it updates on change. Save buttons are the kit's 44 px (52 px in section 19).
+- **Row actions** of the scenario table and of the modifications list are the kit's plain icon buttons (44 px, `data-tip` tooltip, accessible name in words); delete is `danger`. Move up and move down are plain icon buttons; the first row has no move up and the last no move down, an empty 44 px slot keeping the columns aligned.
+- **Status pill:** the kit tag (26 px): "Référence", "Brouillon", "Validé le {date}".
+- **Date fields:** the calendar icon of every date field opens the date picker of section 25 under its field (332 px, right-aligned to the field, `surface-float`, 44 px round days, the today mark, "Aujourd'hui" in the foot). The focus goes to the chosen day (or today); arrows move by a day or a week, Page Up and Page Down by a month, Home and End to the week edges, Enter picks, Escape closes; the focus returns to the icon. Picking fires the field's change.
+
+### Saving on change (owner, 12 Dec 2026)
+
+- **Choices save as soon as they change**, without a save button: the window 3 / 6 / 12 of the settings, and every choice of the comparison.
+- **Status:** a polite status line under the choice: "Enregistrement…", then `Check` 16 px and "Enregistré : {n} mois." in `text-muted` 13 px, cleared after 4 s.
+- **Error:** the previous choice is put back and the section 25 error notice appears under the choice, `role="alert"`: "Erreur : la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez." It goes away at the next choice.
+- **Not changed:** the overrides of the settings are exact-syntax amounts; they keep "Enregistrer les remplacements" (owner, 12 Dec 2026).
+
+### The "Ajouter une modification" popover (the type picker)
+
+There is no type picker page: an unknown or missing type is not found. The picker is the popover of the "Ajouter une modification" button (eight links) and of "Ajouter à cet événement" (seven, no life event inside a life event). Each link is a 44 px row with the type name in `text` and its one-line description in `text-muted`.
+
+**Surface (approved, 12 Dec 2026):** solid `surface-float` with a 1 px `border-glass` border, radius 16, no shadow, the kit popover. Glass was measured and rejected: over the modifications list it drops `text-muted` to 4.15:1 (section 25). Escape closes it and returns the focus to its button; an outside click closes it.
+
+### The life event (composite)
+
+The life-event form is the label field and its hint. On the scenario page the event is one row with its children indented 24 px under a 1 px `line` rule on the left, then the "Ajouter à cet événement" button. A child with a problem carries the section 25 notice ("Attention :" in `warning`) under its row.
+
+### The estimate signal (replaces the holographic blur)
+
+A **dashed line means "not yet real"**, the same idea as the dashed later tone. The owner decided (12 Dec 2026) that the design and the Today rule say it: **no visible "Estimation" tag and no "Jusqu'à aujourd'hui" label** on these screens. This replaces criterion 8 of #307 ("the tag in words stays"). The word stays for assistive technology.
+
+| Where (holo usage in `src/`) | Under Brume |
+| --- | --- |
+| Estimate block of the settings (`estimation-forms.tsx`) | `.estimate`: 1 px dashed `border-control` outline, radius 16, padding 16, no fill; head in `text` 16 px ("Dépenses variables estimées"), the figure in `title`, the note in `text-muted` 13 px |
+| Goal result of the savings-goal form (`modification-form.tsx`) | The same block; the head carries a visually hidden ", estimation" |
+| Simulated zone of the balance chart (`simulation-chart.tsx`) | A `control` band from Today to the right edge of the plot, under the Today rule and its glass pill |
+| Simulated zone of the per-month bars (`bar-chart.tsx`) | The same band (every month shown is after today) |
+| Category groups (`category-bars.tsx`) | Each group is an `.estimate` block, named "{simulation}, dépenses par catégorie, estimation" |
+| Indicators pill | None; the table caption (visually hidden) says "Indicateurs estimés" |
+
+For assistive technology: chart names end with "Les mois après aujourd'hui sont des estimations", the tooltip and the data tables name a simulated month "Estimation", and table captions say so.
+
+### Series colours and patterns
+
+- **Series 1, the reference, is `text`** (ink). **Drafts take the colours of the logo gradient** (owner, 12 Dec 2026: the logo must be the reference), in its order after the sky: aqua, rose, sand. Real months keep `chart-checking` (sky) and `chart-savings` (peach).
+
+| Token | Dark | Light | Logo stop |
+| --- | --- | --- | --- |
+| `series-1` | `text` | `text` | |
+| `series-2` | `oklch(.84 .1 205)` | `oklch(.5 .08 205)` | aqua `#bbebf6` |
+| `series-3` | `oklch(.78 .1 350)` | `oklch(.5 .12 350)` | rose `#f2cee1` |
+| `series-4` | `oklch(.88 .09 92)` | `oklch(.52 .09 80)` | sand `#f9e1cf` |
+
+- **Why these values.** The logo stops are near-white pastels; each keeps its hue with chroma raised to about 0.1 so it reads as a line, and is darkened in the light theme to stay at least 4.49:1 on the band. The OKLab distance from each series to the ink, to the sky of real checking months and to the peach of real savings months is at least 0.091 (dark) and 0.104 (light), more than the closest existing category pair (0.063 dark, 0.05 light). These hues are shared with three category marks (transport, subscription, provision), but no category colour appears on these screens; identity is carried by the pattern, colour only helps.
+- **Patterns, so colour is never needed** (`MAX_COMPARED_SCENARIOS = 3`, four styles). A position follows the order of the compared simulations (the reference first, then the checked drafts in list order):
+
+| Position | Line (`SIMULATION_DASHES`) | Marker (r 4.5, 5.5 when read) | Bar |
+| --- | --- | --- | --- |
+| 0, reference | solid | filled disc | filled |
+| 1 | dashed `6 5` | ring | horizontal stripes, 2 px in 4 (`pt-2`) |
+| 2 | dotted `0 5` | half-filled disc | dots, r 1 every 4 px (`pt-3`) |
+| 3 | dash-dot `8 4 0 4` | ring with a 1.6 px dot | outline only |
+
+  Markers drawn on the band take a `control` ground ring instead of `surface`. In the single-series form of the per-month bars, income is filled, expenses hatched at 45° (`hatch-{n}`), and an ink tick marks the same month at the constant pace.
+- **Names at the end of lines** are 12 px at weight 400, ellipsised to fit the right margin.
+
+### `/simulations/compare`
+
+- **Rail, "Que comparer":** the fieldset "Simulations": the hint "1 à 3 brouillons, chacun comparé au rythme constant. À droite, le solde final.", then one 48 px row per simulation, separated by a 1 px `line` rule: its `LineSample` (34 x 12; empty for an unchecked draft), the reference name with its "Référence" tag or the draft's checkbox and name, and its final balance right-aligned (a visually hidden "Solde final au {date} :" before it). The rows are the legend of every diagram. Then "Horizon" (chips 6, 12, 24 mois) and "Épargne au" (date field), then the polite status line.
+- **Main column, card "Diagrammes":** the h2 and a three-part segment "Soldes", "Revenus et dépenses", "Catégories" (labels wrap on two lines in a narrow card) show one diagram at a time. Soldes: a two-part segment "Comptes courants", "Épargne" and, on the same row, the zoom controls; the chart (300 px), the legend sentence, then the data table in its closed Disclosure. Revenus et dépenses: the "Simulation affichée" chips, the bars, the legend, the table. Catégories: the intro, the groups (two columns from a 640 px card), the table.
+- **Card "Indicateurs"** under it: the table of section 20, one column per simulation headed by its sample, plus a last row with a secondary "Valider" per draft (named "Valider {name}"); the problem notice under the table. The separate "Valider un brouillon" card is gone.
+- **Updates on change (owner, 12 Dec 2026):** checking a draft, choosing a horizon or a date updates the rail, the diagrams and the indicators at once, keeps the choices in the URL (`s`, `h`, `at`, replaced, not pushed) and writes "Comparaison à jour : {names}." in the status line. Unchecking the last draft is refused: it stays checked and the error line "Erreur : gardez au moins un brouillon." appears, `role="alert"`. "Mettre à jour la comparaison" is removed.
+- **Phone:** the rail stacks above the diagrams; nothing changes in the order.
+
+### `/simulations/settings`
+
+Split: the rail holds "Fenêtre" (chips 3, 6, 12 saved on change, hint ending "Enregistré dès le choix.", status, error notice) and, under it, the estimate block "Dépenses variables estimées"; the main column holds "Lignes d'estimation" (the seven-column table) and "Enregistrer les remplacements". Under 1120 px the rail stacks; under a 640 px card the table becomes the list of blocks of section 19.
+
+### Charts
+
+- **Right margin:** 168 px from a 900 px chart width, 120 px from 560 px, 108 px below (section 20 has 120). Measured: at 120 px "Rythme constant" was cut.
+- **Today:** the 1 px `text-dim` rule and the glass pill of section 25, the pill kept inside the plot when zoomed.
+- **Zoom (owner, 12 Dec 2026: working, with motion):** "Dézoomer", "Zoomer" (plain icon buttons) and "Tout afficher", then the range in `text-muted` ("De août 2026 à sept. 2027", polite). Zoom in removes 4 months around the month read (or the centre), down to 6 months; zoom out adds 4, up to all months; the limits carry `aria-disabled`. On the plot: plus and minus zoom, 0 shows all, Shift with an arrow pans by a month. The vertical scale stays the one of all months, so curves never jump; paths are clipped to the plot.
+- **Motion of the zoom:** a button zoom interpolates the visible range in 240 ms with the strong ease-in-out `cubic-bezier(.77, 0, .175, 1)` (motion rules, on-screen movement), redrawing the curves each frame; a new zoom during the motion starts from the current range. Keyboard zoom is instant (a shortcut is repeated), and so is every zoom under `prefers-reduced-motion`.
+- **Reading:** pointer and keyboard (arrows, Home, End) move a reading column within the visible range. The tooltip is the kit glass tooltip (radius 16, at most 300 px and the plot width minus 16): the month, its nature ("Réel, commun", "Aujourd'hui, commun" or "Estimation"), then one row per series on a grid `34px | name (wraps) | amount (no wrap)`; in a card under 420 px the amount goes under the name. It sits right of the column, or left when it would overflow. Data tables stay in closed Disclosures.
+
+### Measured contrast
+
+Measured on the rendered page on 12 Dec 2026 (canvas readback of the tokens, the "contrastes" screen of the mockup). Pairs of section 25 cover the rest.
+
+| Pair | Dark | Light | Needs |
+| --- | --- | --- | --- |
+| `series-1` on `surface` / on the band | 11.26 / 10.07 | 15.53 / 12.82 | 3 |
+| `series-2` on `surface` / on the band | 11.19 / 10.01 | 5.69 / 4.69 | 3 |
+| `series-3` on `surface` / on the band | 8.39 / 7.51 | 6.28 / 5.18 | 3 |
+| `series-4` on `surface` / on the band | 12.26 / 10.97 | 5.44 / 4.49 | 3 |
+| `chart-checking` on `surface` (real months) | 7.80 | 4.79 | 3 |
+| `chart-savings` on `surface` (real months) | 9.63 | 4.05 | 3 |
+| `text-dim` Today rule on `surface` / on the band | 4.46 / 3.99 | 3.88 / 3.20 | 3 |
+| `border-control` dashed outline on `surface` | 3.78 | 4.20 | 3 |
+| `border-control` zero line on the band | 3.38 | 3.47 | 3 |
+| `text` / `text-muted` on `surface-float` (popover, date picker) | 10.22 / 4.73 | 15.53 / 6.42 | 4.5 |
+| `text` / `text-muted` in the glass tooltip over the band | 10.58 / 4.90 | 14.25 / 5.89 | 4.5 |
+| `text-muted` on `surface` (axes, months, status, block notes) | 5.21 | 6.42 | 4.5 |
+
+### Copy
+
+Every word comes from `messages/fr.json` and `messages/en.json` (`simulations.*`, `comparisonChart.*`, `incomeExpenseChart.*`, `categoryChart.*`, `common.*`), except:
+
+| Where | French | English |
+| --- | --- | --- |
+| `comparisonChart.legend` (the current text names a blue rule and a blur) | Mois réels en trait plein jusqu'à la règle Aujourd'hui. Après elle, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne. | Real months solid, up to the Today rule. After it, each simulation by its line, its round markers and its name at the end. |
+| Compare rail hint | 1 à 3 brouillons, chacun comparé au rythme constant. À droite, le solde final. | 1 to 3 drafts, each compared with the constant pace. On the right, the final balance. |
+| Compare status | Comparaison à jour : {names}. | Comparison updated: {names}. |
+| Last draft refused | Erreur : gardez au moins un brouillon. | Error: keep at least one draft. |
+| Window hint, end | Enregistré dès le choix. | Saved as soon as you choose. |
+| Window status | Enregistrement… / Enregistré : {n} mois. | Saving… / Saved: {n} months. |
+| Window error | Erreur : la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez. | Error: the window was not saved. The previous choice is back. Try again. |
+| Diagram segment | Diagrammes : Soldes, Revenus et dépenses, Catégories | Charts: Balances, Income and expenses, Categories |
+
+### Accessibility
+
+- **Not by colour alone:** each series has a line style, a marker shape, a bar pattern and its name at the end of the line; problems have "Attention :" or "Erreur :" and a sentence.
+- **Estimates without the visible tag:** chart names, tooltips, data tables and captions say "estimation" (above).
+- **Saving on change:** the status is polite, the error is an alert and puts the previous choice back, so the screen never shows a choice that was not saved.
+- **Popovers and date picker:** the button has `aria-expanded` and `aria-controls` (`aria-haspopup="dialog"` for the date picker); Escape closes and returns the focus.
+- **Charts:** each balance plot is a focusable group with a name and the keyboard hint, backed by its data table; zoom controls are named, with `aria-disabled` at the limits. The income and expense bars are an image (`role="img"` with a name) backed by their table.
+- **Targets:** buttons, chips (44 px), checkboxes (a 44 px label), popover rows, days and icon buttons are at least 44 px; fields 48 px. Nothing scrolls sideways at 375 px; the scenario table becomes a list under a 560 px container.
+- **Hide amounts** blurs shown amounts, rail figures, tooltips and data tables included; fields stay readable.
+
+### Owner decisions (2026-12-12)
+
+The owner reviewed the first pass on #307 and approved the second ("approuve, a garde, b bouton"), with these answers, all written above:
+
+1. **Estimate signal:** the dashed outline and the band stay; no visible "Estimation" tag and no "Jusqu'à aujourd'hui" label, the design and the Today rule say it (replaces criterion 8 of #307).
+2. **Series colours:** taken from the logo gradient, not a violet family, and not ink only.
+3. **Menu surface:** solid `surface-float`, approved.
+4. **Date fields:** the calendar icon opens the date picker.
+5. **Tooltip:** names and amounts never overlap, at 375 px as on desktop.
+6. **Zoom:** working, with its motion.
+7. **Comparison:** updates on change, no "Mettre à jour la comparaison".
+8. **Desktop:** a real two-column composition for the comparison and the settings, with the essentials above the fold at 1440 x 900.
+9. **Choices like the window:** saved on change, with a status and an error case.
+10. **Band after Today:** kept (second pass, "a garde").
+11. **Overrides of the settings:** keep their save button (second pass, "b bouton").
