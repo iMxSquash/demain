@@ -4,7 +4,7 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
-**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) is proposed, the transaction screens (section 27) were approved on 12 Dec 2026, and the import screens (section 28) are proposed. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) is proposed, and the transaction and import screens (sections 27 and 28) were approved on 12 Dec 2026. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
 
 ## Contents
 
@@ -1812,7 +1812,7 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, approved on 12 Dec 2026), and for imports and the import review in [section 28](#28-brume-imports-and-review) (B05, #306, awaiting the owner's approval). Still open: the composition of the other screens (accounts, planned items, simulations, settings), drawn with their issue.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, approved on 12 Dec 2026), and for imports and the import review in [section 28](#28-brume-imports-and-review) (B05, #306, approved on 12 Dec 2026). Still open: the composition of the other screens (accounts, planned items, simulations, settings), drawn with their issue.
 2. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
 3. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
@@ -2383,7 +2383,7 @@ The owner approved the section on #305 with these retouches, all written above:
 
 ## 28. Brume: imports and review
 
-**Status.** Drawn on [`../redesign/b-imports.html`](../redesign/b-imports.html) (B05, #306), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Awaiting the owner's approval. It covers `/imports` (empty, file staged with its column mapping, no account) and `/imports/review` (two files, one imported and one in review, and the empty review), and answers point 1 of section 22, "Open", for them.
+**Status.** Drawn on [`../redesign/b-imports.html`](../redesign/b-imports.html) (B05, #306), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Approved by the owner on 12 Dec 2026, with the decisions written below ("Owner decisions (2026-12-12)"; DECISIONS.md, "Redesign Brume", row "Imports and review"). It covers `/imports` (empty, file staged with its column mapping, no account) and `/imports/review` (two files, one imported and one in review, and the empty review), and answers point 1 of section 22, "Open", for them.
 
 **How it applies.** The content, copy and behaviour of the current import screens stay, except where this section says otherwise; this section gives their Brume look, built from the kit of [section 25](#25-brume-components-and-inner-pages) with the owner adjustments of sections 26 and 27. Exact values not repeated here are those of the `<style>` of `b-imports.html`, which copies the kit rules it uses from `b-components.html` and adds the rules of these screens (prefixed `imp-`, `fc`, `rr-`, `zone`, `bulk`); `brume.css` does not change. Every figure and label is synthetic. The dashed "Maquette" bar (links to the four screens, "Aucun compte", "Colonnes incomplètes", "Relecture en cours", "Ligne à corriger") is a preview convenience, not part of the app.
 
@@ -2426,7 +2426,7 @@ The owner approved the section on #305 with these retouches, all written above:
 ### Entered sign of a balance or a savings row
 
 - "Solde à la fin du fichier" uses the sign control of section 25: the amount field with a `+` or `−` prefix and `€` suffix, then the two-segment control `+` / `−` (each named "Crédit" / "Débit", tooltip of the same word), whose pill is `positive` for `+` and `negative` for `−`. A savings row's side uses the same control, 44 x 32 px, in its amount cell.
-- Why the pills are coloured here while amounts are not: section 25 colours the sign of an amount being typed, a control state; the rule of these screens is about amounts shown. The hint changes to say + or −, below. **Open for the owner:** keep the coloured pills here, or make them neutral like the rest of the import screens.
+- Why the pills are coloured here while amounts are not: section 25 colours the sign of an amount being typed, a control state; the rule of these screens is about amounts shown. The hint changes to say + or −, below. The owner kept the coloured pills (12 Dec 2026).
 
 ### Panels after an import
 
@@ -2481,3 +2481,12 @@ The link "Retour à l'accueil" leaves `/imports`: Imports is in the navigation c
 - **Not by colour alone:** blocking choices have "Attention :" and a sentence, row states their words, errors "Erreur :", the sign its `+` or `−` glyph and name.
 - **Targets:** every button, checkbox, radio row and cell is at least 44 px high; fields 48 px. Nothing scrolls sideways at 375 px except the raw rows region, which is named and focusable.
 - **Hide amounts** blurs shown amounts (result counts are not amounts); amount fields and cells are controls and stay readable.
+
+### Owner decisions (2026-12-12)
+
+The owner approved the section on #306 with these answers, all written above:
+
+1. **Sign pills:** the +/− control keeps its `positive` and `negative` pills on these screens.
+2. **Blocked import:** `aria-disabled` with `aria-describedby`, in place of `disabled`.
+3. **Button roles:** one primary per screen, as in "Signalling a blocking choice".
+4. **Back link:** "Retour à l'accueil" leaves `/imports`.
