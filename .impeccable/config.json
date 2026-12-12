@@ -56,6 +56,15 @@
         ],
         "createdAt": "2026-12-11T13:27:18.713Z",
         "reason": "Brume ground mist comes from brume.css, the identity approved by the owner on 2026-12-10 (DESIGN.md section 22); b-calendar.html declares no gradient"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-transactions.html"
+        ],
+        "createdAt": "2026-12-12T14:46:03.514Z",
+        "reason": "Agent triage: the only radialGradient is in the approved logo symbol sprite (copied from b-calendar.html), not a background halo"
       }
     ]
   }
