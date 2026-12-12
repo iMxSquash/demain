@@ -70,6 +70,16 @@ export function toProjectionAccount(account: Account): ProjectionAccount {
   };
 }
 
+/** Every stored transaction as a flow: each leg of a transfer is a transaction of its own. */
+export function listRealFlows(db: AppDatabase): ProjectionFlow[] {
+  return listTransactions(db).map((transaction) => ({
+    accountId: transaction.accountId,
+    date: transaction.date,
+    amount: transaction.amount,
+    source: { kind: "transaction", transactionId: transaction.id },
+  }));
+}
+
 // The links of the planned items, read apart from the matching module so that the projection
 // does not depend on its internals: a settled occurrence must not be counted a second time.
 export function linksByItem(
@@ -159,13 +169,7 @@ export function getPlannedTrajectory(
 ): PlannedMonthEnd[] {
   const accounts = listAccounts(db, { includeArchived: true });
   const projectionAccounts = accounts.map(toProjectionAccount);
-  // Every leg of a transfer is a transaction of its own, so each one is a flow as stored.
-  const realFlows: ProjectionFlow[] = listTransactions(db).map((transaction) => ({
-    accountId: transaction.accountId,
-    date: transaction.date,
-    amount: transaction.amount,
-    source: { kind: "transaction", transactionId: transaction.id },
-  }));
+  const realFlows = listRealFlows(db);
   const ends = monthEnds(today, months);
   const lastEnd = ends.at(-1);
   if (lastEnd === undefined) return [];
