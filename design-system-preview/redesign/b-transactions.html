@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transactions · Demain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css" integrity="sha384-GzhNOdwUkh38xzoNEY1vRdLr+w8q+bXEJsd/km6Ef61w1Kfk+lself6cn14ilrpO" crossorigin="anonymous">
+<link rel="stylesheet" href="brume.css">
+<script>(()=>{let t=null;try{t=localStorage.getItem('demain-theme')}catch(e){/* storage blocked: fall back to the system theme */}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')})()</script>
+<style>
+/* Kit rules of b-components.html (section 25) used by this page, copied as they are. */
+:root{--fs-label:14px;--lh-label:20px;--fs-caption:13px;--lh-caption:18px;--fs-body:15px;--lh-body:22px;--fs-title:20px;--lh-title:28px;--fs-heading:36px;--lh-heading:40px;--fs-amount:24px;--fs-display:56px;--ease-enter:cubic-bezier(.2,0,0,1);--ease-exit:cubic-bezier(.4,0,1,1);--ease-move:cubic-bezier(.4,0,.2,1)}
+body{font-size:var(--fs-body);line-height:var(--lh-body)}
+h1,h2,h3,h4,p,ul,ol,figure,fieldset{margin:0;padding:0}
+h1,h2,h3,h4,b,strong{font-weight:inherit}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+input,select,textarea{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.page{margin:0 auto;padding:0 32px;width:100%}
+.page-narrow{max-width:704px}.page-default{max-width:1024px}.page-wide{max-width:1440px}
+.title-row{display:grid;gap:8px;padding:8px 0 32px}
+.back-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;width:max-content;color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);border-radius:999px;padding-right:8px;transition:color 160ms ease-out}
+.back-link i{font-size:20px}
+.title-line{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.title-line h1{font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:300;letter-spacing:-.01em}
+.page-actions{display:flex;gap:12px;flex-wrap:wrap}
+.calendar-link{margin-top:0}
+.cards{display:grid;gap:24px}
+.card{min-width:0;background:var(--surface);border-radius:var(--radius-big);padding:28px;display:grid;gap:20px;align-content:start;container-type:inline-size}
+.card>h2,.card-head h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.card-head{display:flex;align-items:center;gap:12px}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:999px;font:500 var(--fs-body)/20px Outfit,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out,border-color 160ms ease-out}
+.btn i{font-size:20px}
+.btn-primary{background:var(--btn);color:var(--on-btn)}
+.btn-secondary{background:var(--control);color:var(--fg)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-link{min-height:44px;padding:0 2px;background:transparent;color:var(--fg);font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:4px}
+.btn:active{transform:scale(.97)}
+.btn[aria-busy="true"]{cursor:progress}
+.btn.btn-icon{width:44px;min-width:44px;padding:0;font-size:20px}
+.icon-plain{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;font-size:20px;color:var(--fg-muted);text-decoration:none;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.icon-plain:active{transform:scale(.97)}
+.icon-plain.is-danger{color:var(--negative)}
+.row-actions{display:flex;gap:4px;justify-content:flex-end}
+.seg-field legend,.field-legend{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg);padding:0;margin-bottom:8px}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border:1px solid var(--line-strong);background:var(--surface-glass);border-radius:999px;isolation:isolate}
+.seg-indicator{position:absolute;z-index:-1;top:4px;left:4px;height:calc(100% - 8px);width:calc((100% - 8px)/var(--seg-count,3));border-radius:999px;background:var(--btn);transform:translateX(calc(var(--active-index,0)*100%));transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;color:var(--fg-muted);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:color 160ms ease-out}
+.seg label::before{content:"";position:absolute;inset:-4px 0}
+.seg label i{font-size:18px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.seg label:has(input:checked){color:var(--on-btn)}
+.seg label:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.seg:has(label:nth-of-type(2) input:checked){--active-index:1}
+.seg:has(label:nth-of-type(3) input:checked){--active-index:2}
+.seg:has(label:nth-of-type(4) input:checked){--active-index:3}
+.seg.is-full{width:100%}
+.seg.is-full label{min-height:44px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line-strong);border-radius:999px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg);white-space:nowrap}
+.tag i{font-size:15px}
+.tag.is-muted{color:var(--fg-muted)}
+.badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-caption);line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.chip i{font-size:20px}
+.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.chip:active{transform:scale(.97)}
+.chip:has(input:checked){background:var(--btn);color:var(--on-btn)}
+.chip:has(input:focus-visible),.chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.chip:has(input:disabled){background:transparent;border:1px dashed var(--line-strong);color:var(--fg-muted);cursor:not-allowed;transform:none}
+.chip.is-suggestion{background:transparent;border:1px dashed var(--border-control)}
+.today-mark{position:relative}
+.today-mark::after{content:"";position:absolute;left:50%;bottom:7px;width:14px;height:2px;margin-left:-7px;border-radius:1px;background:currentColor}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.tile{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;min-height:76px;padding:8px 4px;border:1px solid transparent;border-radius:var(--radius-control);background:var(--control);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);text-align:center;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.tile .disc{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:18px}
+.tile:active{transform:scale(.97)}
+.tile:has(input:checked){background:var(--btn);color:var(--on-btn)}
+.tile:has(input:checked) .disc{border-color:color-mix(in oklch,var(--on-btn) 40%,transparent)}
+.tile:has(input:focus-visible),.tile:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.tile.is-later{background:transparent;border:1px dashed var(--border-control)}
+.tile.is-later:has(input:checked){background:var(--btn);border-color:var(--btn)}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:8px}
+.icon-chip{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--control);color:var(--fg);font-size:20px;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.icon-chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.icon-chip:active{transform:scale(.97)}
+.icon-chip:has(input:checked){background:var(--btn);color:var(--on-btn)}
+.icon-chip:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.swatches{display:flex;flex-wrap:wrap;gap:4px}
+.swatch{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;transition:background-color 160ms ease-out}
+.swatch input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.swatch span{width:24px;height:24px;border-radius:50%;background:var(--sw);transition:transform 120ms ease-out}
+.swatch:active span{transform:scale(.97)}
+.swatch:has(input:checked) span{outline:2px solid var(--fg);outline-offset:3px}
+.swatch:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:0}
+.swatch-value{color:var(--fg-muted)}
+.form{display:grid;gap:20px}
+.field{display:grid;gap:6px;min-width:0;align-content:start}
+.field>label,.field .label{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg)}
+.opt{color:var(--fg-muted)}
+.hint{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.error{display:flex;gap:6px;align-items:flex-start;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
+.error i{font-size:16px;margin-top:1px;flex:none}
+.input{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--control);color:var(--fg);font-size:var(--fs-body);line-height:20px;text-align:left;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.input::placeholder{color:var(--fg-muted);opacity:1}
+.input:focus-visible{border-color:var(--fg);outline:2px solid var(--ring);outline-offset:2px}
+.input[aria-invalid="true"]{border:2px solid var(--negative);padding:0 15px}
+.affix{position:relative}
+.affix .input{padding-right:44px}
+.affix .input.is-amount{text-align:right}
+.affix .input.has-sign{padding-left:40px;text-align:left}
+.affix .prefix{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:20px;line-height:1;color:var(--fg);pointer-events:none}
+.affix .prefix.is-in{color:var(--positive)}
+.affix .suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--fg-muted);pointer-events:none}
+.affix .suffix i{font-size:20px;display:block}
+select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer}
+.check-row{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;width:max-content;max-width:100%;font-size:var(--fs-body)}
+.check{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--border-control);border-radius:6px;background:var(--control);display:grid;place-items:center;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}
+.check::after{content:"";width:10px;height:6px;border:2px solid var(--on-btn);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg);opacity:0}
+.check:checked{background:var(--btn);border-color:var(--btn)}
+.check:checked::after{opacity:1}
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--radius-control);background:var(--control);color:var(--fg)}
+.notice>i{font-size:20px;flex:none;margin-top:1px}
+.notice strong{font-weight:500}
+.notice.is-warning>i,.notice.is-warning strong{color:var(--warning)}
+.toast{display:grid;grid-template-columns:20px minmax(0,1fr) 44px;align-items:center;gap:12px;width:min(420px,100%);min-height:60px;padding:8px 8px 8px 16px;background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);color:var(--fg)}
+.toast>i{font-size:20px}
+.toast strong{font-weight:500}
+.toast-region{position:fixed;z-index:6;left:50%;bottom:92px;transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;gap:8px}
+.toast.is-entering{animation:toast-in 200ms var(--ease-enter)}
+.toast.is-leaving{animation:toast-out 140ms var(--ease-exit) forwards}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes toast-out{to{opacity:0}}
+.dialog{width:calc(100% - 32px);max-width:420px;padding:28px;border:0;border-radius:var(--radius-big);background:var(--surface);color:var(--fg)}
+.dialog::backdrop{background:var(--backdrop)}
+.dialog[open]{animation:dialog-in 200ms var(--ease-enter)}
+.dialog[open]::backdrop{animation:fade-in 200ms var(--ease-enter)}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.dialog-body{display:grid;gap:12px}
+.dialog-body h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.dialog-body>p{color:var(--fg-muted)}
+.dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:12px}
+.disclosure{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;border-radius:4px}
+.disclosure summary::-webkit-details-marker{display:none}
+.disclosure summary i{font-size:20px;color:var(--fg-muted);transition:transform 200ms var(--ease-move)}
+.disclosure[open] summary i{transform:rotate(180deg)}
+.disclosure .disclosure-body{padding:4px 0 20px;display:grid;gap:20px}
+.disclosure[open] .disclosure-body{animation:fade-in 200ms var(--ease-enter)}
+.empty{display:grid;justify-items:center;gap:16px;padding:32px 16px;text-align:center}
+.empty .empty-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:22px;color:var(--fg-muted)}
+.empty p{max-width:36ch;color:var(--fg-muted)}
+.data-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.data-table caption{text-align:left;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
+.data-table th{height:40px;padding:0 12px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table td{height:56px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table tbody tr:last-child td{border-bottom:0}
+.data-table .num{text-align:right}
+.data-table tbody td,.data-table tbody th,.tx-row{transition:background-color 160ms ease-out}
+.cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:var(--c,transparent)}
+.in{color:var(--positive)}
+.amount{white-space:nowrap}
+.bottom-clearance{height:120px}
+[data-tip]::after{content:attr(data-tip) / "";position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translate(-50%,4px);padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-float);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:400;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms ease-out,transform 120ms ease-out}
+[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.row-actions>:last-child::after,.tip-end::after{left:auto;right:0;transform:translateY(4px)}
+.row-actions>:last-child:focus-visible::after,.tip-end:focus-visible::after{transform:none}
+.picker{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker i{font-size:20px;color:var(--fg-muted);flex:none}
+
+/* Transactions (section 27). The page column is the container: layouts follow it. */
+main.page{container:page/inline-size}
+[tabindex="-1"]:focus{outline:none}
+.screen[hidden]{display:none}
+.mock-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;padding:8px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.mock-bar a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg-muted);border-radius:4px}
+.mock-bar a[aria-current="page"]{color:var(--fg)}
+.mock-bar label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.mock-bar input{width:18px;height:18px;accent-color:var(--btn);margin:0}
+.mock-note{padding:12px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+
+/* List, wide: the kit table. */
+.tx-table tbody th{height:56px;font-size:var(--fs-body);color:var(--fg);font-weight:400;padding:0 12px}
+.tx-table td:first-child{color:var(--fg-muted)}
+.tx-table .desc{display:flex;align-items:center;gap:12px}
+.tx-table .muted{color:var(--fg-muted)}
+.tx-table td:first-child,.tx-table th:first-child{padding-left:12px}
+.tx-table td:last-child,.tx-table th:last-child{padding-right:12px}
+.tx-table tbody td:first-child{border-radius:12px 0 0 12px}.tx-table tbody td:last-child{border-radius:0 12px 12px 0}
+.tx-amount i{font-size:18px;vertical-align:-3px;margin-right:4px}
+/* List, under a 1088 px page column: grouped by day, rows of 64 px. */
+.tx-days{display:none}
+.tx-day+.tx-day{margin-top:24px}
+.tx-day h3{display:flex;gap:8px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:4px}
+.tx-day h3 .today-word{color:var(--fg)}
+.tx-row{position:relative;display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:4px 16px;min-height:64px;padding:10px 12px;margin:0 -12px;border-radius:12px;color:inherit;text-decoration:none;transition:background-color 160ms ease-out}
+.tx-day li+li{border-top:1px solid var(--line)}
+.queue-word{display:inline-flex;align-items:center;gap:4px;color:var(--fg)}
+.queue-word i{font-size:15px}
+.tx-row .name{line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-row .detail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);margin-top:2px}
+.tx-row .tx-amount{text-align:right}
+.tx-row.is-transfer{grid-template-columns:8px minmax(0,1fr) auto 44px;padding-right:0}
+a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+@container page (max-width:1087px){.tx-table{display:none}.tx-days{display:block}}
+
+/* Edit page. */
+.kind-seg{--seg-count:3}
+.link-state{display:grid;gap:16px}
+.link-state p{color:var(--fg-muted)}
+.link-form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:end}
+.link-form .field{grid-column:1}
+.link-form .btn{grid-column:2;grid-row:1;align-self:end;margin-bottom:24px}
+
+/* Categories. */
+.q-row{display:grid;grid-template-columns:minmax(0,1fr) 128px 260px 44px;grid-template-areas:"what amount select go" "rule rule rule rule" "fields fields fields fields";align-items:center;gap:8px 16px;padding:16px 0;border-top:1px solid var(--line)}
+.q-row:first-child{border-top:0;padding-top:0}
+.q-row:last-child{padding-bottom:0}
+.q-what{grid-area:what;min-width:0}
+.q-what .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.q-amount{grid-area:amount;text-align:right}
+.q-select{grid-area:select}
+.q-go{grid-area:go}
+.q-rule{grid-area:rule}
+.q-fields{grid-area:fields;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:608px;padding-bottom:4px}
+.q-fields[hidden]{display:none}
+.q-error{grid-area:fields}
+@container (max-width:719px){.q-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"what amount" "select select" "rule rule" "fields fields";gap:8px 16px}.q-select{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px}.q-fields{grid-template-columns:minmax(0,1fr)}}
+.q-select-inner{display:contents}
+@container (max-width:719px){.q-row .q-go{display:none}.q-select .q-go-inline{display:inline-flex}}
+.q-go-inline{display:none;align-self:center}
+.cat-list{display:grid}
+.cat-row{display:grid;grid-template-columns:8px 32px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}
+.cat-row:first-child{border-top:0}
+.cat-row .disc{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:18px}
+.cat-row .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.cat-row.is-archived .name{color:var(--fg-muted)}
+.archived-intro{color:var(--fg-muted);max-width:60ch}
+
+/* Add-transaction flow: a dialog over the current page (section 27, "Opening"). */
+.flow{width:min(920px,calc(100% - 64px));max-width:none;max-height:calc(100dvh - 48px);padding:0;border:0;border-radius:var(--radius-big);background:var(--surface);color:var(--fg);overflow:auto;overscroll-behavior:contain}
+.flow::backdrop{background:var(--backdrop)}
+.flow[open]{animation:dialog-in 200ms var(--ease-enter)}
+.flow[open]::backdrop{animation:fade-in 200ms var(--ease-enter)}
+.flow-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 20px 0 32px;background:var(--surface)}
+.flow-head h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.flow-body{padding:20px 32px 32px}
+.flow-wide{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:32px}
+.flow-rule{background:var(--line)}
+.flow-col{display:grid;gap:28px;align-content:start;min-width:0}
+.flow-section{display:grid;gap:20px}
+.flow-section h3{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg-muted)}
+.flow-step h3{font-size:var(--fs-title);line-height:var(--lh-title);color:var(--fg)}
+.step-of{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.progress{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:12px}
+.progress span{height:4px;border-radius:2px;background:var(--control);transition:background-color 200ms ease-out}
+.progress span.is-done{background:var(--btn)}
+.flow-step{display:grid;gap:24px}
+.flow-step.is-entering{animation:step-in 200ms var(--ease-enter)}
+@keyframes step-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.kinds{--seg-count:4}
+.amount-display{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:8px 0 10px;border-bottom:2px solid transparent;cursor:text;font-size:var(--fs-display);line-height:1;font-weight:300;letter-spacing:-.02em}
+.amount-display.is-invalid{border-bottom-color:var(--negative)}
+.amount-display .sign{min-width:.35em;text-align:right}
+.amount-display .sign i{font-size:.5em;color:var(--fg-muted);vertical-align:.25em}
+.amount-display input{width:calc(var(--chars,1) * .62em + 4px);min-width:.7em;padding:0;border:0;background:transparent;font:inherit;letter-spacing:inherit;color:inherit;text-align:center;caret-color:var(--caret)}
+.amount-display input::placeholder{color:var(--fg-muted);opacity:1}
+.amount-display input:focus-visible{outline:none}
+.amount-display:focus-within{outline:2px solid var(--ring);outline-offset:4px;border-radius:12px}
+.amount-display .cur{color:var(--fg-muted);font-size:.6em}
+.amount-display.is-in{color:var(--positive)}
+.amount-error{justify-content:center}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.key{min-height:52px;border:0;border-radius:var(--radius-control);background:var(--control);font-size:var(--fs-title);font-weight:300;color:var(--fg);display:grid;place-items:center;transition:transform 120ms ease-out,background-color 160ms ease-out}
+.key i{font-size:22px}
+.key:active{transform:scale(.97)}
+.key:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.step-nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+.step-nav .btn,.save-btn{min-height:52px;width:100%}
+.note-live:empty{display:none}
+.recap{display:grid}
+.recap-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
+.recap-row:first-child{border-top:0}
+.recap-row .disc{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:18px}
+.recap-row .what{min-width:0}
+.recap-row .what .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.recap-editor{grid-column:1/-1;display:grid;gap:16px;padding:4px 0 16px}
+.recap-editor .btn{justify-self:start}
+.surplus{display:grid;gap:16px;padding-top:4px}
+.surplus h4{font-size:var(--fs-title);line-height:var(--lh-title)}
+.surplus-actions{display:grid;gap:12px}
+.surplus-actions .btn{width:100%;white-space:normal;min-height:52px;line-height:20px;padding:8px 20px}
+.cat-dialog .icon-grid{grid-template-columns:repeat(5,44px)}
+
+/* The flow under 888 px of viewport: three steps. From 761 px a centred dialog of 480 px; under 761 px the full screen. */
+@media(max-width:887px){.flow{width:min(480px,calc(100% - 64px))}.flow-head{padding:16px 16px 0 28px}.flow-body{padding:16px 28px 28px}}
+@media(max-width:760px){
+.flow{width:100%;height:100%;max-height:none;margin:0;border-radius:0}
+.flow-head{padding:10px 8px 0 16px;min-height:64px}
+.flow-body{padding:8px 16px 24px}
+.kinds label{flex-direction:column;gap:2px;min-height:52px;padding:0 4px;font-size:12px;line-height:14px}
+.kinds label i{font-size:20px}
+:root{--fs-display:48px}
+}
+
+@media (hover:hover) and (pointer:fine){
+.btn-primary:hover{background:var(--btn-hover)}
+.btn-secondary:hover{background:var(--control-fill-hover)}
+.btn-danger:hover{background:var(--danger-hover)}
+.btn-link:hover{text-decoration-thickness:2px}
+.icon-plain:hover{background:var(--hover);color:var(--fg)}
+.icon-plain.is-danger:hover{color:var(--negative)}
+[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:400ms}
+.row-actions>:last-child:hover::after,.tip-end:hover::after{transform:none}
+.back-link:hover,.mock-bar a:hover{color:var(--fg)}
+.chip:not(:has(input:checked)):not(:has(input:disabled)):hover,.tile:not(:has(input:checked)):hover,.icon-chip:not(:has(input:checked)):hover,.key:hover{background:var(--control-fill-hover)}
+.tile.is-later:not(:has(input:checked)):hover,.chip.is-suggestion:hover{background:var(--hover)}
+.swatch:hover{background:var(--hover)}
+.seg label:not(:has(input:checked)):hover{color:var(--fg)}
+.input:not([aria-invalid="true"]):hover{border-color:var(--fg)}
+.check:not(:checked):hover{border-color:var(--fg)}
+.data-table tbody tr:hover td,.data-table tbody tr:hover th,a.tx-row:hover{background:var(--control)}
+.disclosure summary:hover i{color:var(--fg)}
+}
+@media(max-width:760px){
+.page{padding:0 16px}
+.title-line h1{font-size:28px;line-height:32px}
+.title-line{align-items:flex-start;flex-direction:column}
+.title-row{padding-bottom:24px}
+.cards{gap:16px}
+.card{padding:20px;border-radius:24px}
+.bottom-clearance{height:100px}
+}
+@media(prefers-reduced-motion:reduce){.flow-step.is-entering{animation:none}[data-tip]::after{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1003 256"><defs><linearGradient id="db" gradientUnits="userSpaceOnUse" x1="75.92" y1="42.6" x2="159.92" y2="210.6"><stop offset="0" stop-color="#9ac6f8"/><stop offset=".45" stop-color="#bbebf6"/><stop offset="1" stop-color="#f9e1cf"/></linearGradient><radialGradient id="ds" gradientUnits="userSpaceOnUse" cx="84.32" cy="59.4" r="100.8"><stop offset="0" stop-color="#6eb1f8"/><stop offset="1" stop-color="#6eb1f8" stop-opacity="0"/></radialGradient><radialGradient id="dp" gradientUnits="userSpaceOnUse" cx="134.72" cy="101.4" r="92.4"><stop offset="0" stop-color="#f2cee1"/><stop offset="1" stop-color="#f2cee1" stop-opacity="0"/></radialGradient><radialGradient id="dr" gradientUnits="userSpaceOnUse" cx="147.32" cy="193.8" r="117.6"><stop offset="0" stop-color="#f1b28d"/><stop offset="1" stop-color="#f1b28d" stop-opacity="0"/></radialGradient></defs><path fill="url(#db)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#ds)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dp)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dr)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path class="logo-ink" d="M24.23 42.6H56.54V210.6H24.23Z"/><path class="logo-ink" d="M284.02 213.4Q267.44 213.4 254.53 205.47Q241.62 197.53 234.27 183.69Q226.92 169.85 226.92 152.5Q226.92 135 234.27 121.35Q241.62 107.7 254.57 99.88Q267.52 92.07 284.1 92.07Q297.57 92.07 307.7 97.25Q317.83 102.44 323.66 111.72V42.6H350.73V210.6H323.66V193.29Q318.22 201.16 308.63 207.28Q299.05 213.4 284.02 213.4ZM289.24 189.81Q299.46 189.81 307.26 185.05Q315.06 180.29 319.51 171.9Q323.96 163.51 323.96 152.73Q323.96 141.8 319.51 133.45Q315.06 125.09 307.26 120.37Q299.46 115.65 289.24 115.65Q279.26 115.65 271.34 120.37Q263.42 125.09 258.98 133.37Q254.53 141.65 254.53 152.58Q254.53 163.51 258.98 171.9Q263.42 180.29 271.34 185.05Q279.26 189.81 289.24 189.81ZM422.25 213.4Q404.84 213.4 391.48 205.82Q378.11 198.23 370.57 184.74Q363.03 171.24 363.03 153.42Q363.03 135.29 370.45 121.45Q377.88 107.61 391.32 99.84Q404.77 92.07 422.41 92.07Q439.52 92.07 452.34 99.57Q465.16 107.08 472.22 119.75Q479.29 132.42 479.29 148.11Q479.29 150.44 479.29 153.24Q479.29 156.03 478.9 159.15H382.68V141.47H452.08Q451.38 128.88 443.02 121.54Q434.66 114.19 422.32 114.19Q413.51 114.19 406.02 118.09Q398.53 121.99 394.08 129.75Q389.63 137.51 389.63 149.27V155.88Q389.63 167.07 394.01 175Q398.38 182.93 405.76 187.02Q413.14 191.12 422.1 191.12Q431.94 191.12 438.66 186.66Q445.38 182.21 448.66 174.69H476.02Q472.92 185.65 465.46 194.44Q458 203.22 447.05 208.31Q436.09 213.4 422.25 213.4ZM493.51 210.6V94.87H520.58V109.67Q526.18 101.41 535.28 96.74Q544.38 92.07 555.97 92.07Q569.28 92.07 578.97 97.4Q588.66 102.73 594.1 113.25Q600.39 103.36 610.97 97.71Q621.55 92.07 634.14 92.07Q656.2 92.07 668.42 105.35Q680.64 118.63 680.64 144.69V210.6H653.72V147.32Q653.72 131.41 647.56 123.22Q641.39 115.04 628.92 115.04Q616.45 115.04 608.57 124.4Q600.68 133.77 600.68 150.79V210.6H573.77V147.32Q573.77 131.41 567.45 123.22Q561.13 115.04 548.66 115.04Q536.34 115.04 528.46 124.4Q520.58 133.77 520.58 150.79V210.6ZM737.06 213.4Q723.66 213.4 714.25 208.65Q704.84 203.91 699.94 195.93Q695.04 187.96 695.04 178.63Q695.04 160.27 708.31 150.31Q721.58 140.35 743.14 140.35Q753.02 140.35 760.57 141.79Q768.13 143.23 772.88 144.79V139.43Q772.88 126.32 765.67 120.03Q758.46 113.73 746.84 113.73Q738.08 113.73 731.4 117.29Q724.72 120.85 722.92 129.84H697Q698.4 117.39 705.4 109Q712.4 100.61 723.25 96.34Q734.1 92.07 746.84 92.07Q772.25 92.07 786.1 104.64Q799.95 117.21 799.95 139.43V168.59Q799.95 177.29 801 181.41Q802.05 185.53 804.5 186.57Q806.96 187.62 811.01 187.62H812.26V210.6H806.31Q794.35 210.6 786.47 207.17Q778.59 203.74 775.34 193.6Q769.6 202.09 760.07 207.75Q750.54 213.4 737.06 213.4ZM742.68 192.35Q751.12 192.35 757.15 188.35Q763.17 184.35 766.88 177.62Q770.58 170.89 771.66 163Q766.67 161.52 759.77 160.2Q752.86 158.87 745.84 158.87Q734.53 158.87 728.44 163.73Q722.34 168.59 722.34 176.63Q722.34 183.43 727.74 187.89Q733.13 192.35 742.68 192.35ZM823.44 210.6V94.87H850.51V210.6ZM823.08 74.67V46.5H851.02V74.67ZM868 210.6V94.87H895.07V112.94Q900.75 103.28 910.71 97.67Q920.68 92.07 933.66 92.07Q954.96 92.07 966.86 105.35Q978.77 118.63 978.77 144.69V210.6H951.7V147.32Q951.7 131.41 945.19 123.22Q938.67 115.04 925.34 115.04Q912.24 115.04 903.65 124.4Q895.07 133.77 895.07 150.79V210.6Z"/></symbol></svg>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="logo-link" href="b-brume.html" aria-label="Demain, accueil"><svg class="logo" viewBox="0 0 1003 256" aria-hidden="true"><use href="#logo"/></svg></a>
+<div class="actions">
+<button class="icon-btn" id="privacy" aria-label="Masquer les montants" aria-pressed="false"><i class="ph-light ph-eye" aria-hidden="true"></i></button>
+<button class="icon-btn" id="theme" aria-label="Thème sombre" aria-pressed="true"><i class="ph-light ph-moon" aria-hidden="true"></i></button>
+<button class="icon-btn mobile-only" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+<a class="add-btn" href="#ajout" id="add-btn" aria-label="Ajouter une transaction" style="text-decoration:none"><i class="ph-light ph-plus" aria-hidden="true"></i><span class="add-label">Ajouter une transaction</span></a>
+</div>
+</header>
+
+<main id="contenu" class="page page-wide">
+<nav class="mock-bar" aria-label="Écrans de la maquette">
+<span>Maquette, données fictives :</span>
+<a href="#liste" data-screen-link="liste">/transactions</a>
+<a href="#modifier" data-screen-link="modifier">/transactions/[id]/edit</a>
+<a href="#categories" data-screen-link="categories">/categories</a>
+<a href="#categorie" data-screen-link="categorie">/categories/[id]/edit</a>
+<a href="#ajout" data-screen-link="ajout">Ajouter une transaction</a>
+<label><input type="checkbox" id="mock-empty-list">Liste vide</label>
+<label><input type="checkbox" id="mock-empty-queue">File vide</label>
+<label><input type="checkbox" id="mock-linked" checked>Transaction liée</label>
+</nav>
+
+<section class="screen" id="screen-list" aria-labelledby="list-h1">
+<div class="title-row"><div class="title-line"><h1 id="list-h1">Transactions</h1><div class="page-actions"><a class="calendar-link" href="#categories" id="queue-link"></a></div></div></div>
+<div id="list-body"></div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen page-narrow" id="screen-edit" aria-labelledby="edit-h1" hidden style="margin:0 auto">
+<div class="title-row">
+<a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Retour aux transactions</a>
+<div class="title-line" style="flex-direction:row;align-items:flex-end"><h1 id="edit-h1">Modifier Monoprix</h1><button class="icon-plain is-danger tip-end" type="button" id="delete-edit" aria-label="Supprimer Monoprix" data-tip="Supprimer"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>
+</div>
+<div class="cards" id="edit-body"></div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen page-default" id="screen-categories" aria-labelledby="cat-h1" hidden style="margin:0 auto">
+<div class="title-row"><div class="title-line"><h1 id="cat-h1">Catégories</h1></div></div>
+<div class="cards" id="cat-body"></div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen page-narrow" id="screen-cat-edit" aria-labelledby="catedit-h1" hidden style="margin:0 auto">
+<div class="title-row">
+<a class="back-link" href="#categories"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Retour aux catégories</a>
+<div class="title-line"><h1 id="catedit-h1">Modifier Courses</h1></div>
+</div>
+<div class="cards"><section class="card" aria-label="Modifier Courses"><form class="form" id="cat-edit-form" onsubmit="return false"></form></section></div>
+<div class="bottom-clearance"></div>
+</section>
+</main>
+
+<div class="toast-region" id="toasts" aria-live="polite"></div>
+
+<dialog class="flow" id="flow" aria-labelledby="flow-title">
+<div class="flow-head"><h2 id="flow-title">Nouvelle transaction</h2><button class="icon-plain tip-end" type="button" id="flow-close" aria-label="Fermer" data-tip="Fermer"><i class="ph-light ph-x" aria-hidden="true"></i></button></div>
+<form class="flow-body" id="flow-form" novalidate onsubmit="return false"></form>
+</dialog>
+
+<dialog class="dialog cat-dialog" id="cat-dialog" aria-labelledby="cat-dialog-title">
+<form class="dialog-body" id="cat-dialog-form" onsubmit="return false"></form>
+</dialog>
+
+<dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
+<form method="dialog" class="dialog-body"><h2 id="confirm-title"></h2><p id="confirm-text"></p>
+<div class="dialog-actions"><button class="btn btn-secondary" value="cancel" autofocus>Annuler</button><button class="btn btn-danger" value="ok" id="confirm-ok">Supprimer</button></div></form>
+</dialog>
+
+<nav class="nav-float desktop-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i>Aperçu</a>
+<a class="nav-item" href="b-calendar.html"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>Calendrier</a>
+<a class="nav-item" href="#liste" data-tx-nav><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i>Transactions</a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i>Comptes</a>
+<a class="nav-item" href="#"><i class="ph-light ph-upload-simple" aria-hidden="true"></i>Imports</a>
+<a class="nav-item" href="#"><i class="ph-light ph-calendar-check" aria-hidden="true"></i>Prévu</a>
+<a class="nav-item" href="#"><i class="ph-light ph-chart-line" aria-hidden="true"></i>Simulations</a>
+<span class="nav-separator" aria-hidden="true"></span>
+<button class="settings-btn" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+</nav>
+<nav class="nav-float mobile-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i><span>Aperçu</span></a>
+<a class="nav-item" href="b-calendar.html"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i><span>Calendrier</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i><span>Comptes</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-chart-line" aria-hidden="true"></i><span>Simulations</span></a>
+</nav>
+
+<script>
+const root=document.documentElement;
+const TODAY='2026-12-11',YESTERDAY='2026-12-10';
+// Synthetic data. Category colour keys are the closed set of section 22.
+const COLOR={peach:'--cat-housing',blue:'--cat-groceries',aqua:'--cat-transport',rose:'--cat-subscription',sand:'--cat-provision',sky:'--cat-savings',neutral:'--cat-other'};
+const COLOR_NAME={peach:'Pêche',blue:'Bleu',aqua:'Aqua',rose:'Rose',sand:'Sable',sky:'Ciel',neutral:'Neutre'};
+const ICONS=[['tag','Étiquette'],['basket','Panier'],['fork-knife','Restaurant'],['house','Maison'],['bus','Transport'],['car','Voiture'],['airplane','Voyage'],['ticket','Billets'],['game-controller','Jeux'],['heart','Cœur'],['first-aid','Santé'],['gift','Cadeau'],['coins','Épargne'],['graduation-cap','Études'],['paw-print','Animaux'],['lightning','Énergie'],['phone','Téléphone'],['t-shirt','Vêtements'],['barbell','Sport'],['briefcase','Travail']];
+const CATS=[
+{id:'c1',name:'Courses',icon:'basket',color:'blue'},{id:'c2',name:'Logement',icon:'house',color:'peach'},{id:'c3',name:'Transport',icon:'bus',color:'aqua'},
+{id:'c4',name:'Abonnements',icon:'phone',color:'rose'},{id:'c5',name:'Loisirs',icon:'ticket',color:'sand'},{id:'c6',name:'Épargne',icon:'coins',color:'sky'},
+{id:'c7',name:'Santé',icon:'first-aid',color:'neutral'},{id:'c8',name:'Travail',icon:'briefcase',color:'neutral'}];
+const ARCHIVED=[{id:'c9',name:'Vacances',icon:'airplane',color:'sand'}];
+const ACCOUNTS=[{id:'cc',name:'Compte courant',icon:'credit-card'},{id:'la',name:'Livret A',icon:'coins',room:5000},{id:'lj',name:'Livret Jeune',icon:'coins'}];
+const KIND={expense:{w:'Dépense',i:'ph-arrow-up',sign:'−',verb:'Ajouter une dépense de',empty:'Ajouter la dépense'},income:{w:'Revenu',i:'ph-arrow-down',sign:'+',verb:'Ajouter un revenu de',empty:'Ajouter le revenu'},transfer:{w:'Virement',i:'ph-arrows-left-right',sign:''},interest:{w:'Intérêts',i:'ph-percent',sign:'+',verb:'Ajouter des intérêts de',empty:'Ajouter les intérêts'}};
+const MODES={card:'Carte',transfer:'Virement',direct_debit:'Prélèvement'};
+let TX=[
+{id:'t1',date:'2026-12-11',label:'Monoprix',acc:'cc',kind:'expense',cat:'c1',mode:'card',amount:2340},
+{id:'t2',date:'2026-12-11',label:'Boulangerie',acc:'cc',kind:'expense',cat:null,mode:'card',amount:480},
+{id:'t3',date:'2026-12-10',label:'Salaire',acc:'cc',kind:'income',cat:'c8',mode:'transfer',amount:245000},
+{id:'t4',date:'2026-12-10',label:'Vers Livret A',acc:'cc',to:'la',kind:'transfer',cat:null,mode:null,amount:20000},
+{id:'t5',date:'2026-12-09',label:'Station Total',acc:'cc',kind:'expense',cat:'c3',mode:'card',amount:4770},
+{id:'t6',date:'2026-12-08',label:'Pharmacie',acc:'cc',kind:'expense',cat:null,mode:'card',amount:1850},
+{id:'t7',date:'2026-12-07',label:'Remboursement santé',acc:'cc',kind:'income',cat:'c7',mode:'transfer',amount:2400},
+{id:'t8',date:'2026-12-07',label:'Librairie',acc:'cc',kind:'expense',cat:null,mode:'card',amount:3920},
+{id:'t9',date:'2026-12-06',label:'Marché',acc:'cc',kind:'expense',cat:'c1',mode:'card',amount:5610},
+{id:'t10',date:'2026-12-05',label:'Intérêts Livret A',acc:'la',kind:'interest',cat:'c6',mode:null,amount:312},
+{id:'t11',date:'2026-12-03',label:'Navigo',acc:'cc',kind:'expense',cat:'c3',mode:'direct_debit',amount:8640},
+{id:'t12',date:'2026-12-01',label:'Loyer',acc:'cc',kind:'expense',cat:'c2',mode:'transfer',amount:65000}];
+const SUGGESTIONS=[['Monoprix','c1'],['Boulangerie',null],['Station Total','c3'],['Marché','c1'],['Pharmacie','c7'],['Cinéma','c5']];
+const state={emptyList:false,emptyQueue:false,linked:true,rules:{}};
+
+// Formatting: Intl, then U+00A0 for the thousands (section 22) and U+2212 for minus.
+const nf=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+const plain=m=>nf.format(Math.abs(m)/100).replace(/[  ]/g,' ');
+const signed=t=>t.kind==='transfer'?plain(t.amount):(t.kind==='expense'?'−':'+')+plain(t.amount);
+const d=iso=>new Date(iso+'T12:00:00');
+const fmt=(iso,o)=>new Intl.DateTimeFormat('fr-FR',o).format(d(iso)).replace(/ /g,' ');
+const short=iso=>fmt(iso,{day:'numeric',month:'short'});
+const longDay=iso=>{const s=fmt(iso,{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)};
+const cat=id=>CATS.find(c=>c.id===id)||ARCHIVED.find(c=>c.id===id);
+const acc=id=>ACCOUNTS.find(a=>a.id===id);
+const dot=c=>c?`<span class="cat-dot" style="--c:var(${COLOR[c.color]})" aria-hidden="true"></span>`:'<span class="cat-dot" aria-hidden="true"></span>';
+const amountHtml=t=>t.kind==='transfer'?`<span class="tx-amount"><i class="ph-light ph-arrows-left-right" role="img" aria-label="Virement interne"></i><span class="amount" data-amount>${plain(t.amount)}</span></span>`:`<span class="tx-amount${t.kind==='expense'?'':' in'}"><span class="amount" data-amount>${signed(t)}</span></span>`;
+const queueTag='<span class="tag"><i class="ph-light ph-tray" aria-hidden="true"></i>À catégoriser</span>';
+const catCell=t=>t.kind==='transfer'?'':t.cat?cat(t.cat).name:queueTag;
+const accName=t=>t.kind==='transfer'?`${acc(t.acc).name} vers ${acc(t.to).name}`:acc(t.acc).name;
+const queue=()=>state.emptyQueue?[]:TX.filter(t=>t.kind!=='transfer'&&!t.cat);
+
+// /transactions
+function renderList(){const ql=document.getElementById('queue-link');const n=queue().length;
+ql.textContent=n?`À catégoriser (${n})`:'Rien à catégoriser';ql.setAttribute('aria-label',n?`À catégoriser, ${n} transactions`:'Rien à catégoriser');
+const body=document.getElementById('list-body');const list=state.emptyList?[]:[...TX].sort((a,b)=>b.date.localeCompare(a.date));
+if(!list.length){body.innerHTML=`<section class="card" aria-labelledby="all-h2"><h2 id="all-h2">Toutes les transactions</h2><div class="empty"><span class="empty-icon"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i></span><p>Aucune transaction pour l'instant.</p><a class="btn btn-secondary" href="#ajout">Ajouter une transaction</a></div></section>`;return}
+const actions=t=>t.kind==='transfer'?`<div class="row-actions"><button class="icon-plain is-danger" type="button" data-delete="${t.id}" aria-label="Supprimer le virement ${t.label}" data-tip="Supprimer le virement"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>`:`<div class="row-actions"><a class="icon-plain" href="#modifier" aria-label="Modifier ${t.label}" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" data-delete="${t.id}" aria-label="Supprimer ${t.label}" data-tip="Supprimer"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>`;
+const rows=list.map(t=>`<tr><td><time datetime="${t.date}">${short(t.date)}</time></td><th scope="row"><span class="desc">${dot(cat(t.cat))}${t.label}</span></th><td>${accName(t)}</td><td>${KIND[t.kind].w}</td><td>${catCell(t)}</td><td class="muted">${t.mode?MODES[t.mode]:''}</td><td class="num">${amountHtml(t)}</td><td>${actions(t)}</td></tr>`).join('');
+const days=[...new Set(list.map(t=>t.date))];
+const dayHtml=days.map(iso=>`<section class="tx-day" aria-labelledby="day-${iso}"><h3 id="day-${iso}">${iso===TODAY?'<span class="today-word">Aujourd\'hui</span>':''}<span>${longDay(iso)}</span></h3><ul>${list.filter(t=>t.date===iso).map(t=>{const c=cat(t.cat);const detail=t.kind==='transfer'?`<span>${accName(t)}</span>`:`${t.cat?`<span>${c.name}</span>`:'<span class="queue-word"><i class="ph-light ph-tray" aria-hidden="true"></i>À catégoriser</span>'}<span aria-hidden="true">·</span><span>${acc(t.acc).name}</span>`;
+const inner=`${dot(c)}<div style="min-width:0"><p class="name">${t.label}</p><p class="detail">${detail}</p></div>${amountHtml(t)}`;
+return t.kind==='transfer'?`<li><div class="tx-row is-transfer">${inner}<button class="icon-plain is-danger tip-end" type="button" data-delete="${t.id}" aria-label="Supprimer le virement ${t.label}" data-tip="Supprimer le virement"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div></li>`:`<li><a class="tx-row" href="#modifier" aria-label="${t.label}, ${short(t.date)}, ${KIND[t.kind].w.toLowerCase()} de ${plain(t.amount)}, ${t.cat?c.name:'à catégoriser'}. Modifier">${inner}</a></li>`}).join('')}</ul></section>`).join('');
+body.innerHTML=`<section class="card" aria-labelledby="all-h2"><h2 id="all-h2">Toutes les transactions</h2>
+<table class="data-table tx-table"><caption class="sr-only">Toutes les transactions enregistrées</caption><thead><tr><th scope="col" style="width:88px">Date</th><th scope="col">Libellé</th><th scope="col" style="width:200px">Compte</th><th scope="col" style="width:96px">Type</th><th scope="col" style="width:168px">Catégorie</th><th scope="col" style="width:112px">Mode de paiement</th><th scope="col" class="num" style="width:128px">Montant</th><th scope="col" style="width:104px"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table>
+<div class="tx-days">${dayHtml}</div>
+<p class="mock-note">Maquette : la pagination de la liste reste à décider par le propriétaire (section 27, « Open for the owner »). Rien n'est coupé ici.</p></section>`;syncAmounts()}
+
+// /transactions/[id]/edit
+function renderEdit(){const t=TX[0];const kinds=['expense','income','interest'];
+const link=state.linked?`<div class="link-state" id="link-state"><p>Liée à Courses de la semaine, occurrence du 11 déc. 2026.</p><button class="btn btn-secondary btn-icon" type="button" id="unlink" aria-label="Détacher" data-tip="Détacher" style="justify-self:start"><i class="ph-light ph-link-break" aria-hidden="true"></i></button></div>`:`<div class="link-form"><div class="field"><label for="occ">Occurrence à lier</label><div class="affix"><select class="input" id="occ" aria-describedby="occ-hint"><option>Courses de la semaine, 11 déc. 2026, 25,00 €, prévue</option><option>Courses de la semaine, 4 déc. 2026, 25,00 €, en retard</option></select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div><p class="hint" id="occ-hint">Occurrences non réglées de ce compte, les plus proches de la transaction en premier. Le lien ne change pas la catégorie.</p></div><button class="btn btn-secondary btn-icon tip-end" type="button" id="link" aria-label="Lier" data-tip="Lier"><i class="ph-light ph-link" aria-hidden="true"></i></button></div>`;
+document.getElementById('edit-body').innerHTML=`<section class="card" aria-label="Modifier Monoprix"><form class="form" onsubmit="return false" novalidate>
+<div class="field"><label for="e-acc">Compte</label><div class="affix"><select class="input" id="e-acc">${ACCOUNTS.map(a=>`<option${a.id===t.acc?' selected':''}>${a.name} (EUR)</option>`).join('')}</select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div></div>
+<div class="field"><label for="e-date">Date</label><button class="input picker" type="button" id="e-date"><span>11 déc. 2026</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></div>
+<fieldset class="seg-field"><legend>Type</legend><div class="seg is-full kind-seg" id="e-kind"><span class="seg-indicator" aria-hidden="true"></span>${kinds.map(k=>`<label><input type="radio" name="e-kind" value="${k}"${k===t.kind?' checked':''}><i class="ph-light ${KIND[k].i}" aria-hidden="true"></i>${KIND[k].w}</label>`).join('')}</div></fieldset>
+<div class="field"><label for="e-amount">Montant</label><div class="affix"><span class="prefix" id="e-sign" aria-hidden="true">−</span><input class="input is-amount has-sign" id="e-amount" inputmode="decimal" value="23,40" aria-describedby="e-amount-hint"><span class="suffix" aria-hidden="true">€</span></div><p class="hint" id="e-amount-hint">Sans signe : le type donne le sens.</p></div>
+<div class="field"><label for="e-label">Libellé</label><input class="input" id="e-label" value="Monoprix"></div>
+<div class="field"><label for="e-note">Note <span class="opt">(facultatif)</span></label><input class="input" id="e-note"></div>
+<div class="field"><label for="e-cat">Catégorie <span class="opt">(facultatif)</span></label><div class="affix"><select class="input" id="e-cat" aria-describedby="e-cat-hint"><option>Aucun</option>${CATS.map(c=>`<option${c.id===t.cat?' selected':''}>${c.name}</option>`).join('')}</select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div><p class="hint" id="e-cat-hint">Sans catégorie, la transaction va dans la file à catégoriser.</p></div>
+<div class="field"><label for="e-mode">Mode de paiement <span class="opt">(facultatif)</span></label><div class="affix"><select class="input" id="e-mode"><option>Aucun</option>${Object.entries(MODES).map(([k,w])=>`<option${k===t.mode?' selected':''}>${w}</option>`).join('')}</select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div></div>
+<button class="btn btn-primary" type="submit" id="e-save" style="justify-self:start">Enregistrer les modifications</button>
+</form></section>
+<section class="card" aria-labelledby="planned-h2"><h2 id="planned-h2" tabindex="-1">Élément prévu</h2>${link}</section>`;
+const sync=()=>{const k=document.querySelector('input[name="e-kind"]:checked').value;const s=document.getElementById('e-sign');s.textContent=k==='expense'?'−':'+';s.classList.toggle('is-in',k!=='expense')};
+document.querySelectorAll('input[name="e-kind"]').forEach(r=>r.addEventListener('change',sync));sync()}
+
+// /categories
+function catOptions(sel){return `<option value="">Choisir une catégorie</option>${CATS.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${c.name}</option>`).join('')}`}
+function renderCategories(){const q=queue();
+const qRows=q.map(t=>{const rule=state.rules[t.id];return `<li class="q-row" data-q="${t.id}">
+<div class="q-what"><p>${t.label}</p><p class="detail">${short(t.date)} · ${acc(t.acc).name}</p></div>
+<p class="q-amount">${amountHtml(t)}</p>
+<div class="q-select"><label class="sr-only" for="q-${t.id}">Catégorie pour ${t.label}</label><div class="affix"><select class="input" id="q-${t.id}" aria-describedby="q-${t.id}-err">${catOptions()}</select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div><button class="btn btn-secondary btn-icon q-go-inline tip-end" type="button" data-categorize="${t.id}" aria-label="Catégoriser ${t.label}" data-tip="Catégoriser"><i class="ph-light ph-check" aria-hidden="true"></i></button></div>
+<button class="btn btn-secondary btn-icon q-go tip-end" type="button" data-categorize="${t.id}" aria-label="Catégoriser ${t.label}" data-tip="Catégoriser"><i class="ph-light ph-check" aria-hidden="true"></i></button>
+<label class="check-row q-rule"><input class="check" type="checkbox" data-rule="${t.id}"${rule?' checked':''} aria-controls="q-${t.id}-rule">Créer une règle pour les prochains imports</label>
+<div class="q-fields" id="q-${t.id}-rule"${rule?'':' hidden'}><div class="field"><label for="q-${t.id}-op">Condition</label><div class="affix"><select class="input" id="q-${t.id}-op"><option>Le libellé contient</option><option>Le libellé commence par</option><option>Le libellé est égal à</option></select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div></div><div class="field"><label for="q-${t.id}-val">Texte à rechercher</label><input class="input" id="q-${t.id}-val" value="${t.label}"></div></div>
+<p class="error q-error" id="q-${t.id}-err" role="alert" hidden></p></li>`}).join('');
+const queueCard=`<section class="card" aria-labelledby="queue-h2"><div class="card-head"><h2 id="queue-h2">À catégoriser</h2>${q.length?`<span class="badge" aria-hidden="true">${q.length}</span>`:''}</div>${q.length?`<ul aria-label="Transactions en attente d'une catégorie">${qRows}</ul>`:`<div class="empty"><span class="empty-icon"><i class="ph-light ph-check" aria-hidden="true"></i></span><p>Rien à catégoriser : chaque transaction a une catégorie.</p></div>`}</section>`;
+const catRow=(c,archived)=>`<li class="cat-row${archived?' is-archived':''}">${dot(c)}<span class="disc" aria-hidden="true"><i class="ph-light ph-${c.icon}"></i></span><div><p class="name">${c.name}</p><p class="detail">${COLOR_NAME[c.color]}</p></div>${archived?`<div class="row-actions"><button class="icon-plain" type="button" data-reactivate="${c.id}" aria-label="Réactiver ${c.name}" data-tip="Réactiver"><i class="ph-light ph-arrow-counter-clockwise" aria-hidden="true"></i></button></div>`:`<div class="row-actions"><a class="icon-plain" href="#categorie" aria-label="Modifier ${c.name}" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" data-archive="${c.id}" aria-label="Archiver ${c.name}" data-tip="Archiver"><i class="ph-light ph-archive" aria-hidden="true"></i></button></div>`}</li>`;
+document.getElementById('cat-body').innerHTML=queueCard+
+`<section class="card" aria-labelledby="active-h2"><h2 id="active-h2">Catégories actives</h2><ul class="cat-list">${CATS.map(c=>catRow(c,false)).join('')}</ul></section>`+
+(ARCHIVED.length?`<section class="card" aria-label="Catégories archivées"><details class="disclosure" style="border:0"><summary>Catégories archivées (${ARCHIVED.length})<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body" style="padding-bottom:0"><p class="archived-intro">Une catégorie archivée reste sur les transactions qui l'ont déjà. Réactivez-la pour pouvoir la choisir à nouveau et pour que les règles qui y mènent s'appliquent de nouveau.</p><ul class="cat-list">${ARCHIVED.map(c=>catRow(c,true)).join('')}</ul></div></details></section>`:'')+
+`<section class="card" aria-labelledby="new-cat-h2"><h2 id="new-cat-h2">Ajouter une catégorie</h2><form class="form" id="new-cat-form" onsubmit="return false" novalidate>${categoryFields('n',{icon:'tag',color:'neutral'})}<button class="btn btn-primary" type="submit" style="justify-self:start" data-add-cat="n">Ajouter la catégorie</button></form></section>`;
+wireSwatches(document.getElementById('cat-body'));syncAmounts()}
+
+function categoryFields(p,c){return `<div class="field"><label for="${p}-name">Nom</label><input class="input" id="${p}-name" autocomplete="off" value="${c.name||''}" aria-describedby="${p}-name-err"><p class="error" id="${p}-name-err" hidden></p></div>
+<fieldset><legend class="field-legend">Icône</legend><div class="icon-grid">${ICONS.map(([k,w])=>`<label class="icon-chip" data-tip="${w}"><input type="radio" name="${p}-icon" value="${k}" aria-label="${w}"${k===c.icon?' checked':''}><i class="ph-light ph-${k}" aria-hidden="true"></i></label>`).join('')}</div></fieldset>
+<fieldset><legend class="field-legend">Couleur <span class="swatch-value" data-swatch-value>: ${COLOR_NAME[c.color]}</span></legend><div class="swatches">${Object.keys(COLOR).map(k=>`<label class="swatch" style="--sw:var(${COLOR[k]})"><input type="radio" name="${p}-color" value="${k}" aria-label="${COLOR_NAME[k]}"${k===c.color?' checked':''}><span></span></label>`).join('')}</div></fieldset>`}
+function wireSwatches(scope){scope.querySelectorAll('.swatches input').forEach(r=>r.addEventListener('change',()=>{r.closest('fieldset').querySelector('[data-swatch-value]').textContent=': '+COLOR_NAME[r.value]}))}
+function renderCatEdit(){const c=CATS[0];const f=document.getElementById('cat-edit-form');f.innerHTML=categoryFields('e',c)+'<button class="btn btn-primary" type="submit" style="justify-self:start">Enregistrer les modifications</button>';wireSwatches(f)}
+
+// The add-transaction flow (section 10 and section 27).
+const flow=document.getElementById('flow'),form=document.getElementById('flow-form');
+const wideMq=matchMedia('(min-width:888px)');
+let F,opener=null;
+function resetFlow(keep){const k=keep||{};F={kind:k.kind||'expense',amount:'',label:'',cat:k.cat??'',when:k.when||TODAY,acc:k.acc||'cc',from:'cc',to:'la',note:'',mode:'card',step:1,errors:{},edit:null,surplus:null,surplusTo:'lj',filled:''}}
+resetFlow();
+const minor=s=>{if(!s)return 0;const [e,c='']=s.split(',');return parseInt(e||'0',10)*100+parseInt((c+'00').slice(0,2),10)};
+const typed=()=>F.amount?plain(minor(F.amount)):'';
+const isIn=()=>F.kind==='income'||F.kind==='interest';
+function saveLabel(){if(F.kind==='transfer'){const to=acc(F.to).name;return F.amount?`Virer ${typed()} vers ${to}`:`Virer de l'argent vers ${to}`}return F.amount?`${KIND[F.kind].verb} ${typed()}`:KIND[F.kind].empty}
+const err=(id,msg)=>msg?`<p class="error${id==='amount'?' amount-error':''}" id="${id}-err"><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : ${msg}</span></p>`:'';
+
+function kindsHtml(name){const ks=ACCOUNTS.length>1?['expense','income','transfer','interest']:['expense','income','interest'];return `<fieldset><legend class="sr-only">Type</legend><div class="seg is-full kinds"><span class="seg-indicator" aria-hidden="true"></span>${ks.map(k=>`<label><input type="radio" name="${name}" value="${k}"${k===F.kind?' checked':''}><i class="ph-light ${KIND[k].i}" aria-hidden="true"></i>${KIND[k].w}</label>`).join('')}</div></fieldset>`}
+function amountHtmlFlow(){const e=F.errors.amount;return `<div class="field" style="gap:8px"><label class="sr-only" for="amount">Montant</label><div class="amount-display${isIn()?' is-in':''}${e?' is-invalid':''}" id="amount-display"><span class="sign" aria-hidden="true">${F.kind==='transfer'?'<i class="ph-light ph-arrows-left-right"></i>':KIND[F.kind].sign}</span><input id="amount" name="amount" placeholder="0" autocomplete="off" value="${F.amount}" inputmode="${wideMq.matches?'decimal':'none'}" style="--chars:${Math.max(1,F.amount.length)}"${e?' aria-invalid="true" aria-describedby="amount-err"':''}><span class="cur" aria-hidden="true">€</span></div>${err('amount',e)}<p class="sr-only" aria-live="polite" id="amount-live">${typed()}</p></div>`}
+function keypadHtml(){return `<div class="keypad" role="group" aria-label="Pavé numérique du montant">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" type="button" data-key="${n}">${n}</button>`).join('')}<button class="key" type="button" data-key="," aria-label="Séparateur décimal">,</button><button class="key" type="button" data-key="0">0</button><button class="key" type="button" data-key="back" aria-label="Effacer"><i class="ph-light ph-backspace" aria-hidden="true"></i></button></div>`}
+function labelHtml(id='label'){const e=F.errors.label;return `<div class="field"><label for="${id}">Qu'est-ce que c'était ?</label><input class="input" id="${id}" autocomplete="off" placeholder="ex. Carrefour City" value="${F.label}"${e?' aria-invalid="true" aria-describedby="label-err"':''}>${err('label',e)}</div>
+${F.kind==='transfer'?'':`<ul class="chips" aria-label="Libellés déjà utilisés">${SUGGESTIONS.map(([s])=>`<li><button class="chip is-suggestion" type="button" data-suggest="${s}">${s}</button></li>`).join('')}</ul><p class="hint note-live" aria-live="polite" id="filled">${F.filled}</p>`}`}
+function tilesHtml(name='categoryId'){if(F.kind==='transfer')return '';return `<fieldset><legend class="field-legend">Catégorie</legend><div class="tiles"><label class="tile is-later"><input type="radio" name="${name}" value=""${F.cat===''?' checked':''}><span class="disc"><i class="ph-light ph-tray" aria-hidden="true"></i></span>Plus tard</label>${CATS.map(c=>`<label class="tile"><input type="radio" name="${name}" value="${c.id}"${F.cat===c.id?' checked':''}><span class="disc"><i class="ph-light ph-${c.icon}" aria-hidden="true"></i></span>${c.name}</label>`).join('')}<button class="tile" type="button" id="new-cat"><span class="disc"><i class="ph-light ph-plus" aria-hidden="true"></i></span>Nouvelle catégorie</button></div></fieldset>`}
+function whenHtml(){const picked=F.when!==TODAY&&F.when!==YESTERDAY;return `<fieldset><legend class="field-legend">Quand</legend><div class="chips"><label class="chip today-mark"><input type="radio" name="when" value="${TODAY}"${F.when===TODAY?' checked':''}>Aujourd'hui</label><label class="chip"><input type="radio" name="when" value="${YESTERDAY}"${F.when===YESTERDAY?' checked':''}>Hier</label><label class="chip"><input type="radio" name="when" value="2026-12-04"${picked?' checked':''}><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>${picked?fmt(F.when,{day:'numeric',month:'short',year:'numeric'}):'Choisir une date'}</label></div></fieldset>`}
+const accChips=(name,sel,dis)=>`<div class="chips">${ACCOUNTS.map(a=>`<label class="chip"><input type="radio" name="${name}" value="${a.id}"${a.id===sel?' checked':''}${a.id===dis?' disabled':''}><i class="ph-light ph-${a.icon}" aria-hidden="true"></i>${a.name}</label>`).join('')}</div>`;
+function accountHtml(){if(F.kind==='transfer')return `<fieldset><legend class="field-legend">De</legend>${accChips('from',F.from)}</fieldset><fieldset><legend class="field-legend">Vers, le compte qui reçoit</legend>${accChips('to',F.to,F.from)}</fieldset>`;
+return `<fieldset><legend class="field-legend">Compte</legend>${accChips('acc',F.acc)}</fieldset><details class="disclosure"><summary>Plus de détails<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="field"><label for="note">Note</label><input class="input" id="note" value="${F.note}"></div><fieldset><legend class="field-legend">Mode de paiement</legend><div class="chips">${Object.entries(MODES).map(([k,w])=>`<label class="chip"><input type="radio" name="mode" value="${k}"${k===F.mode?' checked':''}>${w}</label>`).join('')}</div></fieldset></div></details>`}
+function saveOrSurplus(){if(!F.surplus)return `<button class="btn btn-primary save-btn" type="button" id="save">${saveLabel()}</button>`;
+const s=F.surplus;const others=ACCOUNTS.filter(a=>a.id!==F.from&&a.id!==F.to);const toName=acc(F.to).name,keep=acc(F.from).name;
+const confirm=F.surplusTo==='keep'?`Virer seulement ${plain(s.dep)} vers ${toName}`:`Virer ${plain(s.dep)}, le reste vers ${acc(F.surplusTo).name}`;
+return `<section class="surplus" aria-labelledby="surplus-h"><h4 id="surplus-h" tabindex="-1">Au-dessus du plafond</h4><div class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><p><strong>Attention :</strong> Le plafond de ${toName} limite le dépôt à ${plain(s.dep)}. Il reste ${plain(s.rest)} à placer.</p></div>
+<fieldset><legend class="field-legend">Où va le surplus ?</legend><div class="chips">${others.map(a=>`<label class="chip"><input type="radio" name="surplus" value="${a.id}"${F.surplusTo===a.id?' checked':''}>Envoyer vers ${a.name}</label>`).join('')}<label class="chip"><input type="radio" name="surplus" value="keep"${F.surplusTo==='keep'?' checked':''}>Le garder dans ${keep}</label></div></fieldset>
+<div class="surplus-actions"><button class="btn btn-primary" type="button" id="surplus-ok">${confirm}</button><button class="btn btn-secondary" type="button" id="surplus-cancel">Annuler</button></div></section>`}
+function recapHtml(){const c=cat(F.cat);const amountLine=F.kind==='transfer'?plain(minor(F.amount)):KIND[F.kind].sign+plain(minor(F.amount));
+const r1=F.edit==='amount'?`<div class="recap-editor" id="ed-amount">${kindsHtml('recapKind')}<div class="field"><label for="recapAmount">Montant</label><div class="affix"><span class="prefix${isIn()?' is-in':''}" aria-hidden="true">${KIND[F.kind].sign}</span><input class="input is-amount has-sign" id="recapAmount" inputmode="decimal" value="${F.amount}"><span class="suffix" aria-hidden="true">€</span></div></div><button class="btn btn-secondary" type="button" data-done="amount">Terminé</button></div>`:'';
+const r2=F.edit==='label'?`<div class="recap-editor" id="ed-label">${labelHtml('recapLabel')}${tilesHtml('recapCat')}<button class="btn btn-secondary" type="button" data-done="label">Terminé</button></div>`:'';
+return `<div class="recap"><div class="recap-row"><span class="disc" aria-hidden="true"><i class="ph-light ${KIND[F.kind].i}"></i></span><div class="what"><p class="${isIn()?'in':''}"><span class="amount">${amountLine}</span></p><p class="detail">${KIND[F.kind].w}</p></div><button class="btn btn-link" type="button" data-edit="amount" aria-expanded="${F.edit==='amount'}" aria-controls="ed-amount" aria-label="Modifier le montant et le type">Modifier</button>${r1}</div>
+<div class="recap-row"><span class="disc" aria-hidden="true"><i class="ph-light ph-${F.kind==='transfer'?'arrows-left-right':c?c.icon:'tray'}"></i></span><div class="what"><p>${F.label||'Sans libellé'}</p><p class="detail">${F.kind==='transfer'?'Virement interne':c?c.name:'Plus tard'}</p></div><button class="btn btn-link" type="button" data-edit="label" aria-expanded="${F.edit==='label'}" aria-controls="ed-label" aria-label="Modifier le libellé et la catégorie">Modifier</button>${r2}</div></div>`}
+const STEPS=[['Combien ?','how'],['Pour quoi ?','what'],['Vérifier et enregistrer','check']];
+function renderFlow(focusId,entering){const wide=wideMq.matches;
+if(wide){form.innerHTML=`<div class="flow-wide"><div class="flow-col"><section class="flow-section" aria-labelledby="how-h"><h3 id="how-h">Combien ?</h3>${kindsHtml('kind')}${amountHtmlFlow()}</section><section class="flow-section" aria-labelledby="what-h"><h3 id="what-h">Pour quoi ?</h3>${labelHtml()}${tilesHtml()}</section></div><span class="flow-rule" aria-hidden="true"></span><div class="flow-col"><section class="flow-section" aria-labelledby="date-h"><h3 id="date-h">Date et compte</h3>${whenHtml()}${accountHtml()}</section>${saveOrSurplus()}</div></div>`}
+else{const [title]=STEPS[F.step-1];let body='';
+if(F.step===1)body=`${kindsHtml('kind')}${amountHtmlFlow()}${keypadHtml()}<div class="step-nav"><button class="btn btn-primary" type="button" data-next>Suivant</button></div>`;
+if(F.step===2)body=`${labelHtml()}${tilesHtml()}<div class="step-nav"><button class="btn btn-secondary" type="button" data-back>Retour</button><button class="btn btn-primary" type="button" data-next>Suivant</button></div>`;
+if(F.step===3)body=`${recapHtml()}${whenHtml()}${accountHtml()}${saveOrSurplus()}${F.surplus?'':'<div class="step-nav"><button class="btn btn-secondary" type="button" data-back>Retour</button></div>'}`;
+form.innerHTML=`<div class="progress" aria-hidden="true">${[1,2,3].map(n=>`<span class="${n<=F.step?'is-done':''}"></span>`).join('')}</div><p class="step-of" aria-live="polite">Étape ${F.step} sur 3</p><section class="flow-step${entering?' is-entering':''}" aria-labelledby="step-h"><h3 id="step-h" tabindex="-1" style="margin-top:4px">${title}</h3>${body}</section>`}
+if(focusId){const el=document.getElementById(focusId);if(el)el.focus()}}
+function setAmount(v){F.amount=v;delete F.errors.amount;const i=document.getElementById('amount');if(i){i.value=v;i.style.setProperty('--chars',Math.max(1,v.length));i.removeAttribute('aria-invalid');document.getElementById('amount-display').classList.remove('is-invalid');document.getElementById('amount-err')?.remove();document.getElementById('amount-live').textContent=typed()}const s=document.getElementById('save');if(s)s.textContent=saveLabel()}
+// The exact-syntax rule of an amount (section 9): digits and one comma, two decimals at most.
+const clean=v=>{v=v.replace('.',',').replace(/[^0-9,]/g,'');const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'').slice(0,2);return v.replace(/^0+(?=\d)/,'')};
+function check(which){if(which.includes('amount')&&!minor(F.amount))F.errors.amount='Saisissez un montant supérieur à zéro.';if(which.includes('label')&&!F.label.trim())F.errors.label='Le libellé est obligatoire';return F.errors}
+function openFlow(from){opener=from||document.getElementById('add-btn');resetFlow(F&&{kind:F.kind,acc:F.acc,when:F.when,cat:F.cat});renderFlow();flow.showModal();(wideMq.matches?document.getElementById('amount'):document.getElementById('step-h')).focus()}
+function closeFlow(){if(flow.open)flow.close()}
+flow.addEventListener('close',()=>{if(location.hash==='#ajout')history.replaceState(null,'',prevHash||'#liste');opener?.focus()});
+document.getElementById('flow-close').addEventListener('click',closeFlow);
+wideMq.addEventListener('change',()=>{if(flow.open){F.step=1;renderFlow()}});
+form.addEventListener('input',e=>{const t=e.target;
+if(t.id==='amount'||t.id==='recapAmount'){const v=clean(t.value);t.value=v;setAmount(v);if(t.id==='recapAmount'){const s=document.getElementById('save');if(s)s.textContent=saveLabel()}}
+if(t.id==='label'||t.id==='recapLabel'){F.label=t.value;if(F.errors.label){delete F.errors.label;t.removeAttribute('aria-invalid');document.getElementById('label-err')?.remove()}}
+if(t.id==='note')F.note=t.value});
+form.addEventListener('change',e=>{const t=e.target;
+if(t.name==='kind'||t.name==='recapKind'){F.kind=t.value;F.surplus=null;renderFlow(t.name==='kind'?null:null);document.querySelector(`input[name="${t.name}"]:checked`)?.focus()}
+if(t.name==='categoryId'||t.name==='recapCat')F.cat=t.value;
+if(t.name==='when')F.when=t.value;if(t.name==='acc')F.acc=t.value;if(t.name==='mode')F.mode=t.value;
+if(t.name==='from'){F.from=t.value;if(F.to===F.from)F.to=ACCOUNTS.find(a=>a.id!==F.from).id;renderFlow();document.querySelector('input[name="from"]:checked').focus()}
+if(t.name==='to'){F.to=t.value;const s=document.getElementById('save');if(s)s.textContent=saveLabel()}
+if(t.name==='surplus'){F.surplusTo=t.value;renderFlow();document.querySelector('input[name="surplus"]:checked').focus()}});
+form.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.key){const k=b.dataset.key;let v=F.amount;v=k==='back'?v.slice(0,-1):clean(v+k);setAmount(v);return}
+if(b.dataset.suggest){const [s,c]=SUGGESTIONS.find(x=>x[0]===b.dataset.suggest);F.label=s;if(c){F.cat=c;F.filled=`Catégorie définie sur ${cat(c).name} par vos règles.`}delete F.errors.label;renderFlow('label');return}
+if(b.hasAttribute('data-next')){const errs=check(F.step===1?['amount']:['label']);if(Object.keys(errs).length){renderFlow(F.step===1?'amount':'label');return}F.step++;renderFlow('step-h',true);return}
+if(b.hasAttribute('data-back')){F.step--;F.surplus=null;renderFlow('step-h',true);return}
+if(b.dataset.edit){F.edit=F.edit===b.dataset.edit?null:b.dataset.edit;renderFlow(F.edit==='amount'?'recapAmount':F.edit==='label'?'recapLabel':null);return}
+if(b.dataset.done){F.edit=null;renderFlow();document.querySelector(`[data-edit="${b.dataset.done}"]`).focus();return}
+if(b.id==='new-cat'){catDialogOpen(b);return}
+if(b.id==='save'){const errs=check(['amount','label']);if(Object.keys(errs).length){if(!wideMq.matches){F.step=errs.amount?1:2;renderFlow(errs.amount?'amount':'label',true)}else renderFlow(errs.amount?'amount':'label');return}
+const room=acc(F.to).room;if(F.kind==='transfer'&&room!==undefined&&minor(F.amount)>room){F.surplus={dep:room,rest:minor(F.amount)-room};F.surplusTo='lj';renderFlow('surplus-h');return}
+b.setAttribute('aria-busy','true');b.textContent='En cours…';setTimeout(()=>record(),600);return}
+if(b.id==='surplus-cancel'){F.surplus=null;renderFlow('save');return}
+if(b.id==='surplus-ok'){b.setAttribute('aria-busy','true');b.textContent='En cours…';setTimeout(()=>record(),600)}});
+function record(){const t={id:'n'+Date.now(),date:F.when,label:F.label.trim(),acc:F.kind==='transfer'?F.from:F.acc,to:F.to,kind:F.kind,cat:F.kind==='transfer'?null:(F.cat||null),mode:F.kind==='transfer'?null:F.mode,amount:F.surplus&&F.surplusTo==='keep'?F.surplus.dep:minor(F.amount)};TX.unshift(t);state.emptyList=false;document.getElementById('mock-empty-list').checked=false;
+const msg=F.kind==='transfer'?'Virement enregistré.':'Transaction enregistrée.';const keep={kind:F.kind,acc:F.acc,when:F.when,cat:F.cat};closeFlow();resetFlow(keep);route();toast(msg)}
+
+// The new-category dialog, over the flow (top layer).
+const catDialog=document.getElementById('cat-dialog');let catOpener=null;
+function catDialogOpen(from){catOpener=from;const f=document.getElementById('cat-dialog-form');f.innerHTML=`<h2 id="cat-dialog-title">Nouvelle catégorie</h2>${categoryFields('d',{icon:'tag',color:'neutral'})}<div class="dialog-actions"><button class="btn btn-secondary" type="button" id="cat-cancel">Annuler</button><button class="btn btn-primary" type="button" id="cat-add">Ajouter la catégorie</button></div>`;wireSwatches(f);catDialog.showModal();document.getElementById('d-name').focus()}
+catDialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cat-cancel')catDialog.close();
+if(b.id==='cat-add'){const name=document.getElementById('d-name').value.trim();const er=document.getElementById('d-name-err');if(!name){document.getElementById('d-name').setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Le nom de la catégorie est obligatoire</span>';document.getElementById('d-name').focus();return}
+const c={id:'c'+Date.now(),name,icon:catDialog.querySelector('input[name="d-icon"]:checked').value,color:catDialog.querySelector('input[name="d-color"]:checked').value};CATS.push(c);F.cat=c.id;catDialog.close();renderFlow();document.querySelector(`input[name="categoryId"][value="${c.id}"]`)?.focus();toast('Catégorie créée.')}});
+catDialog.addEventListener('close',()=>{if(!document.activeElement||document.activeElement===document.body)catOpener?.focus()});
+
+// Screens follow the hash. #ajout opens the flow over the screen that was showing.
+let prevHash='#liste';
+function route(){let h=location.hash||'#liste';if(h==='#ajout'){if(!flow.open){showScreen(prevHash);openFlow()}return}prevHash=h;closeFlow();showScreen(h)}
+function showScreen(h){const map={'#liste':'list','#modifier':'edit','#categories':'categories','#categorie':'cat-edit'};const s=map[h]||'list';
+document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==`screen-${s}`);
+document.querySelectorAll('[data-screen-link]').forEach(a=>{a.removeAttribute('aria-current');if('#'+a.dataset.screenLink===h)a.setAttribute('aria-current','page')});
+document.querySelectorAll('[data-tx-nav]').forEach(a=>{if(s==='list'||s==='edit')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+document.title={list:'Transactions | Demain',edit:'Modifier la transaction | Demain',categories:'Catégories | Demain','cat-edit':'Modifier la catégorie | Demain'}[s];
+if(s==='list')renderList();if(s==='edit')renderEdit();if(s==='categories')renderCategories();if(s==='cat-edit')renderCatEdit();syncAmounts()}
+addEventListener('hashchange',()=>{route();if(location.hash!=='#ajout')scrollTo(0,0)});
+
+// Toasts (section 25).
+const region=document.getElementById('toasts');
+function toast(message){const t=document.createElement('div');t.className='toast is-entering';t.innerHTML=`<i class="ph-light ph-check-circle" aria-hidden="true"></i><p><strong>Succès.</strong> ${message}</p><button class="icon-plain" type="button" aria-label="Fermer la notification"><i class="ph-light ph-x" aria-hidden="true"></i></button>`;const close=()=>{t.classList.add('is-leaving');setTimeout(()=>t.remove(),200)};t.querySelector('button').addEventListener('click',close);region.append(t);setTimeout(close,8000)}
+
+// Page actions: delete with the confirmation dialog, categorize, rules, archive, reactivate.
+const confirmDialog=document.getElementById('confirm');let confirmOpener=null,onConfirm=null;
+function ask(title,text,ok,action,from){confirmOpener=from;onConfirm=action;document.getElementById('confirm-title').textContent=title;document.getElementById('confirm-text').textContent=text;document.getElementById('confirm-ok').textContent=ok;confirmDialog.showModal()}
+confirmDialog.addEventListener('close',()=>{if(confirmDialog.returnValue==='ok'&&onConfirm)onConfirm();else confirmOpener?.focus()});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;
+if(b.dataset.delete){const t=TX.find(x=>x.id===b.dataset.delete);const tr=t.kind==='transfer';ask(`Supprimer ${t.label} ?`,tr?'Les deux jambes du virement sont supprimées et les soldes des deux comptes reviennent en arrière.':'La transaction est supprimée et le solde de son compte revient en arrière.','Supprimer',()=>{TX=TX.filter(x=>x!==t);renderList();toast('Transaction supprimée.');document.getElementById('all-h2')?.setAttribute('tabindex','-1');document.getElementById('all-h2')?.focus()},b)}
+if(b.id==='delete-edit')ask('Supprimer Monoprix ?','La transaction est supprimée et le solde de son compte revient en arrière.','Supprimer',()=>{TX=TX.filter(x=>x.id!=='t1');location.hash='#liste';toast('Transaction supprimée.')},b);
+if(b.id==='e-save'){location.hash='#liste';toast('Modifications enregistrées.')}
+if(b.id==='unlink'){state.linked=false;document.getElementById('mock-linked').checked=false;renderEdit();toast('Transaction détachée de l\'élément prévu.');document.getElementById('planned-h2').focus()}
+if(b.id==='link'){state.linked=true;document.getElementById('mock-linked').checked=true;renderEdit();toast('Transaction liée à l\'élément prévu.');document.getElementById('planned-h2').focus()}
+if(b.dataset.categorize){const t=TX.find(x=>x.id===b.dataset.categorize);const sel=document.getElementById('q-'+t.id);const er=document.getElementById(`q-${t.id}-err`);
+if(!sel.value){sel.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Choisissez une catégorie</span>';sel.focus();return}
+if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');b.innerHTML='<i class="ph-light ph-circle-notch" aria-hidden="true"></i>';b.setAttribute('aria-label','Catégorisation…');
+setTimeout(()=>{const li=b.closest('.q-row');const next=li.nextElementSibling;t.cat=sel.value;delete state.rules[t.id];renderCategories();toast('Transaction catégorisée.');const target=next&&document.getElementById('q-'+next.dataset.q);(target||document.getElementById('queue-h2')).focus()},600)}
+if(b.dataset.archive){const c=CATS.find(x=>x.id===b.dataset.archive);ask(`Archiver ${c.name} ?`,'La catégorie est masquée des sélecteurs et conservée sur les transactions qui l\'ont déjà. Vous pourrez la réactiver depuis la liste des catégories archivées.','Archiver la catégorie',()=>{CATS.splice(CATS.indexOf(c),1);ARCHIVED.push(c);renderCategories();toast('Catégorie archivée.');document.getElementById('active-h2').setAttribute('tabindex','-1');document.getElementById('active-h2').focus()},b);document.getElementById('confirm-ok').className='btn btn-danger'}
+if(b.dataset.reactivate){const c=ARCHIVED.find(x=>x.id===b.dataset.reactivate);ARCHIVED.splice(ARCHIVED.indexOf(c),1);CATS.push(c);renderCategories();toast('Catégorie réactivée.')}
+if(b.dataset.addCat){const n=document.getElementById('n-name');const er=document.getElementById('n-name-err');if(!n.value.trim()){n.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Le nom de la catégorie est obligatoire</span>';n.focus();return}
+CATS.push({id:'c'+Date.now(),name:n.value.trim(),icon:document.querySelector('input[name="n-icon"]:checked').value,color:document.querySelector('input[name="n-color"]:checked').value});renderCategories();toast('Catégorie créée.')}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rule){state.rules[t.dataset.rule]=t.checked;const box=document.getElementById(`q-${t.dataset.rule}-rule`);box.hidden=!t.checked}
+if(t.id&&t.id.startsWith('q-')&&t.tagName==='SELECT'&&t.value){t.removeAttribute('aria-invalid');const er=document.getElementById(t.id+'-err');if(er)er.hidden=true}});
+document.getElementById('mock-empty-list').addEventListener('change',e=>{state.emptyList=e.target.checked;renderList()});
+document.getElementById('mock-empty-queue').addEventListener('change',e=>{state.emptyQueue=e.target.checked;showScreen(location.hash==='#ajout'?prevHash:location.hash||'#liste')});
+document.getElementById('mock-linked').addEventListener('change',e=>{state.linked=e.target.checked;if(!document.getElementById('screen-edit').hidden)renderEdit()});
+
+// Shell: hide amounts and the theme, as on the other Brume pages.
+let hidden=false;
+function syncAmounts(){document.querySelectorAll('[data-amount]').forEach(el=>{el.classList.toggle('is-hidden',hidden);if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden')})}
+document.getElementById('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;syncAmounts()});
+const themeBtn=document.getElementById('theme');
+function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
+themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});
+syncTheme();route();
+</script>
+</body>
+</html>

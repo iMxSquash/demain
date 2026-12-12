@@ -4,7 +4,7 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
-**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) and the transaction screens (section 27) are proposed. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
 
 ## Contents
 
@@ -33,6 +33,8 @@ The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in
 23. [Home (`/`)](#23-home-)
 24. [Overview (`/dashboard`)](#24-overview-dashboard)
 25. [Brume: components and inner pages](#25-brume-components-and-inner-pages)
+26. [Brume: calendar, To pay and Link](#26-brume-calendar-to-pay-and-link)
+27. [Brume: transactions, categories and the add-transaction flow](#27-brume-transactions-categories-and-the-add-transaction-flow)
 
 ## 1. Principles
 
@@ -407,7 +409,7 @@ Menus, pickers and suggestions open 6 px under their trigger:
 
 ## 9. Forms
 
-Brume redraws fields, checkboxes, selects and the date picker, with a 3:1 `border-control` border, in [section 25](#25-brume-components-and-inner-pages), "Components". The anatomy and behaviour below stand.
+Brume redraws fields, checkboxes, selects and the date picker, with a 3:1 `border-control` border, in [section 25](#25-brume-components-and-inner-pages), "Components". The anatomy and behaviour below stand. The transaction and category forms are drawn in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow).
 
 ### Field anatomy
 
@@ -476,7 +478,7 @@ The field has a 44 px icon button inside it, on the right (eye and eye off):
 
 ## 10. Add-transaction flow
 
-Under Brume the steps keep their content; their chips, tiles, later tone and today mark are those of [section 25](#25-brume-components-and-inner-pages), and money in shows in `positive`.
+Under Brume the steps keep their content; their chips, tiles, later tone and today mark are those of [section 25](#25-brume-components-and-inner-pages), and money in shows in `positive`. [Section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) draws every step, opens the flow from the top bar as a dialog over a route, and replaces the red minus below with an uncoloured one.
 
 The add-transaction form becomes a three-step flow (`form-proposals.html`, "Retained flow"). A usual expense needs the amount and, if wanted, a label. Everything else has a default: type Expense, date Today, the account used last.
 
@@ -1809,7 +1811,7 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval). Still open: the composition of the other screens (transactions, accounts, imports, planned items, simulations, settings), drawn with their issue.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, awaiting the owner's approval). Still open: the composition of the other screens (accounts, imports, planned items, simulations, settings), drawn with their issue.
 2. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
 3. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
@@ -2201,3 +2203,144 @@ These replace the matching rules above.
 - To pay card columns: `minmax(0,1fr) 176px 160px 44px`; Link filters: `minmax(0,1fr) 176px 176px auto` around the 44 px button. Both keep their 16 px gaps at every width.
 - Line view hover: the `hover` fill covers the whole entry row, with 12 px inner padding at both ends and 12 px end radii; the description does not wrap.
 - Grid view from a 1180 px page column: day details are a 360 px sticky panel beside the grid (16 px gap, top aligned, its own scroll past the viewport height), so the end-of-day balance and the entries are read without scrolling. Below 1180 px they stay under the grid. In the panel, an entry stacks as on a phone (name and amount, then kind and tag, then the actions).
+
+## 27. Brume: transactions, categories and the add-transaction flow
+
+**Status.** Drawn on [`../redesign/b-transactions.html`](../redesign/b-transactions.html) (B04, #305), in both themes, at 375, 768, 1024, 1280 and 1440 px. Proposed, awaiting the owner's approval on the rendered page (DECISIONS.md, "Redesign Brume", row "Transactions, categories and add flow"). It covers `/transactions`, `/transactions/[id]/edit`, `/categories` (the to-categorize queue first, then the active categories, the archived ones and the new-category form), `/categories/[id]/edit` and every step of the add-transaction flow of [section 10](#10-add-transaction-flow), and answers point 1 of section 22, "Open", for them.
+
+**How it applies.** The content, copy and behaviour of sections 9 and 10 and of the current screens stay, except where this section says otherwise; this section gives their Brume look, built from the kit of [section 25](#25-brume-components-and-inner-pages) with the owner adjustments of section 26 (icon row actions with tooltips, the picker date field). Where they differ, this section wins for new work. Exact values not repeated here are those of the `<style>` of `b-transactions.html`, which copies the kit rules it uses from `b-components.html` and adds the rules of these screens (prefixed `tx-`, `q-`, `cat-` and `flow`); `brume.css` does not change. Every figure is synthetic. The dashed "Maquette" bar (links to the screens, "Liste vide", "File vide", "Transaction liée") and the dashed pagination note under the list are preview conveniences, not part of the app.
+
+### Colour of amounts on these screens
+
+The owner's comment on #305 sets it, and it replaces the red minus of section 10 and the coloured sign control of section 25 inside these screens:
+
+- Money in (income, interest) is `positive` with `+`: in the list, the queue, the flow display, the recap and the `+` prefix of the edit field.
+- Money out is uncoloured with the minus sign U+2212, the display and the field prefix included.
+- An internal transfer has no sign and the `ArrowsLeftRight` icon (18 px in a list, half the display size in the flow), named "Virement interne".
+- "Plus tard" uses the later tone of section 25 (dashed `border-control`, `Tray`), not amber. The "À catégoriser" tag is a neutral section 25 tag with `Tray`.
+
+### Opening the flow from the top bar
+
+The "Ajouter une transaction" button of the top bar, on every page, is a link to a real route, `/transactions/new`, intercepted into a dialog over the current page when JavaScript runs.
+
+- **Why a route under a dialog.** The route works without JavaScript (the expense, income and interest form of section 10 posts), survives a reload and a shared link, and gives Back a meaning. The dialog keeps the page the user was on in view and in memory, and returns the focus to the button on close: the button is on every page, and a full page change would lose the scroll position and the state of the page it was pressed on. A dialog alone would break reload and the no-JavaScript case; a route alone would lose the context.
+- **Under 761 px of viewport:** a full-screen sheet (`surface`, no radius), the three steps of section 10. The header is 64 px: the title "Nouvelle transaction" (`title`) and a 44 px close button `X` named "Fermer" with its tooltip.
+- **761 to 887 px:** a centred dialog, `min(480px, 100vw - 64px)`, radius 28 px, padding 28 px, still in three steps.
+- **From 888 px:** the wide layout of section 10, `min(920px, 100vw - 64px)`, padding 32 px: at 888 px the content is 760 px, the threshold of section 10. Its height is at most `100dvh - 48px`; past it the dialog scrolls inside, the header stays.
+- **The current list.** The `#new-heading` form under the list and the button shown under 900 px go away: the top bar button is the one way in.
+- The new-category dialog of section 10 opens over the flow (top layer), and its focus returns to the "Nouvelle catégorie" tile.
+
+### `/transactions`
+
+- **Width:** wide (1376 px plus the page edge).
+- **Title row:** the h1 "Transactions" and, at the right, the bordered link of section 25 "À catégoriser (3)" to `/categories`, named "À catégoriser, 3 transactions". At zero it reads "Rien à catégoriser". No second primary button: the top bar has the add action.
+- **The card** "Toutes les transactions" holds the list.
+- **From a 1088 px page column: the table** of section 25 (40 px head, 56 px rows), columns Date (88 px, `text-muted`), Libellé (the row header, `body` in `text`, after the 8 px category dot), Compte (200 px; a transfer reads "Compte courant vers Livret A"), Type (96 px), Catégorie (168 px; the name, or the "À catégoriser" tag), Mode de paiement (112 px, `text-muted`), Montant (128 px, right aligned, tabular figures) and the actions (104 px): `PencilSimple` "Modifier {libellé}" and `Trash` in `negative` "Supprimer {libellé}". A transfer has no edit page, so it only has "Supprimer le virement {libellé}". Hover fills the row with `control` and 12 px end radii.
+- **Under a 1088 px page column: a list grouped by day.**
+  - Each day opens with a 13 px `text-muted` heading, the long date ("Vendredi 11 décembre"), preceded by "Aujourd'hui" in `text` on today.
+  - Rows are at least 64 px: the 8 px dot, the label (`body`, one line, ellipsis) over a 13 px detail (category, or the "À catégoriser" word with its 15 px `Tray`, then " · " and the account), and the amount at the right.
+  - The whole row is a link to the edit page, named with its label, date, kind, amount and category followed by "Modifier": a phone has no room for two icon buttons per row, and Delete moves to the edit page.
+  - A transfer row is not a link (no edit page) and keeps its 44 px `Trash` button.
+  - Rows are separated by 1 px `line` hairlines; hover fills `control` with a 12 px radius.
+- **Delete** keeps the confirmation dialog and copy of today ("Supprimer {libellé} ?", the balance sentence, Annuler with the focus, Supprimer in `danger`). After it, the toast "Transaction supprimée." and the focus on the card heading.
+- **Empty:** the empty state of section 25 with `ArrowsLeftRight`, "Aucune transaction pour l'instant." and the secondary button "Ajouter une transaction", which opens the flow. The sentence loses "Ajoutez la première ci-dessous": the form is no longer below.
+
+### `/transactions/[id]/edit`
+
+- **Width:** narrow (640 px). The back link "Retour aux transactions", then the h1 "Modifier {libellé}" with, at the right of the title line, a 44 px `Trash` icon button in `negative` "Supprimer {libellé}" (tooltip "Supprimer"), which opens the delete dialog and returns to the list.
+- **Form card,** one column, 20 px between fields: Compte (select), Date (the picker field of section 26), Type, Montant, Libellé, Note (facultatif), Catégorie (facultatif) with its hint, Mode de paiement (facultatif), then "Enregistrer les modifications" (primary, at the left).
+- **Type** becomes a full-width segmented control of three (Dépense `ArrowUp`, Revenu `ArrowDown`, Intérêts `Percent`, 44 px), in place of the select: three choices are read at a glance and need one tap.
+- **Montant** keeps the hint "Sans signe : le type donne le sens." and shows the sign as a 20 px prefix, 40 px left padding: `−` in `text` for an expense, `+` in `positive` otherwise. The field is right aligned in other forms; here the prefix needs the left.
+- **Card "Élément prévu":** linked, the sentence "Liée à {name}, occurrence du {date}." and a 44 px secondary icon button `LinkBreak` "Détacher"; not linked, the select "Occurrence à lier" with its hint and a 44 px secondary icon button `Link` "Lier" at its right; no candidate, today's sentence. After either action the focus goes to the card heading and a toast says it.
+
+### `/categories`
+
+- **Width:** default (960 px). Cards in this order, 24 px apart (16 px under 761 px):
+  1. **"À catégoriser"** with a count badge, then one row per transaction.
+  2. **"Catégories actives".**
+  3. **"Catégories archivées (n)"**, a closed disclosure in its own card, shown only when there is one.
+  4. **"Ajouter une catégorie".**
+- **Queue row, from a 720 px card:** a grid `minmax(0,1fr) 128px 260px 44px`, 16 px apart: the label over its 13 px detail ("11 déc. · Compte courant"), the amount (right aligned), the select "Choisir une catégorie" (48 px, named "Catégorie pour {libellé}"), and a 44 px secondary icon button `Check` "Catégoriser {libellé}" (tooltip "Catégoriser"). Rows are separated by hairlines, 16 px of padding.
+- **The rule** sits under the row, full width: the checkbox "Créer une règle pour les prochains imports". Checked, it shows Condition and "Texte à rechercher" (pre-filled with the label) side by side, at most 608 px. The current "Créer aussi une règle" disclosure is merged into the checkbox: one control instead of two.
+- **Queue row, under a 720 px card:** label and amount on one line, then the select with the check button beside it, then the rule.
+- **While saving,** the button shows `CircleNotch` and is named "Catégorisation…". The row then leaves, the toast "Transaction catégorisée." is shown and the focus goes to the next row's select, or to the card heading when the queue is empty.
+- **No category chosen:** the select is invalid (2 px `negative` border) with "Erreur : Choisissez une catégorie" under the row, and takes the focus.
+- **Empty queue:** the empty state of section 25 with `Check` and today's sentence, "Rien à catégoriser : chaque transaction a une catégorie." The issue calls this state "Tout est catégorisé"; it is the state, not new copy.
+- **Category row:** at least 64 px, `8px 32px minmax(0,1fr) auto`, 12 px apart: the 8 px dot in the category colour, a 32 px disc with its icon (18 px), the name over its colour name in 13 px `text-muted`, then `PencilSimple` "Modifier {name}" and `Archive` in `negative` "Archiver {name}". Archive keeps its dialog ("Archiver {name} ?", "Archiver la catégorie").
+- **Archived rows** have the name in `text-muted` and one action, `ArrowCounterClockwise` "Réactiver {name}". The intro sentence of today opens the disclosure.
+- **Category form** (the new-category card, the edit page and the dialog of the flow): Nom, Icône (the 20 icon chips of section 25, 44 px, five per row in the dialog and as many as fit elsewhere, each with its name as tooltip and accessible name), Couleur (below), then "Ajouter la catégorie" or "Enregistrer les modifications".
+
+### Colour picker of a category
+
+Drawn only: B09 (#310) builds it.
+
+- The swatches of section 25: a 24 px disc in a 44 px target, the chosen one ringed 2 px in `text` at 3 px.
+- The closed set, in this order: `peach` Pêche, `blue` Bleu, `aqua` Aqua, `rose` Rose, `sand` Sable, `sky` Ciel, `neutral` Neutre (the default, chosen in a new form).
+- The legend writes the chosen name, "Couleur : Neutre", so the choice never rests on colour alone; each swatch is a radio named with its colour.
+
+### `/categories/[id]/edit`
+
+Narrow width; the back link "Retour aux catégories", the h1 "Modifier {name}", one card with the category form and "Enregistrer les modifications".
+
+### The flow, step by step
+
+Section 10 holds, with these Brume values:
+
+- **Type segments:** the segmented control of section 25 with four segments, neutral; the chosen pill is `primary`. Under 761 px each segment stacks its 20 px icon over a 12 / 14 px word, 52 px high: four words side by side on 335 px leave 84 px each, too narrow for icon and word in a row.
+- **Amount display:** `display` (56 px, 48 px under 761 px, weight 300), centred, the sign before it (uncoloured `−` for an expense, `+` and the digits in `positive` for money in, the transfer icon in `text-muted`), the placeholder "0" and the `€` in `text-muted`. It is the text field of section 10; its focus ring is the 2 px `focus` outline 4 px out, radius 12 px. Hide amounts does not blur it.
+- **Keypad:** 3 x 4 keys, 52 px high, on `control`, radius 16 px, 8 px apart, digits in `title` 300; hover `control-fill-hover`, press scale 0.97.
+- **Step error:** "Suivant" with no amount marks the display with a 2 px `negative` bottom rule and shows, centred under it, the error line of section 25 with `WarningCircle`: "Erreur : Saisissez un montant supérieur à zéro." The current message ("Le montant doit être un entier non nul en unités mineures") speaks of minor units, which the user never sees. The label error keeps "Erreur : Le libellé est obligatoire".
+- **Label suggestions:** dashed chips (`border-control`). The polite note "Catégorie définie sur {category} par vos règles." follows them.
+- **Category grid:** the tiles of section 25, four columns, 76 px; "Plus tard" first in the later tone, "Nouvelle catégorie" last with a `Plus` disc.
+- **Step 3:** recap rows of 56 px with 32 px discs and the "Modifier" text links; the date chips with the today bar on "Aujourd'hui"; account chips with `CreditCard` or `Coins`; the From account disabled in To (dashed); More details as the section 25 disclosure; the save button primary, 52 px, full width.
+- **Above the ceiling:** the step of section 10 with the `warning` notice of section 25, the chips, and the confirm (primary) and Annuler (secondary) buttons, 52 px, full width and stacked. Its heading takes the focus.
+- **Progress:** three 4 px segments, 4 px apart, radius 2 px, `primary` for steps reached, `control` otherwise; `aria-hidden`, since "Étape n sur 3" says it.
+- **Motion:** a step enters with opacity 0 to 1 and a 12 px slide from the right, 200 ms, `cubic-bezier(0.2, 0, 0, 1)`; the dialog uses the 200 ms entrance of section 25; the type pill slides as in section 25. Under `prefers-reduced-motion: reduce` the step and dialog motion are removed.
+
+### Measured contrast
+
+Measured on the rendered page on 12 Dec 2026, the same way as section 25. Pairs of section 25 already cover the rest.
+
+| Pair | Dark | Light | Needs |
+| --- | --- | --- | --- |
+| `text-muted` on `hover` over `surface` (why rows hover in `control`) | 4.32 | 5.73 | 4.5 |
+| `text-muted` on `control` (a hovered row, its date and detail) | 4.66 | 5.30 | 4.5 |
+| `positive` on `control` (a hovered row's income) | 8.78 | 4.61 | 4.5 |
+| `positive` on `surface` (amounts, the flow display) | 9.82 | 5.59 | 4.5 |
+| `negative` on `surface` (`Trash`, error lines) | 6.68 | 5.92 | 3 for icons, 4.5 for text |
+| Category dots on `surface`, lowest | 4.46 | 3.75 | 3 |
+| `control` progress segment on `surface` | 1.12 | 1.21 | none: decorative and `aria-hidden` |
+
+### Copy
+
+Every word comes from `messages/fr.json` and `messages/en.json` (`transactions.*`, `categories.*`, `addTransaction.*`, `feedback.*`), except:
+
+| Where | French | English |
+| --- | --- | --- |
+| Empty list (changed: the form is no longer below) | Aucune transaction pour l'instant. | No transactions yet. |
+| Flow title and close button | Nouvelle transaction · Fermer | New transaction · Close |
+| Amount error in the flow (replaces the minor-units message) | Saisissez un montant supérieur à zéro. | Enter an amount above zero. |
+| Queue, no category chosen | Choisissez une catégorie | Choose a category |
+| Shortcut on the list title row, at zero | Rien à catégoriser | Nothing to categorize |
+| Shortcut name | À catégoriser, {count} transactions | To categorize, {count} transactions |
+| Colour field and names | Couleur · Pêche, Bleu, Aqua, Rose, Sable, Ciel, Neutre | Colour · Peach, Blue, Aqua, Rose, Sand, Sky, Neutral |
+| Category name required | Le nom de la catégorie est obligatoire | The category name is required |
+| Toasts of the edit page and the category list | Modifications enregistrées. · Transaction détachée de l'élément prévu. · Transaction liée à l'élément prévu. · Catégorie créée. · Catégorie archivée. · Catégorie réactivée. | Changes saved. · Transaction unlinked from the planned item. · Transaction linked to the planned item. · Category created. · Category archived. · Category reactivated. |
+| Transfer icon name (from section 22) | Virement interne | Internal transfer |
+
+### Accessibility
+
+- **Focus order in the flow.** On open, phone and centred dialog: the step heading; wide: the amount field. Then, in reading order: close button, type, amount, keypad, Suivant (step 1); label, suggestions, category tiles, Retour, Suivant (step 2); recap links, Quand, Compte (or De and Vers), Plus de détails, save (step 3). Wide: type, amount, label, suggestions, tiles, Quand, Compte, details, save. The dialog traps the focus (`showModal`); Escape closes it and the focus returns to the top bar button.
+- **Announcements between steps.** "Étape n sur 3" is a polite live region; each step heading takes the focus (`tabindex="-1"`, no visible ring on a focused heading), so a screen reader reads the new step's title. The typed amount is repeated, formatted, in a hidden polite region ("48,50 €"). The rule-filled category note and the surplus heading are announced the same way. An error moves the focus to its field, which carries `aria-invalid` and `aria-describedby` to its message.
+- **Not by colour alone:** money in has its `+`, a transfer its named icon, "Plus tard" its word and icon, a category its name next to its dot, the colour picker its written name, statuses their words.
+- **Targets:** every button, chip, tile, key, swatch and row action is at least 44 x 44 px; fields are 48 px; keys and the flow buttons 52 px. Nothing scrolls sideways at 375 px.
+- **Names:** a phone row's link name gives the label, date, kind, amount and category; icon buttons carry their verb with the row's label, their tooltip hidden from assistive technology as in section 26.
+- **Hide amounts** blurs every amount of the list and the queue (section 22); the amount fields of the flow and the edit page are controls and stay readable.
+
+### Open for the owner
+
+1. **Pagination of the list.** Not decided, and nothing is cut in the mockup. Two options, the content of the list unchanged:
+   - A. **"Afficher plus"**: the first 50 transactions, then a secondary button under the list that adds the next 50 (the URL keeps the count, so a reload and Back land in place). Simple and readable on a phone; the page grows.
+   - B. **Pages**: 50 per page with "Précédente" and "Suivante" and "Page 2 sur 7" under the list, in the URL. Stable positions and a short page; more taps to go far back.
+   No month filter or month navigation is proposed here: that would be new behaviour.
+2. **A transfer has no edit page** (as today), so its row keeps a delete button and is not a link. Editing a transfer would be new behaviour.
