@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulations · Demain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css" integrity="sha384-GzhNOdwUkh38xzoNEY1vRdLr+w8q+bXEJsd/km6Ef61w1Kfk+lself6cn14ilrpO" crossorigin="anonymous">
+<link rel="stylesheet" href="brume.css">
+<script>(()=>{let t=null;try{t=localStorage.getItem('demain-theme')}catch(e){/* storage blocked: fall back to the system theme */}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')})()</script>
+<style>
+/* Kit rules of b-components.html (section 25) used by this page, copied as they are (via b-imports.html). */
+:root{--fs-label:14px;--lh-label:20px;--fs-caption:13px;--lh-caption:18px;--fs-body:15px;--lh-body:22px;--fs-title:20px;--lh-title:28px;--fs-heading:36px;--lh-heading:40px;--fs-amount:24px;--fs-display:56px;--ease-enter:cubic-bezier(.2,0,0,1);--ease-exit:cubic-bezier(.4,0,1,1);--ease-move:cubic-bezier(.4,0,.2,1)}
+body{font-size:var(--fs-body);line-height:var(--lh-body)}
+h1,h2,h3,h4,p,ul,ol,figure,fieldset{margin:0;padding:0}
+h1,h2,h3,h4,b,strong{font-weight:inherit}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+input,select,textarea{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.page{margin:0 auto;padding:0 32px;width:100%}
+.page-default{max-width:1024px}.page-wide{max-width:1440px}
+.title-row{display:grid;gap:8px;padding:8px 0 32px}
+.back-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;width:max-content;color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);border-radius:999px;padding-right:8px;transition:color 160ms ease-out}
+.back-link i{font-size:20px}
+.title-line{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.title-line h1{font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:300;letter-spacing:-.01em}
+.cards{display:grid;gap:24px}
+.card{min-width:0;background:var(--surface);border-radius:var(--radius-big);padding:28px;display:grid;gap:20px;align-content:start;container-type:inline-size}
+.card>h2,.card-head h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:999px;font:500 var(--fs-body)/20px Outfit,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out,border-color 160ms ease-out}
+.btn i{font-size:20px}
+.btn-primary{background:var(--btn);color:var(--on-btn)}
+.btn-secondary{background:var(--control);color:var(--fg)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-link{min-height:44px;padding:0 2px;background:transparent;color:var(--fg);font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:4px}
+.btn:active{transform:scale(.97)}
+.btn[aria-busy="true"]{cursor:progress}
+.btn.btn-icon{width:44px;min-width:44px;padding:0;font-size:20px}
+.field-legend{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg);padding:0;margin-bottom:8px}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border:1px solid var(--line-strong);background:var(--surface-glass);border-radius:999px;isolation:isolate}
+.seg-indicator{position:absolute;z-index:-1;top:4px;left:4px;height:calc(100% - 8px);width:calc((100% - 8px)/var(--seg-count,3));border-radius:999px;background:var(--btn);transform:translateX(calc(var(--active-index,0)*100%));transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;color:var(--fg-muted);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:color 160ms ease-out}
+.seg label::before{content:"";position:absolute;inset:-4px 0}
+.seg label i{font-size:18px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.seg label:has(input:checked){color:var(--on-btn)}
+.seg label:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.seg:has(label:nth-of-type(2) input:checked){--active-index:1}
+.seg:has(label:nth-of-type(3) input:checked){--active-index:2}
+.seg:has(label:nth-of-type(4) input:checked){--active-index:3}
+.seg.is-full{width:100%}
+.seg.is-full label{min-height:44px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line-strong);border-radius:999px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg);white-space:nowrap}
+.tag i{font-size:15px}
+.tag.is-muted{color:var(--fg-muted)}
+.badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-caption);line-height:1}
+.form{display:grid;gap:20px}
+.field{display:grid;gap:6px;min-width:0;align-content:start}
+.field>label,.field .label{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg)}
+.hint{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.error{display:flex;gap:6px;align-items:flex-start;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
+.error i{font-size:16px;margin-top:1px;flex:none}
+.input{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--control);color:var(--fg);font-size:var(--fs-body);line-height:20px;text-align:left;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.input::placeholder{color:var(--fg-muted);opacity:1}
+.input:focus-visible{border-color:var(--fg);outline:2px solid var(--ring);outline-offset:2px}
+.input[aria-invalid="true"]{border:2px solid var(--negative);padding:0 15px}
+.affix{position:relative}
+.affix .input{padding-right:44px}
+.affix .input.is-amount{text-align:right}
+.affix .input.has-sign{padding-left:40px;text-align:left}
+.affix .prefix{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:20px;line-height:1;color:var(--fg);pointer-events:none}
+.affix .prefix.is-in{color:var(--positive)}
+.affix .suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--fg-muted);pointer-events:none}
+.affix .suffix i{font-size:20px;display:block}
+select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer}
+.check-row{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;width:max-content;max-width:100%;font-size:var(--fs-body)}
+.check{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--border-control);border-radius:6px;background:var(--control);display:grid;place-items:center;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}
+.check::after{content:"";width:10px;height:6px;border:2px solid var(--on-btn);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg);opacity:0}
+.check:checked{background:var(--btn);border-color:var(--btn)}
+.check:checked::after{opacity:1}
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--radius-control);background:var(--control);color:var(--fg)}
+.notice>i{font-size:20px;flex:none;margin-top:1px}
+.notice strong{font-weight:500}
+.notice.is-warning>i,.notice.is-warning strong{color:var(--warning)}
+.dialog{width:calc(100% - 32px);max-width:420px;padding:28px;border:0;border-radius:var(--radius-big);background:var(--surface);color:var(--fg)}
+.dialog::backdrop{background:var(--backdrop)}
+.dialog[open]{animation:dialog-in 200ms var(--ease-enter)}
+.dialog[open]::backdrop{animation:fade-in 200ms var(--ease-enter)}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.dialog-body{display:grid;gap:12px}
+.dialog-body h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.dialog-body>p{color:var(--fg-muted)}
+.dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:12px}
+.disclosure{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;border-radius:4px}
+.disclosure summary::-webkit-details-marker{display:none}
+.disclosure summary i{font-size:20px;color:var(--fg-muted);transition:transform 200ms var(--ease-move)}
+.disclosure[open] summary i{transform:rotate(180deg)}
+.disclosure .disclosure-body{padding:4px 0 20px;display:grid;gap:20px}
+.disclosure[open] .disclosure-body{animation:fade-in 200ms var(--ease-enter)}
+.empty{display:grid;justify-items:center;gap:16px;padding:32px 16px;text-align:center}
+.empty .empty-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:22px;color:var(--fg-muted)}
+.empty p{max-width:36ch;color:var(--fg-muted)}
+.data-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.data-table caption{text-align:left;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
+.data-table th{height:40px;padding:0 12px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table td{height:56px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table tbody tr:last-child td,.data-table tbody tr:last-child th{border-bottom:0}
+.data-table .num{text-align:right}
+.data-table tbody td,.data-table tbody th{transition:background-color 160ms ease-out}
+.in{color:var(--positive)}
+.amount{white-space:nowrap}
+.bottom-clearance{height:120px}
+[data-tip]::after{content:attr(data-tip) / "";position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translate(-50%,4px);padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-float);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:400;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms ease-out,transform 120ms ease-out}
+[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+
+main.page{container:page/inline-size}
+.screen.page-default{max-width:960px}
+[tabindex="-1"]:focus{outline:none}
+.mock-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;padding:8px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.mock-bar a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg-muted);border-radius:4px}
+.mock-bar a[aria-current="page"]{color:var(--fg)}
+.mock-bar label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.mock-bar input{width:18px;height:18px;accent-color:var(--btn);margin:0}
+.mock-note{padding:12px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+
+
+/* Simulations (section 29). New tokens: the four series, named by position (section 4 naming). */
+:root{--series-1:var(--fg);--series-2:oklch(.64 .17 290);--series-3:oklch(.73 .14 300);--series-4:oklch(.82 .11 310)}
+:root[data-theme="light"]{--series-2:oklch(.38 .17 290);--series-3:oklch(.47 .15 300);--series-4:oklch(.56 .14 310)}
+.screen.page-narrow{max-width:640px}
+.screen{margin:0 auto}
+.title-line .actions-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.meta-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--fg-muted);font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.pill-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface-glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);white-space:nowrap;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.pill-link i{font-size:18px}
+.pill-link:active{transform:scale(.97)}
+.icon-plain{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;font-size:20px;color:var(--fg-muted);text-decoration:none;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+.icon-plain:active{transform:scale(.97)}
+.icon-plain.is-danger{color:var(--negative)}
+.icon-plain[aria-disabled="true"]{color:var(--fg-muted);opacity:.55;cursor:not-allowed;transform:none}
+.slot{width:44px;height:44px;flex:none}
+.row-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.row-actions>[data-tip]:last-child::after{left:auto;right:0;transform:translateY(4px)}
+.row-actions>[data-tip]:last-child:focus-visible::after{transform:none}
+.tag.is-estimate{border-style:dashed;border-color:var(--border-control)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
+a.chip{text-decoration:none}
+.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.chip:active{transform:scale(.97)}
+.chip:has(input:checked){background:var(--btn);color:var(--on-btn)}
+.chip:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.sel{position:relative;display:block;min-width:0}
+.sel>i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--fg-muted);pointer-events:none}
+.sel select{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.date-field{position:relative}
+.date-field .input{padding-right:52px}
+.date-field .icon-plain{position:absolute;right:2px;top:2px}
+.intro{max-width:60ch;color:var(--fg-muted)}
+.title-row .intro{margin-top:4px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-items:start}
+.grid-2 .full{grid-column:1/-1}
+@container (max-width:639px){.grid-2{grid-template-columns:minmax(0,1fr)}}
+.form-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card-head .h2-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card>.intro,.card-head+.intro{margin-top:-12px}
+.notice p,.notice span{min-width:0}
+.notice.is-error>i,.notice.is-error strong{color:var(--negative)}
+.amount{white-space:nowrap}
+.muted{color:var(--fg-muted)}
+.small{font-size:var(--fs-caption);line-height:var(--lh-caption)}
+[hidden]{display:none!important}
+
+/* New scenario: the field and its primary on one row, stacked under a 520 px card. */
+.inline-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.inline-form .btn{margin-top:26px}
+@container (max-width:519px){.inline-form{grid-template-columns:minmax(0,1fr)}.inline-form .btn{margin-top:0;width:100%}}
+
+/* Scenario list: the kit table, stacked rows under a 560 px card (section 19, phone). */
+.sc-table{width:100%;border-collapse:collapse}
+.sc-table th{height:40px;padding:0 12px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line);white-space:nowrap}
+.sc-table td{height:56px;padding:6px 12px;border-bottom:1px solid var(--line)}
+.sc-table tr:last-child td{border-bottom:0}
+.sc-table th:first-child,.sc-table td:first-child{padding-left:0}
+.sc-table th:last-child,.sc-table td:last-child{padding-right:0}
+.sc-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.sc-table .acts{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.sc-table .acts .btn-link{margin-right:8px}
+.name-link{display:inline-flex;align-items:center;min-height:44px;color:var(--fg);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:4px}
+.sc-table .ref-name{display:inline-flex;align-items:center;min-height:44px}
+.sc-detail{display:none}
+.sc-wrap{container:sc/inline-size}
+@container sc (max-width:559px){
+.sc-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.sc-table,.sc-table tbody,.sc-table tr,.sc-table td{display:block}
+.sc-table tr{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.sc-table tr:last-child{border-bottom:0}
+.sc-table td{height:auto;padding:0;border:0}
+.sc-table td.c-mods{display:none}
+.sc-table .c-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.sc-detail{display:inline;color:var(--fg-muted);font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.sc-table .acts{justify-content:flex-start;flex-wrap:wrap;margin-left:-12px}
+.sc-table .acts .btn-link{margin:0 8px 0 12px}
+.sc-table .acts .slot{display:none}
+}
+.empty{display:grid;justify-items:center;gap:16px;padding:32px 16px;text-align:center}
+
+/* The add-modification menu: the B02 floating surface (solid surface-float, border-glass), no shadow. */
+.pop-wrap{position:relative;justify-self:start}
+.pop{position:absolute;z-index:6;left:0;top:calc(100% + 6px);width:320px;background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);padding:6px;display:grid;gap:2px}
+.pop a{display:grid;gap:2px;min-height:44px;padding:10px 12px;border-radius:10px;color:var(--fg);text-decoration:none}
+.pop a span{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.pop a:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.btn .caret{transition:transform 200ms var(--ease-move)}
+.btn[aria-expanded="true"] .caret{transform:rotate(180deg)}
+@container (max-width:519px){.pop-wrap{justify-self:stretch}.pop-wrap>.btn{width:100%}.pop{width:100%}}
+
+/* Modification rows: label and type, summary, icon actions on the right from a 640 px card. */
+.mods{counter-reset:none}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.mods>.mod:first-child{border-top:0;padding-top:0}
+.mod-text{display:grid;gap:4px;min-width:0}
+.mod-label{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.mod-label .type{color:var(--fg-muted)}
+.mod-sum{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);max-width:72ch}
+.mod .row-actions{justify-content:flex-end;flex-wrap:nowrap}
+.mod>.notice,.mod>.child-wrap,.mod>.event-add{grid-column:1/-1}
+.mod>.notice{margin-top:8px}
+.child-wrap{margin:8px 0 0 0;padding-left:24px;border-left:1px solid var(--line)}
+.child-wrap .mod:first-child{border-top:0;padding-top:4px}
+.event-add{margin-top:8px}
+@container (max-width:639px){
+.mod{grid-template-columns:minmax(0,1fr)}
+.mod .row-actions{justify-content:flex-start;margin:4px 0 0 -12px}
+.child-wrap{padding-left:16px}
+}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.kv dt{color:var(--fg-muted)}
+.kv dd{margin:0}
+.link-list li{border-top:1px solid var(--line)}
+.link-list li:first-child{border-top:0}
+.link-list a{display:grid;gap:2px;min-height:56px;padding:10px 0;color:var(--fg);text-decoration:none;border-radius:4px}
+.link-list a b{font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.link-list a span{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.also{border-top:1px solid var(--line);padding-top:20px;display:grid;gap:8px}
+.also h3{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:400}
+.also p{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+
+/* The estimate signal (section 29): a dashed border-control outline, no fill, and the word. */
+.estimate{display:grid;gap:8px;padding:16px;border:1px dashed var(--border-control);border-radius:var(--radius-control)}
+.estimate-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.estimate .estimate-figure{font-size:var(--fs-amount);line-height:28px;font-weight:300}
+.estimate .estimate-figure.is-title{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.estimate p{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);max-width:72ch}
+.estimate .estimate-figure+p{margin-top:-4px}
+.estimate .estimate-head,.estimate .cat-head{color:var(--fg);font-size:var(--fs-body);line-height:var(--lh-body);max-width:none}
+.estimate .estimate-figure{color:var(--fg);max-width:none}
+.estimate .estimate-figure .small{font-size:var(--fs-caption)}
+
+/* Estimation settings table: seven columns, 8 px cell padding; stacked blocks under a 640 px card. */
+.est-wrap{container:est/inline-size;min-width:0}
+.est-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.est-table caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.est-table th{height:40px;padding:0 8px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line)}
+.est-table td{height:64px;padding:8px;border-bottom:1px solid var(--line)}
+.est-table th:first-child,.est-table td:first-child{padding-left:0}
+.est-table th:last-child,.est-table td:last-child{padding-right:0}
+.est-table tr:last-child td{border-bottom:0}
+.est-table .num{text-align:right}
+.est-table .ov{width:136px}
+.est-table .ov .input{text-align:right;padding-right:36px}
+.est-table .ov .suffix{right:14px}
+.est-table .est-cell{display:flex;justify-content:flex-end;align-items:center;gap:8px;white-space:nowrap}
+.est-phone{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@container est (max-width:639px){
+.est-table{display:none}
+.est-phone{display:grid}
+}
+.est-line{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.est-line:first-child{border-top:0;padding-top:0}
+.est-line .l2{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.est-line .l3{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.affix{position:relative}
+.affix .suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--fg-muted);pointer-events:none}
+.affix .input.is-amount{text-align:right;padding-right:40px}
+
+/* Validation lists. */
+.change-list li{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.change-list li:first-child{border-top:0;padding-top:0}
+.change-list .d{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.refused-list li{display:grid;gap:8px;padding:16px 0;border-top:1px solid var(--line);justify-items:start}
+.refused-list li:first-child{border-top:0;padding-top:0}
+.error-line{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--radius-control);background:var(--control)}
+.error-line>i{font-size:20px;color:var(--negative);flex:none;margin-top:1px}
+.error-line strong{font-weight:500;color:var(--negative)}
+
+/* Compare: the controls, the line samples, the charts and their tables. */
+.draft-row{display:flex;align-items:center;gap:12px;min-height:44px}
+.draft-row .check-row{width:auto}
+.sample{flex:none;display:block}
+.sample.is-empty{visibility:hidden}
+.ref-row{display:flex;align-items:center;gap:12px;min-height:44px}
+.chart-block{display:grid;gap:12px;min-width:0}
+.chart-block+.chart-block{margin-top:20px}
+.chart-block h3{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:400}
+.zoom-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.zoom-row .status-line{margin-left:8px}
+.status-line{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.plot{position:relative;min-width:0}
+.plot svg{display:block;width:100%;overflow:visible}
+.plot svg:focus-visible{outline:2px solid var(--ring);outline-offset:4px;border-radius:12px}
+.legend{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);max-width:90ch}
+.chart-tip{position:absolute;z-index:3;top:8px;min-width:200px;max-width:260px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-capsule);background:var(--surface-glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:var(--fs-caption);line-height:var(--lh-caption);opacity:0;pointer-events:none;transition:opacity 120ms ease-out}
+.chart-tip.is-on{opacity:1}
+.chart-tip strong{display:block;font-weight:400;font-size:var(--fs-body);line-height:var(--lh-body)}
+.chart-tip .k{color:var(--fg-muted);display:block;margin-bottom:4px}
+.chart-tip .r{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chart-tip .r span{display:flex;align-items:center;gap:6px}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain;border-radius:12px}
+.scroll:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.data-table th[scope="row"]{font-weight:400;text-align:left;color:var(--fg)}
+.data-table td.span{text-align:center;color:var(--fg)}
+.ind-table{min-width:640px}
+.ind-table thead th{vertical-align:bottom;padding-top:8px;padding-bottom:8px;height:auto;white-space:normal;color:var(--fg);font-size:var(--fs-body);line-height:var(--lh-body)}
+.ind-table thead th .who{display:grid;gap:2px;justify-items:end;text-align:right}
+.ind-table thead th .who small{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.ind-table tbody th{position:sticky;left:0;z-index:1;background:var(--surface);white-space:normal;min-width:180px;padding-left:0}
+.ind-table tbody th small{display:block;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.ind-table td{white-space:normal;text-align:right;height:auto;padding-top:12px;padding-bottom:12px;vertical-align:top}
+.ind-table td small{display:block;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.cat-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@container (max-width:639px){.cat-groups{grid-template-columns:minmax(0,1fr)}}
+.cat-group{gap:12px}
+.cat-rows{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.cat-rows .bar{height:10px;display:block;width:100%}
+.cat-rows .amt{text-align:right;white-space:nowrap;min-width:7.5em;font-variant-numeric:tabular-nums}
+.cat-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.validate-actions{display:flex;flex-wrap:wrap;gap:12px}
+@container (max-width:519px){.validate-actions .btn,.full-phone{width:100%}}
+.contrast-table td,.contrast-table th{height:40px}
+
+@media (hover:hover) and (pointer:fine){
+.icon-plain:not([aria-disabled="true"]):hover{background:var(--hover);color:var(--fg)}
+.icon-plain.is-danger:hover{color:var(--negative)}
+[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:400ms}
+.row-actions>[data-tip]:last-child:hover::after{transform:none}
+.pill-link:hover{background:var(--glass-hover);color:var(--fg)}
+.chip:not(:has(input:checked)):hover{background:var(--control-fill-hover)}
+.pop a:hover{background:var(--control-fill-hover)}
+.name-link:hover,.link-list a:hover b{text-decoration-thickness:2px}
+.btn-primary:hover{background:var(--btn-hover)}
+.btn-secondary:hover{background:var(--control-fill-hover)}
+.btn-danger:hover{background:var(--danger-hover)}
+.btn-link:hover{text-decoration-thickness:2px}
+.back-link:hover,.mock-bar a:hover{color:var(--fg)}
+.input:not([aria-invalid="true"]):hover{border-color:var(--fg)}
+.check:not(:checked):not(:disabled):hover{border-color:var(--fg)}
+.disclosure summary:hover i{color:var(--fg)}
+}
+@media(max-width:760px){
+.page{padding:0 16px}
+.title-line h1{font-size:28px;line-height:32px}
+.title-line{align-items:flex-start;flex-direction:column}
+.title-row{padding-bottom:24px}
+.cards{gap:16px}
+.card{padding:20px;border-radius:24px}
+.bottom-clearance{height:100px}
+.title-line .actions-row .btn{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){.seg-indicator,.btn .caret{transition:none}.dialog[open]{animation:fade-in 200ms var(--ease-enter)}[data-tip]::after,.chart-tip{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1003 256"><defs><linearGradient id="db" gradientUnits="userSpaceOnUse" x1="75.92" y1="42.6" x2="159.92" y2="210.6"><stop offset="0" stop-color="#9ac6f8"/><stop offset=".45" stop-color="#bbebf6"/><stop offset="1" stop-color="#f9e1cf"/></linearGradient><radialGradient id="ds" gradientUnits="userSpaceOnUse" cx="84.32" cy="59.4" r="100.8"><stop offset="0" stop-color="#6eb1f8"/><stop offset="1" stop-color="#6eb1f8" stop-opacity="0"/></radialGradient><radialGradient id="dp" gradientUnits="userSpaceOnUse" cx="134.72" cy="101.4" r="92.4"><stop offset="0" stop-color="#f2cee1"/><stop offset="1" stop-color="#f2cee1" stop-opacity="0"/></radialGradient><radialGradient id="dr" gradientUnits="userSpaceOnUse" cx="147.32" cy="193.8" r="117.6"><stop offset="0" stop-color="#f1b28d"/><stop offset="1" stop-color="#f1b28d" stop-opacity="0"/></radialGradient></defs><path fill="url(#db)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#ds)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dp)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dr)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path class="logo-ink" d="M24.23 42.6H56.54V210.6H24.23Z"/><path class="logo-ink" d="M284.02 213.4Q267.44 213.4 254.53 205.47Q241.62 197.53 234.27 183.69Q226.92 169.85 226.92 152.5Q226.92 135 234.27 121.35Q241.62 107.7 254.57 99.88Q267.52 92.07 284.1 92.07Q297.57 92.07 307.7 97.25Q317.83 102.44 323.66 111.72V42.6H350.73V210.6H323.66V193.29Q318.22 201.16 308.63 207.28Q299.05 213.4 284.02 213.4ZM289.24 189.81Q299.46 189.81 307.26 185.05Q315.06 180.29 319.51 171.9Q323.96 163.51 323.96 152.73Q323.96 141.8 319.51 133.45Q315.06 125.09 307.26 120.37Q299.46 115.65 289.24 115.65Q279.26 115.65 271.34 120.37Q263.42 125.09 258.98 133.37Q254.53 141.65 254.53 152.58Q254.53 163.51 258.98 171.9Q263.42 180.29 271.34 185.05Q279.26 189.81 289.24 189.81ZM422.25 213.4Q404.84 213.4 391.48 205.82Q378.11 198.23 370.57 184.74Q363.03 171.24 363.03 153.42Q363.03 135.29 370.45 121.45Q377.88 107.61 391.32 99.84Q404.77 92.07 422.41 92.07Q439.52 92.07 452.34 99.57Q465.16 107.08 472.22 119.75Q479.29 132.42 479.29 148.11Q479.29 150.44 479.29 153.24Q479.29 156.03 478.9 159.15H382.68V141.47H452.08Q451.38 128.88 443.02 121.54Q434.66 114.19 422.32 114.19Q413.51 114.19 406.02 118.09Q398.53 121.99 394.08 129.75Q389.63 137.51 389.63 149.27V155.88Q389.63 167.07 394.01 175Q398.38 182.93 405.76 187.02Q413.14 191.12 422.1 191.12Q431.94 191.12 438.66 186.66Q445.38 182.21 448.66 174.69H476.02Q472.92 185.65 465.46 194.44Q458 203.22 447.05 208.31Q436.09 213.4 422.25 213.4ZM493.51 210.6V94.87H520.58V109.67Q526.18 101.41 535.28 96.74Q544.38 92.07 555.97 92.07Q569.28 92.07 578.97 97.4Q588.66 102.73 594.1 113.25Q600.39 103.36 610.97 97.71Q621.55 92.07 634.14 92.07Q656.2 92.07 668.42 105.35Q680.64 118.63 680.64 144.69V210.6H653.72V147.32Q653.72 131.41 647.56 123.22Q641.39 115.04 628.92 115.04Q616.45 115.04 608.57 124.4Q600.68 133.77 600.68 150.79V210.6H573.77V147.32Q573.77 131.41 567.45 123.22Q561.13 115.04 548.66 115.04Q536.34 115.04 528.46 124.4Q520.58 133.77 520.58 150.79V210.6ZM737.06 213.4Q723.66 213.4 714.25 208.65Q704.84 203.91 699.94 195.93Q695.04 187.96 695.04 178.63Q695.04 160.27 708.31 150.31Q721.58 140.35 743.14 140.35Q753.02 140.35 760.57 141.79Q768.13 143.23 772.88 144.79V139.43Q772.88 126.32 765.67 120.03Q758.46 113.73 746.84 113.73Q738.08 113.73 731.4 117.29Q724.72 120.85 722.92 129.84H697Q698.4 117.39 705.4 109Q712.4 100.61 723.25 96.34Q734.1 92.07 746.84 92.07Q772.25 92.07 786.1 104.64Q799.95 117.21 799.95 139.43V168.59Q799.95 177.29 801 181.41Q802.05 185.53 804.5 186.57Q806.96 187.62 811.01 187.62H812.26V210.6H806.31Q794.35 210.6 786.47 207.17Q778.59 203.74 775.34 193.6Q769.6 202.09 760.07 207.75Q750.54 213.4 737.06 213.4ZM742.68 192.35Q751.12 192.35 757.15 188.35Q763.17 184.35 766.88 177.62Q770.58 170.89 771.66 163Q766.67 161.52 759.77 160.2Q752.86 158.87 745.84 158.87Q734.53 158.87 728.44 163.73Q722.34 168.59 722.34 176.63Q722.34 183.43 727.74 187.89Q733.13 192.35 742.68 192.35ZM823.44 210.6V94.87H850.51V210.6ZM823.08 74.67V46.5H851.02V74.67ZM868 210.6V94.87H895.07V112.94Q900.75 103.28 910.71 97.67Q920.68 92.07 933.66 92.07Q954.96 92.07 966.86 105.35Q978.77 118.63 978.77 144.69V210.6H951.7V147.32Q951.7 131.41 945.19 123.22Q938.67 115.04 925.34 115.04Q912.24 115.04 903.65 124.4Q895.07 133.77 895.07 150.79V210.6Z"/></symbol></svg>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="logo-link" href="b-brume.html" aria-label="Demain, accueil"><svg class="logo" viewBox="0 0 1003 256" aria-hidden="true"><use href="#logo"/></svg></a>
+<div class="actions">
+<button class="icon-btn" id="privacy" aria-label="Masquer les montants" aria-pressed="false"><i class="ph-light ph-eye" aria-hidden="true"></i></button>
+<button class="icon-btn" id="theme" aria-label="Thème sombre" aria-pressed="true"><i class="ph-light ph-moon" aria-hidden="true"></i></button>
+<button class="icon-btn mobile-only" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+<a class="add-btn" href="b-transactions.html#ajout" id="add-btn" aria-label="Ajouter une transaction" style="text-decoration:none"><i class="ph-light ph-plus" aria-hidden="true"></i><span class="add-label">Ajouter une transaction</span></a>
+</div>
+</header>
+<main id="contenu" class="page page-wide">
+<nav class="mock-bar" aria-label="Écrans de la maquette">
+<span>Maquette, données fictives, aujourd'hui le 29 nov. 2026 :</span>
+<a href="#liste" data-screen-link="liste">/simulations</a>
+<a href="#liste-vide" data-screen-link="liste-vide">liste vide</a>
+<a href="#brouillon" data-screen-link="brouillon">brouillon</a>
+<a href="#brouillon-menu" data-screen-link="brouillon-menu">menu ouvert</a>
+<a href="#valide" data-screen-link="valide">validé</a>
+<a href="#achat" data-screen-link="achat">achat ponctuel</a>
+<a href="#objectif" data-screen-link="objectif">objectif d'épargne</a>
+<a href="#evenement" data-screen-link="evenement">événement de vie</a>
+<a href="#reglages" data-screen-link="reglages">/simulations/settings</a>
+<a href="#valider" data-screen-link="valider">/validate</a>
+<a href="#valider-refus" data-screen-link="valider-refus">validation refusée</a>
+<a href="#comparer" data-screen-link="comparer">/simulations/compare</a>
+<label><input type="checkbox" id="mock-rate">Taux manquant</label>
+<a href="#contrastes" data-screen-link="contrastes">contrastes mesurés</a>
+</nav>
+
+<!-- /simulations -->
+<section class="screen page-default" id="screen-liste" aria-labelledby="liste-h1">
+<div class="title-row">
+<div class="title-line"><h1 id="liste-h1">Simulations</h1>
+<div class="actions-row"><a class="pill-link" href="#reglages"><i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i>Réglages de l'estimation</a></div></div>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="new-h2">
+<h2 id="new-h2">Nouveau scénario</h2>
+<form class="inline-form" onsubmit="return false" novalidate>
+<div class="field"><label for="new-name">Nom du nouveau scénario</label><input class="input" id="new-name" aria-describedby="new-hint" autocomplete="off"><p class="hint" id="new-hint">De 1 à 80 caractères. Par exemple Acheter une voiture.</p></div>
+<button class="btn btn-primary" type="button">Créer le scénario</button>
+</form>
+</section>
+<section class="card" aria-labelledby="list-h2">
+<h2 id="list-h2">Scénarios</h2>
+<div class="sc-wrap">
+<table class="sc-table" role="table">
+<caption class="vh">Simulations</caption>
+<thead><tr role="row"><th scope="col" role="columnheader">Nom</th><th scope="col" role="columnheader">Statut</th><th scope="col" class="num" role="columnheader">Modifications</th><th scope="col" class="num" role="columnheader">Actions</th></tr></thead>
+<tbody id="sc-rows"></tbody>
+</table>
+</div>
+<div class="empty" id="list-empty" hidden><span class="empty-icon"><i class="ph-light ph-chart-line" aria-hidden="true"></i></span><p>Aucun scénario pour l'instant. Nommez-en un ci-dessus pour essayer un changement sans toucher à votre plan.</p></div>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- /simulations/[id], draft -->
+<section class="screen page-default" id="screen-brouillon" aria-labelledby="draft-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Simulations</a>
+<div class="title-line"><h1 id="draft-h1">Acheter une voiture</h1>
+<div class="actions-row">
+<a class="btn btn-secondary" href="#comparer" aria-label="Comparer Acheter une voiture">Comparer</a>
+<a class="btn btn-secondary" href="#valider-refus" aria-label="Valider Acheter une voiture">Valider</a>
+<span class="row-actions"><button class="icon-plain" type="button" aria-label="Renommer Acheter une voiture" data-tip="Renommer"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></button><button class="icon-plain" type="button" aria-label="Dupliquer Acheter une voiture" data-tip="Dupliquer"><i class="ph-light ph-copy" aria-hidden="true"></i></button><button class="icon-plain is-danger" type="button" aria-label="Supprimer Acheter une voiture" data-tip="Supprimer" data-delete="Acheter une voiture|Le scénario et ses 6 modifications sont supprimés. Rien de réel ne change."><i class="ph-light ph-trash" aria-hidden="true"></i></button></span>
+</div></div>
+<p class="meta-line"><span class="tag">Brouillon</span><span>6 modifications</span></p>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="mods-h2">
+<h2 id="mods-h2">Modifications</h2>
+<ol class="mods" id="draft-mods"></ol>
+<p class="vh" role="status" id="move-status"></p>
+<div class="pop-wrap" id="add-wrap">
+<button class="btn btn-primary" type="button" id="add-mod" aria-expanded="false" aria-controls="add-pop">Ajouter une modification<i class="ph-light ph-caret-down caret" aria-hidden="true"></i></button>
+<div class="pop" id="add-pop" hidden></div>
+</div>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- /simulations/[id], validated -->
+<section class="screen page-default" id="screen-valide" aria-labelledby="val-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Simulations</a>
+<div class="title-line"><h1 id="val-h1" tabindex="-1">Forfait mobile</h1>
+<div class="actions-row"><span class="row-actions"><button class="icon-plain" type="button" aria-label="Dupliquer Forfait mobile" data-tip="Dupliquer"><i class="ph-light ph-copy" aria-hidden="true"></i></button><button class="icon-plain is-danger" type="button" aria-label="Supprimer Forfait mobile" data-tip="Supprimer" data-delete="Forfait mobile|Le scénario et ses 2 modifications sont supprimés. L'élément planifié qu'il a créé reste, sans lien avec le scénario."><i class="ph-light ph-trash" aria-hidden="true"></i></button></span></div></div>
+<p class="meta-line"><span class="tag">Validé le 12 nov. 2026</span><span>Lecture seule. Ses changements sont maintenant des éléments planifiés.</span></p>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="vmods-h2">
+<h2 id="vmods-h2">Modifications</h2>
+<ol class="mods">
+<li class="mod"><div class="mod-text"><p class="mod-label"><span>Forfait 5G</span><span class="type">Changement d'abonnement</span></p><p class="mod-sum">Forfait mobile 4G, mensuel à partir du 5 déc. 2026, <span class="amount" data-amount>12,99 €</span>, Compte courant</p></div></li>
+<li class="mod"><div class="mod-text"><p class="mod-label"><span>Moins de sorties</span><span class="type">Changement de budget de catégorie</span></p><p class="mod-sum">Loisirs, Compte courant, <span class="amount" data-amount>280,00 €</span> par mois à partir de décembre 2026</p></div></li>
+</ol>
+</section>
+<section class="card" aria-labelledby="planned-h2">
+<h2 id="planned-h2">Éléments planifiés créés</h2>
+<ul class="link-list"><li><a href="#"><b>Forfait 5G</b><span>Tous les mois le 5, Compte courant</span></a></li></ul>
+<div class="also"><h3>Autres changements</h3>
+<p>Forfait mobile 4G se termine le 4 déc. 2026.</p>
+<p>L'estimation de Loisirs, Compte courant est de <span class="amount" data-amount>280,00 €</span> par mois dans les réglages d'estimation.</p></div>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- Modification forms -->
+<section class="screen page-narrow" id="screen-achat" aria-labelledby="buy-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#brouillon"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Acheter une voiture</a>
+<div class="title-line"><h1 id="buy-h1">Nouvel achat ponctuel</h1></div>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="buy-h1">
+<form class="form" onsubmit="return false" novalidate>
+<div class="grid-2">
+<div class="field full"><label for="b-label">Libellé</label><input class="input" id="b-label" value="Tapis de voiture" aria-describedby="b-label-h"><p class="hint" id="b-label-h">De 1 à 80 caractères. Le nom de l'élément planifié qu'elle crée.</p></div>
+<div class="field"><label for="b-acc">Compte</label><span class="sel"><select class="input" id="b-acc"><option>Compte courant</option><option>Livret A</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="b-cat">Catégorie</label><span class="sel"><select class="input" id="b-cat"><option>Aucune catégorie</option><option selected>Transport</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="b-date">Date</label><span class="date-field"><input class="input" id="b-date" value="20/01/2027" aria-describedby="b-date-h" inputmode="numeric"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="b-date-h">Après aujourd'hui.</p></div>
+<div class="field"><label for="b-amt">Montant</label><span class="affix"><input class="input is-amount" id="b-amt" value="89,00" inputmode="decimal" aria-describedby="b-amt-h"><span class="suffix">€</span></span><p class="hint" id="b-amt-h">Sans signe. C'est une dépense.</p></div>
+</div>
+<div class="form-foot"><button class="btn btn-primary full-phone" type="button">Ajouter l'achat ponctuel</button></div>
+</form>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen page-narrow" id="screen-objectif" aria-labelledby="goal-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#brouillon"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Acheter une voiture</a>
+<div class="title-line"><h1 id="goal-h1">Nouvel objectif d'épargne</h1></div>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="goal-h1">
+<form class="form" onsubmit="return false" novalidate>
+<div class="grid-2">
+<div class="field full"><label for="g-label">Libellé</label><input class="input" id="g-label" value="Fonds voiture" aria-describedby="g-label-h"><p class="hint" id="g-label-h">De 1 à 80 caractères. Le nom de l'élément planifié qu'elle crée.</p></div>
+<div class="field"><label for="g-from">Depuis</label><span class="sel"><select class="input" id="g-from"><option>Compte courant</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="g-to">Vers, le compte d'épargne</label><span class="sel"><select class="input" id="g-to" aria-describedby="g-to-h"><option>Livret A</option><option>Livret B</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span><p class="hint" id="g-to-h">Comptes d'épargne seulement, autres que Depuis.</p></div>
+<div class="field full"><label for="g-first">Premier virement</label><span class="date-field"><input class="input" id="g-first" value="15/12/2026" inputmode="numeric" aria-describedby="g-first-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-first-h">Après aujourd'hui. Les virements se répètent chaque mois ce jour-là.</p></div>
+<fieldset class="field full"><legend class="field-legend">Objectif</legend><div class="chips"><label class="chip"><input type="radio" name="g-mode">Montant mensuel</label><label class="chip"><input type="radio" name="g-mode" checked>Cible</label></div></fieldset>
+<div class="field"><label for="g-amt">Montant cible</label><span class="affix"><input class="input is-amount" id="g-amt" value="1 800,00" inputmode="decimal" aria-describedby="g-amt-h"><span class="suffix">€</span></span><p class="hint" id="g-amt-h">Le total du compte d'épargne et de ses comptes de débordement à la date cible.</p></div>
+<div class="field"><label for="g-date">Date cible</label><span class="date-field"><input class="input" id="g-date" value="15/06/2027" inputmode="numeric" aria-describedby="g-date-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="g-date-h">Le jour du premier virement ou après.</p></div>
+<div class="estimate full" role="group" aria-label="Montant mensuel nécessaire, estimation" aria-live="polite">
+<p class="estimate-head"><span>Montant mensuel nécessaire</span><span class="tag is-estimate">Estimation</span></p>
+<p class="estimate-figure is-title"><span class="amount" data-amount>257,15 €</span> par mois</p>
+<p>7 virements, du 15 déc. 2026 au 15 juin 2027, d'après les soldes et les estimations d'aujourd'hui.</p>
+</div>
+</div>
+<div class="form-foot"><button class="btn btn-primary full-phone" type="button">Ajouter l'objectif d'épargne</button></div>
+</form>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen page-narrow" id="screen-evenement" aria-labelledby="ev-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#brouillon"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Acheter une voiture</a>
+<div class="title-line"><h1 id="ev-h1">Nouvel événement de vie</h1></div>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="ev-h1">
+<form class="form" onsubmit="return false" novalidate>
+<div class="field"><label for="e-label">Libellé</label><input class="input" id="e-label" value="Garage" aria-describedby="e-label-h"><p class="hint" id="e-label-h">De 1 à 80 caractères. Par exemple Déménagement.</p></div>
+<p class="hint">Un événement de vie regroupe de 1 à 20 modifications appliquées ensemble. Ajoutez-les depuis la page du scénario.</p>
+<div class="form-foot"><button class="btn btn-primary full-phone" type="button">Ajouter l'événement de vie</button></div>
+</form>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- /simulations/settings -->
+<section class="screen page-default" id="screen-reglages" aria-labelledby="set-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Simulations</a>
+<div class="title-line"><h1 id="set-h1">Réglages de l'estimation</h1></div>
+<p class="intro">Partagés par toutes les simulations, rythme constant compris. Un changement pour un seul scénario est une modification du budget d'une catégorie.</p>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="win-h2">
+<h2 id="win-h2">Fenêtre</h2>
+<form class="form" onsubmit="return false">
+<fieldset class="field"><legend class="field-legend">Mois révolus pris en moyenne</legend><div class="chips" aria-describedby="win-h"><label class="chip"><input type="radio" name="win" checked>3</label><label class="chip"><input type="radio" name="win">6</label><label class="chip"><input type="radio" name="win">12</label></div><p class="hint" id="win-h">Les derniers mois révolus avant ce mois-ci, à partir de la date d'ouverture de chaque compte.</p></fieldset>
+<div class="form-foot"><button class="btn btn-secondary" type="button">Enregistrer la fenêtre</button></div>
+</form>
+</section>
+<section class="card" aria-labelledby="lines-h2">
+<h2 id="lines-h2">Lignes d'estimation</h2>
+<div class="estimate" role="group" aria-label="Dépenses variables estimées, estimation">
+<p class="estimate-head"><span>Dépenses variables estimées</span><span class="tag is-estimate">Estimation</span></p>
+<p class="estimate-figure"><span class="amount" data-amount>−1 002,00 €</span> <span class="small muted">par mois</span></p>
+<p>La somme des estimations ci-dessous, répartie sur les jours de chaque mois dans toutes les simulations. Ne fait jamais partie de votre trajectoire.</p>
+</div>
+<form class="form" onsubmit="return false" novalidate>
+<div class="est-wrap">
+<table class="est-table">
+<caption>Lignes d'estimation, par mois</caption>
+<thead><tr><th scope="col">Compte</th><th scope="col">Catégorie</th><th scope="col">Mois utilisés</th><th scope="col" class="num">Moyenne</th><th scope="col" class="num">Estimation</th><th scope="col" class="num">Remplacement</th><th scope="col"><span class="vh">Réinitialiser</span></th></tr></thead>
+<tbody id="est-rows"></tbody>
+</table>
+<div class="est-phone" id="est-phone"></div>
+</div>
+<div class="form-foot"><button class="btn btn-primary full-phone" type="button">Enregistrer les remplacements</button></div>
+</form>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- /simulations/[id]/validate -->
+<section class="screen page-narrow" id="screen-valider" aria-labelledby="vd-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#brouillon"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Musique annuelle</a>
+<div class="title-line"><h1 id="vd-h1">Valider Musique annuelle</h1></div>
+<p class="meta-line"><span class="tag">Brouillon</span><span>1 modification</span></p>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="chg-h2">
+<h2 id="chg-h2">Changements de vos éléments planifiés</h2>
+<p class="intro">Dans l'ordre où les modifications s'appliquent. Rien n'est enregistré avant la validation.</p>
+<ol class="change-list">
+<li><span>Terminer Musique en streaming le 4 janv. 2027</span><span class="d">Ses occurrences à partir du 5 janv. 2027 ne sont plus planifiées. D'après Musique annuelle, un changement d'abonnement.</span></li>
+<li><span>Nouvel élément planifié Musique en streaming annuel</span><span class="d"><span class="amount" data-amount>−129,90 €</span> tous les ans le 5 janv., à partir du 5 janv. 2027, Compte courant, Loisirs. D'après Musique annuelle, un changement d'abonnement.</span></li>
+</ol>
+<div class="form-foot" style="display:grid;gap:12px;justify-items:start">
+<button class="btn btn-primary full-phone" type="button" id="validate-go">Valider Musique annuelle</button>
+<p class="hint">Ensuite, Musique annuelle est en lecture seule : il peut être dupliqué ou supprimé, plus modifié.</p>
+<a class="btn btn-link" href="#brouillon">Le garder en brouillon</a>
+</div>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen page-narrow" id="screen-valider-refus" aria-labelledby="vr-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#brouillon"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Acheter une voiture</a>
+<div class="title-line"><h1 id="vr-h1">Valider Acheter une voiture</h1></div>
+<p class="meta-line"><span class="tag">Brouillon</span></p>
+</div>
+<div class="cards">
+<section class="card" aria-labelledby="ref-h2">
+<h2 id="ref-h2">Acheter une voiture ne peut pas être validé</h2>
+<p class="intro">Rien n'a été changé. Modifiez ou supprimez chaque modification ci-dessous, puis validez à nouveau.</p>
+<ol class="refused-list">
+<li><p class="mod-label"><span>Tapis de voiture</span><span class="type muted">Achat ponctuel</span></p>
+<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> un compte de cette modification est archivé. Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>
+<a class="btn btn-link" href="#achat">Modifier Tapis de voiture</a></li>
+<li><p class="mod-label"><span>Location du garage</span><span class="type muted">Changement d'abonnement</span></p>
+<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> sa date est passée. Choisissez une date après aujourd'hui. Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>
+<a class="btn btn-link" href="#achat">Modifier Location du garage</a></li>
+</ol>
+<div class="form-foot"><a class="btn btn-secondary full-phone" href="#brouillon">Retour à Acheter une voiture</a></div>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- /simulations/compare -->
+<section class="screen" id="screen-comparer" aria-labelledby="cmp-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#liste"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Simulations</a>
+<div class="title-line"><h1 id="cmp-h1">Comparer des simulations</h1></div>
+<p class="intro">Le rythme constant et 2 brouillons, du 29 nov. 2026 au 30 nov. 2027.</p>
+</div>
+<div class="cards">
+<p class="notice is-warning" id="rate-notice" hidden><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> aucun taux de USD vers EUR n'est connu : chaque total, courbe et coût laisse de côté Compte US.</span></p>
+<section class="card" aria-labelledby="what-h2">
+<h2 id="what-h2">Que comparer</h2>
+<form class="form" onsubmit="return false" novalidate>
+<div class="grid-2">
+<fieldset class="field"><legend class="field-legend">Brouillons</legend>
+<p class="hint" id="drafts-h" style="margin-bottom:4px">1 à 3 brouillons, chacun comparé au rythme constant.</p>
+<div class="ref-row" data-sample="0"><span>Rythme constant</span><span class="tag">Référence</span></div>
+<div class="draft-row" data-sample="1"><label class="check-row"><input class="check" type="checkbox" checked aria-describedby="drafts-h">Musique annuelle</label></div>
+<div class="draft-row" data-sample="2"><label class="check-row"><input class="check" type="checkbox" checked aria-describedby="drafts-h">Acheter une voiture</label></div>
+<div class="draft-row" data-sample="-1"><label class="check-row"><input class="check" type="checkbox" aria-describedby="drafts-h">Épargner plus</label></div>
+</fieldset>
+<div class="form">
+<fieldset class="field"><legend class="field-legend">Horizon</legend><div class="chips"><label class="chip"><input type="radio" name="hz">6 mois</label><label class="chip"><input type="radio" name="hz" checked>12 mois</label><label class="chip"><input type="radio" name="hz">24 mois</label><label class="chip"><input type="radio" name="hz">Personnalisé</label></div><p class="hint">D'aujourd'hui à la fin du mois dans 6, 12 ou 24 mois.</p></fieldset>
+<div class="field"><label for="c-at">Épargne au</label><span class="date-field"><input class="input" id="c-at" value="30/06/2027" inputmode="numeric" aria-describedby="c-at-h"><button class="icon-plain" type="button" aria-label="Choisir une date"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></span><p class="hint" id="c-at-h">Une date de l'horizon, du 29 nov. 2026 au 30 nov. 2027. Vide : son dernier jour.</p></div>
+</div>
+</div>
+<div class="form-foot"><button class="btn btn-secondary full-phone" type="button">Mettre à jour la comparaison</button></div>
+</form>
+</section>
+
+<section class="card" aria-labelledby="bal-h2">
+<h2 id="bal-h2">Soldes de fin de mois</h2>
+<p class="intro">Les mois réels sont communs et tracés une seule fois. Chaque simulation part d'aujourd'hui.</p>
+<div id="balance-charts"></div>
+<p class="legend">Mois réels en trait plein, jusqu'à la règle Aujourd'hui. Après elle, sur la bande en estimation, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne.</p>
+</section>
+
+<section class="card" aria-labelledby="ind-h2">
+<div class="card-head"><div class="h2-line"><h2 id="ind-h2">Indicateurs</h2><span class="tag is-estimate">Estimation</span></div></div>
+<div class="scroll" role="region" tabindex="0" aria-label="Tableau des indicateurs"><table class="data-table ind-table" id="ind-table"></table></div>
+<p class="notice is-warning" id="problem-1"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> Acheter une voiture, Tapis de voiture (Achat ponctuel) : un compte de cette modification est archivé. Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>
+</section>
+
+<section class="card" aria-labelledby="ie-h2" id="compare-income-expenses">
+<h2 id="ie-h2">Revenus et dépenses par mois</h2>
+<div class="field"><span class="field-legend" id="shown-l">Simulation affichée</span><div class="chips" role="group" aria-labelledby="shown-l" id="shown-chips"></div></div>
+<div class="plot" id="ie-plot"></div>
+<p class="legend" id="ie-legend"></p>
+<details class="disclosure"><summary>Tableau de données, revenus et dépenses<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="scroll" role="region" tabindex="0" aria-label="Tableau de données, revenus et dépenses"><table class="data-table" id="ie-table"></table></div></div></details>
+</section>
+
+<section class="card" aria-labelledby="cat-h2">
+<h2 id="cat-h2">Dépenses par catégorie</h2>
+<p class="intro">Du 29 nov. 2026 au 30 nov. 2027. Les 6 catégories au montant le plus élevé dans une simulation, dans cet ordre, puis Autres.</p>
+<div class="cat-groups" id="cat-groups"></div>
+<details class="disclosure"><summary>Tableau de données, dépenses par catégorie<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="scroll" role="region" tabindex="0" aria-label="Tableau de données, dépenses par catégorie"><table class="data-table" id="cat-table"></table></div></div></details>
+</section>
+
+<section class="card" aria-labelledby="vdr-h2">
+<h2 id="vdr-h2">Valider un brouillon</h2>
+<p class="intro">Ses modifications deviennent des éléments planifiés. La page suivante liste chaque changement avant toute écriture.</p>
+<div class="validate-actions"><a class="btn btn-secondary" href="#valider">Valider Musique annuelle</a><a class="btn btn-secondary" href="#valider-refus">Valider Acheter une voiture</a></div>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<!-- Measured contrast, a preview convenience -->
+<section class="screen page-default" id="screen-contrastes" aria-labelledby="ct-h1" hidden>
+<div class="title-row"><div class="title-line"><h1 id="ct-h1">Contrastes mesurés</h1></div><p class="intro">Chaque couleur est peinte sur un canevas de 1 × 1 et relue, composée sur son fond (luminance relative WCAG 2.x). Recalculé à chaque changement de thème.</p></div>
+<div class="cards"><section class="card" aria-labelledby="ct-h2"><h2 id="ct-h2">Paires de cette page</h2><div class="scroll" role="region" tabindex="0" aria-label="Contrastes"><table class="data-table contrast-table" id="contrast-table"></table></div></section></div>
+<div class="bottom-clearance"></div>
+</section>
+
+<dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
+<form method="dialog" class="dialog-body"><h2 id="confirm-title"></h2><p id="confirm-text"></p>
+<div class="dialog-actions"><button class="btn btn-secondary" value="cancel" autofocus>Le garder</button><button class="btn btn-danger" value="ok">Supprimer</button></div></form>
+</dialog>
+</main>
+
+<nav class="nav-float desktop-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i>Aperçu</a>
+<a class="nav-item" href="b-calendar.html"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>Calendrier</a>
+<a class="nav-item" href="b-transactions.html"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i>Transactions</a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i>Comptes</a>
+<a class="nav-item" href="b-imports.html"><i class="ph-light ph-upload-simple" aria-hidden="true"></i>Imports</a>
+<a class="nav-item" href="#"><i class="ph-light ph-calendar-check" aria-hidden="true"></i>Prévu</a>
+<a class="nav-item" href="#liste" aria-current="page"><i class="ph-light ph-chart-line" aria-hidden="true"></i>Simulations</a>
+<span class="nav-separator" aria-hidden="true"></span>
+<button class="settings-btn" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+</nav>
+<nav class="nav-float mobile-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i><span>Aperçu</span></a>
+<a class="nav-item" href="b-calendar.html"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i><span>Calendrier</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i><span>Comptes</span></a>
+<a class="nav-item" href="#liste" aria-current="page"><i class="ph-light ph-chart-line" aria-hidden="true"></i><span>Simulations</span></a>
+</nav>
+<script>
+const root=document.documentElement;
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+// U+202F renders too narrow in Outfit: a no-break space keeps the digits apart; the minus is U+2212.
+const fmt=v=>(v<0?'−':'')+nf.format(Math.abs(v)).replace(/ /g,' ')+' €';
+const A=s=>`<span class="amount" data-amount>${s}</span>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const iconBtn=(icon,label,tip,extra='')=>`<button class="icon-plain${icon==='trash'?' is-danger':''}" type="button" aria-label="${esc(label)}" data-tip="${tip}" ${extra}><i class="ph-light ph-${icon}" aria-hidden="true"></i></button>`;
+const SLOT='<span class="slot" aria-hidden="true"></span>';
+
+// Series: position 1 is the reference. Dashes and markers are those of SIMULATION_LINE_STYLES.
+const DASH=[null,'6 5','0 5','8 4 0 4'];
+function marker(p,x,y,r,ground='var(--surface)'){const c=`var(--series-${p+1})`;
+if(p===0)return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;const i=r-.75;
+return `<circle cx="${x}" cy="${y}" r="${i}" fill="${ground}" stroke="${c}" stroke-width="1.5"/>`+(p===2?`<path d="M${x} ${y-i}A${i} ${i} 0 0 0 ${x} ${y+i}Z" fill="${c}"/>`:'')+(p===3?`<circle cx="${x}" cy="${y}" r="1.6" fill="${c}"/>`:'')}
+const sample=p=>`<svg class="sample" width="34" height="12" aria-hidden="true" focusable="false"><path d="M1 6H21" stroke="var(--series-${p+1})" stroke-width="2" stroke-linecap="round" fill="none"${DASH[p]?` stroke-dasharray="${DASH[p]}"`:''}/>${marker(p,28.5,6,4.5)}</svg>`;
+
+/* ---------- /simulations ---------- */
+const SCEN=[
+{n:'Rythme constant',ref:true},
+{n:'Acheter une voiture',s:'Brouillon',m:7,href:'#brouillon'},
+{n:'Musique annuelle',s:'Brouillon',m:1,href:'#brouillon'},
+{n:'Épargner plus',s:'Brouillon',m:2,href:'#brouillon'},
+{n:'Forfait mobile',s:'Validé le 12 nov. 2026',m:2,href:'#valide',validated:true}];
+const modsText=m=>m===0?'Aucune modification':m===1?'1 modification':`${m} modifications`;
+function renderList(empty){
+$('sc-rows').innerHTML=SCEN.filter(r=>!empty||r.ref).map(r=>{
+if(r.ref)return `<tr><td><span class="ref-name">${r.n}</span></td><td class="c-status"><span class="tag">Référence</span><span class="sc-detail">Aucune modification. Toujours comparé en premier.</span></td><td class="num c-mods">Aucune</td><td></td></tr>`;
+const del=`data-delete="${esc(r.n)}|${r.validated?`Le scénario et ses ${r.m} modifications sont supprimés. L'élément planifié qu'il a créé reste, sans lien avec le scénario.`:`Le scénario et ses ${r.m} modifications sont supprimés. Rien de réel ne change.`}"`;
+const acts=(r.validated?'':`<a class="btn btn-link" href="#comparer" aria-label="Comparer ${esc(r.n)}">Comparer</a>`)
++(r.validated?SLOT:iconBtn('pencil-simple',`Renommer ${r.n}`,'Renommer'))+iconBtn('copy',`Dupliquer ${r.n}`,'Dupliquer')+iconBtn('trash',`Supprimer ${r.n}`,'Supprimer',del);
+return `<tr><td><a class="name-link" href="${r.href}">${r.n}</a></td><td class="c-status"><span class="tag">${r.s}</span><span class="sc-detail">${modsText(r.m)}</span></td><td class="num c-mods">${r.m}</td><td><span class="acts row-actions">${acts}</span></td></tr>`}).join('');
+$('list-empty').hidden=!empty}
+
+/* ---------- /simulations/[id] ---------- */
+const TYPES=[["Changement d'abonnement","Remplace ou arrête une dépense qui se répète."],["Achat ponctuel","Ajoute une sortie à une date.",'#achat'],["Prêt","Ajoute un prêt ou un paiement en plusieurs fois, et ses échéances."],["Changement de revenu","Change ou arrête un revenu, ou en ajoute un."],["Objectif d'épargne","Verse chaque mois une somme sur un compte d'épargne.",'#objectif'],["Projection d'intérêts","Ajoute des intérêts sur un compte d'épargne, en estimation."],["Changement de budget de catégorie","Baisse, augmente ou remplace l'estimation des dépenses d'une catégorie."],["Événement de vie","Regroupe des modifications appliquées ensemble.",'#evenement']];
+const popLinks=noEvent=>TYPES.filter(t=>!noEvent||t[0]!=='Événement de vie').map(t=>`<a href="${t[2]||'#achat'}">${t[0]}<span>${t[1]}</span></a>`).join('');
+const MODS=[
+{l:'Prêt auto',t:'Prêt',s:`${A('12 000,00 €')} sur 48 mois à 4,90 %, reçu le 15 janv. 2027, payé depuis Compte courant`},
+{l:'Assurance auto',t:"Changement d'abonnement",s:`Nouvel abonnement, mensuel à partir du 15 janv. 2027, ${A('62,00 €')}, Compte courant, Assurances`},
+{l:'Tapis de voiture',t:'Achat ponctuel',s:`${A('89,00 €')} le 20 janv. 2027, Ancien livret (archivé), Transport`,p:'un compte de cette modification est archivé.'},
+{l:'Garage',t:'Événement de vie',s:'2 modifications, appliquées ensemble',kids:[
+ {l:'Location du garage',t:"Changement d'abonnement",s:`Nouvel abonnement, mensuel à partir du 15 déc. 2026, ${A('85,00 €')}, Compte courant, Logement`},
+ {l:'Équipement du garage',t:'Achat ponctuel',s:`${A('240,00 €')} le 10 janv. 2027, Compte courant`}]},
+{l:'Fonds voiture',t:"Objectif d'épargne",s:`${A('1 800,00 €')} sur Livret A au 15 juin 2027, chaque mois depuis Compte courant à partir du 15 déc. 2026`}];
+function modRow(m,i,list,path){
+const up=i>0?iconBtn('arrow-up',`Monter ${m.l}`,'Monter',`data-move="${path}|${i}|-1"`):SLOT;
+const down=i<list.length-1?iconBtn('arrow-down',`Descendre ${m.l}`,'Descendre',`data-move="${path}|${i}|1"`):SLOT;
+const edit=`<a class="icon-plain" href="${m.t==='Événement de vie'?'#evenement':m.t==="Objectif d'épargne"?'#objectif':'#achat'}" aria-label="Modifier ${esc(m.l)}" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a>`;
+const del=iconBtn('trash',`Supprimer ${m.l}`,'Supprimer',`data-delete="${esc(m.l)}|${m.kids?`L'événement de vie et ses ${m.kids.length} modifications sont supprimés de Acheter une voiture.`:'La modification est supprimée de Acheter une voiture. Rien de réel ne change.'}"`);
+const kids=m.kids?(m.kids.length?`<div class="child-wrap"><ol class="mods">${m.kids.map((k,j)=>modRow(k,j,m.kids,'k')).join('')}</ol></div>`:`<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> un événement de vie contient au moins une modification. Ajoutez-en une à cet événement. Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>`)
++`<div class="pop-wrap event-add"><button class="btn btn-secondary" type="button" data-pop="ev-pop" aria-expanded="false" aria-controls="ev-pop" aria-label="Ajouter à cet événement, ${esc(m.l)}">Ajouter à cet événement<i class="ph-light ph-caret-down caret" aria-hidden="true"></i></button><div class="pop" id="ev-pop" hidden>${popLinks(true)}</div></div>`:'';
+const prob=m.p?`<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Problème :</strong> ${m.p} Cette modification n'applique rien tant qu'elle n'est pas modifiée.</span></p>`:'';
+return `<li class="mod"><div class="mod-text"><p class="mod-label"><span>${m.l}</span><span class="type">${m.t}</span></p><p class="mod-sum">${m.s}</p></div><span class="row-actions">${up}${down}${edit}${del}</span>${prob}${kids}</li>`}
+function renderMods(){$('draft-mods').innerHTML=MODS.map((m,i,l)=>modRow(m,i,l,'t')).join('')}
+$('add-pop').innerHTML=popLinks(false);
+document.addEventListener('click',e=>{
+const mv=e.target.closest('[data-move]');
+if(mv){const [path,i,d]=mv.dataset.move.split('|');const list=path==='t'?MODS:MODS[3].kids;const a=+i,b=a+ +d;[list[a],list[b]]=[list[b],list[a]];renderMods();
+const label=list[b].l;$('move-status').textContent=`${label} déplacé en position ${b+1}.`;
+const again=document.querySelector(`[data-move="${path}|${b}|${d}"]`)||document.querySelector(`[data-move^="${path}|${b}|"]`);again?.focus();return}
+const pb=e.target.closest('#add-mod,[data-pop]');
+if(pb){togglePop(pb);return}
+if(!e.target.closest('.pop'))closePops();
+const del=e.target.closest('[data-delete]');
+if(del){const [n,t]=del.dataset.delete.split('|');$('confirm-title').textContent=`Supprimer ${n} ?`;$('confirm-text').textContent=t;opener=del;$('confirm').showModal()}});
+let opener=null;$('confirm').addEventListener('close',()=>opener?.focus());
+function popOf(b){return $(b.getAttribute('aria-controls'))}
+function togglePop(b,force){const open=force??b.getAttribute('aria-expanded')!=='true';closePops(b);b.setAttribute('aria-expanded',String(open));popOf(b).hidden=!open}
+function closePops(except){document.querySelectorAll('[aria-controls][aria-expanded="true"]').forEach(b=>{if(b===except)return;b.setAttribute('aria-expanded','false');popOf(b).hidden=true})}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const b=document.querySelector('[aria-controls][aria-expanded="true"]');if(b){closePops();b.focus()}});
+
+/* ---------- /simulations/settings ---------- */
+const EST=[
+{a:'Compte courant',c:'Courses',mu:'3 mois',avg:-412,est:-412},
+{a:'Compte courant',c:'Loisirs',mu:'3 mois',avg:-338.4,est:-280,ov:'280,00'},
+{a:'Compte courant',c:'Sans catégorie',mu:'3 mois',avg:-96.6,est:-96.6},
+{a:'Compte joint',c:'Courses',mu:"2 mois, depuis l'ouverture le 12 août 2026",avg:-213.4,est:-213.4},
+{a:'Livret B',c:'Sans catégorie',mu:'Aucun',avg:null,est:null}];
+function estCell(r){if(r.est===null)return '<span class="muted">Aucune estimation</span>';return (r.ov?'<span class="tag">Remplacement</span>':'')+A(fmt(r.est))}
+$('est-rows').innerHTML=EST.map((r,i)=>`<tr><td>${r.a}</td><td>${r.c}</td><td>${r.mu}</td><td class="num">${r.avg===null?'<span class="muted">Historique insuffisant</span>':A(fmt(r.avg))}</td><td class="num"><span class="est-cell">${estCell(r)}</span></td><td class="num"><label class="vh" for="ov-${i}">Remplacement pour ${r.a}, ${r.c}</label><span class="affix ov" style="display:inline-block"><input class="input" id="ov-${i}" inputmode="decimal" value="${r.ov||''}"><span class="suffix">€</span></span></td><td>${r.ov?`<button class="btn btn-link" type="button" aria-label="Réinitialiser ${r.a}, ${r.c}">Réinitialiser</button>`:''}</td></tr>`).join('');
+$('est-phone').innerHTML=EST.map((r,i)=>`<div class="est-line"><p>${r.c}, ${r.a}</p><p class="l2">${r.avg===null?`${r.mu} : historique insuffisant`:`${r.mu}, moyenne ${A(fmt(r.avg))}`}</p><p class="l3"><span class="muted small">Estimation</span>${estCell(r)}</p><div class="field"><label for="ovp-${i}">Remplacement par mois</label><span class="affix"><input class="input is-amount" id="ovp-${i}" inputmode="decimal" value="${r.ov||''}" aria-describedby="ovp-h-${i}"><span class="suffix">€</span></span><p class="hint" id="ovp-h-${i}">Sans signe.</p></div>${r.ov?`<button class="btn btn-link" type="button" style="justify-self:start" aria-label="Réinitialiser ${r.a}, ${r.c}">Réinitialiser</button>`:''}</div>`).join('');
+
+/* ---------- /simulations/compare: synthetic world, today 29 Nov 2026, 12 months ---------- */
+const REAL_M=['juin 2026','juil. 2026','août 2026','sept. 2026','oct. 2026'];
+const SIM_M=['nov. 2026','déc. 2026','janv. 2027','févr. 2027','mars 2027','avr. 2027','mai 2027','juin 2027','juil. 2027','août 2027','sept. 2027','oct. 2027','nov. 2027'];
+const short=m=>m.replace(/ \d{4}$/,'');
+const REAL={checking:[2640.10,2912.35,2481.60,3050.20,2870.95],savings:[1500,1600,1700,1800,1900]};
+// Expenses of the constant pace per month (index 0 is today's month, partial from 29 Nov), by category.
+const E=[61.2,2512.4,2298.75,2251.3,2318.6,2287.45,2340.1,2305.85,2596.2,2488.9,2276.35,2330.7,2302.15];
+function catsRef(i){if(i===0)return {Courses:61.2};const fixed={Logement:950,Courses:540,Transport:180,Abonnements:64.99,Assurances:96,Autres:120};const sum=Object.values(fixed).reduce((a,b)=>a+b,0);return {...fixed,Loisirs:+(E[i]-sum).toFixed(2)}}
+const SIMS=[
+{n:'Rythme constant',kind:'Référence',cats:i=>catsRef(i),transfer:i=>i>0?100:0},
+{n:'Musique annuelle',kind:'Brouillon',cats:i=>{const c=catsRef(i);if(i>=2)c.Abonnements=+(c.Abonnements-9.99+(i===2?129.9:0)).toFixed(2);return c},transfer:i=>i>0?100:0},
+{n:'Acheter une voiture',kind:'Brouillon',cats:i=>{const c=catsRef(i);if(i>=1)c.Logement+=85;if(i>=2)c.Assurances+=62;if(i>=3)c.Transport=+(c.Transport+275.81).toFixed(2);if(i===2)c.Autres+=240;return c},transfer:i=>i>0?100+(i<=7?257.15:0):0}];
+const INCOME=SIM_M.map((_,i)=>i===0?0:2450);
+SIMS.forEach(s=>{s.exp=SIM_M.map((_,i)=>+Object.values(s.cats(i)).reduce((a,b)=>a+b,0).toFixed(2));
+let c=3120.45,v=2000;s.checking=[c];s.savings=[v];
+for(let i=1;i<SIM_M.length;i++){c=+(c+INCOME[i]-s.exp[i]-s.transfer(i)).toFixed(2);v=+(v+s.transfer(i)).toFixed(2);s.checking.push(c);s.savings.push(v)}
+s.total=s.checking.map((x,i)=>x+s.savings[i])});
+
+// Monotone cubic (Fritsch-Carlson, as curveMonotoneX): never above or below the values between two months.
+function tangents(xs,ys){const n=xs.length,m=[],t=[];for(let i=0;i<n-1;i++)m.push((ys[i+1]-ys[i])/(xs[i+1]-xs[i]));
+t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;if(s>9){const k=3/Math.sqrt(s);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}return t}
+function curve(xs,ys,t,from=0){let d=`M${xs[from]} ${ys[from]}`;for(let i=from;i<xs.length-1;i++){const h=(xs[i+1]-xs[i])/3;d+=`C${xs[i]+h} ${ys[i]+t[i]*h},${xs[i+1]-h} ${ys[i+1]-t[i+1]*h},${xs[i+1]} ${ys[i+1]}`}return d}
+function niceTicks(lo,hi){const raw=(hi-lo)/4,p=10**Math.floor(Math.log10(raw)),f=raw/p,step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;const out=[];for(let v=Math.floor(lo/step)*step;v<=hi+1e-6;v+=step)out.push(+v.toFixed(2));if(out[out.length-1]<hi)out.push(out[out.length-1]+step);return out}
+const axis=v=>v===0?'0 €':(v<0?'−':'')+(Math.abs(v)>=1000?`${+(Math.abs(v)/1000).toFixed(1)}`.replace('.',',')+' k €':Math.abs(v)+' €');
+const svgText=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
+const tagW=t=>Math.round(t.length*6.6+22);
+
+const MONTHS=[...REAL_M,...SIM_M],TODAY=REAL_M.length;// index of today's month
+function balanceChart(kind,label){
+const host=document.createElement('div');host.className='chart-block';
+host.innerHTML=`<h3>${label}</h3><div class="zoom-row" role="group" aria-label="Zoom, ${label}"><button class="icon-plain" type="button" aria-label="Dézoomer" data-tip="Dézoomer" aria-disabled="true"><i class="ph-light ph-minus" aria-hidden="true"></i></button><button class="icon-plain" type="button" aria-label="Zoomer" data-tip="Zoomer"><i class="ph-light ph-plus" aria-hidden="true"></i></button><button class="btn btn-link" type="button" aria-disabled="true" style="text-decoration:none;color:var(--fg-muted)">Tout afficher</button><span class="status-line" aria-live="polite">De juin 2026 à nov. 2027</span></div>
+<div class="plot" tabindex="0" role="group" aria-label="Soldes de fin de mois, ${label}, de juin 2026 à nov. 2027" aria-describedby="chart-hint"><svg height="280" aria-hidden="true" focusable="false"></svg><div class="chart-tip"></div></div>
+<p class="vh" aria-live="polite"></p>
+<details class="disclosure"><summary>Tableau de données, ${label}<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="scroll" role="region" tabindex="0" aria-label="Tableau de données, ${label}"><table class="data-table"></table></div></div></details>`;
+const real=REAL[kind],sims=SIMS.map(s=>s[kind]);
+host.draw=()=>{const svg=host.querySelector('svg'),W=Math.max(280,Math.round(host.querySelector('.plot').clientWidth)),H=280;
+const mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB,N=MONTHS.length;
+const xs=MONTHS.map((_,i)=>mL+i*pw/(N-1));
+const all=[...real,...sims.flat(),0],ticks=niceTicks(Math.min(...all),Math.max(...all)),lo=ticks[0],hi=ticks[ticks.length-1];
+const y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
+const tx=xs[TODAY]-pw/(N-1)/30;// 29 Nov, one day before the month end
+let g=`<path d="M${tx} ${top}H${mL+pw-12}Q${mL+pw} ${top} ${mL+pw} ${top+12}V${bot-12}Q${mL+pw} ${bot} ${mL+pw-12} ${bot}H${tx}Z" fill="var(--control)"/>`;
+g+=ticks.map(v=>`<line x1="${mL}" x2="${mL+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')).join('');
+// Months: at least 52 px apart, first and last on the plot edges.
+const step=Math.ceil(52/(pw/(N-1)));
+g+=MONTHS.map((m,i)=>(i===0||i===N-1||(i%step===TODAY%step&&i>step/2&&i<N-1-step/2))?svgText(xs[i],H-12,short(m),`font-size="12" fill="var(--fg-muted)" text-anchor="${i===0?'start':i===N-1?'end':'middle'}"`):'').join('');
+// Today: the text-dim rule, the glass pill; "Jusqu'à aujourd'hui" before it, the dashed Estimation tag after it.
+const pw2=78;g+=`<line x1="${tx}" x2="${tx}" y1="${top}" y2="${bot}" stroke="var(--fg-dim)"/><rect x="${tx-pw2/2}" y="2" width="${pw2}" height="22" rx="11" fill="var(--surface-glass)" stroke="var(--line-strong)"/>`+svgText(tx,17,"Aujourd'hui",'text-anchor="middle" font-size="12" fill="var(--fg)"');
+if(tx-pw2/2-8-112>mL)g+=svgText(tx-pw2/2-8,17,"Jusqu'à aujourd'hui",'text-anchor="end" font-size="12" fill="var(--fg-muted)"');
+const ew=tagW('Estimation');g+=`<rect x="${tx+pw2/2+8}" y="2" width="${ew}" height="22" rx="11" fill="none" stroke="var(--border-control)" stroke-dasharray="3 3"/>`+svgText(tx+pw2/2+8+ew/2,17,'Estimation','text-anchor="middle" font-size="12" fill="var(--fg)"');
+// Real months, once, in the colour of the account kind (section 22); each simulation from today.
+const sys=sims.map(s=>[...real,...s].map(y));
+const t0=tangents(xs,sys[0]);g+=`<path d="${curve(xs.slice(0,TODAY+1),sys[0].slice(0,TODAY+1),t0)}" fill="none" stroke="var(--line-${kind})" stroke-width="2" stroke-linecap="round"/>`;
+sims.forEach((_,p)=>{const t=tangents(xs,sys[p]);g+=`<path d="${curve(xs,sys[p],t,TODAY)}" fill="none" stroke="var(--series-${p+1})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${DASH[p]?` stroke-dasharray="${DASH[p]}"`:''}/>`});
+sims.forEach((_,p)=>{for(let k=6+p;k<SIM_M.length-1;k+=6)g+=marker(p,xs[TODAY+k],sys[p][TODAY+k],4.5,'var(--control)');g+=marker(p,xs[N-1],sys[p][N-1],4.5,'var(--control)')});
+// Names at the end, 10 px right of the plot, pushed at least 16 px apart.
+const ends=sims.map((_,p)=>({p,y:sys[p][N-1]})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+16);
+const max=Math.floor((mR-28)/6.2);
+g+=ends.map(e=>{const n=SIMS[e.p].n,cut=n.length>max?n.slice(0,max-1).trimEnd()+'…':n;return marker(e.p,mL+pw+15,e.y,4.5)+`<text x="${mL+pw+26}" y="${e.y+4}" font-size="12" fill="var(--fg)"><title>${n}</title>${cut}</text>`}).join('');
+g+=`<g class="reading"></g>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.innerHTML=g;
+host.geo={xs,sys,top,bot,tx,W,mL,pw}};
+// Table: a real month is one cell across the simulation columns.
+host.querySelector('table').innerHTML=`<caption>Soldes de fin de mois, ${label}, en EUR, une colonne par simulation</caption><thead><tr><th scope="col">Mois</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}<th scope="col">Nature</th></tr></thead><tbody>`+
+MONTHS.map((m,i)=>i<TODAY?`<tr><th scope="row"><time>${m}</time></th><td class="span" colspan="${SIMS.length}">${A(fmt(real[i]))}, toutes les simulations</td><td>Réel, commun</td></tr>`:i===TODAY?`<tr><th scope="row"><time>${m}</time></th><td class="span" colspan="${SIMS.length}">${A(fmt(sims[0][0]))}, toutes les simulations</td><td>Aujourd'hui, commun</td></tr>`:`<tr><th scope="row"><time>${m}</time></th>${sims.map(s=>`<td class="num">${A(fmt(s[i-TODAY]))}</td>`).join('')}<td>Simulé</td></tr>`).join('')+'</tbody>';
+// Reading: focus starts on today; arrows, Home, End, Escape. The tooltip is the glass capsule of section 22.
+const plot=host.querySelector('.plot'),tip=host.querySelector('.chart-tip'),live=host.querySelector('.vh');let at=null;
+function read(i,announce){at=Math.max(0,Math.min(MONTHS.length-1,i));const {xs,sys,top,bot}=host.geo,x=xs[at];
+const kindTxt=at<TODAY?'Réel, commun':at===TODAY?"Aujourd'hui, commun":'Simulé';
+host.querySelector('.reading').innerHTML=`<line x1="${x}" x2="${x}" y1="${top}" y2="${bot}" stroke="var(--fg)" stroke-width="1"/>`+(at<=TODAY?`<circle cx="${x}" cy="${sys[0][at]}" r="5.5" fill="var(--line-${kind})" stroke="var(--surface)" stroke-width="1.5"/>`:sys.map((s,p)=>marker(p,x,s[at],5.5,'var(--control)')).join(''));
+tip.innerHTML=`<strong>${MONTHS[at]}</strong><span class="k">${kindTxt}</span>`+(at<=TODAY?`<span class="r"><span>Toutes les simulations</span>${A(fmt(at<TODAY?real[at]:sims[0][0]))}</span>`:SIMS.map((s,p)=>`<span class="r"><span>${sample(p)}${s.n}</span>${A(fmt(sims[p][at-TODAY]))}</span>`).join(''));
+const left=Math.min(Math.max(0,x+12),plot.clientWidth-262);tip.style.left=(x+272>plot.clientWidth?Math.max(0,x-272):left)+'px';tip.classList.add('is-on');syncAmounts();
+if(announce)live.textContent=`${MONTHS[at]}, ${kindTxt}. `+(at<=TODAY?`Toutes les simulations ${fmt(at<TODAY?real[at]:sims[0][0])}`:SIMS.map((s,p)=>`${s.n} ${fmt(sims[p][at-TODAY])}`).join(', '))}
+function hide(){at=null;host.querySelector('.reading').innerHTML='';tip.classList.remove('is-on')}
+plot.addEventListener('focus',()=>{if(at===null)read(TODAY,true)});
+plot.addEventListener('blur',hide);
+plot.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();read((at??TODAY)+k,true)}else if(e.key==='Home'){e.preventDefault();read(0,true)}else if(e.key==='End'){e.preventDefault();read(MONTHS.length-1,true)}else if(e.key==='Escape')hide()});
+plot.addEventListener('pointermove',e=>{const r=plot.getBoundingClientRect(),{xs}=host.geo,x=e.clientX-r.left;let best=0;xs.forEach((v,i)=>{if(Math.abs(v-x)<Math.abs(xs[best]-x))best=i});read(best,false)});
+plot.addEventListener('pointerleave',()=>{if(document.activeElement!==plot)hide()});
+return host}
+
+let charts=[];
+function renderCompare(){
+const hold=$('balance-charts');hold.innerHTML='<p class="vh" id="chart-hint">Les flèches avancent d\'un mois, Début et Fin vont aux extrémités, plus et moins zooment sur les mois, Maj avec une flèche déplace la vue, 0 montre tous les mois, Échap masque la lecture. Le tableau de données ci-dessous contient les mêmes valeurs.</p>';
+charts=[balanceChart('checking','Comptes courants'),balanceChart('savings','Épargne')];charts.forEach(c=>hold.appendChild(c));
+document.querySelectorAll('[data-sample]').forEach(r=>{const p=+r.dataset.sample;r.insertAdjacentHTML('afterbegin',p<0?'<svg class="sample is-empty" width="34" height="12" aria-hidden="true"></svg>':sample(p))});
+// Indicators: one column per simulation, the line sample heads it, so the table is also the legend.
+const last=SIM_M.length-1,jun=7;
+const minOf=s=>{let i=0;s.total.forEach((v,k)=>{if(k>0&&v<s.total[i])i=k});if(i===0)i=1;return i};
+const cost=p=>{const d=SIMS[p].exp.reduce((a,b)=>a+b,0)-SIMS[0].exp.reduce((a,b)=>a+b,0);return p===0?'<span class="muted">Référence</span>':Math.abs(d)<.005?'coûte autant':`coûte ${A(fmt(Math.abs(d)))} ${d>0?'de plus':'de moins'}`};
+$('ind-table').innerHTML=`<caption class="vh">Indicateurs du 29 nov. 2026 au 30 nov. 2027, une colonne par simulation</caption><thead><tr><td></td>${SIMS.map((s,p)=>`<th scope="col"><span class="who">${sample(p)}<span>${s.n}</span><small>${s.kind}</small></span></th>`).join('')}</tr></thead><tbody>
+<tr><th scope="row">Solde final<small>au 30 nov. 2027</small></th>${SIMS.map(s=>`<td>${A(fmt(s.total[last]))}</td>`).join('')}</tr>
+<tr><th scope="row">Solde minimum<small>et son premier jour</small></th>${SIMS.map(s=>{const i=minOf(s);return `<td>${A(fmt(s.total[i]-180))}<small>le 27 ${SIM_M[i]}</small></td>`}).join('')}</tr>
+<tr><th scope="row">Épargne au 30 juin 2027</th>${SIMS.map(s=>`<td>${A(fmt(s.savings[jun]))}</td>`).join('')}</tr>
+<tr><th scope="row">Coût total<small>sorties, par rapport au rythme constant</small></th>${SIMS.map((_,p)=>`<td>${cost(p)}</td>`).join('')}</tr>
+<tr><th scope="row">Problèmes</th>${SIMS.map((_,p)=>`<td>${p===2?'<a class="btn btn-link" href="#problem-1" style="min-height:0;padding:0">1 problème (Tapis de voiture)</a>':'<span class="muted">Aucun</span>'}</td>`).join('')}</tr></tbody>`;
+renderIE(null);renderCats();syncAmounts()}
+
+/* Diagram 2: grouped by default; one simulation through the chips (links in the app). */
+let ieShown=null;
+function renderIE(shown){ieShown=shown;
+$('shown-chips').innerHTML=[{n:'Toutes les simulations',id:null},...SIMS.map((s,p)=>({n:s.n,id:p}))].map(c=>`<a class="chip" href="#compare-income-expenses" data-shown="${c.id}"${c.id===shown?' aria-current="true" style="background:var(--btn);color:var(--on-btn)"':''}>${c.n}</a>`).join('');
+$('ie-legend').textContent=shown===null?"Revenus au-dessus de zéro, dépenses en dessous. Chaque simulation par le motif de ses barres et son nom à droite : pleine, rayée, pointillée, puis contour.":"Revenus au-dessus de zéro, pleins. Dépenses sous zéro, hachurées. Un trait : le même mois au rythme constant.";
+drawIE();
+$('ie-table').innerHTML=`<caption>Revenus et dépenses par mois en EUR, un groupe de colonnes par simulation</caption><thead><tr><td rowspan="2"></td>${SIMS.map(s=>`<th scope="colgroup" colspan="2">${s.n}</th>`).join('')}</tr><tr>${SIMS.map(()=>'<th scope="col" class="num">Revenus</th><th scope="col" class="num">Dépenses</th>').join('')}</tr></thead><tbody>`+
+SIM_M.map((m,i)=>`<tr><th scope="row"><time>${i===0?'depuis le 29 nov.':m}</time></th>${SIMS.map(s=>`<td class="num">${A(fmt(INCOME[i]))}</td><td class="num">${A(fmt(-s.exp[i]))}</td>`).join('')}</tr>`).join('')+'</tbody>';syncAmounts()}
+function drawIE(){const host=$('ie-plot'),W=Math.max(280,Math.round(host.clientWidth)),H=280,mL=52,mR=W<560?108:W<900?120:168,mT=28,mB=36,pw=W-mL-mR,top=mT,bot=H-mB,N=SIM_M.length,slot=pw/N;
+const m=Math.max(...INCOME,...SIMS.flatMap(s=>s.exp)),ticks=niceTicks(0,m),hi=ticks[ticks.length-1];
+const y=v=>top+(bot-top)/2-v/hi*(bot-top)/2,y0=y(0);
+const defs=`<defs><pattern id="pt-2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="var(--series-2)"/></pattern><pattern id="pt-3" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--series-3)"/></pattern>${SIMS.map((_,p)=>`<pattern id="hatch-${p}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="var(--series-${p+1})"/></pattern>`).join('')}</defs>`;
+let g=defs+`<rect x="${mL}" y="${top}" width="${pw}" height="${bot-top}" rx="12" fill="var(--control)"/>`;
+[...ticks.slice(1).map(v=>-v).reverse(),...ticks].forEach(v=>{g+=`<line x1="${mL}" x2="${mL+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--border-control)':'var(--line)'}"/>`+svgText(mL-8,y(v)+4,axis(v),'text-anchor="end" font-size="12" fill="var(--fg-muted)"')});
+const step=Math.ceil(52/slot);g+=SIM_M.map((mm,i)=>(i%step===0||i===N-1)&&!(i!==N-1&&N-1-i<step)?svgText(mL+slot*(i+.5),H-12,i===0?'29 nov.':short(mm),`font-size="12" fill="var(--fg-muted)" text-anchor="middle"`):'').join('');
+const ew=tagW('Estimation');g+=`<rect x="${mL}" y="2" width="${ew}" height="22" rx="11" fill="none" stroke="var(--border-control)" stroke-dasharray="3 3"/>`+svgText(mL+ew/2,17,'Estimation','text-anchor="middle" font-size="12" fill="var(--fg)"');
+// A bar with its outer end rounded (radius half the bar, 5 px at most); the end on the zero line stays square.
+const bar=(x,w,v,fill,stroke)=>{if(!v)return '';const r=Math.min(w/2,5),yv=y(v),up=v>0,h=Math.abs(yv-y0);const rr=Math.min(r,h);
+const d=up?`M${x} ${y0}V${yv+rr}Q${x} ${yv} ${x+rr} ${yv}H${x+w-rr}Q${x+w} ${yv} ${x+w} ${yv+rr}V${y0}Z`:`M${x} ${y0}V${yv-rr}Q${x} ${yv} ${x+rr} ${yv}H${x+w-rr}Q${x+w} ${yv} ${x+w} ${yv-rr}V${y0}Z`;
+return `<path d="${d}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="1"`:''}/>`};
+const fillOf=p=>p===0?'var(--series-1)':p===1?'url(#pt-2)':p===2?'url(#pt-3)':'none';
+if(ieShown===null){const n=SIMS.length,w=Math.max(2,Math.min(14,(slot*.8-(n-1))/n));
+SIM_M.forEach((_,i)=>{const gx=mL+slot*i+(slot-(w*n+(n-1)))/2;SIMS.forEach((s,p)=>{const x=gx+p*(w+1),st=p===0?null:`var(--series-${p+1})`;g+=bar(x,w,INCOME[i],fillOf(p),st)+bar(x,w,-s.exp[i],fillOf(p),st)})});
+g+=SIMS.map((s,p)=>{const yy=top+14+p*20,max=Math.floor((mR-30)/6.4),n=s.n.length>max?s.n.slice(0,max-1).trimEnd()+'…':s.n;return `<rect x="${mL+pw+10}" y="${yy-10}" width="10" height="12" fill="${fillOf(p)}"${p?` stroke="var(--series-${p+1})"`:''}/><text x="${mL+pw+26}" y="${yy}" font-size="12" fill="var(--fg)"><title>${s.n}</title>${n}</text>`}).join('')}
+else{const p=ieShown,w=Math.max(3,Math.min(14,slot*.6));SIM_M.forEach((_,i)=>{const x=mL+slot*(i+.5)-w/2;g+=bar(x,w,INCOME[i],`var(--series-${p+1})`)+bar(x,w,-SIMS[p].exp[i],`url(#hatch-${p})`,`var(--series-${p+1})`);
+if(p!==0){const tw=Math.min(w+8,slot*.95);g+=`<line x1="${x+w/2-tw/2}" x2="${x+w/2+tw/2}" y1="${y(INCOME[i])}" y2="${y(INCOME[i])}" stroke="var(--fg)" stroke-width="2"/><line x1="${x+w/2-tw/2}" x2="${x+w/2+tw/2}" y1="${y(-SIMS[0].exp[i])}" y2="${y(-SIMS[0].exp[i])}" stroke="var(--fg)" stroke-width="2"/>`}});
+g+=svgText(mL+pw+10,top+14,SIMS[p].n.length>15?SIMS[p].n.slice(0,14)+'…':SIMS[p].n,'font-size="12" fill="var(--fg)"')+svgText(mL+8,y0-8-(bot-top)/4,'Revenus','font-size="12" fill="var(--fg)"')+svgText(mL+8,bot-8,'Dépenses','font-size="12" fill="var(--fg)"')}
+host.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenus et dépenses par mois, ${ieShown===null?'toutes les simulations':SIMS[ieShown].n}">${g}</svg>`}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-shown]');if(!c)return;e.preventDefault();renderIE(c.dataset.shown==='null'?null:+c.dataset.shown);document.querySelector(`[data-shown="${c.dataset.shown}"]`).focus()});
+
+/* Diagram 3: small multiples, one estimate block per simulation, one shared order and scale. */
+function renderCats(){const tot=SIMS.map(s=>{const t={};SIM_M.forEach((_,i)=>Object.entries(s.cats(i)).forEach(([k,v])=>t[k]=(t[k]||0)+v));return t});
+const keys=[...new Set(tot.flatMap(Object.keys))].filter(k=>k!=='Autres').sort((a,b)=>Math.max(...tot.map(t=>t[b]||0))-Math.max(...tot.map(t=>t[a]||0)));
+const top6=keys.slice(0,6),rest=keys.slice(6);const rows=[...top6,'Autres'];const val=(t,k)=>k==='Autres'?(t.Autres||0)+rest.reduce((a,r)=>a+(t[r]||0),0):(t[k]||0);
+const max=Math.max(...tot.flatMap(t=>rows.map(k=>val(t,k))));
+$('cat-groups').innerHTML=SIMS.map((s,p)=>`<section class="estimate cat-group" aria-label="${s.n}, dépenses par catégorie, estimation"><p class="cat-head">${sample(p)}<span>${s.n}</span><span class="tag is-estimate">Estimation</span></p><div class="cat-rows">${rows.map(k=>`<span>${k}</span><span class="bar" aria-hidden="true"><span style="display:block;height:10px;border-radius:5px;background:var(--series-${p+1});width:${(val(tot[p],k)/max*100).toFixed(2)}%"></span></span><span class="amt">${A(fmt(val(tot[p],k)))}</span>`).join('')}</div></section>`).join('');
+$('cat-table').innerHTML=`<caption>Dépenses par catégorie, tableau de données</caption><thead><tr><th scope="col">Catégorie</th>${SIMS.map(s=>`<th scope="col" class="num">${s.n}</th>`).join('')}</tr></thead><tbody>${rows.map(k=>`<tr><th scope="row">${k}</th>${tot.map(t=>`<td class="num">${A(fmt(val(t,k)))}</td>`).join('')}</tr>`).join('')}</tbody>`}
+
+/* Measured contrast: each colour painted on a 1 x 1 canvas over its ground and read back (WCAG 2.x). */
+const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});const probe=document.createElement('span');document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+function paint(layers){cx.clearRect(0,0,1,1);layers.forEach(c=>{cx.fillStyle=c;cx.fillRect(0,0,1,1)});const d=cx.getImageData(0,0,1,1).data;return [d[0],d[1],d[2]]}
+const L=rgb=>{const [r,g,b]=rgb.map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+function ratio(fg,ground){const g=ground.map(css),a=L(paint(g)),b=L(paint([...g,css(fg)]));return ((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2)}
+const PAIRS=[['Série 1 (référence), trait et barres','--series-1',['--surface'],3],['Série 1 sur la bande en estimation','--series-1',['--surface','--control'],3],['Série 2','--series-2',['--surface'],3],['Série 2 sur la bande','--series-2',['--surface','--control'],3],['Série 3','--series-3',['--surface'],3],['Série 3 sur la bande','--series-3',['--surface','--control'],3],['Série 4','--series-4',['--surface'],3],['Série 4 sur la bande','--series-4',['--surface','--control'],3],['Mois réels, comptes courants','--line-checking',['--surface'],3],['Mois réels, épargne','--line-savings',['--surface'],3],["Règle Aujourd'hui sur la carte",'--fg-dim',['--surface'],3],["Règle Aujourd'hui sur la bande",'--fg-dim',['--surface','--control'],3],['Contour pointillé Estimation (bloc, étiquette)','--border-control',['--surface'],3],['Mot Estimation, texte du bloc','--fg',['--surface'],4.5],['Texte secondaire du bloc','--fg-muted',['--surface'],4.5],['Menu : libellé','--fg',['--surface','--surface-float'],4.5],['Menu : description','--fg-muted',['--surface','--surface-float'],4.5],['Infobulle de graphique sur la bande','--fg',['--surface','--control','--surface-glass'],4.5],['Infobulle : nature du mois','--fg-muted',['--surface','--control','--surface-glass'],4.5],['Zéro des graphiques','--border-control',['--surface','--control'],3],['Axes et mois','--fg-muted',['--surface'],4.5]];
+function renderContrast(){$('contrast-table').innerHTML=`<caption>Thème ${root.dataset.theme==='dark'?'sombre':'clair'}</caption><thead><tr><th scope="col">Usage</th><th scope="col">Couleur</th><th scope="col">Fond</th><th scope="col" class="num">Rapport</th><th scope="col" class="num">Seuil</th></tr></thead><tbody>${PAIRS.map(([u,c,g,n])=>{const r=ratio(c,g);return `<tr><td>${u}</td><td><code>${c.slice(2)}</code></td><td><code>${g.map(x=>x.slice(2)).join(' + ')}</code></td><td class="num">${r}${+r<n?' (sous le seuil)':''}</td><td class="num">${n}</td></tr>`}).join('')}</tbody>`}
+
+/* Screens follow the hash. */
+const MAP={'#liste':'liste','#liste-vide':'liste','#brouillon':'brouillon','#brouillon-menu':'brouillon','#valide':'valide','#achat':'achat','#objectif':'objectif','#evenement':'evenement','#reglages':'reglages','#valider':'valider','#valider-refus':'valider-refus','#comparer':'comparer','#contrastes':'contrastes'};
+const TITLES={liste:'Simulations',brouillon:'Acheter une voiture',valide:'Forfait mobile',achat:'Nouvel achat ponctuel, Acheter une voiture',objectif:"Nouvel objectif d'épargne, Acheter une voiture",evenement:'Nouvel événement de vie, Acheter une voiture',reglages:"Réglages de l'estimation",valider:'Valider Musique annuelle','valider-refus':'Valider Acheter une voiture',comparer:'Comparer des simulations',contrastes:'Contrastes mesurés'};
+function route(){const h=MAP[location.hash]?location.hash:'#liste',s=MAP[h];
+document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==`screen-${s}`);
+document.querySelectorAll('[data-screen-link]').forEach(a=>{a.removeAttribute('aria-current');if('#'+a.dataset.screenLink===h)a.setAttribute('aria-current','page')});
+document.title=`${TITLES[s]} · Demain`;
+if(s==='liste')renderList(h==='#liste-vide');
+if(s==='brouillon'){renderMods();togglePop($('add-mod'),h==='#brouillon-menu')}
+if(s==='comparer')charts.forEach(c=>c.draw()),drawIE();
+if(s==='contrastes')renderContrast();
+if(s==='valide')requestAnimationFrame(()=>$('val-h1').focus());
+syncAmounts()}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+$('mock-rate').addEventListener('change',e=>{$('rate-notice').hidden=!e.target.checked});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('screen-comparer').hidden){charts.forEach(c=>c.draw());drawIE()}},80)});
+
+/* Shell: hide amounts and the theme, as on the other Brume pages. */
+let hidden=false;
+function syncAmounts(){document.querySelectorAll('[data-amount]').forEach(el=>{el.classList.toggle('is-hidden',hidden);if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden')})}
+$('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;syncAmounts()});
+const themeBtn=$('theme');
+function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
+themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();if(!$('screen-contrastes').hidden)renderContrast();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});
+renderCompare();syncTheme();route();
+</script>
+</body>
+</html>
