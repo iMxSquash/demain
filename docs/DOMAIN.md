@@ -545,6 +545,18 @@ Decisions of the owner on the routing of planned transfers (issue #170):
 - Events of the same day are applied with real transactions first, then planned occurrences by planned item id, then by nominal date.
 - A planned income above a ceiling is flagged in text like an entered income. Where `projectWithRouting` reports it and how the display reads it are not decided yet, and nothing is flagged by the function today.
 
+### Home figures
+
+The three figures Home and Overview open on (issue #308, definitions confirmed by the owner in answer 9 of #301). They are pure (`computeHomeFigures` in `src/domain/home-figures.ts`), read by `getHomeFigures` (`src/ledger/home-figures.ts`) and cached by `readHomeFigures(today)` (`src/app/home-figures-data.ts`, ADR-023). A component never computes them. Amounts are integers in minor units.
+
+1. **Available today.** The sum of the computed balances at `today` (invariant 8: opening balance plus transactions up to and including that date) of every open account, converted to the reference currency at the rate in effect on `today`. No planned occurrence counts, even one counted at today by the projection.
+2. **Planned month end.** The same sum at the last day of the month of `today`: real transactions, including future-dated ones up to that day, plus the occurrences of planned items dated up to that day that are not settled, as the projection of [Daily balance of the real trajectory](#daily-balance-of-the-real-trajectory) applies them (`projectWithRouting`). Nothing else counts (ADR-011): no estimation, no average.
+3. **Lowest point of the checking account.** The daily total of the open checking accounts (kind `checking`), converted as above, for each day from `today` to the last day of the month, in that projection. The figure is the lowest of these totals and the first day it is reached. The total of today is the projected one: a planned occurrence whose date has passed but whose window is still open is counted at today there, as in the projection, while Available today leaves it out. When `today` is the last day of the month, the figure is that total of today. Without a counted checking account, there is none.
+
+- **Currencies.** Every figure uses the rate in effect on `today`. An account whose currency has no rate is left out of the three figures and its currency is named in `unconvertedCurrencies`.
+- **Archived accounts** are left out of the figures and of the list.
+- **Per account.** `accounts` lists the open accounts in the order of `listAccounts`, each with its balance today and its planned month end in its own currency (not converted), its deposit ceiling and the name of its overflow account. Each account is converted on its own before the sum, so the converted list adds up to the totals. An account without a rate is still listed with its figures.
+
 ## Estimated variable spending
 
 This applies **only to simulations**. The real trajectory and the calendar never use it.
