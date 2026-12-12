@@ -158,7 +158,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:p
 .data-table caption{text-align:left;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
 .data-table th{height:40px;padding:0 12px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line);white-space:nowrap}
 .data-table td{height:56px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-.data-table tbody tr:last-child td{border-bottom:0}
+.data-table tbody tr:last-child td,.data-table tbody tr:last-child th{border-bottom:0}
 .data-table .num{text-align:right}
 .data-table tbody td,.data-table tbody th{transition:background-color 160ms ease-out}
 .cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:var(--c,transparent)}
@@ -254,11 +254,16 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .flow-step h3{font-size:var(--fs-title);line-height:var(--lh-title);color:var(--fg)}
 .step-of{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .progress{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:12px}
-.progress span{height:4px;border-radius:2px;background:var(--control);transition:background-color 200ms ease-out}
-.progress span.is-done{background:var(--btn)}
+.progress span{position:relative;height:4px;border-radius:2px;background:var(--control);overflow:hidden}
+/* The fill slides with the pill curve of the segmented control (section 25): 200 ms, cubic-bezier(.23,1,.32,1). */
+.progress i{position:absolute;inset:0;background:var(--btn);transform:scaleX(0);transform-origin:left;transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+.progress span.is-done i{transform:none}
 .flow-step{display:grid;gap:24px}
-.flow-step.is-entering{animation:step-in 200ms var(--ease-enter)}
-@keyframes step-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+/* Forward: the new step comes from the right; back: from the left. 12 px, 200 ms, the same curve as the pill. */
+.flow-step.is-fwd{animation:step-fwd 200ms cubic-bezier(.23,1,.32,1)}
+.flow-step.is-back{animation:step-back 200ms cubic-bezier(.23,1,.32,1)}
+@keyframes step-fwd{from{opacity:0;transform:translateX(12px)}}
+@keyframes step-back{from{opacity:0;transform:translateX(-12px)}}
 .kinds{--seg-count:4}
 .amount-display{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:8px 0 10px;border-bottom:2px solid transparent;cursor:text;font-size:var(--fs-display);line-height:1;font-weight:300;letter-spacing:-.02em}
 .amount-display.is-invalid{border-bottom-color:var(--negative)}
@@ -292,10 +297,37 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .surplus-actions{display:grid;gap:12px}
 .surplus-actions .btn{width:100%;white-space:normal;min-height:52px;line-height:20px;padding:8px 20px}
 .cat-dialog .icon-grid{grid-template-columns:repeat(5,44px)}
+/* Date picker of the kit (section 25 and section 26), copied from b-calendar.html. */
+.pop{background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);padding:6px;color:var(--fg)}
+.pop[hidden]{display:none}
+.datepicker{width:min(332px,calc(100vw - 32px));padding:12px}
+.dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.dp-head h3{font-size:var(--fs-body);font-weight:400}
+.dp-grid{display:grid;grid-template-columns:repeat(7,44px);justify-content:center}
+.dp-grid .wd{height:32px;display:grid;place-items:center;font-size:var(--fs-caption);color:var(--fg-muted)}
+.day{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--fg);font-size:var(--fs-body);display:grid;place-items:center;cursor:pointer;transition:background-color 160ms ease-out}
+.day[aria-pressed="true"]{background:var(--btn);color:var(--on-btn)}
+.day:focus-visible{outline:2px solid var(--ring);outline-offset:2px;z-index:1}
+@media(hover:hover) and (pointer:fine){.day:not([aria-pressed="true"]):hover{background:var(--control-fill-hover)}}
+.dp-foot{display:flex;justify-content:center;margin-top:4px;border-top:1px solid var(--line);padding-top:4px}
+.when-wrap{position:relative}
+.when-wrap .datepicker{position:absolute;z-index:6;right:0;top:calc(100% + 6px);animation:pop-in 200ms var(--ease-enter)}
+@keyframes pop-in{from{opacity:0;transform:translateY(-8px)}}
+.chip.is-chosen{background:var(--btn);color:var(--on-btn)}
+/* Infinite list (section 27): skeleton rows of the kit, the error row, the end line. */
+.sk{position:relative;display:block;overflow:hidden;background:var(--control);border-radius:999px}
+.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--control-fill-hover),transparent);transform:translateX(-100%);animation:shimmer 1500ms var(--ease-move) infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.sk-line{height:12px}.sk-amount{height:20px;width:80px;margin-left:auto}
+.sk-row{display:grid;grid-template-columns:8px minmax(0,1fr) 80px;align-items:center;gap:16px;min-height:64px;border-top:1px solid var(--line)}
+.sk-row div{display:grid;gap:8px}
+.list-end{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 0 4px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);text-align:center}
+.list-end .error{justify-content:center}
 
 /* The flow under 888 px of viewport: three steps. From 761 px a centred dialog of 480 px; under 761 px the full screen. */
 @media(max-width:887px){.flow{width:min(480px,calc(100% - 64px))}.flow-head{padding:16px 16px 0 28px}.flow-body{padding:16px 28px 28px}}
 @media(max-width:760px){
+.when-wrap .datepicker{position:static;width:100%;margin-top:8px}
 .flow{width:100%;height:100%;max-height:none;margin:0;border-radius:0}
 .flow-head{padding:10px 8px 0 16px;min-height:64px}
 .flow-body{padding:8px 16px 24px}
@@ -332,7 +364,7 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .card{padding:20px;border-radius:24px}
 .bottom-clearance{height:100px}
 }
-@media(prefers-reduced-motion:reduce){.flow-step.is-entering{animation:none}.flow[open],.dialog[open]{animation:fade-in 200ms var(--ease-enter)}[data-tip]::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.flow-step.is-fwd,.flow-step.is-back{animation:fade-in 200ms cubic-bezier(.23,1,.32,1)}.seg-indicator,.progress i{transition:none}.sk::after{animation:none}.flow[open],.dialog[open]{animation:fade-in 200ms var(--ease-enter)}[data-tip]::after{transition:none}}
 </style>
 </head>
 <body>
@@ -359,11 +391,16 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 <label><input type="checkbox" id="mock-empty-list">Liste vide</label>
 <label><input type="checkbox" id="mock-empty-queue">File vide</label>
 <label><input type="checkbox" id="mock-linked" checked>Transaction liée</label>
+<label><input type="checkbox" id="mock-loading">Lignes en chargement</label>
+<label><input type="checkbox" id="mock-load-error">Erreur de chargement</label>
+<a href="#ajout-date">Flux, date choisie</a>
+<a href="#virement-prevu">Virement prévu</a>
 </nav>
 
 <section class="screen" id="screen-list" aria-labelledby="list-h1">
 <div class="title-row"><div class="title-line"><h1 id="list-h1">Transactions</h1><div class="page-actions"><a class="calendar-link" href="#categories" id="queue-link"></a></div></div></div>
 <div id="list-body"></div>
+<p class="sr-only" id="list-status" aria-live="polite"></p>
 <div class="bottom-clearance"></div>
 </section>
 
@@ -402,6 +439,16 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 
 <dialog class="dialog cat-dialog" id="cat-dialog" aria-labelledby="cat-dialog-title">
 <form class="dialog-body" id="cat-dialog-form" onsubmit="return false"></form>
+</dialog>
+
+<dialog class="dialog" id="planned-transfer" aria-labelledby="pt-title">
+<form method="dialog" class="dialog-body" novalidate>
+<h2 id="pt-title">Modifier Vers Livret Jeune, occurrence du 15 déc. 2026</h2>
+<p>Seule cette occurrence change. Les autres occurrences restent comme prévu.</p>
+<p class="hint" style="display:flex;align-items:center;gap:8px;color:var(--fg)"><i class="ph-light ph-arrows-left-right" role="img" aria-label="Virement interne" style="font-size:18px"></i>Compte courant vers Livret Jeune, prévu, <span class="amount" data-amount>40,00 €</span></p>
+<div class="field"><label for="pt-amount">Nouveau montant <span class="opt">(facultatif)</span></label><div class="affix"><input class="input is-amount" id="pt-amount" inputmode="decimal" value="45,00" aria-describedby="pt-amount-hint"><span class="suffix" aria-hidden="true">€</span></div><p class="hint" id="pt-amount-hint">Sans signe : le type donne le sens. Laissez vide pour garder le montant prévu.</p></div>
+<div class="dialog-actions" style="justify-content:flex-start"><button class="btn btn-primary" value="save">Enregistrer</button><button class="btn btn-secondary" value="skip">Ignorer cette occurrence</button><button class="btn btn-link" value="cancel">Annuler</button></div>
+</form>
 </dialog>
 
 <dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
@@ -457,8 +504,11 @@ let TX=[
 {id:'t12',date:'2026-12-01',label:'Loyer',acc:'cc',kind:'expense',cat:'c2',mode:'transfer',amount:65000}];
 // The edit screen always shows Monoprix, even after it is deleted or new rows are added.
 const EDIT_TX=TX[0];
+// Older synthetic rows, loaded by batches when the end of the list nears the viewport (8 here, 50 in the app).
+const OLDER=[['2026-11-30','Boulangerie','c1',520],['2026-11-29','Pharmacie','c7',1240],['2026-11-28','Cinéma','c5',2200],['2026-11-27','Monoprix','c1',3180],['2026-11-26','Station Total','c3',5130],['2026-11-25','Marché','c1',4270],['2026-11-24','Librairie','c5',1690],['2026-11-23','Boulangerie','c1',610],['2026-11-21','Monoprix','c1',2860],['2026-11-20','Restaurant','c5',3400],['2026-11-19','Pharmacie','c7',860],['2026-11-18','Station Total','c3',4920],['2026-11-17','Marché','c1',3810],['2026-11-15','Cinéma','c5',1950],['2026-11-14','Monoprix','c1',2240],['2026-11-13','Boulangerie','c1',450]].map(([date,label,cat,amount],i)=>({id:'o'+i,date,label,acc:'cc',kind:'expense',cat,mode:'card',amount}));
+const BATCH=8;const feed={loaded:0,loading:false,error:false};
 const SUGGESTIONS=[['Monoprix','c1'],['Boulangerie',null],['Station Total','c3'],['Marché','c1'],['Pharmacie','c7'],['Cinéma','c5']];
-const state={emptyList:false,emptyQueue:false,linked:true,rules:{}};
+const state={emptyList:false,emptyQueue:false,linked:true,rules:{},forceLoading:false,loadError:false};
 
 // Formatting: Intl, then U+00A0 for the thousands (section 22) and U+2212 for minus.
 const nf=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
@@ -480,18 +530,39 @@ const queue=()=>state.emptyQueue?[]:TX.filter(t=>t.kind!=='transfer'&&!t.cat);
 // /transactions
 function renderList(){const ql=document.getElementById('queue-link');const n=queue().length;
 ql.textContent=n?`À catégoriser (${n})`:'Rien à catégoriser';ql.setAttribute('aria-label',n?`À catégoriser, ${n} transactions`:'Rien à catégoriser');
-const body=document.getElementById('list-body');const list=state.emptyList?[]:[...TX].sort((a,b)=>b.date.localeCompare(a.date));
+const body=document.getElementById('list-body');const list=state.emptyList?[]:[...TX,...OLDER.slice(0,feed.loaded)].sort((a,b)=>b.date.localeCompare(a.date));
+// Rebuilding the list must not lose the focus: remember the focused row control by its key.
+const fk=document.activeElement?.dataset?.fk,onHead=document.activeElement?.id==='all-h2';
 if(!list.length){body.innerHTML=`<section class="card" aria-labelledby="all-h2"><h2 id="all-h2">Toutes les transactions</h2><div class="empty"><span class="empty-icon"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i></span><p>Aucune transaction pour l'instant.</p><a class="btn btn-secondary" href="#ajout">Ajouter une transaction</a></div></section>`;return}
-const actions=t=>t.kind==='transfer'?`<div class="row-actions"><button class="icon-plain is-danger" type="button" data-delete="${t.id}" aria-label="Supprimer le virement ${t.label}" data-tip="Supprimer le virement"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>`:`<div class="row-actions"><a class="icon-plain" href="#modifier" aria-label="Modifier ${t.label}" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" data-delete="${t.id}" aria-label="Supprimer ${t.label}" data-tip="Supprimer"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>`;
+const actions=t=>t.kind==='transfer'?`<div class="row-actions"><button class="icon-plain is-danger" type="button" data-delete="${t.id}" data-fk="dt-${t.id}" aria-label="Supprimer le virement ${t.label}" data-tip="Supprimer le virement"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>`:`<div class="row-actions"><a class="icon-plain" href="#modifier" data-fk="e-${t.id}" aria-label="Modifier ${t.label}" data-tip="Modifier"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i></a><button class="icon-plain is-danger" type="button" data-delete="${t.id}" data-fk="d-${t.id}" aria-label="Supprimer ${t.label}" data-tip="Supprimer"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div>`;
 const rows=list.map(t=>`<tr><td><time datetime="${t.date}">${short(t.date)}</time></td><th scope="row"><span class="desc">${dot(cat(t.cat))}${t.label}</span></th><td>${accName(t)}</td><td>${KIND[t.kind].w}</td><td>${catCell(t)}</td><td class="muted">${t.mode?MODES[t.mode]:''}</td><td class="num">${amountHtml(t)}</td><td>${actions(t)}</td></tr>`).join('');
 const days=[...new Set(list.map(t=>t.date))];
 const dayHtml=days.map(iso=>`<section class="tx-day" aria-labelledby="day-${iso}"><h3 id="day-${iso}">${iso===TODAY?'<span class="today-word">Aujourd\'hui</span>':''}<span>${longDay(iso)}</span></h3><ul>${list.filter(t=>t.date===iso).map(t=>{const c=cat(t.cat);const detail=t.kind==='transfer'?`<span>${accName(t)}</span>`:`${t.cat?`<span>${c.name}</span>`:'<span class="queue-word"><i class="ph-light ph-tray" aria-hidden="true"></i>À catégoriser</span>'}<span aria-hidden="true">·</span><span>${acc(t.acc).name}</span>`;
 const inner=`${dot(c)}<div style="min-width:0"><p class="name">${t.label}</p><p class="detail">${detail}</p></div>${amountHtml(t)}`;
-return t.kind==='transfer'?`<li><div class="tx-row is-transfer">${inner}<button class="icon-plain is-danger tip-end" type="button" data-delete="${t.id}" aria-label="Supprimer le virement ${t.label}" data-tip="Supprimer le virement"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div></li>`:`<li><a class="tx-row" href="#modifier" aria-label="${t.label}, ${short(t.date)}, ${KIND[t.kind].w.toLowerCase()} de ${plain(t.amount)}, ${t.cat?c.name:'à catégoriser'}. Modifier">${inner}</a></li>`}).join('')}</ul></section>`).join('');
+return t.kind==='transfer'?`<li><div class="tx-row is-transfer">${inner}<button class="icon-plain is-danger tip-end" type="button" data-delete="${t.id}" data-fk="dm-${t.id}" aria-label="Supprimer le virement ${t.label}" data-tip="Supprimer le virement"><i class="ph-light ph-trash" aria-hidden="true"></i></button></div></li>`:`<li><a class="tx-row" href="#modifier" data-fk="r-${t.id}" aria-label="${t.label}, ${short(t.date)}, ${KIND[t.kind].w.toLowerCase()} de ${plain(t.amount)}, ${t.cat?c.name:'à catégoriser'}. Modifier">${inner}</a></li>`}).join('')}</ul></section>`).join('');
 body.innerHTML=`<section class="card" aria-labelledby="all-h2"><h2 id="all-h2">Toutes les transactions</h2>
 <table class="data-table tx-table"><caption class="sr-only">Toutes les transactions enregistrées</caption><thead><tr><th scope="col" style="width:88px">Date</th><th scope="col">Libellé</th><th scope="col" style="width:200px">Compte</th><th scope="col" style="width:96px">Type</th><th scope="col" style="width:168px">Catégorie</th><th scope="col" style="width:112px">Mode de paiement</th><th scope="col" class="num" style="width:128px">Montant</th><th scope="col" style="width:104px"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table>
 <div class="tx-days">${dayHtml}</div>
-<p class="mock-note">Maquette : la pagination de la liste reste à décider par le propriétaire (section 27, « Open for the owner »). Rien n'est coupé ici.</p></section>`;syncAmounts()}
+<div id="list-more">${moreHtml()}</div>
+<p class="mock-note">Maquette : lots de 8 lignes ici, 50 dans l'app. Faites défiler jusqu'au bas de la liste pour charger les suivantes.</p></section>`;
+const tb=body.querySelector('.tx-table tbody'),dl=body.querySelector('.tx-days');
+if(feed.loading||state.forceLoading){tb.insertAdjacentHTML('beforeend',skTable());dl.insertAdjacentHTML('beforeend',skDays())}
+body.querySelector('section.card').setAttribute('aria-busy',String(feed.loading||state.forceLoading));
+if(fk){const el=[...body.querySelectorAll(`[data-fk="${fk}"]`)].find(x=>x.offsetParent);el?.focus()}
+if(onHead){const h=document.getElementById('all-h2');h.setAttribute('tabindex','-1');h.focus()}
+syncAmounts();watchEnd()}
+// Skeleton rows: the same markup and size as the rows they stand for, hidden from assistive technology.
+const skTable=()=>[1,2,3].map(()=>'<tr class="sk-tr" aria-hidden="true"><td><span class="sk sk-line" style="width:48px"></span></td><td><span class="sk sk-line" style="width:40%"></span></td><td><span class="sk sk-line" style="width:120px"></span></td><td><span class="sk sk-line" style="width:56px"></span></td><td><span class="sk sk-line" style="width:88px"></span></td><td><span class="sk sk-line" style="width:48px"></span></td><td><span class="sk sk-amount"></span></td><td></td></tr>').join('');
+const skDays=()=>'<div aria-hidden="true">'+[1,2,3].map(()=>'<div class="sk-row"><span></span><div><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%"></span></div><span class="sk sk-amount"></span></div>').join('')+'</div>';
+function moreHtml(){if(feed.error)return `<div class="list-end"><p class="error"><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Les transactions suivantes n'ont pas pu être chargées.</span></p><button class="btn btn-secondary" type="button" id="retry">Réessayer</button></div>`;
+if(feed.loaded>=OLDER.length&&!state.forceLoading)return '<p class="list-end">Toutes les transactions sont chargées.</p>';
+return '<div id="list-sentinel" style="height:1px"></div><noscript><div class="list-end"><a class="btn btn-secondary" href="?avant=2026-12-01">Afficher plus</a></div></noscript>'}
+// The next batch starts loading when the end of the list is 600 px under the viewport.
+const endObserver=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))loadMore()},{rootMargin:'0px 0px 600px 0px'});
+function watchEnd(){endObserver.disconnect();const s=document.getElementById('list-sentinel');if(s&&!document.getElementById('screen-list').hidden)endObserver.observe(s)}
+function loadMore(){if(feed.loading||feed.error||feed.loaded>=OLDER.length||state.forceLoading)return;feed.loading=true;renderList();
+setTimeout(()=>{feed.loading=false;if(state.loadError){feed.error=true;renderList();listStatus("Les transactions suivantes n'ont pas pu être chargées.");return}const n=Math.min(BATCH,OLDER.length-feed.loaded);feed.loaded+=n;renderList();listStatus(`${n} transactions chargées.`)},900)}
+const listStatus=m=>{const l=document.getElementById('list-status');l.textContent='';requestAnimationFrame(()=>{l.textContent=m})};
 
 // /transactions/[id]/edit
 function renderEdit(){const t=EDIT_TX;const kinds=['expense','income','interest'];
@@ -554,7 +625,14 @@ function keypadHtml(){return `<div class="keypad" role="group" aria-label="Pavé
 function labelHtml(id='label'){const e=F.errors.label;return `<div class="field"><label for="${id}">Qu'est-ce que c'était ?</label><input class="input" id="${id}" autocomplete="off" placeholder="ex. Carrefour City" value="${F.label}"${e?' aria-invalid="true" aria-describedby="label-err"':''}>${err('label',e)}</div>
 ${F.kind==='transfer'?'':`<ul class="chips" aria-label="Libellés déjà utilisés">${SUGGESTIONS.map(([s])=>`<li><button class="chip is-suggestion" type="button" data-suggest="${s}">${s}</button></li>`).join('')}</ul><p class="hint note-live" id="filled">${F.filled}</p>`}`}
 function tilesHtml(name='categoryId'){if(F.kind==='transfer')return '';return `<fieldset><legend class="field-legend">Catégorie</legend><div class="tiles"><label class="tile is-later"><input type="radio" name="${name}" value=""${F.cat===''?' checked':''}><span class="disc"><i class="ph-light ph-tray" aria-hidden="true"></i></span>Plus tard</label>${CATS.map(c=>`<label class="tile"><input type="radio" name="${name}" value="${c.id}"${F.cat===c.id?' checked':''}><span class="disc"><i class="ph-light ph-${c.icon}" aria-hidden="true"></i></span>${c.name}</label>`).join('')}<button class="tile" type="button" id="new-cat"><span class="disc"><i class="ph-light ph-plus" aria-hidden="true"></i></span>Nouvelle catégorie</button></div></fieldset>`}
-function whenHtml(){const picked=F.when!==TODAY&&F.when!==YESTERDAY;return `<fieldset><legend class="field-legend">Quand</legend><div class="chips"><label class="chip today-mark"><input type="radio" name="when" value="${TODAY}"${F.when===TODAY?' checked':''}>Aujourd'hui</label><label class="chip"><input type="radio" name="when" value="${YESTERDAY}"${F.when===YESTERDAY?' checked':''}>Hier</label><label class="chip"><input type="radio" name="when" value="2026-12-04"${picked?' checked':''}><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>${picked?fmt(F.when,{day:'numeric',month:'short',year:'numeric'}):'Choisir une date'}</label></div></fieldset>`}
+function whenHtml(){const picked=F.when!==TODAY&&F.when!==YESTERDAY;return `<fieldset><legend class="field-legend">Quand</legend><div class="chips"><label class="chip today-mark"><input type="radio" name="when" value="${TODAY}"${F.when===TODAY?' checked':''}>Aujourd'hui</label><label class="chip"><input type="radio" name="when" value="${YESTERDAY}"${F.when===YESTERDAY?' checked':''}>Hier</label><span class="when-wrap"><button class="chip${picked?' is-chosen':''}" type="button" id="when-pick" aria-haspopup="dialog" aria-expanded="${F.dpOpen?'true':'false'}" aria-controls="when-pop"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>${picked?fmt(F.when,{day:'numeric',month:'short',year:'numeric'}):'Choisir une date'}</button>${F.dpOpen?dpHtml():''}</span></div></fieldset>`}
+// The kit date picker (section 25, drawn in b-calendar.html): months in French, Monday first, today with the today bar.
+const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function dpHtml(){const [y,m]=F.dpMonth.split('-').map(Number);const lead=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,len=new Date(Date.UTC(y,m,0)).getUTCDate();let days='';
+for(let dd=1;dd<=len;dd++){const iso=`${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;days+=`<button class="day${iso===TODAY?' today-mark':''}" type="button" data-day="${iso}" tabindex="${iso===F.dpFocus?0:-1}" aria-pressed="${iso===F.when}" aria-label="${dd} ${MONTHS[m-1]} ${y}"${iso===TODAY?' aria-current="date"':''}>${dd}</button>`}
+return `<div class="pop datepicker" id="when-pop" role="dialog" aria-label="Choisir une date"><div class="dp-head"><button class="icon-plain" type="button" data-dp-step="-1" aria-label="Mois précédent"><i class="ph-light ph-caret-left" aria-hidden="true"></i></button><h3>${MONTHS[m-1]} ${y}</h3><button class="icon-plain" type="button" data-dp-step="1" aria-label="Mois suivant"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button></div><div class="dp-grid">${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(w=>`<span class="wd" aria-hidden="true">${w}</span>`).join('')}${'<span></span>'.repeat(lead)}${days}</div><div class="dp-foot"><button class="btn btn-link" type="button" data-dp-today>Aujourd'hui</button></div></div>`}
+function dpOpen(){F.dpOpen=true;F.dpMonth=F.when.slice(0,7);F.dpFocus=F.when;renderFlow();document.querySelector(`#when-pop [data-day="${F.dpFocus}"]`)?.focus()}
+function dpClose(refocus){if(!F.dpOpen)return;F.dpOpen=false;renderFlow(refocus?'when-pick':null)}
 const accChips=(name,sel,dis)=>`<div class="chips">${ACCOUNTS.map(a=>`<label class="chip"><input type="radio" name="${name}" value="${a.id}"${a.id===sel?' checked':''}${a.id===dis?' disabled':''}><i class="ph-light ph-${a.icon}" aria-hidden="true"></i>${a.name}</label>`).join('')}</div>`;
 function accountHtml(){if(F.kind==='transfer')return `<fieldset><legend class="field-legend">De</legend>${accChips('from',F.from)}</fieldset><fieldset><legend class="field-legend">Vers, le compte qui reçoit</legend>${accChips('to',F.to,F.from)}</fieldset>`;
 return `<fieldset><legend class="field-legend">Compte</legend>${accChips('acc',F.acc)}</fieldset><details class="disclosure"><summary>Plus de détails<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="disclosure-body"><div class="field"><label for="note">Note</label><input class="input" id="note" value="${F.note}"></div><fieldset><legend class="field-legend">Mode de paiement</legend><div class="chips">${Object.entries(MODES).map(([k,w])=>`<label class="chip"><input type="radio" name="mode" value="${k}"${k===F.mode?' checked':''}>${w}</label>`).join('')}</div></fieldset></div></details>`}
@@ -570,25 +648,37 @@ const r2=F.edit==='label'?`<div class="recap-editor" id="ed-label">${labelHtml('
 return `<div class="recap"><div class="recap-row"><span class="disc" aria-hidden="true"><i class="ph-light ${KIND[F.kind].i}"></i></span><div class="what"><p class="${isIn()?'in':''}"><span class="amount">${amountLine}</span></p><p class="detail">${KIND[F.kind].w}</p></div><button class="btn btn-link" type="button" data-edit="amount" aria-expanded="${F.edit==='amount'}" aria-controls="ed-amount" aria-label="Modifier le montant et le type">Modifier</button>${r1}</div>
 <div class="recap-row"><span class="disc" aria-hidden="true"><i class="ph-light ph-${F.kind==='transfer'?'arrows-left-right':c?c.icon:'tray'}"></i></span><div class="what"><p>${F.label||'Sans libellé'}</p><p class="detail">${F.kind==='transfer'?'Virement interne':c?c.name:'Plus tard'}</p></div><button class="btn btn-link" type="button" data-edit="label" aria-expanded="${F.edit==='label'}" aria-controls="ed-label" aria-label="Modifier le libellé et la catégorie">Modifier</button>${r2}</div></div>`}
 const STEPS=[['Combien ?','how'],['Pour quoi ?','what'],['Vérifier et enregistrer','check']];
-function renderFlow(focusId,entering){const wide=wideMq.matches;
+let lastStep=1;
+function renderFlow(focusId,entering){const wide=wideMq.matches;const from=entering?lastStep:F.step;lastStep=F.step;
 if(wide){form.innerHTML=`<div class="flow-wide"><div class="flow-col"><section class="flow-section" aria-labelledby="how-h"><h3 id="how-h">Combien ?</h3>${kindsHtml('kind')}${amountHtmlFlow()}</section><section class="flow-section" aria-labelledby="what-h"><h3 id="what-h">Pour quoi ?</h3>${labelHtml()}${tilesHtml()}</section></div><span class="flow-rule" aria-hidden="true"></span><div class="flow-col"><section class="flow-section" aria-labelledby="date-h"><h3 id="date-h">Date et compte</h3>${whenHtml()}${accountHtml()}</section>${saveOrSurplus()}</div></div>`}
 else{const [title]=STEPS[F.step-1];let body='';
 if(F.step===1)body=`${kindsHtml('kind')}${amountHtmlFlow()}${keypadHtml()}<div class="step-nav"><button class="btn btn-primary" type="button" data-next>Suivant</button></div>`;
 if(F.step===2)body=`${labelHtml()}${tilesHtml()}<div class="step-nav"><button class="btn btn-secondary" type="button" data-back>Retour</button><button class="btn btn-primary" type="button" data-next>Suivant</button></div>`;
 if(F.step===3)body=`${recapHtml()}${whenHtml()}${accountHtml()}${saveOrSurplus()}${F.surplus?'':'<div class="step-nav"><button class="btn btn-secondary" type="button" data-back>Retour</button></div>'}`;
-form.innerHTML=`<div class="progress" aria-hidden="true">${[1,2,3].map(n=>`<span class="${n<=F.step?'is-done':''}"></span>`).join('')}</div><p class="step-of" aria-hidden="true">Étape ${F.step} sur 3</p><section class="flow-step${entering?' is-entering':''}" aria-labelledby="step-h"><h3 id="step-h" tabindex="-1" style="margin-top:4px">${title}</h3>${body}</section>`}
+form.innerHTML=`<div class="progress" aria-hidden="true">${[1,2,3].map(n=>`<span class="${n<=from?'is-done':''}"><i></i></span>`).join('')}</div><p class="step-of" aria-hidden="true">Étape ${F.step} sur 3</p><section class="flow-step${entering?' is-'+entering:''}" aria-labelledby="step-h"><h3 id="step-h" tabindex="-1" style="margin-top:4px">${title}</h3>${body}</section>`}
+// The progress fill is drawn at the step it leaves, then moves to the new one, so it slides.
+if(from!==F.step){const segs=form.querySelectorAll('.progress span');void form.offsetWidth;segs.forEach((sp,i)=>sp.classList.toggle('is-done',i<F.step))}
 if(focusId){const el=document.getElementById(focusId);if(el)el.focus()}}
+// A redrawn segmented control starts at the pill's old place and slides to the new one, as on the edit page.
+function slidePill(name,oldIndex){const seg=document.querySelector(`input[name="${name}"]`)?.closest('.seg');if(!seg||oldIndex<0)return;seg.style.setProperty('--active-index',oldIndex);void seg.offsetWidth;seg.style.removeProperty('--active-index')}
 // One live region stays mounted outside the re-rendered form, so its changes are announced.
 const announce=m=>{const l=document.getElementById('flow-live');l.textContent='';requestAnimationFrame(()=>{l.textContent=m})};
 function setAmount(v){F.amount=v;delete F.errors.amount;const i=document.getElementById('amount');if(i){i.value=v;i.style.setProperty('--chars',Math.max(1,v.length));i.removeAttribute('aria-invalid');document.getElementById('amount-display').classList.remove('is-invalid');document.getElementById('amount-err')?.remove();document.getElementById('amount-live').textContent=typed()}const s=document.getElementById('save');if(s)s.textContent=saveLabel()}
 // The exact-syntax rule of an amount (section 9): digits and one comma, two decimals at most.
 const clean=v=>{v=v.replace('.',',').replace(/[^0-9,]/g,'');const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'').slice(0,2);return v.replace(/^0+(?=\d)/,'')};
 function check(which){if(which.includes('amount')&&!minor(F.amount))F.errors.amount='Saisissez un montant supérieur à zéro.';if(which.includes('label')&&!F.label.trim())F.errors.label='Le libellé est obligatoire';return F.errors}
-function openFlow(from){opener=from||document.getElementById('add-btn');resetFlow(F&&{kind:F.kind,acc:F.acc,when:F.when,cat:F.cat});renderFlow();flow.showModal();(wideMq.matches?document.getElementById('amount'):document.getElementById('step-h')).focus()}
+function openFlow(from){opener=from||document.getElementById('add-btn');resetFlow(F&&{kind:F.kind,acc:F.acc,when:F.when,cat:F.cat});lastStep=1;renderFlow();flow.showModal();(wideMq.matches?document.getElementById('amount'):document.getElementById('step-h')).focus()}
 function closeFlow(){if(flow.open)flow.close()}
 // The flow pushed #ajout when it was opened by a link: closing goes back, so the history holds no duplicate.
 let flowPushed=false;
-flow.addEventListener('close',()=>{if(location.hash==='#ajout'){if(flowPushed)history.back();else history.replaceState(null,'',prevHash)}flowPushed=false;opener?.focus()});
+document.getElementById('planned-transfer').addEventListener('close',()=>{if(location.hash==='#virement-prevu')history.replaceState(null,'',prevHash)});
+form.addEventListener('keydown',e=>{if(!F.dpOpen||!e.target.closest('#when-pop'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dpClose(true);return}
+const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const day=e.target.closest('[data-day]');if(!move||!day)return;e.preventDefault();const nd=new Date(day.dataset.day+'T00:00:00Z');nd.setUTCDate(nd.getUTCDate()+move);F.dpFocus=nd.toISOString().slice(0,10);F.dpMonth=F.dpFocus.slice(0,7);renderFlow();document.querySelector(`#when-pop [data-day="${F.dpFocus}"]`)?.focus()});
+// Escape inside the picker closes the picker only, not the flow.
+flow.addEventListener('cancel',e=>{if(F.dpOpen){e.preventDefault();dpClose(true)}});
+// A press outside closes the picker without redrawing, so the press still reaches its target.
+form.addEventListener('mousedown',e=>{if(F.dpOpen&&!e.target.closest('.when-wrap')){F.dpOpen=false;document.getElementById('when-pop')?.remove();document.getElementById('when-pick')?.setAttribute('aria-expanded','false')}});
+flow.addEventListener('close',()=>{if(location.hash==='#ajout-date')history.replaceState(null,'',prevHash);if(location.hash==='#ajout'){if(flowPushed)history.back();else history.replaceState(null,'',prevHash)}flowPushed=false;opener?.focus()});
 document.getElementById('flow-close').addEventListener('click',closeFlow);
 wideMq.addEventListener('change',()=>{if(flow.open){F.step=1;renderFlow()}});
 form.addEventListener('input',e=>{const t=e.target;
@@ -596,21 +686,24 @@ if(t.id==='amount'||t.id==='recapAmount'){const v=clean(t.value);t.value=v;setAm
 if(t.id==='label'||t.id==='recapLabel'){F.label=t.value;if(F.errors.label){delete F.errors.label;t.removeAttribute('aria-invalid');document.getElementById('label-err')?.remove()}}
 if(t.id==='note')F.note=t.value});
 form.addEventListener('change',e=>{const t=e.target;
-if(t.name==='kind'||t.name==='recapKind'){F.kind=t.value;F.surplus=null;renderFlow();document.querySelector(`input[name="${t.name}"]:checked`)?.focus()}
+if(t.name==='kind'||t.name==='recapKind'){const old=[...document.querySelectorAll(`input[name="${t.name}"]`)].findIndex(i=>i.value===F.kind);F.kind=t.value;F.surplus=null;renderFlow();slidePill(t.name,old);document.querySelector(`input[name="${t.name}"]:checked`)?.focus()}
 if(t.name==='categoryId'||t.name==='recapCat')F.cat=t.value;
-if(t.name==='when')F.when=t.value;if(t.name==='acc')F.acc=t.value;if(t.name==='mode')F.mode=t.value;
+if(t.name==='when'){F.when=t.value;if(F.dpOpen)dpClose();else{const p=document.getElementById('when-pick');p.classList.remove('is-chosen');p.lastChild.textContent='Choisir une date'}}if(t.name==='acc')F.acc=t.value;if(t.name==='mode')F.mode=t.value;
 if(t.name==='from'){F.from=t.value;if(F.to===F.from)F.to=ACCOUNTS.find(a=>a.id!==F.from).id;renderFlow();document.querySelector('input[name="from"]:checked').focus()}
 if(t.name==='to'){F.to=t.value;const s=document.getElementById('save');if(s)s.textContent=saveLabel()}
 if(t.name==='surplus'){F.surplusTo=t.value;renderFlow();document.querySelector('input[name="surplus"]:checked').focus()}});
 form.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id==='when-pick'){F.dpOpen?dpClose(true):dpOpen();return}
+if(b.dataset.dpStep){const [y,m]=F.dpMonth.split('-').map(Number);const nd=new Date(Date.UTC(y,m-1+ +b.dataset.dpStep,1));F.dpMonth=nd.toISOString().slice(0,7);renderFlow();document.querySelector(`#when-pop [data-dp-step="${b.dataset.dpStep}"]`).focus();return}
+if(b.dataset.day||b.hasAttribute('data-dp-today')){F.when=b.dataset.day||TODAY;dpClose(true);return}
 if(b.dataset.key){const k=b.dataset.key;let v=F.amount;v=k==='back'?v.slice(0,-1):clean(v+k);setAmount(v);return}
 if(b.dataset.suggest){const [s,c]=SUGGESTIONS.find(x=>x[0]===b.dataset.suggest);F.label=s;F.filled=c?`Catégorie définie sur ${cat(c).name} par vos règles.`:'';if(c)F.cat=c;delete F.errors.label;renderFlow(b.closest('.recap-editor')?'recapLabel':'label');if(c)announce(F.filled);return}
-if(b.hasAttribute('data-next')){const errs=check(F.step===1?['amount']:['label']);if(Object.keys(errs).length){renderFlow(F.step===1?'amount':'label');return}F.step++;renderFlow('step-h',true);announce(`Étape ${F.step} sur 3`);return}
-if(b.hasAttribute('data-back')){F.step--;F.surplus=null;renderFlow('step-h',true);announce(`Étape ${F.step} sur 3`);return}
+if(b.hasAttribute('data-next')){const errs=check(F.step===1?['amount']:['label']);if(Object.keys(errs).length){renderFlow(F.step===1?'amount':'label');return}F.step++;renderFlow('step-h','fwd');announce(`Étape ${F.step} sur 3`);return}
+if(b.hasAttribute('data-back')){F.step--;F.surplus=null;renderFlow('step-h','back');announce(`Étape ${F.step} sur 3`);return}
 if(b.dataset.edit){F.edit=F.edit===b.dataset.edit?null:b.dataset.edit;renderFlow(F.edit==='amount'?'recapAmount':F.edit==='label'?'recapLabel':null);return}
 if(b.dataset.done){F.edit=null;renderFlow();document.querySelector(`[data-edit="${b.dataset.done}"]`).focus();return}
 if(b.id==='new-cat'){catDialogOpen(b);return}
-if(b.id==='save'){const errs=check(['amount','label']);if(Object.keys(errs).length){if(!wideMq.matches){F.step=errs.amount?1:2;renderFlow(errs.amount?'amount':'label',true)}else renderFlow(errs.amount?'amount':'label');return}
+if(b.id==='save'){const errs=check(['amount','label']);if(Object.keys(errs).length){if(!wideMq.matches){F.step=errs.amount?1:2;renderFlow(errs.amount?'amount':'label','back')}else renderFlow(errs.amount?'amount':'label');return}
 const room=acc(F.to).room;if(F.kind==='transfer'&&room!==undefined&&minor(F.amount)>room){F.surplus={dep:room,rest:minor(F.amount)-room};F.surplusTo=ACCOUNTS.find(a=>a.id!==F.from&&a.id!==F.to)?.id??'keep';renderFlow('surplus-h');return}
 b.setAttribute('aria-busy','true');b.textContent='En cours…';setTimeout(()=>record(),600);return}
 if(b.id==='surplus-cancel'){F.surplus=null;renderFlow('save');return}
@@ -628,7 +721,10 @@ catDialog.addEventListener('close',()=>{if(!document.activeElement||document.act
 
 // Screens follow the hash. #ajout opens the flow over the screen that was showing.
 let prevHash='#liste';
-function route(){let h=location.hash||'#liste';if(h==='#ajout'){if(!flow.open){showScreen(prevHash);openFlow()}return}prevHash=h;closeFlow();showScreen(h)}
+function route(){let h=location.hash||'#liste';
+if(h==='#ajout-date'){showScreen(prevHash);if(!flow.open)openFlow();F.kind='expense';F.amount='18,90';F.label='Boulangerie';F.cat='c1';F.when='2026-12-04';F.step=3;lastStep=3;renderFlow();dpOpen();return}
+if(h==='#virement-prevu'){showScreen(prevHash);const d=document.getElementById('planned-transfer');if(!d.open){d.showModal();d.querySelector('#pt-amount').focus()}return}
+if(h==='#ajout'){if(!flow.open){showScreen(prevHash);openFlow()}return}prevHash=h;closeFlow();showScreen(h)}
 function showScreen(h){const map={'#liste':'list','#modifier':'edit','#categories':'categories','#categorie':'cat-edit'};const s=map[h]||'list';
 document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==`screen-${s}`);
 document.querySelectorAll('[data-screen-link]').forEach(a=>{a.removeAttribute('aria-current');if('#'+a.dataset.screenLink===h)a.setAttribute('aria-current','page')});
@@ -636,7 +732,7 @@ document.querySelectorAll('[data-tx-nav]').forEach(a=>{if(s==='list'||s==='edit'
 document.title={list:'Transactions | Demain',edit:'Modifier la transaction | Demain',categories:'Catégories | Demain','cat-edit':'Modifier la catégorie | Demain'}[s];
 if(s==='list')renderList();if(s==='edit')renderEdit();if(s==='categories')renderCategories();if(s==='cat-edit')renderCatEdit();syncAmounts()}
 let lastHash=location.hash;
-addEventListener('hashchange',()=>{const from=lastHash;lastHash=location.hash;if(location.hash==='#ajout')flowPushed=true;route();if(location.hash!=='#ajout'&&from!=='#ajout')scrollTo(0,0)});
+addEventListener('hashchange',()=>{const from=lastHash;lastHash=location.hash;if(location.hash==='#ajout')flowPushed=true;if(location.hash.startsWith('#ajout')||location.hash==='#virement-prevu')return void route();route();if(location.hash!=='#ajout'&&from!=='#ajout')scrollTo(0,0)});
 
 // Toasts (section 25).
 const region=document.getElementById('toasts');
@@ -662,6 +758,9 @@ if(b.dataset.addCat){const n=document.getElementById('n-name');const er=document
 CATS.push({id:'c'+Date.now(),name:n.value.trim(),icon:document.querySelector('input[name="n-icon"]:checked').value,color:document.querySelector('input[name="n-color"]:checked').value});renderCategories();toast('Catégorie créée.')}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rule){state.rules[t.dataset.rule]=t.checked;const box=document.getElementById(`q-${t.dataset.rule}-rule`);box.hidden=!t.checked}
 if(t.id&&t.id.startsWith('q-')&&t.tagName==='SELECT'&&t.value){t.removeAttribute('aria-invalid');const er=document.getElementById(t.id+'-err');if(er)er.hidden=true}});
+document.getElementById('mock-loading').addEventListener('change',e=>{state.forceLoading=e.target.checked;renderList()});
+document.getElementById('mock-load-error').addEventListener('change',e=>{state.loadError=e.target.checked;feed.error=false;renderList()});
+document.addEventListener('click',e=>{if(e.target.closest('#retry')){feed.error=false;state.loadError=false;document.getElementById('mock-load-error').checked=false;const h=document.querySelector('#list-body section.card h2');h.setAttribute('tabindex','-1');h.focus();loadMore()}});
 document.getElementById('mock-empty-list').addEventListener('change',e=>{state.emptyList=e.target.checked;renderList()});
 document.getElementById('mock-empty-queue').addEventListener('change',e=>{state.emptyQueue=e.target.checked;showScreen(location.hash==='#ajout'?prevHash:location.hash||'#liste')});
 document.getElementById('mock-linked').addEventListener('change',e=>{state.linked=e.target.checked;if(!document.getElementById('screen-edit').hidden)renderEdit()});
