@@ -2390,7 +2390,7 @@ The owner approved the section on #305 with these retouches, all written above:
 ### Widths
 
 - **`/imports`: default (960 px).** The page is one short form; 960 px is the closest kit width to today's `max-w-4xl` (896 px) and keeps the two-column field grid at about 440 px per field.
-- **`/imports/review`: wide (1376 px).** Today it is `max-w-7xl` (1280 px). The row table has ten columns whose minimum sum, with the 24 px card padding, needs a 1262 px row area: wide gives it from a viewport of about 1394 px. Default (960 px) would never show the table, and the review is the one screen where the user compares many rows at once.
+- **`/imports/review`: wide (1376 px).** Today it is `max-w-7xl` (1280 px). The row table has ten columns whose minimum sum, with the 24 px card padding, needs a 1262 px row area: with the 32 px page edges, wide gives it from a 1374 px viewport (measured; 1389 px with a 15 px classic scrollbar). Default (960 px) would never show the table, and the review is the one screen where the user compares many rows at once.
 
 ### Cards and sections (never a card in a card)
 
@@ -2444,7 +2444,7 @@ The owner approved the section on #305 with these retouches, all written above:
 
 ### Density at 1440 px
 
-At 1440 px the review column is 1376 px: the two account selects take 960 px, order and overflow sit side by side, and the file table is shown in full (row area 1328 px). Rows are 56 px, as the kit table; nothing is tightened below the 44 px target. Between 1088 and 1393 px the rows stack; that is the price of keeping every cell a 44 px control.
+At 1440 px the review column is 1376 px: the two account selects take 960 px, order and overflow sit side by side, and the file table is shown in full (row area 1328 px). Rows are 56 px, as the kit table; nothing is tightened below the 44 px target. Under a 1374 px viewport the rows stack; that is the price of keeping every cell a 44 px control.
 
 ### Measured contrast
 
