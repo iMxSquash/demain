@@ -714,7 +714,8 @@ if(t.name==='pm-1')$('pm-note').hidden=t.value==='none';
 if(t.name==='bc-side')$('bc-prefix').textContent=t.value==='credit'?'+':'−',$('bc-prefix').classList.toggle('is-in',t.value==='credit')});
 
 // Overflow prompt: the status takes the focus, since the card that had it leaves.
-function chooseOverflow(name){state.overflow=name;$('demand').remove();$('overflow-status').innerHTML=`<p class="notice"><i class="ph-light ph-check-circle" aria-hidden="true"></i><span>${name} sera le compte de débordement de Livret A à l'import d'un fichier.</span></p>`;$('overflow-status').focus();renderRows()}
+function chooseOverflow(raw){const name=raw.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);// typed account names go into HTML
+state.overflow=name;$('demand').remove();$('overflow-status').innerHTML=`<p class="notice"><i class="ph-light ph-check-circle" aria-hidden="true"></i><span>${name} sera le compte de débordement de Livret A à l'import d'un fichier.</span></p>`;$('overflow-status').focus();renderRows()}
 $('ov-choose').addEventListener('click',()=>{const s=$('ov-select'),er=$('ov-err');if(!s.value){s.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Choisissez d\'abord un compte.</span>';s.focus();return}chooseOverflow(s.selectedOptions[0].text)});
 $('ov-create').addEventListener('click',()=>{const n=$('ov-name'),er=$('ov-name-err');if(!n.value.trim()){n.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Saisissez d\'abord un nom.</span>';n.focus();return}chooseOverflow(n.value.trim())});
 
