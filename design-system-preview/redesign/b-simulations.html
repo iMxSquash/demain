@@ -810,7 +810,7 @@ if(!e.target.closest('.pop'))closePops();
 const del=e.target.closest('[data-delete]');
 if(del){const [n,t]=del.dataset.delete.split('|');$('confirm-title').textContent=`Supprimer ${n} ?`;$('confirm-text').textContent=t;opener=del;$('confirm').showModal()}});
 let opener=null;$('confirm').addEventListener('close',()=>opener?.focus());
-function popOf(b){return $(b.getAttribute('aria-controls'))}
+function popOf(b){return document.getElementById(b.getAttribute('aria-controls'))}
 function togglePop(b,force){const open=force??b.getAttribute('aria-expanded')!=='true';closePops(b);b.setAttribute('aria-expanded',String(open));popOf(b).hidden=!open}
 function closePops(except){document.querySelectorAll('[aria-controls][aria-expanded="true"]:not([aria-haspopup="dialog"])').forEach(b=>{if(b===except)return;b.setAttribute('aria-expanded','false');popOf(b).hidden=true})}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const b=document.querySelector('[aria-controls][aria-expanded="true"]:not([aria-haspopup="dialog"])');if(b){closePops();b.focus()}});
@@ -973,7 +973,7 @@ function refreshCompare(){syncSims();renderWho();renderIndicators();charts.forEa
 const ie=SIMS.findIndex(s=>s.n===ieName);renderIE(ie<0?null:ie);renderCats();
 const n=SIMS.length-1,hz=document.querySelector('input[name="hz"]:checked').value,end={6:'31 mai 2027',12:'30 nov. 2027',24:'30 nov. 2028'}[hz];
 $('cmp-intro').textContent=`Le rythme constant et ${n} brouillon${n>1?'s':''}, du 29 nov. 2026 au ${end}.`;syncAmounts()}
-function announce(el,text){clearTimeout(el.t);el.innerHTML=`<i class="ph-light ph-check" aria-hidden="true"></i>${text}`;el.t=setTimeout(()=>{el.textContent=''},4000)}
+function announce(el,text){clearTimeout(el.t);el.innerHTML='<i class="ph-light ph-check" aria-hidden="true"></i>';el.append(text);el.t=setTimeout(()=>{el.textContent=''},4000)}
 $('cmp-form').addEventListener('change',e=>{const pk=e.target.dataset.pick;
 $('drafts-err').hidden=true;if(pk!==undefined){if(!e.target.checked&&picked.filter(Boolean).length===1){e.target.checked=true;$('drafts-err').hidden=false;return}$('drafts-err').hidden=true;picked[+pk]=e.target.checked;refreshCompare();document.querySelector(`[data-pick="${pk}"]`).focus()}
 else refreshCompare();
