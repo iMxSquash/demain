@@ -75,6 +75,7 @@ export function computeHomeFigures({
   // Every figure uses the rate of today, so a currency is either counted everywhere or nowhere.
   const unconverted = new Set<string>();
   const counted = open.filter((account) => {
+    // Converting zero tells whether a rate applies, whatever the balance.
     const isConvertible = convertAmount(0, account.currency, referenceCurrency, today, rates);
     if (isConvertible === null) unconverted.add(account.currency);
     return isConvertible !== null;

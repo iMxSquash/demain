@@ -183,6 +183,30 @@ describe("home figures", () => {
     expect(result.plannedMonthEnd).toBe(200_000);
   });
 
+  it("a planned transfer into a chain that runs to an archived account moves nothing", () => {
+    const transfer: PlannedItemOccurrences = {
+      plannedItemId: RENT_ITEM,
+      kind: "transfer",
+      accountId: CHECKING,
+      destinationAccountId: SAVINGS,
+      occurrences: [occurrence()],
+    };
+
+    const result = figures({
+      accounts: [
+        account({ id: CHECKING }),
+        account({ id: SAVINGS, kind: "savings", ceiling: 0, overflowAccountId: ARCHIVED }),
+        account({ id: ARCHIVED, kind: "savings", archived: true }),
+      ],
+      items: [transfer],
+    });
+
+    expect(result.plannedMonthEnd).toBe(200_000);
+    expect(result.accounts.map(({ plannedMonthEnd }) => plannedMonthEnd)).toEqual([
+      100_000, 100_000,
+    ]);
+  });
+
   it("gives each open account its own figures in its currency, in the order given", () => {
     const result = figures({
       accounts: [
@@ -271,6 +295,30 @@ describe("home figures", () => {
 
       expect(result.lowestCheckingPoint).toEqual({ amount: 99_000, date: "2026-03-31" });
       expect(result.plannedMonthEnd).toBe(99_000);
+    });
+
+    it("counts at today a past occurrence still open, which available today leaves out", () => {
+      const result = figures({
+        items: [rent([occurrence({ nominalDate: "2026-03-05", date: "2026-03-05" })])],
+      });
+
+      expect(result.availableToday).toBe(100_000);
+      expect(result.lowestCheckingPoint).toEqual({ amount: 70_000, date: TODAY });
+    });
+
+    it("counts an account opened later in the month from its opening day", () => {
+      const result = figures({
+        accounts: [
+          account({ id: CHECKING }),
+          account({ id: USD_CHECKING, currency: "EUR", openingDate: "2026-03-20" }),
+        ],
+        realFlows: [flow(CHECKING, "2026-03-15", -50_000)],
+      });
+
+      expect(result.availableToday).toBe(100_000);
+      expect(result.plannedMonthEnd).toBe(150_000);
+      expect(result.accounts[1]).toMatchObject({ balanceToday: 0, plannedMonthEnd: 100_000 });
+      expect(result.lowestCheckingPoint).toEqual({ amount: 50_000, date: "2026-03-15" });
     });
 
     it("is null without a checking account", () => {

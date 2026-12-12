@@ -133,6 +133,20 @@ export function resolveItem(
   };
 }
 
+/** The planned items still running, resolved up to `to` with their links. */
+export function resolvePlannedItems(
+  db: AppDatabase,
+  today: string,
+  to: string,
+): PlannedItemOccurrences[] {
+  const plannedItems = listPlannedItems(db, { includeCancelled: false });
+  const links = linksByItem(
+    db,
+    plannedItems.map((item) => item.id),
+  );
+  return plannedItems.map((item) => resolveItem(item, links.get(item.id) ?? [], today, to));
+}
+
 // Totals are summed per kind in the reference currency; an account whose currency has no rate at
 // the month-end date is left out and reported, rather than counted at a wrong value.
 function monthEndTotals(
@@ -174,14 +188,7 @@ export function getPlannedTrajectory(
   const lastEnd = ends.at(-1);
   if (lastEnd === undefined) return [];
 
-  const plannedItems = listPlannedItems(db, { includeCancelled: false });
-  const links = linksByItem(
-    db,
-    plannedItems.map((item) => item.id),
-  );
-  const items = plannedItems.map((item) =>
-    resolveItem(item, links.get(item.id) ?? [], today, lastEnd.date),
-  );
+  const items = resolvePlannedItems(db, today, lastEnd.date);
 
   // Flows dated before `from` weigh on its first day, so balances at each month end are exact.
   const rates = listExchangeRates(db);
