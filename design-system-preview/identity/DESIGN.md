@@ -2228,7 +2228,7 @@ The "Ajouter une transaction" button of the top bar, on every page, is a link to
 - **761 to 887 px:** a centred dialog, `min(480px, 100vw - 64px)`, radius 28 px, padding 28 px, still in three steps.
 - **From 888 px:** the wide layout of section 10, `min(920px, 100vw - 64px)`, padding 32 px: at 888 px the content is 760 px, the threshold of section 10. Its height is at most `100dvh - 48px`; past it the dialog scrolls inside, the header stays.
 - **The current list.** The `#new-heading` form under the list and the button shown under 900 px go away: the top bar button is the one way in.
-- The new-category dialog of section 10 opens over the flow (top layer), and its focus returns to the "Nouvelle catégorie" tile.
+- The new-category dialog of section 10 opens over the flow (top layer). On save the new tile is chosen and takes the focus, with no toast: the toast region sits under the open dialog and would be neither seen nor announced. On cancel the focus returns to the "Nouvelle catégorie" tile.
 
 ### `/transactions`
 
@@ -2242,7 +2242,7 @@ The "Ajouter une transaction" button of the top bar, on every page, is a link to
   - The whole row is a link to the edit page, named with its label, date, kind, amount and category followed by "Modifier": a phone has no room for two icon buttons per row, and Delete moves to the edit page.
   - A transfer row is not a link (no edit page) and keeps its 44 px `Trash` button.
   - Rows are separated by 1 px `line` hairlines; hover fills `control` with a 12 px radius.
-- **Delete** keeps the confirmation dialog and copy of today ("Supprimer {libellé} ?", the balance sentence, Annuler with the focus, Supprimer in `danger`). After it, the toast "Transaction supprimée." and the focus on the card heading.
+- **Delete** keeps the confirmation dialog and copy of today (Escape cancels it) ("Supprimer {libellé} ?", the balance sentence, Annuler with the focus, Supprimer in `danger`). After it, the toast "Transaction supprimée." and the focus on the card heading.
 - **Empty:** the empty state of section 25 with `ArrowsLeftRight`, "Aucune transaction pour l'instant." and the secondary button "Ajouter une transaction", which opens the flow. The sentence loses "Ajoutez la première ci-dessous": the form is no longer below.
 
 ### `/transactions/[id]/edit`
@@ -2251,7 +2251,7 @@ The "Ajouter une transaction" button of the top bar, on every page, is a link to
 - **Form card,** one column, 20 px between fields: Compte (select), Date (the picker field of section 26), Type, Montant, Libellé, Note (facultatif), Catégorie (facultatif) with its hint, Mode de paiement (facultatif), then "Enregistrer les modifications" (primary, at the left).
 - **Type** becomes a full-width segmented control of three (Dépense `ArrowUp`, Revenu `ArrowDown`, Intérêts `Percent`, 44 px), in place of the select: three choices are read at a glance and need one tap.
 - **Montant** keeps the hint "Sans signe : le type donne le sens." and shows the sign as a 20 px prefix, 40 px left padding: `−` in `text` for an expense, `+` in `positive` otherwise. The field is right aligned in other forms; here the prefix needs the left.
-- **Card "Élément prévu":** linked, the sentence "Liée à {name}, occurrence du {date}." and a 44 px secondary icon button `LinkBreak` "Détacher"; not linked, the select "Occurrence à lier" with its hint and a 44 px secondary icon button `Link` "Lier" at its right; no candidate, today's sentence. After either action the focus goes to the card heading and a toast says it.
+- **Card "Élément prévu":** linked, the sentence "Liée à {name}, occurrence du {date}." and a 44 px secondary icon button `LinkBreak` "Détacher"; not linked, the select "Occurrence à lier" with a 44 px secondary icon button `Link` "Lier" on the same row, centred on it, and the hint under both; no candidate, today's sentence. After either action the focus goes to the card heading and a toast says it.
 
 ### `/categories`
 
@@ -2295,7 +2295,7 @@ Section 10 holds, with these Brume values:
 - **Step 3:** recap rows of 56 px with 32 px discs and the "Modifier" text links; the date chips with the today bar on "Aujourd'hui"; account chips with `CreditCard` or `Coins`; the From account disabled in To (dashed); More details as the section 25 disclosure; the save button primary, 52 px, full width.
 - **Above the ceiling:** the step of section 10 with the `warning` notice of section 25, the chips, and the confirm (primary) and Annuler (secondary) buttons, 52 px, full width and stacked. Its heading takes the focus.
 - **Progress:** three 4 px segments, 4 px apart, radius 2 px, `primary` for steps reached, `control` otherwise; `aria-hidden`, since "Étape n sur 3" says it.
-- **Motion:** a step enters with opacity 0 to 1 and a 12 px slide from the right, 200 ms, `cubic-bezier(0.2, 0, 0, 1)`; the dialog uses the 200 ms entrance of section 25; the type pill slides as in section 25. Under `prefers-reduced-motion: reduce` the step and dialog motion are removed.
+- **Motion:** a step enters with opacity 0 to 1 and a 12 px slide from the right, 200 ms, `cubic-bezier(0.2, 0, 0, 1)`; the dialog uses the 200 ms entrance of section 25; the type pill slides as in section 25. Under `prefers-reduced-motion: reduce` the step slide is removed and dialogs only fade (opacity kept, movement removed).
 
 ### Measured contrast
 
@@ -2330,8 +2330,8 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`transactions.*
 
 ### Accessibility
 
-- **Focus order in the flow.** On open, phone and centred dialog: the step heading; wide: the amount field. Then, in reading order: close button, type, amount, keypad, Suivant (step 1); label, suggestions, category tiles, Retour, Suivant (step 2); recap links, Quand, Compte (or De and Vers), Plus de détails, save (step 3). Wide: type, amount, label, suggestions, tiles, Quand, Compte, details, save. The dialog traps the focus (`showModal`); Escape closes it and the focus returns to the top bar button.
-- **Announcements between steps.** "Étape n sur 3" is a polite live region; each step heading takes the focus (`tabindex="-1"`, no visible ring on a focused heading), so a screen reader reads the new step's title. The typed amount is repeated, formatted, in a hidden polite region ("48,50 €"). The rule-filled category note and the surplus heading are announced the same way. An error moves the focus to its field, which carries `aria-invalid` and `aria-describedby` to its message.
+- **Focus order in the flow.** On open, phone and centred dialog: the step heading; wide: the amount field. The close button comes first in the dialog, before the heading (Shift+Tab from it). Then, in reading order: type, amount, keypad, Suivant (step 1); label, suggestions, category tiles, Retour, Suivant (step 2); recap links, Quand, Compte (or De and Vers), Plus de détails, save (step 3). Wide: type, amount, label, suggestions, tiles, Quand, Compte, details, save. The dialog traps the focus (`showModal`); Escape closes it and the focus returns to the top bar button.
+- **Announcements between steps.** One hidden polite live region stays mounted in the dialog, outside the part that is redrawn (a region inserted with its text already in it is not announced): it says "Étape n sur 3" at each step change and the rule-filled category note. The visible "Étape n sur 3" is `aria-hidden` so it is not read twice. Each step heading takes the focus (`tabindex="-1"`, no visible ring on a focused heading), so a screen reader reads the new step's title; the surplus heading takes the focus the same way. The typed amount is repeated, formatted, in a hidden polite region ("48,50 €") that is updated in place. An error moves the focus to its field, which carries `aria-invalid` and `aria-describedby` to its message.
 - **Not by colour alone:** money in has its `+`, a transfer its named icon, "Plus tard" its word and icon, a category its name next to its dot, the colour picker its written name, statuses their words.
 - **Targets:** every button, chip, tile, key, swatch and row action is at least 44 x 44 px; fields are 48 px; keys and the flow buttons 52 px. Nothing scrolls sideways at 375 px.
 - **Names:** a phone row's link name gives the label, date, kind, amount and category; icon buttons carry their verb with the row's label, their tooltip hidden from assistive technology as in section 26.

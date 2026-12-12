@@ -160,7 +160,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:p
 .data-table td{height:56px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .data-table tbody tr:last-child td{border-bottom:0}
 .data-table .num{text-align:right}
-.data-table tbody td,.data-table tbody th,.tx-row{transition:background-color 160ms ease-out}
+.data-table tbody td,.data-table tbody th{transition:background-color 160ms ease-out}
 .cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:var(--c,transparent)}
 .in{color:var(--positive)}
 .amount{white-space:nowrap}
@@ -175,6 +175,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:p
 
 /* Transactions (section 27). The page column is the container: layouts follow it. */
 main.page{container:page/inline-size}
+.screen.page-narrow{max-width:640px}.screen.page-default{max-width:960px}
 [tabindex="-1"]:focus{outline:none}
 .screen[hidden]{display:none}
 .mock-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;padding:8px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
@@ -189,8 +190,6 @@ main.page{container:page/inline-size}
 .tx-table td:first-child{color:var(--fg-muted)}
 .tx-table .desc{display:flex;align-items:center;gap:12px}
 .tx-table .muted{color:var(--fg-muted)}
-.tx-table td:first-child,.tx-table th:first-child{padding-left:12px}
-.tx-table td:last-child,.tx-table th:last-child{padding-right:12px}
 .tx-table tbody td:first-child{border-radius:12px 0 0 12px}.tx-table tbody td:last-child{border-radius:0 12px 12px 0}
 .tx-amount i{font-size:18px;vertical-align:-3px;margin-right:4px}
 /* List, under a 1088 px page column: grouped by day, rows of 64 px. */
@@ -213,12 +212,10 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .kind-seg{--seg-count:3}
 .link-state{display:grid;gap:16px}
 .link-state p{color:var(--fg-muted)}
-.link-form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:end}
-.link-form .field{grid-column:1}
-.link-form .btn{grid-column:2;grid-row:1;align-self:end;margin-bottom:24px}
+.link-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:center}
 
 /* Categories. */
-.q-row{display:grid;grid-template-columns:minmax(0,1fr) 128px 260px 44px;grid-template-areas:"what amount select go" "rule rule rule rule" "fields fields fields fields";align-items:center;gap:8px 16px;padding:16px 0;border-top:1px solid var(--line)}
+.q-row{display:grid;grid-template-columns:minmax(0,1fr) 128px 260px 44px;grid-template-areas:"what amount select go" "rule rule rule rule" "fields fields fields fields" "error error error error";align-items:center;gap:8px 16px;padding:16px 0;border-top:1px solid var(--line)}
 .q-row:first-child{border-top:0;padding-top:0}
 .q-row:last-child{padding-bottom:0}
 .q-what{grid-area:what;min-width:0}
@@ -229,9 +226,8 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .q-rule{grid-area:rule}
 .q-fields{grid-area:fields;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:608px;padding-bottom:4px}
 .q-fields[hidden]{display:none}
-.q-error{grid-area:fields}
-@container (max-width:719px){.q-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"what amount" "select select" "rule rule" "fields fields";gap:8px 16px}.q-select{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px}.q-fields{grid-template-columns:minmax(0,1fr)}}
-.q-select-inner{display:contents}
+.q-error{grid-area:error}
+@container (max-width:719px){.q-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"what amount" "select select" "rule rule" "fields fields" "error error";gap:8px 16px}.q-select{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px}.q-fields{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:719px){.q-row .q-go{display:none}.q-select .q-go-inline{display:inline-flex}}
 .q-go-inline{display:none;align-self:center}
 .cat-list{display:grid}
@@ -303,7 +299,7 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .flow{width:100%;height:100%;max-height:none;margin:0;border-radius:0}
 .flow-head{padding:10px 8px 0 16px;min-height:64px}
 .flow-body{padding:8px 16px 24px}
-.kinds label{flex-direction:column;gap:2px;min-height:52px;padding:0 4px;font-size:12px;line-height:14px}
+.seg.kinds label{flex-direction:column;gap:2px;min-height:52px;padding:0 4px;font-size:12px;line-height:14px}
 .kinds label i{font-size:20px}
 :root{--fs-display:48px}
 }
@@ -336,7 +332,7 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .card{padding:20px;border-radius:24px}
 .bottom-clearance{height:100px}
 }
-@media(prefers-reduced-motion:reduce){.flow-step.is-entering{animation:none}[data-tip]::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.flow-step.is-entering{animation:none}.flow[open],.dialog[open]{animation:fade-in 200ms var(--ease-enter)}[data-tip]::after{transition:none}}
 </style>
 </head>
 <body>
@@ -400,6 +396,7 @@ a.tx-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 
 <dialog class="flow" id="flow" aria-labelledby="flow-title">
 <div class="flow-head"><h2 id="flow-title">Nouvelle transaction</h2><button class="icon-plain tip-end" type="button" id="flow-close" aria-label="Fermer" data-tip="Fermer"><i class="ph-light ph-x" aria-hidden="true"></i></button></div>
+<p class="sr-only" id="flow-live" aria-live="polite"></p>
 <form class="flow-body" id="flow-form" novalidate onsubmit="return false"></form>
 </dialog>
 
@@ -458,6 +455,8 @@ let TX=[
 {id:'t10',date:'2026-12-05',label:'Intérêts Livret A',acc:'la',kind:'interest',cat:'c6',mode:null,amount:312},
 {id:'t11',date:'2026-12-03',label:'Navigo',acc:'cc',kind:'expense',cat:'c3',mode:'direct_debit',amount:8640},
 {id:'t12',date:'2026-12-01',label:'Loyer',acc:'cc',kind:'expense',cat:'c2',mode:'transfer',amount:65000}];
+// The edit screen always shows Monoprix, even after it is deleted or new rows are added.
+const EDIT_TX=TX[0];
 const SUGGESTIONS=[['Monoprix','c1'],['Boulangerie',null],['Station Total','c3'],['Marché','c1'],['Pharmacie','c7'],['Cinéma','c5']];
 const state={emptyList:false,emptyQueue:false,linked:true,rules:{}};
 
@@ -495,13 +494,13 @@ body.innerHTML=`<section class="card" aria-labelledby="all-h2"><h2 id="all-h2">T
 <p class="mock-note">Maquette : la pagination de la liste reste à décider par le propriétaire (section 27, « Open for the owner »). Rien n'est coupé ici.</p></section>`;syncAmounts()}
 
 // /transactions/[id]/edit
-function renderEdit(){const t=TX[0];const kinds=['expense','income','interest'];
-const link=state.linked?`<div class="link-state" id="link-state"><p>Liée à Courses de la semaine, occurrence du 11 déc. 2026.</p><button class="btn btn-secondary btn-icon" type="button" id="unlink" aria-label="Détacher" data-tip="Détacher" style="justify-self:start"><i class="ph-light ph-link-break" aria-hidden="true"></i></button></div>`:`<div class="link-form"><div class="field"><label for="occ">Occurrence à lier</label><div class="affix"><select class="input" id="occ" aria-describedby="occ-hint"><option>Courses de la semaine, 11 déc. 2026, 25,00 €, prévue</option><option>Courses de la semaine, 4 déc. 2026, 25,00 €, en retard</option></select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div><p class="hint" id="occ-hint">Occurrences non réglées de ce compte, les plus proches de la transaction en premier. Le lien ne change pas la catégorie.</p></div><button class="btn btn-secondary btn-icon tip-end" type="button" id="link" aria-label="Lier" data-tip="Lier"><i class="ph-light ph-link" aria-hidden="true"></i></button></div>`;
+function renderEdit(){const t=EDIT_TX;const kinds=['expense','income','interest'];
+const link=state.linked?`<div class="link-state" id="link-state"><p>Liée à Courses de la semaine, occurrence du 11 déc. 2026.</p><button class="btn btn-secondary btn-icon" type="button" id="unlink" aria-label="Détacher" data-tip="Détacher" style="justify-self:start"><i class="ph-light ph-link-break" aria-hidden="true"></i></button></div>`:`<div class="field"><label for="occ">Occurrence à lier</label><div class="link-row"><div class="affix"><select class="input" id="occ" aria-describedby="occ-hint"><option>Courses de la semaine, 11 déc. 2026, 25,00 €, prévue</option><option>Courses de la semaine, 4 déc. 2026, 25,00 €, en retard</option></select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div><button class="btn btn-secondary btn-icon tip-end" type="button" id="link" aria-label="Lier" data-tip="Lier"><i class="ph-light ph-link" aria-hidden="true"></i></button></div><p class="hint" id="occ-hint">Occurrences non réglées de ce compte, les plus proches de la transaction en premier. Le lien ne change pas la catégorie.</p></div>`;
 document.getElementById('edit-body').innerHTML=`<section class="card" aria-label="Modifier Monoprix"><form class="form" onsubmit="return false" novalidate>
 <div class="field"><label for="e-acc">Compte</label><div class="affix"><select class="input" id="e-acc">${ACCOUNTS.map(a=>`<option${a.id===t.acc?' selected':''}>${a.name} (EUR)</option>`).join('')}</select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div></div>
 <div class="field"><label for="e-date">Date</label><button class="input picker" type="button" id="e-date"><span>11 déc. 2026</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></div>
 <fieldset class="seg-field"><legend>Type</legend><div class="seg is-full kind-seg" id="e-kind"><span class="seg-indicator" aria-hidden="true"></span>${kinds.map(k=>`<label><input type="radio" name="e-kind" value="${k}"${k===t.kind?' checked':''}><i class="ph-light ${KIND[k].i}" aria-hidden="true"></i>${KIND[k].w}</label>`).join('')}</div></fieldset>
-<div class="field"><label for="e-amount">Montant</label><div class="affix"><span class="prefix" id="e-sign" aria-hidden="true">−</span><input class="input is-amount has-sign" id="e-amount" inputmode="decimal" value="23,40" aria-describedby="e-amount-hint"><span class="suffix" aria-hidden="true">€</span></div><p class="hint" id="e-amount-hint">Sans signe : le type donne le sens.</p></div>
+<div class="field"><label for="e-amount">Montant</label><div class="affix"><span class="prefix" id="e-sign" aria-hidden="true">−</span><input class="input has-sign" id="e-amount" inputmode="decimal" value="23,40" aria-describedby="e-amount-hint"><span class="suffix" aria-hidden="true">€</span></div><p class="hint" id="e-amount-hint">Sans signe : le type donne le sens.</p></div>
 <div class="field"><label for="e-label">Libellé</label><input class="input" id="e-label" value="Monoprix"></div>
 <div class="field"><label for="e-note">Note <span class="opt">(facultatif)</span></label><input class="input" id="e-note"></div>
 <div class="field"><label for="e-cat">Catégorie <span class="opt">(facultatif)</span></label><div class="affix"><select class="input" id="e-cat" aria-describedby="e-cat-hint"><option>Aucun</option>${CATS.map(c=>`<option${c.id===t.cat?' selected':''}>${c.name}</option>`).join('')}</select><span class="suffix"><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div><p class="hint" id="e-cat-hint">Sans catégorie, la transaction va dans la file à catégoriser.</p></div>
@@ -553,7 +552,7 @@ function kindsHtml(name){const ks=ACCOUNTS.length>1?['expense','income','transfe
 function amountHtmlFlow(){const e=F.errors.amount;return `<div class="field" style="gap:8px"><label class="sr-only" for="amount">Montant</label><div class="amount-display${isIn()?' is-in':''}${e?' is-invalid':''}" id="amount-display"><span class="sign" aria-hidden="true">${F.kind==='transfer'?'<i class="ph-light ph-arrows-left-right"></i>':KIND[F.kind].sign}</span><input id="amount" name="amount" placeholder="0" autocomplete="off" value="${F.amount}" inputmode="${wideMq.matches?'decimal':'none'}" style="--chars:${Math.max(1,F.amount.length)}"${e?' aria-invalid="true" aria-describedby="amount-err"':''}><span class="cur" aria-hidden="true">€</span></div>${err('amount',e)}<p class="sr-only" aria-live="polite" id="amount-live">${typed()}</p></div>`}
 function keypadHtml(){return `<div class="keypad" role="group" aria-label="Pavé numérique du montant">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" type="button" data-key="${n}">${n}</button>`).join('')}<button class="key" type="button" data-key="," aria-label="Séparateur décimal">,</button><button class="key" type="button" data-key="0">0</button><button class="key" type="button" data-key="back" aria-label="Effacer"><i class="ph-light ph-backspace" aria-hidden="true"></i></button></div>`}
 function labelHtml(id='label'){const e=F.errors.label;return `<div class="field"><label for="${id}">Qu'est-ce que c'était ?</label><input class="input" id="${id}" autocomplete="off" placeholder="ex. Carrefour City" value="${F.label}"${e?' aria-invalid="true" aria-describedby="label-err"':''}>${err('label',e)}</div>
-${F.kind==='transfer'?'':`<ul class="chips" aria-label="Libellés déjà utilisés">${SUGGESTIONS.map(([s])=>`<li><button class="chip is-suggestion" type="button" data-suggest="${s}">${s}</button></li>`).join('')}</ul><p class="hint note-live" aria-live="polite" id="filled">${F.filled}</p>`}`}
+${F.kind==='transfer'?'':`<ul class="chips" aria-label="Libellés déjà utilisés">${SUGGESTIONS.map(([s])=>`<li><button class="chip is-suggestion" type="button" data-suggest="${s}">${s}</button></li>`).join('')}</ul><p class="hint note-live" id="filled">${F.filled}</p>`}`}
 function tilesHtml(name='categoryId'){if(F.kind==='transfer')return '';return `<fieldset><legend class="field-legend">Catégorie</legend><div class="tiles"><label class="tile is-later"><input type="radio" name="${name}" value=""${F.cat===''?' checked':''}><span class="disc"><i class="ph-light ph-tray" aria-hidden="true"></i></span>Plus tard</label>${CATS.map(c=>`<label class="tile"><input type="radio" name="${name}" value="${c.id}"${F.cat===c.id?' checked':''}><span class="disc"><i class="ph-light ph-${c.icon}" aria-hidden="true"></i></span>${c.name}</label>`).join('')}<button class="tile" type="button" id="new-cat"><span class="disc"><i class="ph-light ph-plus" aria-hidden="true"></i></span>Nouvelle catégorie</button></div></fieldset>`}
 function whenHtml(){const picked=F.when!==TODAY&&F.when!==YESTERDAY;return `<fieldset><legend class="field-legend">Quand</legend><div class="chips"><label class="chip today-mark"><input type="radio" name="when" value="${TODAY}"${F.when===TODAY?' checked':''}>Aujourd'hui</label><label class="chip"><input type="radio" name="when" value="${YESTERDAY}"${F.when===YESTERDAY?' checked':''}>Hier</label><label class="chip"><input type="radio" name="when" value="2026-12-04"${picked?' checked':''}><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>${picked?fmt(F.when,{day:'numeric',month:'short',year:'numeric'}):'Choisir une date'}</label></div></fieldset>`}
 const accChips=(name,sel,dis)=>`<div class="chips">${ACCOUNTS.map(a=>`<label class="chip"><input type="radio" name="${name}" value="${a.id}"${a.id===sel?' checked':''}${a.id===dis?' disabled':''}><i class="ph-light ph-${a.icon}" aria-hidden="true"></i>${a.name}</label>`).join('')}</div>`;
@@ -566,7 +565,7 @@ return `<section class="surplus" aria-labelledby="surplus-h"><h4 id="surplus-h" 
 <fieldset><legend class="field-legend">Où va le surplus ?</legend><div class="chips">${others.map(a=>`<label class="chip"><input type="radio" name="surplus" value="${a.id}"${F.surplusTo===a.id?' checked':''}>Envoyer vers ${a.name}</label>`).join('')}<label class="chip"><input type="radio" name="surplus" value="keep"${F.surplusTo==='keep'?' checked':''}>Le garder dans ${keep}</label></div></fieldset>
 <div class="surplus-actions"><button class="btn btn-primary" type="button" id="surplus-ok">${confirm}</button><button class="btn btn-secondary" type="button" id="surplus-cancel">Annuler</button></div></section>`}
 function recapHtml(){const c=cat(F.cat);const amountLine=F.kind==='transfer'?plain(minor(F.amount)):KIND[F.kind].sign+plain(minor(F.amount));
-const r1=F.edit==='amount'?`<div class="recap-editor" id="ed-amount">${kindsHtml('recapKind')}<div class="field"><label for="recapAmount">Montant</label><div class="affix"><span class="prefix${isIn()?' is-in':''}" aria-hidden="true">${KIND[F.kind].sign}</span><input class="input is-amount has-sign" id="recapAmount" inputmode="decimal" value="${F.amount}"><span class="suffix" aria-hidden="true">€</span></div></div><button class="btn btn-secondary" type="button" data-done="amount">Terminé</button></div>`:'';
+const r1=F.edit==='amount'?`<div class="recap-editor" id="ed-amount">${kindsHtml('recapKind')}<div class="field"><label for="recapAmount">Montant</label><div class="affix"><span class="prefix${isIn()?' is-in':''}" aria-hidden="true">${KIND[F.kind].sign}</span><input class="input has-sign" id="recapAmount" inputmode="decimal" value="${F.amount}"><span class="suffix" aria-hidden="true">€</span></div></div><button class="btn btn-secondary" type="button" data-done="amount">Terminé</button></div>`:'';
 const r2=F.edit==='label'?`<div class="recap-editor" id="ed-label">${labelHtml('recapLabel')}${tilesHtml('recapCat')}<button class="btn btn-secondary" type="button" data-done="label">Terminé</button></div>`:'';
 return `<div class="recap"><div class="recap-row"><span class="disc" aria-hidden="true"><i class="ph-light ${KIND[F.kind].i}"></i></span><div class="what"><p class="${isIn()?'in':''}"><span class="amount">${amountLine}</span></p><p class="detail">${KIND[F.kind].w}</p></div><button class="btn btn-link" type="button" data-edit="amount" aria-expanded="${F.edit==='amount'}" aria-controls="ed-amount" aria-label="Modifier le montant et le type">Modifier</button>${r1}</div>
 <div class="recap-row"><span class="disc" aria-hidden="true"><i class="ph-light ph-${F.kind==='transfer'?'arrows-left-right':c?c.icon:'tray'}"></i></span><div class="what"><p>${F.label||'Sans libellé'}</p><p class="detail">${F.kind==='transfer'?'Virement interne':c?c.name:'Plus tard'}</p></div><button class="btn btn-link" type="button" data-edit="label" aria-expanded="${F.edit==='label'}" aria-controls="ed-label" aria-label="Modifier le libellé et la catégorie">Modifier</button>${r2}</div></div>`}
@@ -577,23 +576,27 @@ else{const [title]=STEPS[F.step-1];let body='';
 if(F.step===1)body=`${kindsHtml('kind')}${amountHtmlFlow()}${keypadHtml()}<div class="step-nav"><button class="btn btn-primary" type="button" data-next>Suivant</button></div>`;
 if(F.step===2)body=`${labelHtml()}${tilesHtml()}<div class="step-nav"><button class="btn btn-secondary" type="button" data-back>Retour</button><button class="btn btn-primary" type="button" data-next>Suivant</button></div>`;
 if(F.step===3)body=`${recapHtml()}${whenHtml()}${accountHtml()}${saveOrSurplus()}${F.surplus?'':'<div class="step-nav"><button class="btn btn-secondary" type="button" data-back>Retour</button></div>'}`;
-form.innerHTML=`<div class="progress" aria-hidden="true">${[1,2,3].map(n=>`<span class="${n<=F.step?'is-done':''}"></span>`).join('')}</div><p class="step-of" aria-live="polite">Étape ${F.step} sur 3</p><section class="flow-step${entering?' is-entering':''}" aria-labelledby="step-h"><h3 id="step-h" tabindex="-1" style="margin-top:4px">${title}</h3>${body}</section>`}
+form.innerHTML=`<div class="progress" aria-hidden="true">${[1,2,3].map(n=>`<span class="${n<=F.step?'is-done':''}"></span>`).join('')}</div><p class="step-of" aria-hidden="true">Étape ${F.step} sur 3</p><section class="flow-step${entering?' is-entering':''}" aria-labelledby="step-h"><h3 id="step-h" tabindex="-1" style="margin-top:4px">${title}</h3>${body}</section>`}
 if(focusId){const el=document.getElementById(focusId);if(el)el.focus()}}
+// One live region stays mounted outside the re-rendered form, so its changes are announced.
+const announce=m=>{const l=document.getElementById('flow-live');l.textContent='';requestAnimationFrame(()=>{l.textContent=m})};
 function setAmount(v){F.amount=v;delete F.errors.amount;const i=document.getElementById('amount');if(i){i.value=v;i.style.setProperty('--chars',Math.max(1,v.length));i.removeAttribute('aria-invalid');document.getElementById('amount-display').classList.remove('is-invalid');document.getElementById('amount-err')?.remove();document.getElementById('amount-live').textContent=typed()}const s=document.getElementById('save');if(s)s.textContent=saveLabel()}
 // The exact-syntax rule of an amount (section 9): digits and one comma, two decimals at most.
 const clean=v=>{v=v.replace('.',',').replace(/[^0-9,]/g,'');const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'').slice(0,2);return v.replace(/^0+(?=\d)/,'')};
 function check(which){if(which.includes('amount')&&!minor(F.amount))F.errors.amount='Saisissez un montant supérieur à zéro.';if(which.includes('label')&&!F.label.trim())F.errors.label='Le libellé est obligatoire';return F.errors}
 function openFlow(from){opener=from||document.getElementById('add-btn');resetFlow(F&&{kind:F.kind,acc:F.acc,when:F.when,cat:F.cat});renderFlow();flow.showModal();(wideMq.matches?document.getElementById('amount'):document.getElementById('step-h')).focus()}
 function closeFlow(){if(flow.open)flow.close()}
-flow.addEventListener('close',()=>{if(location.hash==='#ajout')history.replaceState(null,'',prevHash||'#liste');opener?.focus()});
+// The flow pushed #ajout when it was opened by a link: closing goes back, so the history holds no duplicate.
+let flowPushed=false;
+flow.addEventListener('close',()=>{if(location.hash==='#ajout'){if(flowPushed)history.back();else history.replaceState(null,'',prevHash)}flowPushed=false;opener?.focus()});
 document.getElementById('flow-close').addEventListener('click',closeFlow);
 wideMq.addEventListener('change',()=>{if(flow.open){F.step=1;renderFlow()}});
 form.addEventListener('input',e=>{const t=e.target;
-if(t.id==='amount'||t.id==='recapAmount'){const v=clean(t.value);t.value=v;setAmount(v);if(t.id==='recapAmount'){const s=document.getElementById('save');if(s)s.textContent=saveLabel()}}
+if(t.id==='amount'||t.id==='recapAmount'){const v=clean(t.value);t.value=v;setAmount(v)}
 if(t.id==='label'||t.id==='recapLabel'){F.label=t.value;if(F.errors.label){delete F.errors.label;t.removeAttribute('aria-invalid');document.getElementById('label-err')?.remove()}}
 if(t.id==='note')F.note=t.value});
 form.addEventListener('change',e=>{const t=e.target;
-if(t.name==='kind'||t.name==='recapKind'){F.kind=t.value;F.surplus=null;renderFlow(t.name==='kind'?null:null);document.querySelector(`input[name="${t.name}"]:checked`)?.focus()}
+if(t.name==='kind'||t.name==='recapKind'){F.kind=t.value;F.surplus=null;renderFlow();document.querySelector(`input[name="${t.name}"]:checked`)?.focus()}
 if(t.name==='categoryId'||t.name==='recapCat')F.cat=t.value;
 if(t.name==='when')F.when=t.value;if(t.name==='acc')F.acc=t.value;if(t.name==='mode')F.mode=t.value;
 if(t.name==='from'){F.from=t.value;if(F.to===F.from)F.to=ACCOUNTS.find(a=>a.id!==F.from).id;renderFlow();document.querySelector('input[name="from"]:checked').focus()}
@@ -601,26 +604,26 @@ if(t.name==='to'){F.to=t.value;const s=document.getElementById('save');if(s)s.te
 if(t.name==='surplus'){F.surplusTo=t.value;renderFlow();document.querySelector('input[name="surplus"]:checked').focus()}});
 form.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.key){const k=b.dataset.key;let v=F.amount;v=k==='back'?v.slice(0,-1):clean(v+k);setAmount(v);return}
-if(b.dataset.suggest){const [s,c]=SUGGESTIONS.find(x=>x[0]===b.dataset.suggest);F.label=s;if(c){F.cat=c;F.filled=`Catégorie définie sur ${cat(c).name} par vos règles.`}delete F.errors.label;renderFlow('label');return}
-if(b.hasAttribute('data-next')){const errs=check(F.step===1?['amount']:['label']);if(Object.keys(errs).length){renderFlow(F.step===1?'amount':'label');return}F.step++;renderFlow('step-h',true);return}
-if(b.hasAttribute('data-back')){F.step--;F.surplus=null;renderFlow('step-h',true);return}
+if(b.dataset.suggest){const [s,c]=SUGGESTIONS.find(x=>x[0]===b.dataset.suggest);F.label=s;F.filled=c?`Catégorie définie sur ${cat(c).name} par vos règles.`:'';if(c)F.cat=c;delete F.errors.label;renderFlow(b.closest('.recap-editor')?'recapLabel':'label');if(c)announce(F.filled);return}
+if(b.hasAttribute('data-next')){const errs=check(F.step===1?['amount']:['label']);if(Object.keys(errs).length){renderFlow(F.step===1?'amount':'label');return}F.step++;renderFlow('step-h',true);announce(`Étape ${F.step} sur 3`);return}
+if(b.hasAttribute('data-back')){F.step--;F.surplus=null;renderFlow('step-h',true);announce(`Étape ${F.step} sur 3`);return}
 if(b.dataset.edit){F.edit=F.edit===b.dataset.edit?null:b.dataset.edit;renderFlow(F.edit==='amount'?'recapAmount':F.edit==='label'?'recapLabel':null);return}
 if(b.dataset.done){F.edit=null;renderFlow();document.querySelector(`[data-edit="${b.dataset.done}"]`).focus();return}
 if(b.id==='new-cat'){catDialogOpen(b);return}
 if(b.id==='save'){const errs=check(['amount','label']);if(Object.keys(errs).length){if(!wideMq.matches){F.step=errs.amount?1:2;renderFlow(errs.amount?'amount':'label',true)}else renderFlow(errs.amount?'amount':'label');return}
-const room=acc(F.to).room;if(F.kind==='transfer'&&room!==undefined&&minor(F.amount)>room){F.surplus={dep:room,rest:minor(F.amount)-room};F.surplusTo='lj';renderFlow('surplus-h');return}
+const room=acc(F.to).room;if(F.kind==='transfer'&&room!==undefined&&minor(F.amount)>room){F.surplus={dep:room,rest:minor(F.amount)-room};F.surplusTo=ACCOUNTS.find(a=>a.id!==F.from&&a.id!==F.to)?.id??'keep';renderFlow('surplus-h');return}
 b.setAttribute('aria-busy','true');b.textContent='En cours…';setTimeout(()=>record(),600);return}
 if(b.id==='surplus-cancel'){F.surplus=null;renderFlow('save');return}
 if(b.id==='surplus-ok'){b.setAttribute('aria-busy','true');b.textContent='En cours…';setTimeout(()=>record(),600)}});
 function record(){const t={id:'n'+Date.now(),date:F.when,label:F.label.trim(),acc:F.kind==='transfer'?F.from:F.acc,to:F.to,kind:F.kind,cat:F.kind==='transfer'?null:(F.cat||null),mode:F.kind==='transfer'?null:F.mode,amount:F.surplus&&F.surplusTo==='keep'?F.surplus.dep:minor(F.amount)};TX.unshift(t);state.emptyList=false;document.getElementById('mock-empty-list').checked=false;
-const msg=F.kind==='transfer'?'Virement enregistré.':'Transaction enregistrée.';const keep={kind:F.kind,acc:F.acc,when:F.when,cat:F.cat};closeFlow();resetFlow(keep);route();toast(msg)}
+const msg=F.kind==='transfer'?'Virement enregistré.':'Transaction enregistrée.';const keep={kind:F.kind,acc:F.acc,when:F.when,cat:F.cat};closeFlow();resetFlow(keep);showScreen(prevHash);toast(msg)}
 
 // The new-category dialog, over the flow (top layer).
 const catDialog=document.getElementById('cat-dialog');let catOpener=null;
 function catDialogOpen(from){catOpener=from;const f=document.getElementById('cat-dialog-form');f.innerHTML=`<h2 id="cat-dialog-title">Nouvelle catégorie</h2>${categoryFields('d',{icon:'tag',color:'neutral'})}<div class="dialog-actions"><button class="btn btn-secondary" type="button" id="cat-cancel">Annuler</button><button class="btn btn-primary" type="button" id="cat-add">Ajouter la catégorie</button></div>`;wireSwatches(f);catDialog.showModal();document.getElementById('d-name').focus()}
 catDialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cat-cancel')catDialog.close();
 if(b.id==='cat-add'){const name=document.getElementById('d-name').value.trim();const er=document.getElementById('d-name-err');if(!name){document.getElementById('d-name').setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Le nom de la catégorie est obligatoire</span>';document.getElementById('d-name').focus();return}
-const c={id:'c'+Date.now(),name,icon:catDialog.querySelector('input[name="d-icon"]:checked').value,color:catDialog.querySelector('input[name="d-color"]:checked').value};CATS.push(c);F.cat=c.id;catDialog.close();renderFlow();document.querySelector(`input[name="categoryId"][value="${c.id}"]`)?.focus();toast('Catégorie créée.')}});
+const c={id:'c'+Date.now(),name,icon:catDialog.querySelector('input[name="d-icon"]:checked').value,color:catDialog.querySelector('input[name="d-color"]:checked').value};CATS.push(c);F.cat=c.id;catDialog.close();renderFlow();document.querySelector(`input[name="categoryId"][value="${c.id}"]`)?.focus()}});
 catDialog.addEventListener('close',()=>{if(!document.activeElement||document.activeElement===document.body)catOpener?.focus()});
 
 // Screens follow the hash. #ajout opens the flow over the screen that was showing.
@@ -632,7 +635,8 @@ document.querySelectorAll('[data-screen-link]').forEach(a=>{a.removeAttribute('a
 document.querySelectorAll('[data-tx-nav]').forEach(a=>{if(s==='list'||s==='edit')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 document.title={list:'Transactions | Demain',edit:'Modifier la transaction | Demain',categories:'Catégories | Demain','cat-edit':'Modifier la catégorie | Demain'}[s];
 if(s==='list')renderList();if(s==='edit')renderEdit();if(s==='categories')renderCategories();if(s==='cat-edit')renderCatEdit();syncAmounts()}
-addEventListener('hashchange',()=>{route();if(location.hash!=='#ajout')scrollTo(0,0)});
+let lastHash=location.hash;
+addEventListener('hashchange',()=>{const from=lastHash;lastHash=location.hash;if(location.hash==='#ajout')flowPushed=true;route();if(location.hash!=='#ajout'&&from!=='#ajout')scrollTo(0,0)});
 
 // Toasts (section 25).
 const region=document.getElementById('toasts');
@@ -640,11 +644,11 @@ function toast(message){const t=document.createElement('div');t.className='toast
 
 // Page actions: delete with the confirmation dialog, categorize, rules, archive, reactivate.
 const confirmDialog=document.getElementById('confirm');let confirmOpener=null,onConfirm=null;
-function ask(title,text,ok,action,from){confirmOpener=from;onConfirm=action;document.getElementById('confirm-title').textContent=title;document.getElementById('confirm-text').textContent=text;document.getElementById('confirm-ok').textContent=ok;confirmDialog.showModal()}
+function ask(title,text,ok,action,from){confirmOpener=from;onConfirm=action;document.getElementById('confirm-title').textContent=title;document.getElementById('confirm-text').textContent=text;document.getElementById('confirm-ok').textContent=ok;confirmDialog.returnValue='';confirmDialog.showModal()}
 confirmDialog.addEventListener('close',()=>{if(confirmDialog.returnValue==='ok'&&onConfirm)onConfirm();else confirmOpener?.focus()});
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;
 if(b.dataset.delete){const t=TX.find(x=>x.id===b.dataset.delete);const tr=t.kind==='transfer';ask(`Supprimer ${t.label} ?`,tr?'Les deux jambes du virement sont supprimées et les soldes des deux comptes reviennent en arrière.':'La transaction est supprimée et le solde de son compte revient en arrière.','Supprimer',()=>{TX=TX.filter(x=>x!==t);renderList();toast('Transaction supprimée.');document.getElementById('all-h2')?.setAttribute('tabindex','-1');document.getElementById('all-h2')?.focus()},b)}
-if(b.id==='delete-edit')ask('Supprimer Monoprix ?','La transaction est supprimée et le solde de son compte revient en arrière.','Supprimer',()=>{TX=TX.filter(x=>x.id!=='t1');location.hash='#liste';toast('Transaction supprimée.')},b);
+if(b.id==='delete-edit')ask('Supprimer Monoprix ?','La transaction est supprimée et le solde de son compte revient en arrière.','Supprimer',()=>{TX=TX.filter(x=>x.id!=='t1');location.hash='#liste';toast('Transaction supprimée.');setTimeout(()=>{const h=document.getElementById('all-h2');h?.setAttribute('tabindex','-1');h?.focus()})},b);
 if(b.id==='e-save'){location.hash='#liste';toast('Modifications enregistrées.')}
 if(b.id==='unlink'){state.linked=false;document.getElementById('mock-linked').checked=false;renderEdit();toast('Transaction détachée de l\'élément prévu.');document.getElementById('planned-h2').focus()}
 if(b.id==='link'){state.linked=true;document.getElementById('mock-linked').checked=true;renderEdit();toast('Transaction liée à l\'élément prévu.');document.getElementById('planned-h2').focus()}
@@ -652,7 +656,7 @@ if(b.dataset.categorize){const t=TX.find(x=>x.id===b.dataset.categorize);const s
 if(!sel.value){sel.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Choisissez une catégorie</span>';sel.focus();return}
 if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');b.innerHTML='<i class="ph-light ph-circle-notch" aria-hidden="true"></i>';b.setAttribute('aria-label','Catégorisation…');
 setTimeout(()=>{const li=b.closest('.q-row');const next=li.nextElementSibling;t.cat=sel.value;delete state.rules[t.id];renderCategories();toast('Transaction catégorisée.');const target=next&&document.getElementById('q-'+next.dataset.q);(target||document.getElementById('queue-h2')).focus()},600)}
-if(b.dataset.archive){const c=CATS.find(x=>x.id===b.dataset.archive);ask(`Archiver ${c.name} ?`,'La catégorie est masquée des sélecteurs et conservée sur les transactions qui l\'ont déjà. Vous pourrez la réactiver depuis la liste des catégories archivées.','Archiver la catégorie',()=>{CATS.splice(CATS.indexOf(c),1);ARCHIVED.push(c);renderCategories();toast('Catégorie archivée.');document.getElementById('active-h2').setAttribute('tabindex','-1');document.getElementById('active-h2').focus()},b);document.getElementById('confirm-ok').className='btn btn-danger'}
+if(b.dataset.archive){const c=CATS.find(x=>x.id===b.dataset.archive);ask(`Archiver ${c.name} ?`,'La catégorie est masquée des sélecteurs et conservée sur les transactions qui l\'ont déjà. Vous pourrez la réactiver depuis la liste des catégories archivées.','Archiver la catégorie',()=>{CATS.splice(CATS.indexOf(c),1);ARCHIVED.push(c);renderCategories();toast('Catégorie archivée.');document.getElementById('active-h2').setAttribute('tabindex','-1');document.getElementById('active-h2').focus()},b)}
 if(b.dataset.reactivate){const c=ARCHIVED.find(x=>x.id===b.dataset.reactivate);ARCHIVED.splice(ARCHIVED.indexOf(c),1);CATS.push(c);renderCategories();toast('Catégorie réactivée.')}
 if(b.dataset.addCat){const n=document.getElementById('n-name');const er=document.getElementById('n-name-err');if(!n.value.trim()){n.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Le nom de la catégorie est obligatoire</span>';n.focus();return}
 CATS.push({id:'c'+Date.now(),name:n.value.trim(),icon:document.querySelector('input[name="n-icon"]:checked').value,color:document.querySelector('input[name="n-color"]:checked').value});renderCategories();toast('Catégorie créée.')}});
