@@ -1591,7 +1591,7 @@ The validation follows "Validate a draft", with these differences:
 
 These need action before the related work lands in `src/` (details in DECISIONS.md, "Open questions for the owner"):
 
-- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. The calendar, To pay and Link a transaction are drawn in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304) and wait for the owner's approval. Simulations and the comparison are drawn in [section 29](#29-brume-simulations-and-comparison) (B06, #307), which answers point 8 for them, and wait for the owner's approval. Point 1 for the other screens, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
+- **Brume redesign:** Home and Overview are approved (sections 23 and 24). The owner answered seven of the eleven points of section 22, "Open", on 10 Dec 2026 (#301). Points 1 (the inner page template), 2 and 3 are drawn in [section 25](#25-brume-components-and-inner-pages) (B02, #303), approved by the owner on 11 Dec 2026. The calendar, To pay and Link a transaction are drawn in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304) and wait for the owner's approval. Simulations and the comparison are drawn in [section 29](#29-brume-simulations-and-comparison) (B06, #307), which answers point 8 for them, approved by the owner on 12 Dec 2026. Point 1 for the other screens, 8 and 11 are drawn and approved before the screens they touch are restyled, in the order of the milestone "Brume redesign" and the epic #337 (DECISIONS.md, open question 14).
 - **Simulations:** the owner validates the rendered references of section 19 on `components.html`, with the values marked proposed (DECISIONS.md, "Simulations", and open question 12).
 - **Charts, curves:** the comparison draws monotone curves and rounded blur and bars (owner, 29 Nov 2026); the trajectory chart of section 11 and its `react/` reference still draw straight segments. Aligning it is proposed, in its own change.
 - **Simulations, comparison:** the owner validates the rendered references of section 20, with the values marked proposed (DECISIONS.md, "Simulations: comparison", and open question 13): the grouped form of diagram 2 (its patterns and bar widths, proposed in #241), the default horizon, the URL parameters, the route of the confirmation page, the tables closed by default. The refusals of #275 take the pattern of section 20 once their reasons are decided there.
@@ -1814,14 +1814,14 @@ Their layouts, behaviour, copy and measures stay. Their tokens keep their names 
 
 Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open point is drawn and approved before the related work lands in `src/`. The owner answered points 2 (in part), 4, 5, 6, 7, 9 and 10 on 10 Dec 2026 (#301); the answers are recorded in this section.
 
-1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, approved on 12 Dec 2026), and for imports and the import review in [section 28](#28-brume-imports-and-review) (B05, #306, approved on 12 Dec 2026), and for simulations and the comparison in [section 29](#29-brume-simulations-and-comparison) (B06, #307, awaiting the owner's approval). Still open: the composition of the other screens (accounts, planned items, settings), drawn with their issue.
+1. Answered for the template ([section 25](#25-brume-components-and-inner-pages), approved on 11 Dec 2026): the inner page template, dialogs, toasts, empty, error and loading states, and the system pages. Drawn for the calendar, To pay and Link a transaction in [section 26](#26-brume-calendar-to-pay-and-link) (B03, #304, awaiting the owner's approval), and for transactions, categories and the add-transaction flow in [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow) (B04, #305, approved on 12 Dec 2026), and for imports and the import review in [section 28](#28-brume-imports-and-review) (B05, #306, approved on 12 Dec 2026), and for simulations and the comparison in [section 29](#29-brume-simulations-and-comparison) (B06, #307, approved on 12 Dec 2026). Still open: the composition of the other screens (accounts, planned items, settings), drawn with their issue.
 2. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): `warning`, `negative`, `danger` and `positive`. Decided: money in keeps a green on the transaction screens (principle 2).
 3. Answered in [section 25](#25-brume-components-and-inner-pages) (approved on 11 Dec 2026): fields with a 3:1 `border-control` border, solid `surface-float` for pickers and popovers, `surface` for dialogs.
 4. Decided: a stored colour key per category ("Category marks").
 5. Decided: a Light or Dark toggle, System in Settings ("Theme").
 6. Decided: a one-year cookie, every page, tables and tooltips included ("Hide amounts").
 7. Decided: the capsule stays, in words of done ("Navigation").
-8. Answered for simulations in [section 29](#29-brume-simulations-and-comparison) (B06, #307, awaiting the owner's approval): the estimate signal is a dashed outline and a band after Today, meaning not yet real, with no visible tag. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages) and drawn on the calendar in [section 26](#26-brume-calendar-to-pay-and-link) (answered for the calendar, awaiting the owner's approval).
+8. Answered for simulations in [section 29](#29-brume-simulations-and-comparison) (B06, #307, approved on 12 Dec 2026): the estimate signal is a dashed outline and a band after Today, meaning not yet real, with no visible tag. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages) and drawn on the calendar in [section 26](#26-brume-calendar-to-pay-and-link) (answered for the calendar, awaiting the owner's approval).
 9. Decided: shown in a closed Disclosure ("The month-end chart").
 10. Decided: the page fade of section 6 stays on every page except Home and Overview ("Motion").
 11. Open: text over the mist, measured on the rendered mist.
@@ -2496,7 +2496,7 @@ The owner approved the section on #306 with these answers, all written above:
 
 ## 29. Brume: simulations and comparison
 
-**Status.** Drawn on [`../redesign/b-simulations.html`](../redesign/b-simulations.html) (B06, #307), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Reviewed by the owner on 12 Dec 2026: the menu surface was approved, the estimate signal approved with changes, the series colours and the desktop composition redrawn ("Owner decisions (2026-12-12)" below). This second pass awaits the owner's approval. It covers `/simulations` (form, table, phone list, empty state), `/simulations/[id]` (draft, its two popovers, validated), the modification forms (one-off purchase, savings goal, life event), `/simulations/settings`, `/simulations/[id]/validate` (confirmation and refusal) and `/simulations/compare` (reference plus up to three drafts). It answers point 8 of section 22, "Open", for simulations, and point 1 for these screens.
+**Status.** Drawn on [`../redesign/b-simulations.html`](../redesign/b-simulations.html) (B06, #307), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Approved by the owner on 12 Dec 2026, after a first review that approved the menu surface and the estimate signal with changes and had the series colours and the desktop composition redrawn ("Owner decisions (2026-12-12)" below; DECISIONS.md, "Redesign Brume", row "Simulations and comparison"). It covers `/simulations` (form, table, phone list, empty state), `/simulations/[id]` (draft, its two popovers, validated), the modification forms (one-off purchase, savings goal, life event), `/simulations/settings`, `/simulations/[id]/validate` (confirmation and refusal) and `/simulations/compare` (reference plus up to three drafts). It answers point 8 of section 22, "Open", for simulations, and point 1 for these screens.
 
 **How it applies.** Copy and measures stay those of [section 19](#19-simulations-scenarios-and-settings) and [section 20](#20-simulations-comparison), with their As built notes, except where this section says otherwise: the owner changed the composition of the comparison and of the settings, and some behaviours (below). Exact values not repeated here are those of the `<style>` and the script of `b-simulations.html`; `brume.css` does not change. Every figure and label is synthetic (today 29 Nov 2026, horizon 12 months). The dashed "Maquette" bar (links to every screen, "Taux manquant", "Échec d'enregistrement", "contrastes") is a preview convenience, not part of the app; the "contrastes" screen measures the pairs below live on the rendered tokens.
 
@@ -2521,7 +2521,7 @@ The owner approved the section on #306 with these answers, all written above:
 - **Choices save as soon as they change**, without a save button: the window 3 / 6 / 12 of the settings, and every choice of the comparison.
 - **Status:** a polite status line under the choice: "Enregistrement…", then `Check` 16 px and "Enregistré : {n} mois." in `text-muted` 13 px, cleared after 4 s.
 - **Error:** the previous choice is put back and the section 25 error notice appears under the choice, `role="alert"`: "Erreur : la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez." It goes away at the next choice.
-- **Not changed:** the overrides of the settings are exact-syntax amounts; they keep "Enregistrer les remplacements" until the owner decides (open below).
+- **Not changed:** the overrides of the settings are exact-syntax amounts; they keep "Enregistrer les remplacements" (owner, 12 Dec 2026).
 
 ### The "Ajouter une modification" popover (the type picker)
 
@@ -2638,7 +2638,7 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`simulations.*`
 
 ### Owner decisions (2026-12-12)
 
-The owner reviewed the first pass on #307 with these answers, all written above:
+The owner reviewed the first pass on #307 and approved the second ("approuve, a garde, b bouton"), with these answers, all written above:
 
 1. **Estimate signal:** the dashed outline and the band stay; no visible "Estimation" tag and no "Jusqu'à aujourd'hui" label, the design and the Today rule say it (replaces criterion 8 of #307).
 2. **Series colours:** taken from the logo gradient, not a violet family, and not ink only.
@@ -2649,8 +2649,5 @@ The owner reviewed the first pass on #307 with these answers, all written above:
 7. **Comparison:** updates on change, no "Mettre à jour la comparaison".
 8. **Desktop:** a real two-column composition for the comparison and the settings, with the essentials above the fold at 1440 x 900.
 9. **Choices like the window:** saved on change, with a status and an error case.
-
-### Open for the owner
-
-- The band after Today: kept as part of the approved estimate signal; to confirm, or remove it too.
-- The overrides of the settings (exact-syntax amounts): keep "Enregistrer les remplacements", or save each line when its field is left.
+10. **Band after Today:** kept (second pass, "a garde").
+11. **Overrides of the settings:** keep their save button (second pass, "b bouton").
