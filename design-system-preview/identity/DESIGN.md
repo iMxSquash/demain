@@ -2403,7 +2403,7 @@ The owner approved the section on #305 with these retouches, all written above:
 
 ### The row editor
 
-- **Table, from a 1262 px row area:** a `div role="table"` with columns `44px 40px 136px minmax(150px,1fr) 112px 120px 144px 136px 148px minmax(160px,1.2fr)`: select, line, date, label (the row header), amount, type, category, payment mode, savings account, state. Head 40 px, 13 px `text-muted`, one line; rows at least 56 px with a 1 px `line` between. Editable cells have a transparent 1 px border that turns `border-control` on hover and focus, so the table reads as text until touched.
+- **Table, from a 1262 px row area:** a `div role="table"` with columns `44px 40px 136px minmax(150px,1fr) 112px 120px 144px 136px 148px minmax(160px,1.2fr)`: select, line (the row header), date, label, amount, type, category, payment mode, savings account, state. Head 40 px, 13 px `text-muted`, one line; rows at least 56 px with a 1 px `line` between. Editable cells have a transparent 1 px border that turns `border-control` on hover, and `text` with the `focus` ring on focus, so the table reads as text until touched.
 - **Stacked, 720 to 1261 px:** each row becomes a grid of five columns, `"chk line line line line" ". label label date amount" ". type cat mode sav" ". state state state state"`, 16 px of padding, rows separated by the 1 px rule. Each cell shows its column name as a 13 px label above it (`data-label`) and takes the full field style (48 px, radius 16).
 - **Stacked, under 720 px (375 px phones):** `44px 1fr 1fr`, areas `"chk line line" "label label label" "date date amount" "type type mode" "cat cat cat" "sav sav sav" "state state state"`. "Sans objet" cells are hidden in both stacked forms.
 - **Select all, stacked:** the head row keeps only its checkbox, with the visible text "Sélectionner toutes les lignes affichées"; the other column headers stay for assistive technology but are visually hidden.
@@ -2418,7 +2418,7 @@ The owner approved the section on #305 with these retouches, all written above:
 
 ### Signalling a blocking choice
 
-- The import button of a file is blocked while a choice is missing (a row to fix, an entered payment to decide, an overflow account to choose, a reread that failed). Above it, a polite live region (`f2-blockers` in the mockup) lists each reason as the section 25 warning notice: `control` fill, radius 16, "Attention :" at 500 in `warning`, then the sentence in `text`. Colour is never the only signal: the word and the sentence say it.
+- The import button of a file is blocked while a choice is missing (a row to fix, an entered payment to decide, a reading in progress, an earlier file to import first, a reread that failed). Above it, a polite live region (`f2-blockers` in the mockup) lists each reason as the section 25 warning notice: `control` fill, radius 16, "Attention :" at 500 in `warning`, then the sentence in `text`. Colour is never the only signal: the word and the sentence say it.
 - The button stays focusable and announced: `aria-disabled="true"` with `aria-describedby` to the notices, instead of today's `disabled`, which removes it from the tab order and hides why. Pressing it does nothing while blocked. The notices go away as each choice is made, and the button becomes active with no other change.
 - **One primary per screen.** On `/imports`, "Prévisualiser" becomes primary (secondary today): it is the only action. On the review, the primary is the import button of the next file in order; every other action is secondary, including "Confirmer ce rapprochement" and "Créer les règles cochées" (primary today). "Annuler ce fichier", "Annuler" and "Retour à l'import" are secondary.
 - Inside narrow cards (under 520 px) long button labels wrap on two centred lines, 20 px leading, 12 px vertical padding, instead of overflowing.
@@ -2431,7 +2431,7 @@ The owner approved the section on #305 with these retouches, all written above:
 ### Panels after an import
 
 - **Result:** `CheckCircle` and the counts in `text` at 500, the link "Catégoriser les transactions importées".
-- **Balance check:** the field and sign control on one row (stacked under 520 px), then "Afficher l'écart" and "Enregistrer ce solde comme constaté" (secondary). The outcome is a polite status sentence ("Au 31 oct. 2026, Demain détient 8,50 € de plus que la banque.").
+- **Balance check:** the field and sign control on one row (stacked under 520 px), then "Afficher l'écart" and "Enregistrer ce solde comme contrôle de solde" (secondary). The outcome is a polite status sentence ("Au 31 oct. 2026, Demain détient 8,50 € de plus que la banque.").
 - **Planned matches:** matched items as a list with a secondary "Annuler" each; a pending group as radios (20 px ring in `border-control`, checked fills `btn` with an 8 px `on-btn` dot), the category note as a section 25 notice once an option is chosen, then "Confirmer ce rapprochement".
 - **Rule proposals:** checkboxes; a shadowed proposal carries its warning notice indented 32 px and tied by `aria-describedby`.
 - **Undo:** the replacement note, the secondary button, then the confirmation dialog of section 25 (Annuler takes the focus, the destructive action in `danger`).
@@ -2452,9 +2452,9 @@ Measured on the rendered page on 12 Dec 2026 (canvas resolution of the tokens, a
 
 | Pair | Dark | Light | Needs |
 | --- | --- | --- | --- |
-| `warning` on `control` ("Attention :" in a notice, "À confirmer :" on a stacked cell) | 9.58 | 4.95 | 4.5 |
-| `warning` on `surface` ("À confirmer :" in the table) | 10.71 | 6.00 | 4.5 |
-| `negative` on `control` (error line in a stacked cell) | 5.97 | 4.89 | 4.5 |
+| `warning` on `control` ("Attention :" in a notice) | 9.58 | 4.95 | 4.5 |
+| `warning` on `surface` ("À confirmer :" in a row's state) | 10.71 | 6.00 | 4.5 |
+| `negative` on `control` ("Erreur :" in the mapping notice) | 5.97 | 4.89 | 4.5 |
 | `text-muted` on `surface` (hints, column head, file summary) | 5.21 | 6.42 | 4.5 |
 | `text-muted` on `control` (labels and tags on a field) | 4.66 | 5.30 | 4.5 |
 | `on-positive` on `positive` (`+` pill) | 11.04 | 5.46 | 4.5 |
@@ -2477,9 +2477,9 @@ The link "Retour à l'accueil" leaves `/imports`: Imports is in the navigation c
 
 - **Focus order, `/imports`:** Compte, Fichiers, then (mapping) the raw rows region and the column selects in reading order, then "Prévisualiser". A reading error is announced by its alert.
 - **Focus order, review:** the h1 takes the focus on arrival (`tabindex="-1"`, no visible ring), then the account selects, the order card, the overflow demand (select, "Utiliser comme…", name, "Créer et utiliser…"), then each file card: disclosure, filter, bulk edit, row checkboxes and cells row by row, assertion link, entered payments, the import button, "Annuler ce fichier"; then the exit button. After an overflow choice the focus goes to the overflow status sentence; after a match confirmation, to the "Éléments planifiés" heading; the undo dialog returns the focus to its button.
-- **Announcements:** reading progress is a polite status ("Lecture du fichier 1 sur 1 : {name}"); the busy button reads "Lecture…". The mapping error is `role="alert"`. The blockers region is polite and reads each reason as it appears or leaves. The import result is a `role="status"` region. The filter count ("8 lignes affichées sur 8.") is polite.
+- **Announcements:** reading progress is a polite status ("Lecture du fichier 1 sur 1 : {name}"); the busy button reads "Lecture…". The mapping error is `role="alert"`. The blockers region is polite and is rewritten only when the list of reasons changes, so a reason is read once when it appears; while reading, the reason is the reading status itself. The import result is a `role="status"` region. The filter count ("8 lignes affichées sur 8.") is polite.
 - **Not by colour alone:** blocking choices have "Attention :" and a sentence, row states their words, errors "Erreur :", the sign its `+` or `−` glyph and name.
-- **Targets:** every button, checkbox, radio row and cell is at least 44 px high; fields 48 px. Nothing scrolls sideways at 375 px except the raw rows region, which is named and focusable.
+- **Targets:** every button, checkbox (a 44 px label around the 20 px box), radio row and cell is at least 44 px high; fields 48 px. One exception: the sign control of a savings row is 44 x 32 px, to fit its amount cell. Nothing scrolls sideways at 375 px except the raw rows region, which is named and focusable.
 - **Hide amounts** blurs shown amounts (result counts are not amounts); amount fields and cells are controls and stay readable.
 
 ### Owner decisions (2026-12-12)

@@ -19,18 +19,15 @@ ul{list-style:none}
 input,select,textarea{font:inherit;color:inherit}
 input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .page{margin:0 auto;padding:0 32px;width:100%}
-.page-narrow{max-width:704px}.page-default{max-width:1024px}.page-wide{max-width:1440px}
+.page-default{max-width:1024px}.page-wide{max-width:1440px}
 .title-row{display:grid;gap:8px;padding:8px 0 32px}
 .back-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;width:max-content;color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);border-radius:999px;padding-right:8px;transition:color 160ms ease-out}
 .back-link i{font-size:20px}
 .title-line{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
 .title-line h1{font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:300;letter-spacing:-.01em}
-.page-actions{display:flex;gap:12px;flex-wrap:wrap}
-.calendar-link{margin-top:0}
 .cards{display:grid;gap:24px}
 .card{min-width:0;background:var(--surface);border-radius:var(--radius-big);padding:28px;display:grid;gap:20px;align-content:start;container-type:inline-size}
 .card>h2,.card-head h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
-.card-head{display:flex;align-items:center;gap:12px}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:999px;font:500 var(--fs-body)/20px Outfit,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out,border-color 160ms ease-out}
 .btn i{font-size:20px}
 .btn-primary{background:var(--btn);color:var(--on-btn)}
@@ -40,11 +37,7 @@ input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid
 .btn:active{transform:scale(.97)}
 .btn[aria-busy="true"]{cursor:progress}
 .btn.btn-icon{width:44px;min-width:44px;padding:0;font-size:20px}
-.icon-plain{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;font-size:20px;color:var(--fg-muted);text-decoration:none;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
-.icon-plain:active{transform:scale(.97)}
-.icon-plain.is-danger{color:var(--negative)}
-.row-actions{display:flex;gap:4px;justify-content:flex-end}
-.seg-field legend,.field-legend{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg);padding:0;margin-bottom:8px}
+.field-legend{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg);padding:0;margin-bottom:8px}
 .seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border:1px solid var(--line-strong);background:var(--surface-glass);border-radius:999px;isolation:isolate}
 .seg-indicator{position:absolute;z-index:-1;top:4px;left:4px;height:calc(100% - 8px);width:calc((100% - 8px)/var(--seg-count,3));border-radius:999px;background:var(--btn);transform:translateX(calc(var(--active-index,0)*100%));transition:transform 200ms cubic-bezier(.23,1,.32,1)}
 .seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;color:var(--fg-muted);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:color 160ms ease-out}
@@ -62,45 +55,9 @@ input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid
 .tag i{font-size:15px}
 .tag.is-muted{color:var(--fg-muted)}
 .badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-caption);line-height:1}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
-.chip i{font-size:20px}
-.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-.chip:active{transform:scale(.97)}
-.chip:has(input:checked){background:var(--btn);color:var(--on-btn)}
-.chip:has(input:focus-visible),.chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.chip:has(input:disabled){background:transparent;border:1px dashed var(--line-strong);color:var(--fg-muted);cursor:not-allowed;transform:none}
-.chip.is-suggestion{background:transparent;border:1px dashed var(--border-control)}
-.today-mark{position:relative}
-.today-mark::after{content:"";position:absolute;left:50%;bottom:7px;width:14px;height:2px;margin-left:-7px;border-radius:1px;background:currentColor}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
-.tile{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;min-height:76px;padding:8px 4px;border:1px solid transparent;border-radius:var(--radius-control);background:var(--control);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);text-align:center;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
-.tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-.tile .disc{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:18px}
-.tile:active{transform:scale(.97)}
-.tile:has(input:checked){background:var(--btn);color:var(--on-btn)}
-.tile:has(input:checked) .disc{border-color:color-mix(in oklch,var(--on-btn) 40%,transparent)}
-.tile:has(input:focus-visible),.tile:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.tile.is-later{background:transparent;border:1px dashed var(--border-control)}
-.tile.is-later:has(input:checked){background:var(--btn);border-color:var(--btn)}
-.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:8px}
-.icon-chip{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--control);color:var(--fg);font-size:20px;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out}
-.icon-chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-.icon-chip:active{transform:scale(.97)}
-.icon-chip:has(input:checked){background:var(--btn);color:var(--on-btn)}
-.icon-chip:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
-.swatches{display:flex;flex-wrap:wrap;gap:4px}
-.swatch{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;transition:background-color 160ms ease-out}
-.swatch input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-.swatch span{width:24px;height:24px;border-radius:50%;background:var(--sw);transition:transform 120ms ease-out}
-.swatch:active span{transform:scale(.97)}
-.swatch:has(input:checked) span{outline:2px solid var(--fg);outline-offset:3px}
-.swatch:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:0}
-.swatch-value{color:var(--fg-muted)}
 .form{display:grid;gap:20px}
 .field{display:grid;gap:6px;min-width:0;align-content:start}
 .field>label,.field .label{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg)}
-.opt{color:var(--fg-muted)}
 .hint{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .error{display:flex;gap:6px;align-items:flex-start;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
 .error i{font-size:16px;margin-top:1px;flex:none}
@@ -126,14 +83,6 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:p
 .notice>i{font-size:20px;flex:none;margin-top:1px}
 .notice strong{font-weight:500}
 .notice.is-warning>i,.notice.is-warning strong{color:var(--warning)}
-.toast{display:grid;grid-template-columns:20px minmax(0,1fr) 44px;align-items:center;gap:12px;width:min(420px,100%);min-height:60px;padding:8px 8px 8px 16px;background:var(--surface-float);border:1px solid var(--line-strong);border-radius:var(--radius-control);color:var(--fg)}
-.toast>i{font-size:20px}
-.toast strong{font-weight:500}
-.toast-region{position:fixed;z-index:6;left:50%;bottom:92px;transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;gap:8px}
-.toast.is-entering{animation:toast-in 200ms var(--ease-enter)}
-.toast.is-leaving{animation:toast-out 140ms var(--ease-exit) forwards}
-@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes toast-out{to{opacity:0}}
 .dialog{width:calc(100% - 32px);max-width:420px;padding:28px;border:0;border-radius:var(--radius-big);background:var(--surface);color:var(--fg)}
 .dialog::backdrop{background:var(--backdrop)}
 .dialog[open]{animation:dialog-in 200ms var(--ease-enter)}
@@ -161,22 +110,15 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:p
 .data-table tbody tr:last-child td,.data-table tbody tr:last-child th{border-bottom:0}
 .data-table .num{text-align:right}
 .data-table tbody td,.data-table tbody th{transition:background-color 160ms ease-out}
-.cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:var(--c,transparent)}
 .in{color:var(--positive)}
 .amount{white-space:nowrap}
 .bottom-clearance{height:120px}
 [data-tip]::after{content:attr(data-tip) / "";position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translate(-50%,4px);padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-float);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:400;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms ease-out,transform 120ms ease-out}
 [data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
-.row-actions>:last-child::after,.tip-end::after{left:auto;right:0;transform:translateY(4px)}
-.row-actions>:last-child:focus-visible::after,.tip-end:focus-visible::after{transform:none}
-.picker{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
-.picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picker i{font-size:20px;color:var(--fg-muted);flex:none}
 
 main.page{container:page/inline-size}
-.screen.page-narrow{max-width:640px}.screen.page-default{max-width:960px}
+.screen.page-default{max-width:960px}
 [tabindex="-1"]:focus{outline:none}
-.screen[hidden]{display:none}
 .mock-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;padding:8px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .mock-bar a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg-muted);border-radius:4px}
 .mock-bar a[aria-current="page"]{color:var(--fg)}
@@ -194,7 +136,6 @@ main.page{container:page/inline-size}
 .intro{max-width:60ch;color:var(--fg-muted)}
 .title-row .intro{margin-top:4px}
 .imp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-items:start}
-.imp-grid .span-2{grid-column:1/-1}
 .imp-grid .is-bottom{align-self:end}
 @container (max-width:639px){.imp-grid{grid-template-columns:minmax(0,1fr)}}
 [hidden]{display:none!important}
@@ -224,7 +165,6 @@ main.page{container:page/inline-size}
 .order-list{counter-reset:file}
 .order-list li{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .order-list li:first-child{border-top:0}
-.order-list .detail{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
 .inline-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
 @container (max-width:519px){.inline-form{grid-template-columns:minmax(0,1fr)}.inline-form .btn{justify-self:start}}
 .fc{padding:24px;gap:24px}
@@ -238,7 +178,6 @@ main.page{container:page/inline-size}
 .fc-body>*+*{border-top:1px solid var(--line);padding-top:24px}
 .fc-body>.disclosure{border-bottom:0;margin-top:-12px}
 .fc-body>.disclosure+*{margin-top:-12px}
-.fc-body>.disclosure+*{border-top:1px solid var(--line)}
 .fc-body>.disclosure .disclosure-body{padding:20px 0 0}
 .zone{display:grid;gap:16px;min-width:0}
 .zone h3{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
@@ -299,6 +238,8 @@ main.page{container:page/inline-size}
 .rr-body>*{min-width:0;align-self:center}
 .rr-body>[role="cell"]:last-child{align-self:start;padding:10px 10px 0}
 .c-chk{grid-area:chk;display:grid;place-items:center;min-height:44px}
+.c-hit{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.sel-all-text{cursor:pointer}
 .c-line{grid-area:line;color:var(--fg-muted)}
 .c-date{grid-area:date}.c-label{grid-area:label}.c-amount{grid-area:amount}.c-type{grid-area:type}.c-cat{grid-area:cat}.c-mode{grid-area:mode}.c-sav{grid-area:sav}.c-state{grid-area:state;display:grid;gap:6px;justify-items:start}
 .c-na{color:var(--fg-muted);padding:0 10px}
@@ -321,7 +262,6 @@ button.cell i{font-size:18px;color:var(--fg-muted)}
 .state-info.is-error i{font-size:16px;flex:none;margin-top:1px}
 .rr-body.is-hidden{display:none}
 .stk,.sel-all-text{display:none}
-.no-row{padding:20px 0;color:var(--fg-muted)}
 @container rows (max-width:1261px){
 .rr-head{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:16px}
 .rr-head>[role="columnheader"]:not(.c-chk){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;padding:0}
@@ -349,9 +289,7 @@ button.cell i{font-size:18px;color:var(--fg-muted)}
 .imp-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @container (max-width:959px){.imp-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:519px){.imp-grid.cols-4{grid-template-columns:minmax(0,1fr)}}
-.al-table td.muted{color:var(--fg-muted)}
 .al-table tbody th{font-size:var(--fs-body);color:var(--fg);font-weight:400;text-align:left}
-.cards[hidden],.imp-accounts[hidden]{display:none}
 /* A long button label wraps in a narrow card rather than pushing it wider. */
 @container (max-width:519px){.btn{white-space:normal;text-align:center;line-height:20px;padding-block:12px}}
 .al-wrap{container:al/inline-size;min-width:0}
@@ -373,14 +311,8 @@ button.cell i{font-size:18px;color:var(--fg-muted)}
 .btn-secondary:hover{background:var(--control-fill-hover)}
 .btn-danger:hover{background:var(--danger-hover)}
 .btn-link:hover{text-decoration-thickness:2px}
-.icon-plain:hover{background:var(--hover);color:var(--fg)}
-.icon-plain.is-danger:hover{color:var(--negative)}
 [data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:400ms}
-.row-actions>:last-child:hover::after,.tip-end:hover::after{transform:none}
 .back-link:hover,.mock-bar a:hover{color:var(--fg)}
-.chip:not(:has(input:checked)):not(:has(input:disabled)):hover,.tile:not(:has(input:checked)):hover,.icon-chip:not(:has(input:checked)):hover,.key:hover{background:var(--control-fill-hover)}
-.tile.is-later:not(:has(input:checked)):hover,.chip.is-suggestion:hover{background:var(--hover)}
-.swatch:hover{background:var(--hover)}
 .seg label:not(:has(input:checked)):hover{color:var(--fg)}
 .input:not([aria-invalid="true"]):hover{border-color:var(--fg)}
 .check:not(:checked):hover{border-color:var(--fg)}
@@ -656,7 +588,6 @@ button.cell i{font-size:18px;color:var(--fg-muted)}
 </section>
 </main>
 
-<div class="toast-region" id="toasts" aria-live="polite"></div>
 
 <dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
 <form method="dialog" class="dialog-body"><h2 id="confirm-title">Annuler l'import de releve-2026-10.csv ?</h2><p>Tous les mouvements enregistrés depuis ce fichier seront supprimés, les deux jambes d'un virement comprises, et le fichier pourra être importé de nouveau. Cela ne fonctionne que si rien n'a été modifié dans ce fichier depuis l'import. Les règles, les assertions de solde et les comptes de débordement créés avec lui restent.</p><p>Ce fichier a remplacé une entrée saisie à la main. L'annuler ne fait pas revenir l'entrée : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau.</p>
@@ -702,21 +633,22 @@ const ROWS=[
 {line:6,date:'2026-11-15',label:'Loyer novembre',amount:82000,type:'expense',cat:'Logement',mode:'Virement'},
 {line:7,date:'2026-11-18',label:'STATION TOTAL',amount:5230,type:'expense',cat:'Transport',mode:'Carte'},
 {line:8,date:'2026-11-21',label:'BOULANGERIE PAUL',amount:480,type:'expense',cat:'Alimentation',mode:'Carte',confirm:'deviné : la catégorie est Alimentation (mot du vocabulaire fixe)'}];
-const state={problem:false,reading:false,overflow:null,entered:null,filter:false,selected:new Set(),done:false,cancelled:false,f1Undone:false};
+const state={problem:false,reading:false,overflow:null,entered:null,filter:false,selected:new Set()};
 
 const opts=(list,cur)=>list.map(v=>`<option${v===cur?' selected':''}>${v}</option>`).join('');
 const sel=(id,label,list,cur,extra='')=>`<span class="sel is-cell"><select class="cell" id="${id}" aria-label="${label}"${extra}>${opts(list,cur)}</select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span>`;
-function split(r){return state.overflow?`Découpage : ${eur(25000)} vers le compte Livret A ; ${eur(5000)} vers le compte ${state.overflow}`:`Découpage : ${eur(25000)} vers le compte Livret A ; ${eur(5000)} ne tient nulle part`}
+function split(){return state.overflow?`Découpage : ${amt(25000)} vers le compte Livret A ; ${amt(5000)} vers le compte ${state.overflow}`:`Découpage : ${amt(25000)} vers le compte Livret A ; ${amt(5000)} ne tient nulle part`}
+const amt=c=>`<span class="amount" data-amount>${eur(c)}</span>`;
 function rowHtml(r){
 const L=r.line,bad=state.problem&&L===7,lab=c=>`${c}, ligne ${L}`;
 const st=bad?`<p class="state-info is-error" id="p-${L}"><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Saisissez un montant comme -12,50.</span></p>`
 :`<span class="tag${r.dup?' is-muted':''}">${r.dup?'Déjà dans ce compte':'Nouvelle'}</span>`
 +(r.confirm?`<p class="state-info"><i class="ph-light ph-warning wi" aria-hidden="true"></i><strong>À confirmer :</strong> ${r.confirm}</p>`:'')
-+(r.type==='savings'?`<p class="state-info">${split(r)}</p>`:'');
++(r.type==='savings'?`<p class="state-info">${split()}</p>`:'');
 const amount=`<input class="cell is-amount" inputmode="decimal" aria-label="${lab('Montant')}" value="${bad?'52,3O':fmt(r.amount)}"${bad?` aria-invalid="true" aria-describedby="p-${L}"`:''}>`;
 const side=r.type==='savings'?`<fieldset><legend class="sr-only">Côté du montant, ligne ${L}</legend><div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label data-tip="Crédit"><input type="radio" name="side-${L}" aria-label="Crédit"${r.side==='credit'?' checked':''}><span aria-hidden="true">+</span></label><label data-tip="Débit"><input type="radio" name="side-${L}" aria-label="Débit"${r.side==='debit'?' checked':''}><span aria-hidden="true">−</span></label></div></fieldset>`:'';
 return `<div class="rr rr-body${state.filter&&!r.confirm?' is-hidden':''}" role="row" data-line="${L}">
-<div class="c-chk" role="cell"><input class="check" type="checkbox" data-select="${L}" aria-label="Sélectionner la ligne ${L}"${state.selected.has(L)?' checked':''}></div>
+<div class="c-chk" role="cell"><label class="c-hit"><input class="check" type="checkbox" data-select="${L}" aria-label="Sélectionner la ligne ${L}"${state.selected.has(L)?' checked':''}></label></div>
 <div class="c-line" role="rowheader"><span class="stk">Ligne </span>${L}</div>
 <div class="c-date" role="cell" data-label="Date"><button class="cell" type="button" aria-label="${lab('Date')}, ${day(r.date)}"><span>${day(r.date)}</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></div>
 <div class="c-label" role="cell" data-label="Libellé"><input class="cell" aria-label="${lab('Libellé')}" value="${r.label}"></div>
@@ -727,20 +659,24 @@ return `<div class="rr rr-body${state.filter&&!r.confirm?' is-hidden':''}" role=
 <div class="c-sav${r.type==='savings'?'':' c-na'}" role="cell" data-label="Compte d'épargne">${r.type==='savings'?sel('s'+L,lab("Compte d'épargne"),['Comme le fichier (Livret A)','Livret Jeune'],'Comme le fichier (Livret A)'):'Sans objet'}</div>
 <div class="c-state" role="cell" data-label="État">${st}</div></div>`}
 function renderRows(){
+if(!$('rows'))return;// file 2 already imported or cancelled
 const shown=ROWS.filter(r=>!state.filter||r.confirm);
 const allSel=shown.length&&shown.every(r=>state.selected.has(r.line)),someSel=shown.some(r=>state.selected.has(r.line));
-$('rows').innerHTML=`<div class="rr rr-head" role="row"><div class="c-chk" role="columnheader"><input class="check" type="checkbox" id="sel-all" aria-label="Sélectionner toutes les lignes affichées de releve-2026-11.csv"${allSel?' checked':''}></div><span class="sel-all-text" aria-hidden="true">Sélectionner toutes les lignes affichées</span><div role="columnheader">Ligne</div><div role="columnheader">Date</div><div role="columnheader">Libellé</div><div role="columnheader" class="num">Montant</div><div role="columnheader">Type</div><div role="columnheader">Catégorie</div><div role="columnheader">Mode de paiement</div><div role="columnheader">Compte d'épargne</div><div role="columnheader">État</div></div>`+ROWS.map(rowHtml).join('');
+$('rows').innerHTML=`<div class="rr rr-head" role="row"><div class="c-chk" role="columnheader"><label class="c-hit"><input class="check" type="checkbox" id="sel-all" aria-label="Sélectionner toutes les lignes affichées de releve-2026-11.csv"${allSel?' checked':''}></label></div><label class="sel-all-text" for="sel-all" aria-hidden="true">Sélectionner toutes les lignes affichées</label><div role="columnheader">Ligne</div><div role="columnheader">Date</div><div role="columnheader">Libellé</div><div role="columnheader" class="num">Montant</div><div role="columnheader">Type</div><div role="columnheader">Catégorie</div><div role="columnheader">Mode de paiement</div><div role="columnheader">Compte d'épargne</div><div role="columnheader">État</div></div>`+ROWS.map(rowHtml).join('');
 const a=$('sel-all');if(a)a.indeterminate=someSel&&!allSel;
 const n=state.selected.size;$('rows-status').textContent=(n?`Lignes sélectionnées : ${n}. `:'')+`${shown.length} lignes affichées sur ${ROWS.length}.`;
 $('b-apply').setAttribute('aria-disabled',String(!n));
 $('f2-summary').textContent=`8 lignes : ${state.problem?6:7} nouvelles, 1 déjà dans ce compte, ${state.problem?1:0} à corriger.`;
-renderBlockers()}
+renderBlockers();syncAmounts()}
 // The import button stays focusable (aria-disabled) and names its reasons, written as warning notices above it.
 function renderBlockers(){
+if(!$('f2-blockers'))return;
 const reasons=[];
+if(state.reading)reasons.push('Lecture du fichier 2 sur 2 : releve-2026-11.csv');
 if(state.problem)reasons.push('Corrigez les lignes signalées comme problèmes pour importer ce fichier.');
 if(!state.entered)reasons.push('Choisissez quoi faire de la ligne qui peut être une entrée saisie à la main.');
-$('f2-blockers').innerHTML=reasons.map(t=>`<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> ${t}</span></p>`).join('');
+const key=reasons.join('|');// rewrite only on change, so the live region does not repeat itself
+if($('f2-blockers').dataset.key!==key){$('f2-blockers').dataset.key=key;$('f2-blockers').innerHTML=reasons.map(t=>state.reading&&t===reasons[0]?`<p class="status-line">${t}</p>`:`<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> ${t}</span></p>`).join('')}
 const b=$('f2-import');if(reasons.length)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
 $('unplaced').hidden=!!state.overflow}
 
@@ -749,7 +685,7 @@ function route(){const h=location.hash||'#import';
 const map={'#import':'import','#import-colonnes':'import','#revue':'review','#revue-vide':'review'};const s=map[h]||'import';
 document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==`screen-${s}`);
 document.querySelectorAll('[data-screen-link]').forEach(a=>{a.toggleAttribute('aria-current',false);if('#'+a.dataset.screenLink===h)a.setAttribute('aria-current','page')});
-document.title=s==='import'?'Import | Demain':'Revoir les fichiers | Demain';
+document.title=s==='import'?'Imports · Demain':'Revoir les fichiers · Demain';
 if(s==='import'){$('mapping').hidden=h!=='#import-colonnes';const staged=h==='#import-colonnes';$('i-file-name').textContent=staged?'releve-2026-11.csv':'Aucun fichier choisi';renderImportLive()}
 if(s==='review'){const empty=h==='#revue-vide';$('review-body').hidden=empty;$('review-empty').hidden=!empty;$('review-intro').hidden=empty;if(!empty)renderRows();requestAnimationFrame(()=>$('review-h1').focus())}
 syncAmounts()}
@@ -767,7 +703,7 @@ $('import-live').innerHTML='<p class="status-line" role="status">Lecture du fich
 setTimeout(()=>{b.removeAttribute('aria-busy');b.textContent='Prévisualiser';location.hash='#revue'},900)});
 
 // Review: reading again, rows, filter, selection, blockers.
-$('mock-reading').addEventListener('change',e=>{state.reading=e.target.checked;$('review-reading').textContent=state.reading?'Lecture du fichier 2 sur 2 : releve-2026-11.csv':'';['r-account','r-savings','ov-select','ov-name'].forEach(id=>$(id).disabled=state.reading)});
+$('mock-reading').addEventListener('change',e=>{state.reading=e.target.checked;$('review-reading').textContent=state.reading?'Lecture du fichier 2 sur 2 : releve-2026-11.csv':'';['r-account','r-savings','ov-select','ov-name'].forEach(id=>{const x=$(id);if(x)x.disabled=state.reading});renderBlockers()});
 $('mock-problem').addEventListener('change',e=>{state.problem=e.target.checked;renderRows()});
 $('filter-confirm').addEventListener('change',e=>{state.filter=e.target.checked;renderRows();$('rows-region').focus()});
 document.addEventListener('change',e=>{const t=e.target;
@@ -787,7 +723,7 @@ function settleFile2(html){$('f2-body').remove();document.querySelector('#file-2
 $('f2-import').addEventListener('click',e=>{const b=e.currentTarget;if(b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');
 setTimeout(()=>settleFile2(`<p class="result"><i class="ph-light ph-check-circle" aria-hidden="true"></i><span><strong>Transactions importées : 7. Rattachées à des éléments planifiés : 1. Doublons ignorés : 1.</strong></span></p><a class="btn btn-link" href="b-transactions.html#categories" style="justify-self:start">Catégoriser les transactions importées</a>`),700)});
 $('f2-cancel').addEventListener('click',()=>settleFile2('<p class="result"><span>Annulé : rien n\'a été importé de ce fichier.</span></p>'));
-$('leave').addEventListener('click',()=>{location.hash='#revue-vide'});
+$('leave').addEventListener('click',()=>{location.hash='#import'});
 
 // File 1 panels.
 $('bc-check').addEventListener('click',()=>{$('bc-status').innerHTML='<span>Au 31 oct. 2026, Demain détient <span class="amount" data-amount>8,50 €</span> de plus que la banque.</span>';syncAmounts()});
