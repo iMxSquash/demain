@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imports · Demain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css" integrity="sha384-GzhNOdwUkh38xzoNEY1vRdLr+w8q+bXEJsd/km6Ef61w1Kfk+lself6cn14ilrpO" crossorigin="anonymous">
+<link rel="stylesheet" href="brume.css">
+<script>(()=>{let t=null;try{t=localStorage.getItem('demain-theme')}catch(e){/* storage blocked: fall back to the system theme */}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')})()</script>
+<style>
+/* Kit rules of b-components.html (section 25) used by this page, copied as they are. */
+:root{--fs-label:14px;--lh-label:20px;--fs-caption:13px;--lh-caption:18px;--fs-body:15px;--lh-body:22px;--fs-title:20px;--lh-title:28px;--fs-heading:36px;--lh-heading:40px;--fs-amount:24px;--fs-display:56px;--ease-enter:cubic-bezier(.2,0,0,1);--ease-exit:cubic-bezier(.4,0,1,1);--ease-move:cubic-bezier(.4,0,.2,1)}
+body{font-size:var(--fs-body);line-height:var(--lh-body)}
+h1,h2,h3,h4,p,ul,ol,figure,fieldset{margin:0;padding:0}
+h1,h2,h3,h4,b,strong{font-weight:inherit}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+input,select,textarea{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.page{margin:0 auto;padding:0 32px;width:100%}
+.page-default{max-width:1024px}.page-wide{max-width:1440px}
+.title-row{display:grid;gap:8px;padding:8px 0 32px}
+.back-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;width:max-content;color:var(--fg-muted);text-decoration:none;font-size:var(--fs-body);border-radius:999px;padding-right:8px;transition:color 160ms ease-out}
+.back-link i{font-size:20px}
+.title-line{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.title-line h1{font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:300;letter-spacing:-.01em}
+.cards{display:grid;gap:24px}
+.card{min-width:0;background:var(--surface);border-radius:var(--radius-big);padding:28px;display:grid;gap:20px;align-content:start;container-type:inline-size}
+.card>h2,.card-head h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:999px;font:500 var(--fs-body)/20px Outfit,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms ease-out,color 160ms ease-out,border-color 160ms ease-out}
+.btn i{font-size:20px}
+.btn-primary{background:var(--btn);color:var(--on-btn)}
+.btn-secondary{background:var(--control);color:var(--fg)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-link{min-height:44px;padding:0 2px;background:transparent;color:var(--fg);font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:4px}
+.btn:active{transform:scale(.97)}
+.btn[aria-busy="true"]{cursor:progress}
+.btn.btn-icon{width:44px;min-width:44px;padding:0;font-size:20px}
+.field-legend{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg);padding:0;margin-bottom:8px}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border:1px solid var(--line-strong);background:var(--surface-glass);border-radius:999px;isolation:isolate}
+.seg-indicator{position:absolute;z-index:-1;top:4px;left:4px;height:calc(100% - 8px);width:calc((100% - 8px)/var(--seg-count,3));border-radius:999px;background:var(--btn);transform:translateX(calc(var(--active-index,0)*100%));transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;color:var(--fg-muted);font-size:var(--fs-body);white-space:nowrap;cursor:pointer;transition:color 160ms ease-out}
+.seg label::before{content:"";position:absolute;inset:-4px 0}
+.seg label i{font-size:18px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.seg label:has(input:checked){color:var(--on-btn)}
+.seg label:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.seg:has(label:nth-of-type(2) input:checked){--active-index:1}
+.seg:has(label:nth-of-type(3) input:checked){--active-index:2}
+.seg:has(label:nth-of-type(4) input:checked){--active-index:3}
+.seg.is-full{width:100%}
+.seg.is-full label{min-height:44px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line-strong);border-radius:999px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg);white-space:nowrap}
+.tag i{font-size:15px}
+.tag.is-muted{color:var(--fg-muted)}
+.badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--control);color:var(--fg);font-size:var(--fs-caption);line-height:1}
+.form{display:grid;gap:20px}
+.field{display:grid;gap:6px;min-width:0;align-content:start}
+.field>label,.field .label{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg)}
+.hint{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.error{display:flex;gap:6px;align-items:flex-start;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--negative)}
+.error i{font-size:16px;margin-top:1px;flex:none}
+.input{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--control);color:var(--fg);font-size:var(--fs-body);line-height:20px;text-align:left;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.input::placeholder{color:var(--fg-muted);opacity:1}
+.input:focus-visible{border-color:var(--fg);outline:2px solid var(--ring);outline-offset:2px}
+.input[aria-invalid="true"]{border:2px solid var(--negative);padding:0 15px}
+.affix{position:relative}
+.affix .input{padding-right:44px}
+.affix .input.is-amount{text-align:right}
+.affix .input.has-sign{padding-left:40px;text-align:left}
+.affix .prefix{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:20px;line-height:1;color:var(--fg);pointer-events:none}
+.affix .prefix.is-in{color:var(--positive)}
+.affix .suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--fg-muted);pointer-events:none}
+.affix .suffix i{font-size:20px;display:block}
+select.input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer}
+.check-row{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;width:max-content;max-width:100%;font-size:var(--fs-body)}
+.check{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--border-control);border-radius:6px;background:var(--control);display:grid;place-items:center;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}
+.check::after{content:"";width:10px;height:6px;border:2px solid var(--on-btn);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg);opacity:0}
+.check:checked{background:var(--btn);border-color:var(--btn)}
+.check:checked::after{opacity:1}
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--radius-control);background:var(--control);color:var(--fg)}
+.notice>i{font-size:20px;flex:none;margin-top:1px}
+.notice strong{font-weight:500}
+.notice.is-warning>i,.notice.is-warning strong{color:var(--warning)}
+.dialog{width:calc(100% - 32px);max-width:420px;padding:28px;border:0;border-radius:var(--radius-big);background:var(--surface);color:var(--fg)}
+.dialog::backdrop{background:var(--backdrop)}
+.dialog[open]{animation:dialog-in 200ms var(--ease-enter)}
+.dialog[open]::backdrop{animation:fade-in 200ms var(--ease-enter)}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.dialog-body{display:grid;gap:12px}
+.dialog-body h2{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+.dialog-body>p{color:var(--fg-muted)}
+.dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:12px}
+.disclosure{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;border-radius:4px}
+.disclosure summary::-webkit-details-marker{display:none}
+.disclosure summary i{font-size:20px;color:var(--fg-muted);transition:transform 200ms var(--ease-move)}
+.disclosure[open] summary i{transform:rotate(180deg)}
+.disclosure .disclosure-body{padding:4px 0 20px;display:grid;gap:20px}
+.disclosure[open] .disclosure-body{animation:fade-in 200ms var(--ease-enter)}
+.empty{display:grid;justify-items:center;gap:16px;padding:32px 16px;text-align:center}
+.empty .empty-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:22px;color:var(--fg-muted)}
+.empty p{max-width:36ch;color:var(--fg-muted)}
+.data-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.data-table caption{text-align:left;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);padding-bottom:12px}
+.data-table th{height:40px;padding:0 12px;text-align:left;font-size:var(--fs-caption);font-weight:400;color:var(--fg-muted);border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table td{height:56px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.data-table tbody tr:last-child td,.data-table tbody tr:last-child th{border-bottom:0}
+.data-table .num{text-align:right}
+.data-table tbody td,.data-table tbody th{transition:background-color 160ms ease-out}
+.in{color:var(--positive)}
+.amount{white-space:nowrap}
+.bottom-clearance{height:120px}
+[data-tip]::after{content:attr(data-tip) / "";position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translate(-50%,4px);padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-float);color:var(--fg);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:400;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 120ms ease-out,transform 120ms ease-out}
+[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+
+main.page{container:page/inline-size}
+.screen.page-default{max-width:960px}
+[tabindex="-1"]:focus{outline:none}
+.mock-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;padding:8px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.mock-bar a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg-muted);border-radius:4px}
+.mock-bar a[aria-current="page"]{color:var(--fg)}
+.mock-bar label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.mock-bar input{width:18px;height:18px;accent-color:var(--btn);margin:0}
+.mock-note{padding:12px 16px;border:1px dashed var(--border-control);border-radius:var(--radius-control);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+
+
+/* Imports (section 28). The page column and each card are containers: layouts follow them. */
+.sel{position:relative;display:block;min-width:0}
+.sel>i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--fg-muted);pointer-events:none}
+.sel select{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.input:disabled,select.input:disabled{background:transparent;border-color:var(--line-strong);color:var(--fg-muted);cursor:not-allowed}
+.btn[aria-disabled="true"]{background:transparent;border-color:var(--line-strong);color:var(--fg-muted);cursor:not-allowed;transform:none}
+.intro{max-width:60ch;color:var(--fg-muted)}
+.title-row .intro{margin-top:4px}
+.imp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-items:start}
+.imp-grid .is-bottom{align-self:end}
+@container (max-width:639px){.imp-grid{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+.file-row{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px;cursor:pointer;justify-self:start;max-width:100%;min-width:0}
+.file-row input{position:absolute;opacity:0;width:1px;height:1px}
+.file-row:has(input:focus-visible) .btn{outline:2px solid var(--ring);outline-offset:2px}
+.file-name{color:var(--fg-muted);overflow-wrap:anywhere;min-width:0}
+.status-line{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.status-line:empty,.live:empty{display:none}
+.live{display:grid;gap:12px}
+.form-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.legend-title{font-size:var(--fs-title);line-height:var(--lh-title);padding:0;margin-bottom:8px}
+.fieldset{display:grid;gap:20px}
+.fieldset>.hint,.fieldset>.intro{margin-top:-12px}
+/* A table wider than its card scrolls inside a named, focusable region, never the page. */
+.scroll{overflow-x:auto;overscroll-behavior-x:contain;border-radius:12px}
+.scroll:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.raw-table td{color:var(--fg-muted)}
+.raw-table th:first-child,.raw-table td:first-child{padding-left:0}
+
+/* Review: accounts on the ground, the pre-file cards, the file cards. */
+.imp-accounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;max-width:960px;margin-bottom:32px}
+@container page (max-width:639px){.imp-accounts{grid-template-columns:minmax(0,1fr);margin-bottom:24px}}
+.imp-pre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.imp-pre>:only-child{grid-column:1/-1}
+@container page (max-width:1087px){.imp-pre{grid-template-columns:minmax(0,1fr)}}
+.order-list{counter-reset:file}
+.order-list li{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.order-list li:first-child{border-top:0}
+.inline-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+@container (max-width:519px){.inline-form{grid-template-columns:minmax(0,1fr)}.inline-form .btn{justify-self:start}}
+.fc{padding:24px;gap:24px}
+.fc-head{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:center}
+.fc-head>.disc{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:18px;color:var(--fg-muted)}
+.fc-head>p{grid-column:2}
+.fc-head h2{font-size:var(--fs-title);line-height:var(--lh-title);overflow-wrap:anywhere}
+.fc-head p{color:var(--fg-muted)}
+/* Every zone of a file card is a region of the card, split by a divider rule: never a card inside the card. */
+.fc-body{display:grid;gap:24px;min-width:0}
+.fc-body>*+*{border-top:1px solid var(--line);padding-top:24px}
+.fc-body>.disclosure{border-bottom:0;margin-top:-12px}
+.fc-body>.disclosure+*{margin-top:-12px}
+.fc-body>.disclosure .disclosure-body{padding:20px 0 0}
+.zone{display:grid;gap:16px;min-width:0}
+.zone h3{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:400}
+#overflow-status:empty{display:none}
+.zone h4{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted);font-weight:400}
+.zone>p:not(.status-line):not(.result){max-width:72ch}
+.zone .muted{color:var(--fg-muted)}
+.tools{display:grid;gap:16px}
+.bulk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px 16px;align-items:end}
+.bulk legend{font-size:var(--fs-label);line-height:var(--lh-label);margin-bottom:8px;padding:0}
+.bulk .hint{grid-column:1/-1;max-width:72ch}
+@container (max-width:759px){.bulk{grid-template-columns:minmax(0,1fr)}.bulk .btn{justify-self:start}}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px}
+.result{display:flex;gap:12px;align-items:flex-start}
+.result>i{font-size:20px;flex:none;margin-top:1px}
+.result strong{font-weight:500}
+.fc-foot{display:grid;gap:16px}
+.fc-actions{display:flex;flex-wrap:wrap;gap:12px}
+.notice p{min-width:0}
+.notice.is-error>i,.notice.is-error strong{color:var(--negative)}
+
+/* Radios of the review (entered payments, planned matches): a 20 px ring, the kit checkbox's border. */
+.radio-row,.check-line{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:12px 0;cursor:pointer;max-width:72ch;line-height:20px}
+.radio-row+.radio-row,.check-line+.check-line{margin-top:-8px}
+.radio{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--border-control);border-radius:50%;background:var(--control);display:grid;place-items:center;cursor:pointer;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--on-btn);opacity:0}
+.radio:checked{background:var(--btn);border-color:var(--btn)}
+.radio:checked::after{opacity:1}
+.radio:disabled{background:transparent;border-color:var(--line-strong);cursor:not-allowed}
+.radio-row .check,.check-line .check{margin-top:0}
+.choice{display:grid;gap:8px}
+.choice legend{font-size:var(--fs-body);line-height:var(--lh-body);padding:0;margin-bottom:4px}
+.choice>p{color:var(--fg-muted);max-width:72ch}
+.choice+.choice{border-top:1px solid var(--line);padding-top:16px}
+.shadowed{margin:-4px 0 8px 32px}
+.match-list li{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;min-height:64px;padding:10px 0;border-top:1px solid var(--line)}
+.match-list li:first-child{border-top:0}
+@container (max-width:599px){.match-list li{flex-direction:column;align-items:flex-start}}
+.balance-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.balance-row .affix{width:min(280px,100%)}
+.seg.is-two{--seg-count:2}
+.seg.is-sign label{min-width:52px;padding:0 12px;font-size:22px;font-weight:300}
+.seg.is-sign .seg-indicator{transition:transform 200ms cubic-bezier(.23,1,.32,1),background-color 200ms ease-out}
+.seg.is-sign:has(label:nth-of-type(1) input:checked) .seg-indicator{background:var(--positive)}
+.seg.is-sign:has(label:nth-of-type(2) input:checked) .seg-indicator{background:var(--negative)}
+.seg.is-sign label:has(input:checked){color:var(--on-positive)}
+.empty-card{padding-block:44px}
+
+/* Rows of a file: a table at a 1262 px row area and wider; under it each row stacks, keeping explicit table roles. */
+.rows-wrap{container:rows/inline-size;min-width:0}
+.rows{display:grid;font-variant-numeric:tabular-nums}
+.rr{display:grid;grid-template-columns:44px 40px 136px minmax(150px,1fr) 112px 120px 144px 136px 148px minmax(160px,1.2fr);grid-template-areas:"chk line date label amount type cat mode sav state";gap:0 8px;align-items:center}
+.rr-head{min-height:40px;white-space:nowrap;border-bottom:1px solid var(--line);font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.rr-head>*{padding:0 10px}
+.rr-head>:nth-child(-n+2){padding:0}
+.rr-body{min-height:56px;padding:6px 0;border-bottom:1px solid var(--line);align-items:start}
+.rr-body:last-child{border-bottom:0}
+.rr-body>*{min-width:0;align-self:center}
+.rr-body>[role="cell"]:last-child{align-self:start;padding:10px 10px 0}
+.c-chk{grid-area:chk;display:grid;place-items:center;min-height:44px}
+.c-hit{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.sel-all-text{cursor:pointer}
+.c-line{grid-area:line;color:var(--fg-muted)}
+.c-date{grid-area:date}.c-label{grid-area:label}.c-amount{grid-area:amount}.c-type{grid-area:type}.c-cat{grid-area:cat}.c-mode{grid-area:mode}.c-sav{grid-area:sav}.c-state{grid-area:state;display:grid;gap:6px;justify-items:start}
+.c-na{color:var(--fg-muted);padding:0 10px}
+.rr-head .num{text-align:right}
+/* In the table a cell reads as text: a transparent border until hover or focus. */
+.cell{width:100%;min-height:44px;padding:0 10px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--fg);font-size:var(--fs-body);line-height:20px;transition:border-color 160ms ease-out,background-color 160ms ease-out}
+.cell:focus-visible{border-color:var(--fg);outline:2px solid var(--ring);outline-offset:2px}
+.cell[aria-invalid="true"]{border:2px solid var(--negative);padding:0 9px}
+.cell.is-amount{text-align:right}
+select.cell{appearance:none;-webkit-appearance:none;padding-right:32px;cursor:pointer}
+.sel.is-cell>i{right:8px;font-size:18px}
+button.cell{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;cursor:pointer}
+button.cell i{font-size:18px;color:var(--fg-muted)}
+.amount-cell{display:grid;gap:6px;justify-items:end}
+.amount-cell .seg.is-sign label{min-width:44px;min-height:32px;font-size:20px}
+.state-info{font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg-muted)}
+.state-info strong{font-weight:500;color:var(--warning)}
+.state-info .wi{color:var(--warning);font-size:15px;vertical-align:-2px;margin-right:4px}
+.state-info.is-error{display:flex;gap:6px;color:var(--negative)}
+.state-info.is-error i{font-size:16px;flex:none;margin-top:1px}
+.rr-body.is-hidden{display:none}
+.stk,.sel-all-text{display:none}
+@container rows (max-width:1261px){
+.rr-head{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:16px}
+.rr-head>[role="columnheader"]:not(.c-chk){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;padding:0}
+.rr-head .sel-all-text{display:block;padding:0}
+.rr{grid-template-columns:44px repeat(4,minmax(0,1fr));grid-template-areas:"chk line line line line" ". label label date amount" ". type cat mode sav" ". state state state state";gap:8px 12px}
+.rr-body{padding:16px 0;border-bottom:0;border-top:1px solid var(--line)}
+.rr-head+.rr-body{border-top:0;padding-top:0}
+.rr-body>*{align-self:start}
+.rr-body>[role="cell"]:last-child{padding:0}
+.c-line{color:var(--fg);font-size:var(--fs-body);align-self:center!important}
+.stk{display:inline}
+[data-label]{display:grid;gap:6px}
+[data-label]::before{content:attr(data-label) / "";font-size:var(--fs-label);line-height:var(--lh-label);color:var(--fg)}
+.c-chk[data-label]::before,.c-state[data-label]::before{display:none}
+.c-na{display:none!important}
+.cell{border-color:var(--border-control);background:var(--control);min-height:48px;border-radius:var(--radius-control);padding:0 14px}
+.cell[aria-invalid="true"]{padding:0 13px}
+.sel.is-cell>i{right:14px}
+.amount-cell{grid-template-columns:minmax(0,1fr);justify-items:stretch}
+.amount-cell .seg{justify-self:start}
+}
+@container rows (max-width:719px){
+.rr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"chk line line" "label label label" "date date amount" "type type mode" "cat cat cat" "sav sav sav" "state state state"}
+}
+.imp-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container (max-width:959px){.imp-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:519px){.imp-grid.cols-4{grid-template-columns:minmax(0,1fr)}}
+.al-table tbody th{font-size:var(--fs-body);color:var(--fg);font-weight:400;text-align:left}
+/* A long button label wraps in a narrow card rather than pushing it wider. */
+@container (max-width:519px){.btn{white-space:normal;text-align:center;line-height:20px;padding-block:12px}}
+.al-wrap{container:al/inline-size;min-width:0}
+/* Under a 640 px zone the assertion table stacks like the kit's wide table: one label and value pair per column. */
+@container al (max-width:639px){
+.al-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.al-table,.al-table tbody,.al-table tr,.al-table td,.al-table th{display:block}
+.al-table caption{display:block;padding-bottom:4px}
+.al-table tr{display:grid;gap:4px;padding:16px 0;border-bottom:1px solid var(--line)}
+.al-table tbody tr:last-child{border-bottom:0}
+.al-table td,.al-table tbody th{height:auto;padding:0;border:0;white-space:normal;text-align:left}
+.al-table td[data-label]{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-caption);line-height:var(--lh-caption);color:var(--fg)}
+.al-table td[data-label]::before{content:attr(data-label) / "";color:var(--fg-muted);flex:none}
+.al-table td[data-label]:last-child{text-align:right}
+}
+
+@media (hover:hover) and (pointer:fine){
+.btn-primary:hover{background:var(--btn-hover)}
+.btn-secondary:hover{background:var(--control-fill-hover)}
+.btn-danger:hover{background:var(--danger-hover)}
+.btn-link:hover{text-decoration-thickness:2px}
+[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:400ms}
+.back-link:hover,.mock-bar a:hover{color:var(--fg)}
+.seg label:not(:has(input:checked)):hover{color:var(--fg)}
+.input:not([aria-invalid="true"]):hover{border-color:var(--fg)}
+.check:not(:checked):hover{border-color:var(--fg)}
+.data-table tbody tr:hover td,.data-table tbody tr:hover th{background:var(--control)}
+.cell:not([aria-invalid="true"]):not(:focus-visible):hover{border-color:var(--border-control)}
+.radio:not(:checked):not(:disabled):hover{border-color:var(--fg)}
+.disclosure summary:hover i{color:var(--fg)}
+}
+@media(max-width:760px){
+.page{padding:0 16px}
+.title-line h1{font-size:28px;line-height:32px}
+.title-line{align-items:flex-start;flex-direction:column}
+.title-row{padding-bottom:24px}
+.cards{gap:16px}
+.card{padding:20px;border-radius:24px}
+.bottom-clearance{height:100px}
+}
+@media(prefers-reduced-motion:reduce){.seg-indicator{transition:none}.dialog[open]{animation:fade-in 200ms var(--ease-enter)}[data-tip]::after{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1003 256"><defs><linearGradient id="db" gradientUnits="userSpaceOnUse" x1="75.92" y1="42.6" x2="159.92" y2="210.6"><stop offset="0" stop-color="#9ac6f8"/><stop offset=".45" stop-color="#bbebf6"/><stop offset="1" stop-color="#f9e1cf"/></linearGradient><radialGradient id="ds" gradientUnits="userSpaceOnUse" cx="84.32" cy="59.4" r="100.8"><stop offset="0" stop-color="#6eb1f8"/><stop offset="1" stop-color="#6eb1f8" stop-opacity="0"/></radialGradient><radialGradient id="dp" gradientUnits="userSpaceOnUse" cx="134.72" cy="101.4" r="92.4"><stop offset="0" stop-color="#f2cee1"/><stop offset="1" stop-color="#f2cee1" stop-opacity="0"/></radialGradient><radialGradient id="dr" gradientUnits="userSpaceOnUse" cx="147.32" cy="193.8" r="117.6"><stop offset="0" stop-color="#f1b28d"/><stop offset="1" stop-color="#f1b28d" stop-opacity="0"/></radialGradient></defs><path fill="url(#db)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#ds)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dp)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path fill="url(#dr)" d="M75.92 42.6A84 84 0 0 1 75.92 210.6Z"/><path class="logo-ink" d="M24.23 42.6H56.54V210.6H24.23Z"/><path class="logo-ink" d="M284.02 213.4Q267.44 213.4 254.53 205.47Q241.62 197.53 234.27 183.69Q226.92 169.85 226.92 152.5Q226.92 135 234.27 121.35Q241.62 107.7 254.57 99.88Q267.52 92.07 284.1 92.07Q297.57 92.07 307.7 97.25Q317.83 102.44 323.66 111.72V42.6H350.73V210.6H323.66V193.29Q318.22 201.16 308.63 207.28Q299.05 213.4 284.02 213.4ZM289.24 189.81Q299.46 189.81 307.26 185.05Q315.06 180.29 319.51 171.9Q323.96 163.51 323.96 152.73Q323.96 141.8 319.51 133.45Q315.06 125.09 307.26 120.37Q299.46 115.65 289.24 115.65Q279.26 115.65 271.34 120.37Q263.42 125.09 258.98 133.37Q254.53 141.65 254.53 152.58Q254.53 163.51 258.98 171.9Q263.42 180.29 271.34 185.05Q279.26 189.81 289.24 189.81ZM422.25 213.4Q404.84 213.4 391.48 205.82Q378.11 198.23 370.57 184.74Q363.03 171.24 363.03 153.42Q363.03 135.29 370.45 121.45Q377.88 107.61 391.32 99.84Q404.77 92.07 422.41 92.07Q439.52 92.07 452.34 99.57Q465.16 107.08 472.22 119.75Q479.29 132.42 479.29 148.11Q479.29 150.44 479.29 153.24Q479.29 156.03 478.9 159.15H382.68V141.47H452.08Q451.38 128.88 443.02 121.54Q434.66 114.19 422.32 114.19Q413.51 114.19 406.02 118.09Q398.53 121.99 394.08 129.75Q389.63 137.51 389.63 149.27V155.88Q389.63 167.07 394.01 175Q398.38 182.93 405.76 187.02Q413.14 191.12 422.1 191.12Q431.94 191.12 438.66 186.66Q445.38 182.21 448.66 174.69H476.02Q472.92 185.65 465.46 194.44Q458 203.22 447.05 208.31Q436.09 213.4 422.25 213.4ZM493.51 210.6V94.87H520.58V109.67Q526.18 101.41 535.28 96.74Q544.38 92.07 555.97 92.07Q569.28 92.07 578.97 97.4Q588.66 102.73 594.1 113.25Q600.39 103.36 610.97 97.71Q621.55 92.07 634.14 92.07Q656.2 92.07 668.42 105.35Q680.64 118.63 680.64 144.69V210.6H653.72V147.32Q653.72 131.41 647.56 123.22Q641.39 115.04 628.92 115.04Q616.45 115.04 608.57 124.4Q600.68 133.77 600.68 150.79V210.6H573.77V147.32Q573.77 131.41 567.45 123.22Q561.13 115.04 548.66 115.04Q536.34 115.04 528.46 124.4Q520.58 133.77 520.58 150.79V210.6ZM737.06 213.4Q723.66 213.4 714.25 208.65Q704.84 203.91 699.94 195.93Q695.04 187.96 695.04 178.63Q695.04 160.27 708.31 150.31Q721.58 140.35 743.14 140.35Q753.02 140.35 760.57 141.79Q768.13 143.23 772.88 144.79V139.43Q772.88 126.32 765.67 120.03Q758.46 113.73 746.84 113.73Q738.08 113.73 731.4 117.29Q724.72 120.85 722.92 129.84H697Q698.4 117.39 705.4 109Q712.4 100.61 723.25 96.34Q734.1 92.07 746.84 92.07Q772.25 92.07 786.1 104.64Q799.95 117.21 799.95 139.43V168.59Q799.95 177.29 801 181.41Q802.05 185.53 804.5 186.57Q806.96 187.62 811.01 187.62H812.26V210.6H806.31Q794.35 210.6 786.47 207.17Q778.59 203.74 775.34 193.6Q769.6 202.09 760.07 207.75Q750.54 213.4 737.06 213.4ZM742.68 192.35Q751.12 192.35 757.15 188.35Q763.17 184.35 766.88 177.62Q770.58 170.89 771.66 163Q766.67 161.52 759.77 160.2Q752.86 158.87 745.84 158.87Q734.53 158.87 728.44 163.73Q722.34 168.59 722.34 176.63Q722.34 183.43 727.74 187.89Q733.13 192.35 742.68 192.35ZM823.44 210.6V94.87H850.51V210.6ZM823.08 74.67V46.5H851.02V74.67ZM868 210.6V94.87H895.07V112.94Q900.75 103.28 910.71 97.67Q920.68 92.07 933.66 92.07Q954.96 92.07 966.86 105.35Q978.77 118.63 978.77 144.69V210.6H951.7V147.32Q951.7 131.41 945.19 123.22Q938.67 115.04 925.34 115.04Q912.24 115.04 903.65 124.4Q895.07 133.77 895.07 150.79V210.6Z"/></symbol></svg>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="logo-link" href="b-brume.html" aria-label="Demain, accueil"><svg class="logo" viewBox="0 0 1003 256" aria-hidden="true"><use href="#logo"/></svg></a>
+<div class="actions">
+<button class="icon-btn" id="privacy" aria-label="Masquer les montants" aria-pressed="false"><i class="ph-light ph-eye" aria-hidden="true"></i></button>
+<button class="icon-btn" id="theme" aria-label="Thème sombre" aria-pressed="true"><i class="ph-light ph-moon" aria-hidden="true"></i></button>
+<button class="icon-btn mobile-only" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+<a class="add-btn" href="b-transactions.html#ajout" id="add-btn" aria-label="Ajouter une transaction" style="text-decoration:none"><i class="ph-light ph-plus" aria-hidden="true"></i><span class="add-label">Ajouter une transaction</span></a>
+</div>
+</header>
+
+<main id="contenu" class="page page-wide">
+<nav class="mock-bar" aria-label="Écrans de la maquette">
+<span>Maquette, données fictives :</span>
+<a href="#import" data-screen-link="import">/imports</a>
+<a href="#import-colonnes" data-screen-link="import-colonnes">/imports, colonnes à indiquer</a>
+<a href="#revue" data-screen-link="revue">/imports/review</a>
+<a href="#revue-vide" data-screen-link="revue-vide">/imports/review, rien à revoir</a>
+<label><input type="checkbox" id="mock-no-account">Aucun compte</label>
+<label><input type="checkbox" id="mock-incomplete">Colonnes incomplètes</label>
+<label><input type="checkbox" id="mock-reading">Relecture en cours</label>
+<label><input type="checkbox" id="mock-problem">Ligne à corriger</label>
+</nav>
+
+<section class="screen page-default" id="screen-import" aria-labelledby="import-h1" style="margin:0 auto">
+<div class="title-row">
+<div class="title-line"><h1 id="import-h1">Importer un relevé bancaire</h1></div>
+<p class="intro">Importez un fichier CSV ou OFX exporté par votre banque. Le fichier est lu sur ce serveur et ne va nulle part ailleurs. Importer deux fois le même fichier n'ajoute rien.</p>
+</div>
+<div class="cards">
+<section class="card" id="import-card" aria-labelledby="import-h1">
+<div class="empty" id="no-account" hidden><span class="empty-icon"><i class="ph-light ph-wallet" aria-hidden="true"></i></span><p>Aucun compte actif pour l'instant. Ajoutez un compte avant d'importer.</p></div>
+<form class="form" id="import-form" novalidate onsubmit="return false">
+<div class="imp-grid">
+<div class="field"><label for="i-account">Compte</label><span class="sel"><select class="input" id="i-account"><option value="">Choisir un compte</option><option value="cc" selected>Compte courant</option><option value="la">Livret A</option><option value="lj">Livret Jeune</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><span class="label" id="i-file-label">Fichiers</span><label class="file-row"><input type="file" id="i-file" multiple accept=".csv,.ofx,.qfx,.txt" aria-labelledby="i-file-label" aria-describedby="i-file-name i-file-hint"><span class="btn btn-secondary"><i class="ph-light ph-file" aria-hidden="true"></i>Choisir un fichier</span><span class="file-name" id="i-file-name">Aucun fichier choisi</span></label><p class="hint" id="i-file-hint">CSV ou OFX, 20 Mo au plus chacun.</p></div>
+</div>
+<div class="zone" id="mapping" hidden style="border-top:1px solid var(--line);padding-top:24px;gap:24px">
+<div class="scroll" role="region" tabindex="0" aria-labelledby="raw-caption">
+<table class="data-table raw-table"><caption id="raw-caption">Premières lignes du fichier</caption>
+<thead><tr><th scope="col">Colonne 1</th><th scope="col">Colonne 2</th><th scope="col">Colonne 3</th><th scope="col">Colonne 4</th><th scope="col">Colonne 5</th></tr></thead>
+<tbody>
+<tr><td>Date opé</td><td>Libellé opération</td><td>Débit euros</td><td>Crédit euros</td><td>Référence</td></tr>
+<tr><td>03/11/2026</td><td>CARTE 02/11 MONOPRIX PARIS</td><td>48,20</td><td></td><td>CB0311A</td></tr>
+<tr><td>05/11/2026</td><td>PRLV SEPA FREE MOBILE</td><td>15,99</td><td></td><td>PR0511B</td></tr>
+<tr><td>06/11/2026</td><td>VIR SALAIRE NOVEMBRE</td><td></td><td>2 140,00</td><td>VI0611C</td></tr>
+</tbody></table>
+</div>
+<fieldset class="fieldset">
+<legend class="legend-title">Colonnes du CSV</legend>
+<p class="hint" style="font-size:var(--fs-body);line-height:var(--lh-body)">Les colonnes sont numérotées à partir de 1, de gauche à droite. Le mappage est mémorisé pour le prochain import sur ce compte.</p>
+<div class="imp-grid">
+<div class="field"><label for="m-delim">Séparateur</label><span class="sel"><select class="input" id="m-delim"><option selected>Point-virgule (;)</option><option>Virgule (,)</option><option>Tabulation</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<label class="check-row is-bottom"><input class="check" type="checkbox" checked>La première ligne contient les noms de colonnes</label>
+<div class="field"><label for="m-date">Colonne de la date</label><input class="input" id="m-date" inputmode="numeric" value="1"></div>
+<div class="field"><label for="m-datefmt">Format de la date</label><span class="sel"><select class="input" id="m-datefmt"><option selected>Jour / mois / année</option><option>Mois / jour / année</option><option>Année / mois / jour</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="m-label">Colonne du libellé</label><input class="input" id="m-label" inputmode="numeric" value="2"></div>
+<div class="field"><label for="m-kind">Montants</label><span class="sel"><select class="input" id="m-kind"><option>Une colonne de montant signé</option><option selected>Colonnes débit et crédit séparées</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="m-amount">Colonne du montant</label><input class="input" id="m-amount" inputmode="numeric"></div>
+<div class="field"><label for="m-debit">Colonne du débit</label><input class="input" id="m-debit" inputmode="numeric" value="3"></div>
+<div class="field"><label for="m-credit">Colonne du crédit</label><input class="input" id="m-credit" inputmode="numeric" value="4"></div>
+</div>
+</fieldset>
+</div>
+<div class="live" id="import-live" aria-live="polite"></div>
+<div class="form-foot"><button class="btn btn-primary" type="button" id="preview">Prévisualiser</button></div>
+</form>
+</section>
+</div>
+<div class="bottom-clearance"></div>
+</section>
+
+<section class="screen" id="screen-review" aria-labelledby="review-h1" hidden>
+<div class="title-row">
+<a class="back-link" href="#import"><i class="ph-light ph-arrow-left" aria-hidden="true"></i>Retour à l'import</a>
+<div class="title-line"><h1 id="review-h1" tabindex="-1">Vérifier les fichiers avant d'importer</h1></div>
+<p class="intro" id="review-intro">Rien n'est enregistré tant que vous n'importez pas un fichier. Modifiez n'importe quelle cellule, puis importez ou annulez chaque fichier. Les fichiers que vous n'importez pas sont laissés de côté.</p>
+</div>
+<div id="review-body">
+<p class="status-line" id="review-reading" role="status" style="margin-bottom:16px"></p>
+<div class="imp-accounts">
+<div class="field"><label for="r-account">Compte qui reçoit les fichiers</label><span class="sel"><select class="input" id="r-account" aria-describedby="r-account-hint"><option selected>Compte courant</option><option>Compte joint</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span><p class="hint" id="r-account-hint">Le changer relance la lecture des fichiers : les doublons et la devise dépendent du compte, et les modifications faites ici sont conservées quand leur ligne est toujours lue.</p></div>
+<div class="field"><label for="r-savings">Compte d'épargne</label><span class="sel"><select class="input" id="r-savings" aria-describedby="r-savings-hint"><option>Aucun compte d'épargne</option><option selected>Livret A</option><option>Livret Jeune</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span><p class="hint" id="r-savings-hint">Utilisé par chaque ligne d'épargne qui n'en nomme pas d'autre.</p></div>
+</div>
+<div class="cards">
+<div class="imp-pre" id="pre">
+<section class="card" aria-labelledby="order-h2">
+<h2 id="order-h2">Ordre de traitement</h2>
+<p class="intro">Les fichiers sont traités par date de leur premier mouvement, pour que les plafonds de dépôt soient évalués dans l'ordre du temps. Deux fichiers qui commencent le même jour gardent l'ordre de votre choix. Ce n'est pas l'ordre dans lequel vous les avez choisis.</p>
+<ol class="order-list">
+<li><span class="badge">1</span><span>releve-2026-10.csv</span></li>
+<li><span class="badge">2</span><span>releve-2026-11.csv</span></li>
+</ol>
+</section>
+<div id="overflow" style="display:grid;gap:16px">
+<div role="status" tabindex="-1" id="overflow-status"></div>
+<section class="card" id="demand" aria-labelledby="demand-h2">
+<h2 id="demand-h2">Compte de débordement de Livret A</h2>
+<p><span class="amount" data-amount>50,00 €</span> ne rentre pas dans Livret A, qui a un plafond et pas de compte de débordement. Lignes d'épargne concernées : 4. Choisissez le compte qui reçoit le surplus.</p>
+<div class="inline-form">
+<div class="field"><label for="ov-select">Compte de débordement de Livret A</label><span class="sel"><select class="input" id="ov-select" aria-describedby="ov-hint ov-err"><option value="">Choisir un compte</option><option value="lj">Livret Jeune</option><option value="ldds">LDDS</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<button class="btn btn-secondary" type="button" id="ov-choose">Utiliser comme compte de débordement</button>
+</div>
+<p class="error" id="ov-err" role="alert" hidden></p>
+<p class="hint" id="ov-hint" style="margin-top:-12px">Le compte choisi devient définitivement le compte de débordement de Livret A, à l'import d'un fichier. Fermer cette fenêtre n'enregistre rien.</p>
+<form class="fieldset" novalidate onsubmit="return false" style="border-top:1px solid var(--line);padding-top:20px">
+<fieldset class="fieldset" style="gap:20px">
+<legend class="field-legend" style="margin-bottom:0">Ou créer un compte</legend>
+<div class="inline-form">
+<div class="field"><label for="ov-name">Nom du nouveau compte</label><input class="input" id="ov-name" aria-describedby="ov-name-hint ov-name-err"></div>
+<button class="btn btn-secondary" type="button" id="ov-create">Créer et utiliser comme compte de débordement</button>
+</div>
+<p class="error" id="ov-name-err" role="alert" hidden></p>
+<p class="hint" id="ov-name-hint" style="margin-top:-12px">Un compte d'épargne en EUR, sans plafond. Il est créé à l'import d'un fichier, pas avant.</p>
+</fieldset>
+</form>
+</section>
+</div>
+</div>
+
+<section class="card fc" id="file-1" aria-labelledby="f1-h2">
+<div class="fc-head"><span class="disc" aria-hidden="true"><i class="ph-light ph-file-text"></i></span><h2 id="f1-h2" tabindex="-1">releve-2026-10.csv</h2></div>
+<div class="fc-body" id="f1-body">
+<div class="zone" role="status">
+<p class="result"><i class="ph-light ph-check-circle" aria-hidden="true"></i><span><strong>Transactions importées : 36. Rattachées à des éléments planifiés : 4. Doublons ignorés : 2.</strong></span></p>
+<a class="btn btn-link" href="b-transactions.html#categories" style="justify-self:start">Catégoriser les transactions importées</a>
+</div>
+<section class="zone f1-after" aria-labelledby="bc-h3">
+<h3 id="bc-h3">Solde à la fin du fichier</h3>
+<form class="form" style="gap:16px" novalidate onsubmit="return false">
+<div class="field"><label for="bc-amount">Solde à la fin du fichier, le 31 oct. 2026</label><p class="hint" id="bc-hint">Saisissez le solde que votre banque affiche après le dernier mouvement de ce fichier, sans signe, par exemple 1 143,88, puis choisissez + ou −.</p>
+<div class="balance-row"><div class="affix"><span class="prefix is-in" id="bc-prefix" aria-hidden="true">+</span><input class="input is-amount has-sign" id="bc-amount" inputmode="decimal" value="1 143,88" aria-describedby="bc-hint"><span class="suffix" aria-hidden="true">€</span></div>
+<fieldset><legend class="sr-only">Sens du solde</legend><div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label data-tip="Crédit"><input type="radio" name="bc-side" value="credit" aria-label="Crédit" checked><span aria-hidden="true">+</span></label><label data-tip="Débit"><input type="radio" name="bc-side" value="debit" aria-label="Débit"><span aria-hidden="true">−</span></label></div></fieldset></div></div>
+<div class="fc-actions"><button class="btn btn-secondary" type="button" id="bc-check">Afficher l'écart</button><button class="btn btn-secondary" type="button" id="bc-record">Enregistrer ce solde comme contrôle de solde</button></div>
+</form>
+<p class="result" role="status" id="bc-status"><span>Au 31 oct. 2026, Demain détient <span class="amount" data-amount>8,50 €</span> de plus que la banque.</span></p>
+</section>
+<section class="zone f1-after" aria-labelledby="pm-h3">
+<h3 id="pm-h3" tabindex="-1">Éléments planifiés</h3>
+<h4>Rapprochés d'éléments planifiés</h4>
+<ul class="match-list" id="pm-list">
+<li><span>Free Mobile, 5 oct. 2026, <span class="amount" data-amount>15,99 €</span> : rapproché de Forfait mobile, planifié le 5 oct. 2026</span><button class="btn btn-secondary" type="button" data-undo-match aria-label="Annuler le rapprochement de Free Mobile">Annuler</button></li>
+<li><span>Loyer octobre, 15 oct. 2026, <span class="amount" data-amount>820,00 €</span> : rapproché de Loyer, planifié le 15 oct. 2026</span><button class="btn btn-secondary" type="button" data-undo-match aria-label="Annuler le rapprochement de Loyer octobre">Annuler</button></li>
+</ul>
+<div id="pm-confirm" style="display:grid;gap:16px">
+<h4>À confirmer</h4>
+<p class="muted">Rien n'est appliqué tant que vous n'avez pas choisi un élément planifié et confirmé.</p>
+<form class="form" style="gap:16px" novalidate onsubmit="return false">
+<fieldset class="choice">
+<legend>Rapprochements possibles, groupe 1</legend>
+<label class="radio-row"><input class="radio" type="radio" name="pm-1" value="home">Assurance habitation, planifié le 20 oct. 2026 (transaction PRLV MAIF, 21 oct. 2026, <span class="amount" data-amount>24,90 €</span>)</label>
+<label class="radio-row"><input class="radio" type="radio" name="pm-1" value="car">Assurance auto, planifié le 22 oct. 2026 (transaction PRLV MAIF, 21 oct. 2026, <span class="amount" data-amount>24,90 €</span>)</label>
+<label class="radio-row"><input class="radio" type="radio" name="pm-1" value="none" checked>Laisser sans rapprochement</label>
+</fieldset>
+<p class="notice is-warning" id="pm-note" hidden><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> Confirmer donne à la transaction la catégorie de l'élément planifié. Ensuite, ce fichier ne pourra plus être annulé en entier : l'annulation de l'import est refusée dès qu'une catégorie a changé.</span></p>
+<div class="fc-actions"><button class="btn btn-secondary" type="button" id="pm-go">Confirmer ce rapprochement</button></div>
+</form>
+</div>
+<p class="status-line" role="status" id="pm-status"></p>
+</section>
+<section class="zone f1-after" aria-labelledby="rp-h3">
+<h3 id="rp-h3">Règles à créer depuis ce fichier</h3>
+<form class="form" style="gap:16px" novalidate onsubmit="return false">
+<p class="muted">Chaque case est une règle pour ce compte : quand le libellé est exactement le texte affiché, la catégorie est celle affichée. Rien n'est créé tant que vous n'enregistrez pas.</p>
+<fieldset class="choice"><legend class="field-legend" style="font-size:var(--fs-label);margin-bottom:0">Règles suggérées</legend>
+<label class="check-line"><input class="check" type="checkbox" name="rp">Le libellé « CARTE MONOPRIX » donne la catégorie Courses</label>
+<label class="check-line"><input class="check" type="checkbox" name="rp" aria-describedby="rp-shadow">Le libellé « PRLV EDF » donne la catégorie Énergie</label>
+<p class="notice is-warning shadowed" id="rp-shadow"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> Une règle existante correspond déjà à ce libellé et donne la catégorie Logement. Elle est évaluée en premier, donc cette nouvelle règle ne s'appliquerait jamais tant que vous ne la remontez pas dans la liste des règles.</span></p>
+</fieldset>
+<div class="fc-actions"><button class="btn btn-secondary" type="button" id="rp-go">Créer les règles cochées</button></div>
+</form>
+<p class="status-line" role="status" id="rp-status"></p>
+</section>
+<section class="zone" aria-labelledby="undo-h3">
+<h3 id="undo-h3">Annuler cet import</h3>
+<p class="muted" id="undo-note">Ce fichier a remplacé une entrée saisie à la main. L'annuler ne fait pas revenir l'entrée : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau.</p>
+<button class="btn btn-secondary" type="button" id="undo-open" style="justify-self:start">Annuler cet import<span class="sr-only"> du fichier releve-2026-10.csv</span></button>
+<p class="result" role="status" id="undo-status"></p>
+</section>
+</div>
+</section>
+
+<section class="card fc" id="file-2" aria-labelledby="f2-h2">
+<div class="fc-head"><span class="disc" aria-hidden="true"><i class="ph-light ph-file-text"></i></span><h2 id="f2-h2" tabindex="-1">releve-2026-11.csv</h2>
+<p id="f2-summary">8 lignes : 7 nouvelles, 1 déjà dans ce compte, 0 à corriger.</p>
+<p>2 lignes à confirmer : leur type a été deviné avec peu d'indices.</p></div>
+<div class="fc-body" id="f2-body">
+<details class="disclosure"><summary>Colonnes de ce fichier<i class="ph-light ph-caret-down" aria-hidden="true"></i></summary>
+<div class="disclosure-body"><p class="hint" style="font-size:var(--fs-body);line-height:var(--lh-body);max-width:72ch">Choisissez quelle colonne contient chaque information. En changer une relit le fichier : les modifications faites sur ses lignes (texte, type, catégorie, compte d'épargne) sont conservées, ligne par ligne, et une modification dont la ligne n'existe plus dans la nouvelle lecture est abandonnée et comptée. Une colonne n'est proposée qu'à un seul rôle à la fois : pour la déplacer, mettez d'abord le rôle qui la tient sur « Aucune colonne ».</p>
+<div class="imp-grid cols-4">
+<div class="field"><label for="cr-type">Colonne du type</label><span class="sel"><select class="input" id="cr-type"><option selected>Aucune colonne</option><option>Colonne 5 : Référence</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="cr-mode">Colonne du mode de paiement</label><span class="sel"><select class="input" id="cr-mode"><option selected>Aucune colonne</option><option>Colonne 5 : Référence</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="cr-cat">Colonne de la catégorie</label><span class="sel"><select class="input" id="cr-cat"><option selected>Aucune colonne</option><option>Colonne 5 : Référence</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="cr-desc">Colonne de la description</label><span class="sel"><select class="input" id="cr-desc"><option selected>Aucune colonne</option><option>Colonne 5 : Référence</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+</div></div></details>
+<div class="tools">
+<div class="toolbar"><label class="check-row"><input class="check" type="checkbox" id="filter-confirm">Afficher seulement les lignes à confirmer (2)</label><p class="status-line" role="status" id="rows-status">8 lignes affichées sur 8.</p></div>
+<fieldset class="bulk">
+<legend>Modifier les lignes sélectionnées</legend>
+<p class="hint">Sélectionnez d'abord des lignes dans le tableau. Un champ laissé sur « Ne pas changer » reste tel quel. Une ligne d'épargne n'a pas de catégorie, et une ligne d'un autre type n'a pas de compte d'épargne. Changer le type applique les mêmes règles que sur une ligne.</p>
+<div class="field"><label for="b-type">Type</label><span class="sel"><select class="input" id="b-type"><option selected>Ne pas changer</option><option>Dépense</option><option>Revenu</option><option>Épargne</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="b-cat">Catégorie</label><span class="sel"><select class="input" id="b-cat"><option selected>Ne pas changer</option><option>Sans catégorie</option><option>Courses</option><option>Logement</option><option>Transport</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<div class="field"><label for="b-sav">Compte d'épargne</label><span class="sel"><select class="input" id="b-sav"><option selected>Ne pas changer</option><option>Comme le fichier (Livret A)</option><option>Livret Jeune</option></select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span></div>
+<button class="btn btn-secondary" type="button" id="b-apply" aria-disabled="true">Appliquer aux lignes sélectionnées</button>
+</fieldset>
+</div>
+<p class="notice is-warning" id="unplaced"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> Une partie d'une ligne d'épargne ne tient nulle part dans la chaîne de débordement : ce fichier sera refusé tel quel.</span></p>
+<div class="rows-wrap">
+<div class="scroll" role="region" tabindex="0" aria-label="Lignes de releve-2026-11.csv" id="rows-region">
+<div class="rows" role="table" aria-label="Lignes de releve-2026-11.csv" id="rows"></div>
+</div>
+</div>
+<section class="zone" aria-labelledby="al-h3">
+<h3 id="al-h3">Soldes constatés dans les dates de ce fichier</h3>
+<p aria-live="polite">1 sur 2 soldes constatés concordent</p>
+<div class="al-wrap"><div class="scroll" role="region" tabindex="0" aria-label="Soldes constatés dans les dates de releve-2026-11.csv, tableau défilable">
+<table class="data-table al-table" role="table"><caption>Soldes constatés dans les dates de releve-2026-11.csv : le solde de la banque, le solde que Demain calcule une fois ce fichier enregistré, et l'écart. Tolérance zéro : toute différence est un écart.</caption>
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Compte</th><th scope="col" role="columnheader">Date (fin de journée)</th><th scope="col" role="columnheader" class="num">Solde de la banque</th><th scope="col" role="columnheader" class="num">Solde calculé</th><th scope="col" role="columnheader">Écart</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Compte courant</th><td role="cell" data-label="Date (fin de journée)">10 nov. 2026</td><td role="cell" class="num" data-label="Solde de la banque"><span class="amount" data-amount>1 532,18 €</span></td><td role="cell" class="num" data-label="Solde calculé"><span class="amount" data-amount>1 532,18 €</span></td><td role="cell" class="muted" data-label="Écart">Aucun écart</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Compte courant</th><td role="cell" data-label="Date (fin de journée)">20 nov. 2026</td><td role="cell" class="num" data-label="Solde de la banque"><span class="amount" data-amount>742,60 €</span></td><td role="cell" class="num" data-label="Solde calculé"><span class="amount" data-amount>730,20 €</span></td><td role="cell" data-label="Écart"><span class="amount" data-amount>12,40 €</span> : la banque affiche plus que Demain</td></tr>
+</tbody></table>
+</div></div>
+</section>
+<section class="zone" aria-labelledby="ep-h3">
+<h3 id="ep-h3">Entrées déjà marquées comme payées</h3>
+<p class="muted">Ces lignes du fichier ressemblent à des paiements que vous avez déjà marqués comme payés. Remplacez votre entrée par la ligne bancaire, ou gardez les deux : garder les deux compte le mouvement deux fois.</p>
+<fieldset class="choice">
+<legend>Ligne 6 : Loyer novembre, 15 nov. 2026, <span class="amount" data-amount>820,00 €</span></legend>
+<p>Vous avez marqué Loyer du 15 nov. 2026 comme payé le 14 nov. 2026 (<span class="amount" data-amount>820,00 €</span>).</p>
+<label class="radio-row"><input class="radio" type="radio" name="ep-6" value="replace">Remplacer mon entrée par cette ligne bancaire</label>
+<label class="radio-row"><input class="radio" type="radio" name="ep-6" value="keep">Garder les deux</label>
+</fieldset>
+<p class="muted">La ligne bancaire reprend l'occurrence de l'entrée, sa catégorie si la ligne n'en a pas, et sa description si la ligne n'en a pas.</p>
+<p class="muted" id="ep-undo-note" hidden>Si vous annulez ce fichier plus tard, une entrée remplacée ne revient pas : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau.</p>
+</section>
+<div class="fc-foot">
+<div class="live" id="f2-blockers" aria-live="polite"></div>
+<div class="fc-actions"><button class="btn btn-primary" type="button" id="f2-import" aria-describedby="f2-blockers">Importer ce fichier</button><button class="btn btn-secondary" type="button" id="f2-cancel">Annuler ce fichier</button></div>
+</div>
+</div>
+<div class="live" role="status" id="f2-outcome"></div>
+</section>
+</div>
+<div style="margin-top:24px"><button class="btn btn-secondary" type="button" id="leave">Annuler</button></div>
+</div>
+<section class="cards" id="review-empty" hidden>
+<div class="card empty-card"><div class="empty"><span class="empty-icon"><i class="ph-light ph-upload-simple" aria-hidden="true"></i></span><p>Aucun fichier à revoir. Choisissez les fichiers sur la page d'import.</p><a class="btn btn-secondary" href="#import">Retour à l'import</a></div></div>
+</section>
+<div class="bottom-clearance"></div>
+</section>
+</main>
+
+
+<dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
+<form method="dialog" class="dialog-body"><h2 id="confirm-title">Annuler l'import de releve-2026-10.csv ?</h2><p>Tous les mouvements enregistrés depuis ce fichier seront supprimés, les deux jambes d'un virement comprises, et le fichier pourra être importé de nouveau. Cela ne fonctionne que si rien n'a été modifié dans ce fichier depuis l'import. Les règles, les assertions de solde et les comptes de débordement créés avec lui restent.</p><p>Ce fichier a remplacé une entrée saisie à la main. L'annuler ne fait pas revenir l'entrée : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau.</p>
+<div class="dialog-actions"><button class="btn btn-secondary" value="cancel" autofocus>Annuler</button><button class="btn btn-danger" value="ok">Supprimer les mouvements de ce fichier</button></div></form>
+</dialog>
+
+
+<nav class="nav-float desktop-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i>Aperçu</a>
+<a class="nav-item" href="b-calendar.html"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>Calendrier</a>
+<a class="nav-item" href="b-transactions.html"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i>Transactions</a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i>Comptes</a>
+<a class="nav-item" href="#import" aria-current="page"><i class="ph-light ph-upload-simple" aria-hidden="true"></i>Imports</a>
+<a class="nav-item" href="#"><i class="ph-light ph-calendar-check" aria-hidden="true"></i>Prévu</a>
+<a class="nav-item" href="#"><i class="ph-light ph-chart-line" aria-hidden="true"></i>Simulations</a>
+<span class="nav-separator" aria-hidden="true"></span>
+<button class="settings-btn" aria-label="Réglages"><i class="ph-light ph-gear-six" aria-hidden="true"></i></button>
+</nav>
+<nav class="nav-float mobile-nav" aria-label="Navigation principale">
+<a class="nav-item" href="b-dashboard.html"><i class="ph-light ph-squares-four" aria-hidden="true"></i><span>Aperçu</span></a>
+<a class="nav-item" href="b-calendar.html"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i><span>Calendrier</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-wallet" aria-hidden="true"></i><span>Comptes</span></a>
+<a class="nav-item" href="#"><i class="ph-light ph-chart-line" aria-hidden="true"></i><span>Simulations</span></a>
+</nav>
+
+<script>
+const root=document.documentElement;
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+// U+202F renders too narrow in Outfit: a no-break space keeps the digits apart (anti-slop, French figures).
+const fmt=m=>nf.format(m/100).replace(/[  ]/g,' ');
+const eur=m=>fmt(m)+' €';
+const day=iso=>new Date(iso+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}).replace(/ /g,' ');
+const TYPES={expense:'Dépense',income:'Revenu',savings:'Épargne'};
+const CATS=['Sans catégorie','Courses','Abonnements','Logement','Transport','Santé','Alimentation'];
+const MODES=['Aucun','Carte','Virement','Prélèvement'];
+const ROWS=[
+{line:1,date:'2026-11-03',label:'CARTE MONOPRIX',amount:4820,type:'expense',cat:'Courses',mode:'Carte'},
+{line:2,date:'2026-11-05',label:'PRLV FREE MOBILE',amount:1599,type:'expense',cat:'Abonnements',mode:'Prélèvement',dup:true},
+{line:3,date:'2026-11-06',label:'VIR SALAIRE NOVEMBRE',amount:214000,type:'income',cat:'Sans catégorie',mode:'Virement'},
+{line:4,date:'2026-11-08',label:'VIR LIVRET A',amount:30000,type:'savings',mode:'Virement',side:'debit'},
+{line:5,date:'2026-11-12',label:'PHARMACIE DU MARCHE',amount:1240,type:'expense',cat:'Santé',mode:'Carte',confirm:'deviné d\'après le signe du montant : une dépense'},
+{line:6,date:'2026-11-15',label:'Loyer novembre',amount:82000,type:'expense',cat:'Logement',mode:'Virement'},
+{line:7,date:'2026-11-18',label:'STATION TOTAL',amount:5230,type:'expense',cat:'Transport',mode:'Carte'},
+{line:8,date:'2026-11-21',label:'BOULANGERIE PAUL',amount:480,type:'expense',cat:'Alimentation',mode:'Carte',confirm:'deviné : la catégorie est Alimentation (mot du vocabulaire fixe)'}];
+const state={problem:false,reading:false,overflow:null,entered:null,filter:false,selected:new Set()};
+
+const opts=(list,cur)=>list.map(v=>`<option${v===cur?' selected':''}>${v}</option>`).join('');
+const sel=(id,label,list,cur,extra='')=>`<span class="sel is-cell"><select class="cell" id="${id}" aria-label="${label}"${extra}>${opts(list,cur)}</select><i class="ph-light ph-caret-down" aria-hidden="true"></i></span>`;
+function split(){return state.overflow?`Découpage : ${amt(25000)} vers le compte Livret A ; ${amt(5000)} vers le compte ${state.overflow}`:`Découpage : ${amt(25000)} vers le compte Livret A ; ${amt(5000)} ne tient nulle part`}
+const amt=c=>`<span class="amount" data-amount>${eur(c)}</span>`;
+function rowHtml(r){
+const L=r.line,bad=state.problem&&L===7,lab=c=>`${c}, ligne ${L}`;
+const st=bad?`<p class="state-info is-error" id="p-${L}"><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Saisissez un montant comme -12,50.</span></p>`
+:`<span class="tag${r.dup?' is-muted':''}">${r.dup?'Déjà dans ce compte':'Nouvelle'}</span>`
++(r.confirm?`<p class="state-info"><i class="ph-light ph-warning wi" aria-hidden="true"></i><strong>À confirmer :</strong> ${r.confirm}</p>`:'')
++(r.type==='savings'?`<p class="state-info">${split()}</p>`:'');
+const amount=`<input class="cell is-amount" inputmode="decimal" aria-label="${lab('Montant')}" value="${bad?'52,3O':fmt(r.amount)}"${bad?` aria-invalid="true" aria-describedby="p-${L}"`:''}>`;
+const side=r.type==='savings'?`<fieldset><legend class="sr-only">Côté du montant, ligne ${L}</legend><div class="seg is-two is-sign"><span class="seg-indicator" aria-hidden="true"></span><label data-tip="Crédit"><input type="radio" name="side-${L}" aria-label="Crédit"${r.side==='credit'?' checked':''}><span aria-hidden="true">+</span></label><label data-tip="Débit"><input type="radio" name="side-${L}" aria-label="Débit"${r.side==='debit'?' checked':''}><span aria-hidden="true">−</span></label></div></fieldset>`:'';
+return `<div class="rr rr-body${state.filter&&!r.confirm?' is-hidden':''}" role="row" data-line="${L}">
+<div class="c-chk" role="cell"><label class="c-hit"><input class="check" type="checkbox" data-select="${L}" aria-label="Sélectionner la ligne ${L}"${state.selected.has(L)?' checked':''}></label></div>
+<div class="c-line" role="rowheader"><span class="stk">Ligne </span>${L}</div>
+<div class="c-date" role="cell" data-label="Date"><button class="cell" type="button" aria-label="${lab('Date')}, ${day(r.date)}"><span>${day(r.date)}</span><i class="ph-light ph-calendar-blank" aria-hidden="true"></i></button></div>
+<div class="c-label" role="cell" data-label="Libellé"><input class="cell" aria-label="${lab('Libellé')}" value="${r.label}"></div>
+<div class="c-amount" role="cell" data-label="Montant"><div class="amount-cell">${amount}${side}</div></div>
+<div class="c-type" role="cell" data-label="Type">${sel('t'+L,lab('Type'),Object.values(TYPES),TYPES[r.type])}</div>
+<div class="c-cat${r.type==='savings'?' c-na':''}" role="cell" data-label="Catégorie">${r.type==='savings'?'Sans objet':sel('c'+L,lab('Catégorie'),CATS,r.cat)}</div>
+<div class="c-mode" role="cell" data-label="Mode de paiement">${sel('m'+L,lab('Mode de paiement'),MODES,r.mode)}</div>
+<div class="c-sav${r.type==='savings'?'':' c-na'}" role="cell" data-label="Compte d'épargne">${r.type==='savings'?sel('s'+L,lab("Compte d'épargne"),['Comme le fichier (Livret A)','Livret Jeune'],'Comme le fichier (Livret A)'):'Sans objet'}</div>
+<div class="c-state" role="cell" data-label="État">${st}</div></div>`}
+function renderRows(){
+if(!$('rows'))return;// file 2 already imported or cancelled
+const shown=ROWS.filter(r=>!state.filter||r.confirm);
+const allSel=shown.length&&shown.every(r=>state.selected.has(r.line)),someSel=shown.some(r=>state.selected.has(r.line));
+$('rows').innerHTML=`<div class="rr rr-head" role="row"><div class="c-chk" role="columnheader"><label class="c-hit"><input class="check" type="checkbox" id="sel-all" aria-label="Sélectionner toutes les lignes affichées de releve-2026-11.csv"${allSel?' checked':''}></label></div><label class="sel-all-text" for="sel-all" aria-hidden="true">Sélectionner toutes les lignes affichées</label><div role="columnheader">Ligne</div><div role="columnheader">Date</div><div role="columnheader">Libellé</div><div role="columnheader" class="num">Montant</div><div role="columnheader">Type</div><div role="columnheader">Catégorie</div><div role="columnheader">Mode de paiement</div><div role="columnheader">Compte d'épargne</div><div role="columnheader">État</div></div>`+ROWS.map(rowHtml).join('');
+const a=$('sel-all');if(a)a.indeterminate=someSel&&!allSel;
+const n=state.selected.size;$('rows-status').textContent=(n?`Lignes sélectionnées : ${n}. `:'')+`${shown.length} lignes affichées sur ${ROWS.length}.`;
+$('b-apply').setAttribute('aria-disabled',String(!n));
+$('f2-summary').textContent=`8 lignes : ${state.problem?6:7} nouvelles, 1 déjà dans ce compte, ${state.problem?1:0} à corriger.`;
+renderBlockers();syncAmounts()}
+// The import button stays focusable (aria-disabled) and names its reasons, written as warning notices above it.
+function renderBlockers(){
+if(!$('f2-blockers'))return;
+const reasons=[];
+if(state.reading)reasons.push('Lecture du fichier 2 sur 2 : releve-2026-11.csv');
+if(state.problem)reasons.push('Corrigez les lignes signalées comme problèmes pour importer ce fichier.');
+if(!state.entered)reasons.push('Choisissez quoi faire de la ligne qui peut être une entrée saisie à la main.');
+const key=reasons.join('|');// rewrite only on change, so the live region does not repeat itself
+if($('f2-blockers').dataset.key!==key){$('f2-blockers').dataset.key=key;$('f2-blockers').innerHTML=reasons.map(t=>state.reading&&t===reasons[0]?`<p class="status-line">${t}</p>`:`<p class="notice is-warning"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> ${t}</span></p>`).join('')}
+const b=$('f2-import');if(reasons.length)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
+$('unplaced').hidden=!!state.overflow}
+
+// Screens follow the hash.
+function route(){const h=location.hash||'#import';
+const map={'#import':'import','#import-colonnes':'import','#revue':'review','#revue-vide':'review'};const s=map[h]||'import';
+document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==`screen-${s}`);
+document.querySelectorAll('[data-screen-link]').forEach(a=>{a.toggleAttribute('aria-current',false);if('#'+a.dataset.screenLink===h)a.setAttribute('aria-current','page')});
+document.title=s==='import'?'Imports · Demain':'Revoir les fichiers · Demain';
+if(s==='import'){$('mapping').hidden=h!=='#import-colonnes';const staged=h==='#import-colonnes';$('i-file-name').textContent=staged?'releve-2026-11.csv':'Aucun fichier choisi';renderImportLive()}
+if(s==='review'){const empty=h==='#revue-vide';$('review-body').hidden=empty;$('review-empty').hidden=!empty;$('review-intro').hidden=empty;if(!empty)renderRows();requestAnimationFrame(()=>$('review-h1').focus())}
+syncAmounts()}
+function renderImportLive(){const live=$('import-live');if(location.hash!=='#import-colonnes'){live.innerHTML='';return}
+live.innerHTML=$('mock-incomplete').checked?'<p class="notice is-error" role="alert"><i class="ph-light ph-warning-circle" aria-hidden="true"></i><span><strong>Erreur :</strong> Donnez à la date, au libellé et au montant chacun son propre numéro de colonne, puis prévisualisez à nouveau.</span></p>'
+:'<p class="notice is-warning" role="status"><i class="ph-light ph-warning" aria-hidden="true"></i><span><strong>Attention :</strong> Les colonnes n\'ont pas pu être devinées. Renseignez les colonnes du CSV ci-dessous, puis prévisualisez à nouveau.</span></p>'}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+// /imports: the file input, no account, preview.
+$('i-file').addEventListener('change',e=>{const f=e.target.files;$('i-file-name').textContent=!f.length?'Aucun fichier choisi':f.length===1?f[0].name:`${f.length} fichiers`});
+$('mock-no-account').addEventListener('change',e=>{$('no-account').hidden=!e.target.checked;$('import-form').hidden=e.target.checked});
+$('mock-incomplete').addEventListener('change',renderImportLive);
+$('preview').addEventListener('click',e=>{const b=e.currentTarget;if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');b.textContent='Lecture…';
+$('import-live').innerHTML='<p class="status-line" role="status">Lecture du fichier 1 sur 1 : releve-2026-11.csv</p>';
+setTimeout(()=>{b.removeAttribute('aria-busy');b.textContent='Prévisualiser';location.hash='#revue'},900)});
+
+// Review: reading again, rows, filter, selection, blockers.
+$('mock-reading').addEventListener('change',e=>{state.reading=e.target.checked;$('review-reading').textContent=state.reading?'Lecture du fichier 2 sur 2 : releve-2026-11.csv':'';['r-account','r-savings','ov-select','ov-name'].forEach(id=>{const x=$(id);if(x)x.disabled=state.reading});renderBlockers()});
+$('mock-problem').addEventListener('change',e=>{state.problem=e.target.checked;renderRows()});
+$('filter-confirm').addEventListener('change',e=>{state.filter=e.target.checked;renderRows();$('rows-region').focus()});
+document.addEventListener('change',e=>{const t=e.target;
+if(t.dataset.select){const n=+t.dataset.select;t.checked?state.selected.add(n):state.selected.delete(n);renderRows();document.querySelector(`[data-select="${n}"]`).focus()}
+if(t.id==='sel-all'){ROWS.filter(r=>!state.filter||r.confirm).forEach(r=>t.checked?state.selected.add(r.line):state.selected.delete(r.line));renderRows();$('sel-all').focus()}
+if(t.name==='ep-6'){state.entered=t.value;$('ep-undo-note').hidden=t.value!=='replace';renderBlockers()}
+if(t.name==='pm-1')$('pm-note').hidden=t.value==='none';
+if(t.name==='bc-side')$('bc-prefix').textContent=t.value==='credit'?'+':'−',$('bc-prefix').classList.toggle('is-in',t.value==='credit')});
+
+// Overflow prompt: the status takes the focus, since the card that had it leaves.
+function chooseOverflow(raw){const name=raw.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);// typed account names go into HTML
+state.overflow=name;$('demand').remove();$('overflow-status').innerHTML=`<p class="notice"><i class="ph-light ph-check-circle" aria-hidden="true"></i><span>${name} sera le compte de débordement de Livret A à l'import d'un fichier.</span></p>`;$('overflow-status').focus();renderRows()}
+$('ov-choose').addEventListener('click',()=>{const s=$('ov-select'),er=$('ov-err');if(!s.value){s.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Choisissez d\'abord un compte.</span>';s.focus();return}chooseOverflow(s.selectedOptions[0].text)});
+$('ov-create').addEventListener('click',()=>{const n=$('ov-name'),er=$('ov-name-err');if(!n.value.trim()){n.setAttribute('aria-invalid','true');er.hidden=false;er.innerHTML='<i class="ph-light ph-warning-circle" aria-hidden="true"></i><span>Erreur : Saisissez d\'abord un nom.</span>';n.focus();return}chooseOverflow(n.value.trim())});
+
+// File 2: import or cancel.
+function settleFile2(html){$('f2-body').remove();document.querySelector('#file-2 .fc-head').querySelectorAll('p').forEach(p=>p.remove());$('f2-outcome').innerHTML=html;$('f2-h2').focus();$('leave').textContent='Retour à l\'import'}
+$('f2-import').addEventListener('click',e=>{const b=e.currentTarget;if(b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');
+setTimeout(()=>settleFile2(`<p class="result"><i class="ph-light ph-check-circle" aria-hidden="true"></i><span><strong>Transactions importées : 7. Rattachées à des éléments planifiés : 1. Doublons ignorés : 1.</strong></span></p><a class="btn btn-link" href="b-transactions.html#categories" style="justify-self:start">Catégoriser les transactions importées</a>`),700)});
+$('f2-cancel').addEventListener('click',()=>settleFile2('<p class="result"><span>Annulé : rien n\'a été importé de ce fichier.</span></p>'));
+$('leave').addEventListener('click',()=>{location.hash='#import'});
+
+// File 1 panels.
+$('bc-check').addEventListener('click',()=>{$('bc-status').innerHTML='<span>Au 31 oct. 2026, Demain détient <span class="amount" data-amount>8,50 €</span> de plus que la banque.</span>';syncAmounts()});
+$('bc-record').addEventListener('click',()=>{$('bc-status').innerHTML='<span>Le solde est enregistré comme contrôle de solde le 31 oct. 2026.</span>'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-undo-match]');if(!b)return;b.closest('li').remove();$('pm-status').textContent='Rapprochement annulé.';$('pm-h3').focus()});
+$('pm-go').addEventListener('click',()=>{const v=document.querySelector('input[name="pm-1"]:checked').value;if(v==='none'){$('pm-status').textContent='« Laisser sans rapprochement » est sélectionné : aucun rapprochement n\'a été confirmé.';$('pm-h3').focus();return}
+const li=document.createElement('li');li.innerHTML=`<span>PRLV MAIF, 21 oct. 2026, <span class="amount" data-amount>24,90 €</span> : rapproché de ${v==='home'?'Assurance habitation, planifié le 20':'Assurance auto, planifié le 22'} oct. 2026</span><button class="btn btn-secondary" type="button" data-undo-match aria-label="Annuler le rapprochement de PRLV MAIF">Annuler</button>`;$('pm-list').append(li);$('pm-confirm').remove();$('pm-status').textContent='Rapprochement confirmé.';$('pm-h3').focus();syncAmounts()});
+$('rp-go').addEventListener('click',()=>{const n=document.querySelectorAll('input[name="rp"]:checked').length;$('rp-status').textContent=n?`Règles créées : ${n}.`:'Aucune règle n\'est cochée : rien n\'a été créé.'});
+const confirmDialog=$('confirm');
+$('undo-open').addEventListener('click',()=>{confirmDialog.returnValue='';confirmDialog.showModal()});
+confirmDialog.addEventListener('close',()=>{if(confirmDialog.returnValue!=='ok'){$('undo-open').focus();return}
+document.querySelectorAll('#f1-body>.zone:first-child,.f1-after').forEach(z=>z.remove());$('undo-open').remove();$('undo-note').remove();$('undo-status').innerHTML='<span>Import annulé. Mouvements supprimés : 36.</span>';$('undo-h3').setAttribute('tabindex','-1');$('undo-h3').focus()});
+
+// Shell: hide amounts and the theme, as on the other Brume pages.
+let hidden=false;
+function syncAmounts(){document.querySelectorAll('[data-amount]').forEach(el=>{el.classList.toggle('is-hidden',hidden);if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden')})}
+$('privacy').addEventListener('click',e=>{const b=e.currentTarget;hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',hidden?'Afficher les montants':'Masquer les montants');b.innerHTML=`<i class="ph-light ${hidden?'ph-eye-slash':'ph-eye'}" aria-hidden="true"></i>`;syncAmounts()});
+const themeBtn=$('theme');
+function syncTheme(){const dark=root.dataset.theme==='dark';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.querySelector('i').className='ph-light '+(dark?'ph-moon':'ph-sun')}
+themeBtn.addEventListener('click',()=>{root.classList.add('no-transition');root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('demain-theme',root.dataset.theme)}catch(e){/* storage blocked: the theme still applies to this page */}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-transition')))});
+syncTheme();route();
+</script>
+</body>
+</html>
