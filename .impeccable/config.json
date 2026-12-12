@@ -65,6 +65,15 @@
         ],
         "createdAt": "2026-12-12T14:46:03.514Z",
         "reason": "Agent triage: the only radialGradient is in the approved logo symbol sprite (copied from b-calendar.html), not a background halo"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "design-system-preview/redesign/b-transactions.html"
+        ],
+        "createdAt": "2026-12-12T15:20:19.000Z",
+        "reason": "Agent triage: the only infinite animation is the skeleton shimmer copied from the approved kit (b-components.html, DESIGN.md section 25); a loading indicator, aria-hidden, stopped under prefers-reduced-motion, not scrolling content"
       }
     ]
   }
