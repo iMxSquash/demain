@@ -40,12 +40,6 @@ const DARK = {
   "mist-peach": "#f1b28d",
   "mist-opacity": "0.8",
   "mist-mobile-opacity": "0.45",
-  "color-cat-peach": "#f1b28d",
-  "color-cat-blue": "#9ac6f8",
-  "color-cat-aqua": "#bbebf6",
-  "color-cat-rose": "#f2cee1",
-  "color-cat-sand": "#f9e1cf",
-  "color-cat-sky": "#6eb1f8",
 };
 
 const LIGHT = {
@@ -83,16 +77,17 @@ const LIGHT = {
   "mist-peach": "oklch(0.8 0.11 52)",
   "mist-opacity": "0.75",
   "mist-mobile-opacity": "0.6",
-  "color-cat-peach": "oklch(0.6 0.13 52)",
-  "color-cat-blue": "oklch(0.6 0.11 240)",
-  "color-cat-aqua": "oklch(0.6 0.1 213)",
-  "color-cat-rose": "oklch(0.6 0.14 345)",
-  "color-cat-sand": "oklch(0.6 0.1 75)",
-  "color-cat-sky": "oklch(0.55 0.16 251)",
 };
 
 // Theme-independent tokens, declared once on :root.
 const SHARED = {
+  // Category marks carry both themes through light-dark(), as #310 declared them.
+  "color-cat-peach": "light-dark(oklch(0.6 0.13 52), #f1b28d)",
+  "color-cat-blue": "light-dark(oklch(0.6 0.11 240), #9ac6f8)",
+  "color-cat-aqua": "light-dark(oklch(0.6 0.1 213), #bbebf6)",
+  "color-cat-rose": "light-dark(oklch(0.6 0.14 345), #f2cee1)",
+  "color-cat-sand": "light-dark(oklch(0.6 0.1 75), #f9e1cf)",
+  "color-cat-sky": "light-dark(oklch(0.55 0.16 251), #6eb1f8)",
   "color-cat-neutral": "var(--color-text-dim)",
   "color-danger": "var(--color-negative)",
   "color-on-positive": "var(--color-on-danger)",

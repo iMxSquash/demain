@@ -98,12 +98,14 @@ The icons (section 7) need `@phosphor-icons/react`, added the same way, in its o
 - **Validation:** `isThemePreference` accepts only the three values. `themeAttribute` turns any other cookie value into "no attribute".
 - **The setting control:** a segmented control of native radio buttons ([section 8](#8-components)) inside a form posted to `setThemeAction`, like the language switcher. It works without JavaScript.
 - **Using the tokens:** components use semantic tokens only, which switch on their own. The `dark:` variant exists (same selectors as `tokens.css`) but should almost never be needed. A `dark:` class in a component is a sign that a semantic token is missing.
-- **Browser theme colour:** `color-scheme` is set by `tokens.css`, so native scrollbars and form internals follow the theme. The manifest uses the light ground `#ebebeb` for `theme_color`. A `<meta name="theme-color">` that follows the cookie can be added in the layout later.
+- **Browser theme colour:** `color-scheme` is set by `tokens.css`, so native scrollbars and form internals follow the theme. The manifest uses the light ground `#f2f2f5` for `theme_color`. A `<meta name="theme-color">` that follows the cookie can be added in the layout later.
 - **Brume** keeps this mechanism and adds a Light or Dark theme button in the top bar, while System stays in Settings, Appearance ([section 22](#22-brume-the-identity-of-the-redesign), "Theme").
 
 ## 4. Colour
 
 Brume gives these tokens new values, adds glass, dim text, chart, mist and category tokens ([section 22](#22-brume-the-identity-of-the-redesign), "Tokens"). [section 25](#25-brume-components-and-inner-pages) gives the state colours, the control, floating and dialog tokens, and lists the tokens removed with their replacement.
+
+**As built** (#312, 13 Dec 2026): `src/app/tokens.css` carries the Brume values of sections 22 and 25 in its three theme blocks; the category marks use `light-dark()` (#310). The removed tokens stay until B35 with the replacement section 25 names (`surface-sunken`, the tints and `accent-tint` are `control`; `chart-real` is `chart-checking`, `chart-planned` is `chart-savings`). Until the screens that draw the today mark, `accent` and `chart-today` take `focus` and `on-accent` takes `on-primary` (owner, 13 Dec 2026). `on-holo` stays a fixed ink in both themes while the holographic surfaces remain. New utilities: `bg-surface-glass`, `text-text-dim`, `border-border-glass`, `bg-glass-hover`, `bg-selection`, `text-on-selection`, `bg-cat-*`. `surface-float`, `control-fill-hover`, `on-positive` and `danger-hover` are declared and not mapped yet. The manifest ground is `#f2f2f5`.
 
 ### Semantic tokens
 
@@ -286,10 +288,13 @@ Motion shows a change the user caused, or that the app made for them: a layer th
 - Use `transition-colors` (or `transition-transform` for the chevron) without a `duration-*` or `ease-*` class. `tailwind.css` points the default transition at `--motion-duration-state` and `--motion-ease-move`.
 - The default easings and animations (`ease-in`, `animate-spin`, `animate-pulse`) no longer compile.
 - `duration-*` still compiles, since Tailwind does not read it from the theme: it is refused in review.
+- **As built** (#312, 13 Dec 2026): `--motion-ease-slide` (`cubic-bezier(0.23, 1, 0.32, 1)`), `--motion-duration-fade` (160 ms) and `--motion-duration-blur` (180 ms) join the tokens and `MOTION` (`ease.slide`, `duration.fade`, `duration.blur`), at 0 under reduced motion. The press uses `--motion-duration-state` with `--motion-ease-enter`. Radii: `--radius-control` 16 px, `--radius-card` 28 px, `--radius-card-compact` 24 px and `--radius-capsule` 16 px (`rounded-card-compact`, `rounded-capsule`); `--radius-pill` is unchanged.
 
 ## 7. Icons
 
 Brume uses the Light weight of Phosphor and new navigation icons ([section 22](#22-brume-the-identity-of-the-redesign), "Navigation" and "Icons").
+
+**As built** (#312, 13 Dec 2026): `Icon` draws the Light weight; every Phosphor icon of the app goes through it. Where this section says Regular, read Light.
 
 - **One set:** [Phosphor Icons](https://phosphoricons.com), Regular weight only, through the `@phosphor-icons/react` package (MIT; owner, 12 Nov 2026). Server components import from `@phosphor-icons/react/ssr`. No other icon set, and no hand-drawn icon next to them.
 - **Drawing:** 20 px (`--icon-size`), in `currentColor`. Phosphor draws filled outlines on a 256 grid with round ends; at 20 px its Regular stroke is 1.25 px. Inside a tinted disc of 36 px (32 px in chips) when they mark a kind.
@@ -1695,6 +1700,8 @@ Measured on the mockups on 10 Dec 2026 (WCAG 2.x relative luminance, alpha compo
 | `divider`, `border-glass` | 1.15 to 1.43 | 1.19 to 1.34 |
 
 Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders stay under 3:1: they never carry information alone, and a glass control is identified by its icon or its label (3:1 and 4.5:1 and more). A field border needs 3:1, so `border-glass` cannot be one: fields use `border-control` ([section 25](#25-brume-components-and-inner-pages)). Text over the mist is measured against the page ground above; it is measured again by sampling the rendered mist when the integration lands.
+
+**As built** (#312, 13 Dec 2026): the tokens of the app carry these values, with the type scale of section 25 (sizes and line heights in `tokens.css`, mapped per role in `globals.css`; the variants under 761 px come with the screens). The base layer sets `tabular-nums` on `:root`, `::selection` in `selection` and `on-selection`, `caret-color` in `focus`, `scrollbar-color` in `text-dim` on `bg`, and a 4 px underline offset on links.
 
 ### Typography
 

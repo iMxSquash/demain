@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 // A manifest cannot read CSS variables: these are the values of the tokens named.
-const LIGHT_BACKGROUND = "#ebebeb"; // --color-bg, light (gray-100)
+const LIGHT_BACKGROUND = "#f2f2f5"; // --color-bg, light: oklch(0.962 0.004 286) in sRGB
 
 /**
  * Web app manifest, served at /manifest.webmanifest. The PNG files live in public/icons/.
