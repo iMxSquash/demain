@@ -20,7 +20,7 @@ import { DatePicker } from "../../components/date-picker";
 import { Disclosure } from "../../components/disclosure";
 import { Icon } from "../../components/icon";
 import { useIsHydrated } from "../../components/use-is-hydrated";
-import { DEFAULT_CATEGORY_ICON } from "../../domain/category";
+import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { currencyDecimals } from "../../domain/money";
 import { filterLabelSuggestions } from "../../domain/label-suggestions";
 import { PAYMENT_MODES, type PaymentMode } from "../../domain/transaction";
@@ -765,6 +765,7 @@ export function AddTransactionForm({
           action={createCategory}
           initialName=""
           initialIcon={DEFAULT_CATEGORY_ICON}
+          initialColor={DEFAULT_CATEGORY_COLOR}
           submitLabel={categoryText("addSubmit")}
           onCancel={() => setCategoryModalOpen(false)}
         />

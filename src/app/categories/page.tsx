@@ -12,7 +12,7 @@ import { listAccounts } from "../../ledger/accounts";
 import { categoryIconOf } from "../../components/category-icons";
 import { CHIP_DISC_CLASS } from "../../components/chip";
 import { Icon } from "../../components/icon";
-import { DEFAULT_CATEGORY_ICON } from "../../domain/category";
+import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { listCategories } from "../../ledger/categories";
 import { listUncategorizedTransactions } from "../../ledger/transactions";
 import { withDatabase } from "../../storage/with-database";
@@ -90,6 +90,7 @@ export default async function CategoriesPage() {
           action={createCategoryAction}
           initialName=""
           initialIcon={DEFAULT_CATEGORY_ICON}
+          initialColor={DEFAULT_CATEGORY_COLOR}
           submitLabel={t("addSubmit")}
         />
       </PageSection>

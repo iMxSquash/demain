@@ -68,6 +68,13 @@
   --color-on-danger: var(--color-on-danger);
   --color-focus: var(--color-focus);
   --color-backdrop: var(--color-backdrop);
+  --color-cat-peach: var(--color-cat-peach);
+  --color-cat-blue: var(--color-cat-blue);
+  --color-cat-aqua: var(--color-cat-aqua);
+  --color-cat-rose: var(--color-cat-rose);
+  --color-cat-sand: var(--color-cat-sand);
+  --color-cat-sky: var(--color-cat-sky);
+  --color-cat-neutral: var(--color-cat-neutral);
 
   --font-sans: var(--font-sans);
   /* No monospace face: `font-mono` sets the text face, whose figures are tabular from the root (owner, 12 Nov 2026) */
