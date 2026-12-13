@@ -40,6 +40,12 @@ const DARK = {
   "mist-peach": "#f1b28d",
   "mist-opacity": "0.8",
   "mist-mobile-opacity": "0.45",
+  "color-cat-peach": "#f1b28d",
+  "color-cat-blue": "#9ac6f8",
+  "color-cat-aqua": "#bbebf6",
+  "color-cat-rose": "#f2cee1",
+  "color-cat-sand": "#f9e1cf",
+  "color-cat-sky": "#6eb1f8",
 };
 
 const LIGHT = {
@@ -77,17 +83,16 @@ const LIGHT = {
   "mist-peach": "oklch(0.8 0.11 52)",
   "mist-opacity": "0.75",
   "mist-mobile-opacity": "0.6",
+  "color-cat-peach": "oklch(0.6 0.13 52)",
+  "color-cat-blue": "oklch(0.6 0.11 240)",
+  "color-cat-aqua": "oklch(0.6 0.1 213)",
+  "color-cat-rose": "oklch(0.6 0.14 345)",
+  "color-cat-sand": "oklch(0.6 0.1 75)",
+  "color-cat-sky": "oklch(0.55 0.16 251)",
 };
 
 // Theme-independent tokens, declared once on :root.
 const SHARED = {
-  // Category marks carry both themes through light-dark(), as #310 declared them.
-  "color-cat-peach": "light-dark(oklch(0.6 0.13 52), #f1b28d)",
-  "color-cat-blue": "light-dark(oklch(0.6 0.11 240), #9ac6f8)",
-  "color-cat-aqua": "light-dark(oklch(0.6 0.1 213), #bbebf6)",
-  "color-cat-rose": "light-dark(oklch(0.6 0.14 345), #f2cee1)",
-  "color-cat-sand": "light-dark(oklch(0.6 0.1 75), #f9e1cf)",
-  "color-cat-sky": "light-dark(oklch(0.55 0.16 251), #6eb1f8)",
   "color-cat-neutral": "var(--color-text-dim)",
   "color-danger": "var(--color-negative)",
   "color-on-positive": "var(--color-on-danger)",
@@ -99,7 +104,7 @@ const SHARED = {
   "radius-pill": "999px",
 };
 
-// The body of the first rule that opens with `selector {`, up to its closing brace.
+// The declarations of the first rule that opens with `selector {`, up to its closing brace.
 function blockOf(selector: string): Map<string, string> {
   const start = TOKENS_CSS.indexOf(`${selector} {`);
   if (start === -1) throw new Error(`No ${selector} block in tokens.css`);
@@ -112,17 +117,46 @@ function blockOf(selector: string): Map<string, string> {
   );
 }
 
-describe("Brume tokens", () => {
-  it.each([
-    [":root", LIGHT],
-    [':root:not([data-theme="light"])', DARK],
-    [':root[data-theme="dark"]', DARK],
-  ])("%s carries the Brume values", (selector, expected) => {
-    const block = blockOf(selector);
+const LIGHT_DARK = /^light-dark\((.+), ((?:oklch\([^)]*\)|#[0-9a-f]+))\)$/;
 
-    expect(
-      Object.fromEntries(Object.keys(expected).map((name) => [name, block.get(name)])),
-    ).toEqual(expected);
+// The value a theme gets: a token is written once with light-dark(light, dark), or with one value
+// for both, and the dark blocks may override it. Each dark selector must also set color-scheme.
+function themeValues(theme: "light" | "dark", names: string[]): Record<string, string | undefined> {
+  const root = blockOf(":root");
+  const overrides = theme === "dark" ? DARK_SELECTORS.map(blockOf) : [];
+  return Object.fromEntries(
+    names.map((name) => {
+      const override = overrides.map((block) => block.get(name));
+      if (override[0] !== undefined) {
+        return [name, override.every((value) => value === override[0]) ? override[0] : "differs"];
+      }
+      const value = root.get(name);
+      const pair = value === undefined ? null : LIGHT_DARK.exec(value);
+      return [name, pair ? pair[theme === "light" ? 1 : 2] : value];
+    }),
+  );
+}
+
+const DARK_SELECTORS = [
+  '@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])',
+  ':root[data-theme="dark"]',
+];
+
+describe("Brume tokens", () => {
+  it("gives every light token its Brume value", () => {
+    expect(themeValues("light", Object.keys(LIGHT))).toEqual(LIGHT);
+  });
+
+  it("gives every dark token its Brume value, under both dark selectors", () => {
+    expect(themeValues("dark", Object.keys(DARK))).toEqual(DARK);
+  });
+
+  it("switches the color-scheme that light-dark() reads in the three theme blocks", () => {
+    expect(blockOf(":root").get("color-scheme") ?? null).toBeNull();
+    expect(TOKENS_CSS).toMatch(/:root \{[\s\S]*?color-scheme: light;/);
+    for (const selector of DARK_SELECTORS) {
+      expect(TOKENS_CSS.slice(TOKENS_CSS.indexOf(selector))).toMatch(/^[^}]*color-scheme: dark;/);
+    }
   });
 
   it("declares the theme-independent tokens on :root", () => {
