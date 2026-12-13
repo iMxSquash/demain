@@ -188,6 +188,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The text face is Outfit, weights 300 to 500, instead of Host Grotesk (#311, DESIGN.md section 22). It is self-hosted as a WOFF2 subset built by `scripts/fonts/build-outfit.py` (fontTools, development only), with U+202F, the French thousands separator, drawn with the width of the no-break space U+00A0; nothing is fetched at runtime. `font-light` (300) is a new weight, `font-medium` moves from 560 to 500 and `font-bold` is gone, now refused by the identity guard. Figures are tabular from the root, since Outfit draws proportional figures by default. The logo keeps its Host Grotesk outlines.
+
 - Simulations joins the navigation (#244, DESIGN.md section 19, "Way in"). The phone tab bar is now Overview, Calendar, Accounts, Simulations (`ArrowsSplit`); Imports leaves it and becomes the first row of the More list of `/settings` (`TrayArrowDown`). The wide sidebar keeps Imports and lists Simulations after Planned. `/simulations` and its sub-pages mark Simulations as the current page. Translation keys `navigation.simulations` and `settings.links.imports`.
 
 - Prettier formats the code (#195): `prettier` as a dev dependency with `printWidth: 100` as the only option, `npm run format` and `npm run format:check`, and a Format step in the CI after Lint. Markdown, migrations and generated files are not formatted (`.prettierignore`).

@@ -67,7 +67,7 @@ Everything below lives in `design-system-preview/identity/`. Steps 1 and 2 of th
 | --- | --- | --- |
 | `tokens.css` | The only place where a value is written: primitives, then semantic tokens, light by default, dark through `prefers-color-scheme` or `data-theme` | `src/app/tokens.css`, which then becomes the source of truth (owner, 12 Nov 2026); the copy here stays as the reference pages were validated |
 | `tailwind.css` | Tailwind v4 entry: imports Tailwind and `tokens.css`, declares the utility names, base styles, the `dark` variant, the `holo` utility | Replaces `src/app/globals.css` |
-| `fonts/HostGrotesk-Variable.ttf`, `fonts/OFL-HostGrotesk.txt` | The text face and its licence | Self-hosted with the app, never fetched from a CDN. A WOFF2 subset made from the shipped TTF (owner, 12 Nov 2026), checked to keep U+202F mapped to the thin space (section 5), loaded with `next/font/local` (preload and size-adjusted fallback); `--font-sans` points at its variable |
+| `fonts/HostGrotesk-Variable.ttf`, `fonts/OFL-HostGrotesk.txt` | The face of the logo outlines and its licence (the text face until Brume) | Not shipped: the app sets its text in Outfit, `src/app/fonts/Outfit-Variable.woff2` and `OFL-Outfit.txt`, a WOFF2 subset of the upstream `google/fonts` TTF built by `scripts/fonts/build-outfit.py` (wght 300 to 500, U+202F mapped to the glyph of U+00A0), self-hosted, never fetched from a CDN, loaded with `next/font/local` (preload and size-adjusted fallback); `--font-sans` points at its variable. Section 22, "Typography" |
 | `theme/theme-preference.ts`, `theme/actions.ts`, `theme/tests/` | The appearance setting: cookie allowlist, `<html>` attribute, server action | `src/app/theme/` |
 | `react/` | The trajectory chart, its geometry, its data table, and their tests. `react/preview/board.tsx` mounts it on `brand-board.html`, which carries its bundle inline; `react/preview/build-board.mjs` rebuilds that bundle (`node design-system-preview/identity/react/preview/build-board.mjs` from the repository root) | `src/charts/` and `src/app/`; the preview entries are not shipped |
 | `icons/` | PNG app icons and the web manifest | 192, 512 and maskable PNGs in `public/icons/`; `apple-touch-icon.png` as `src/app/apple-icon.png`; `manifest.ts` as `src/app/manifest.ts` |
@@ -173,11 +173,11 @@ These tokens have no utility; they are read by CSS (modules, the `holo` utility,
 
 ## 5. Typography
 
-Brume replaces Host Grotesk with Outfit 300 to 500, self-hosted, with its own scale and the U+202F mapping of section 22 ("Typography"). The logo keeps its Host Grotesk outlines.
+Brume replaces Host Grotesk with Outfit 300 to 500, self-hosted, with its own scale and the U+202F mapping of section 22 ("Typography"). The face and weights below are built (#311); the scale of this table stays until the Brume scale lands. The logo keeps its Host Grotesk outlines.
 
-- **Face:** Host Grotesk, one variable file, weight axis 300 to 800. There is no second family: no serif, no monospace.
+- **Face:** Outfit, one variable file, weight axis 300 to 500 ([section 22](#22-brume-the-identity-of-the-redesign), "Typography"). There is no second family: no serif, no monospace.
 - **Fallback:** `"Helvetica Neue", Helvetica, Arial, sans-serif`.
-- **Weights:** `font-regular` (400) for text and amounts, `font-medium` (560) for labels, headings, buttons and chips, `font-bold` (800) only where a single figure must dominate.
+- **Weights:** `font-light` (300) for large figures, `font-regular` (400) for text and amounts, `font-medium` (500) for labels, headings, buttons and chips. No weight above 500: `font-bold` is refused, and the root sets `font-synthesis-weight: none` so a bold `<th>` or `<strong>` takes 500 instead of a synthesized bold.
 
 | Utility | Size | Line height | Tracking | Use |
 | --- | --- | --- | --- | --- |
@@ -196,8 +196,8 @@ Brume replaces Host Grotesk with Outfit 300 to 500, self-hosted, with its own sc
   - Regular weight.
   - Sign written (`+€2,450.00`, `-€42.00`); income may also take `text-positive`, expenses stay ink.
   - Minor units may be dimmed with `text-text-muted` at a smaller size, as on the board (`€2,480` then `.35`).
-- **Figures** are always tabular in Host Grotesk: columns line up without `tabular-nums`. The class is harmless but no longer needed.
-- **French thousands separator:** `Intl` puts a narrow no-break space (U+202F) between thousands in French. The upstream Host Grotesk file has no glyph for it, so the shipped `fonts/HostGrotesk-Variable.ttf` maps U+202F to the face's own thin space (U+2009, 0.15 em) in its `cmap`. Keep the `Intl` output as it is: never replace the separator in code. When the font file is updated from upstream, map it again (fontTools: point U+202F at the glyph of U+2009 in every Unicode `cmap` subtable).
+- **Figures:** Outfit draws proportional figures by default; the root sets `font-variant-numeric: tabular-nums`, so columns line up without the class. The class is harmless but not needed.
+- **French thousands separator:** `Intl` puts a narrow no-break space (U+202F) between thousands in French. Keep the `Intl` output as it is: never replace the separator in code. The shipped Outfit subset points U+202F at the glyph of the no-break space U+00A0 in every Unicode `cmap` subtable (`scripts/fonts/build-outfit.py`, section 22).
 - **Labels** are written in sentence case in the messages and uppercased with CSS (`uppercase`), so accented capitals stay correct.
 
 ## 6. Layout, space, shape and motion
@@ -615,7 +615,7 @@ Brume replaces it for brand moments with one mist behind the balance; simulation
   - colour reverse: white stem, on dark grounds;
   - black, white and mono (blue `#3555f6`): print and single colour.
 
-  The wordmark and the two lockups (horizontal and vertical) come in the same five variants. The wordmark is "demain" in Host Grotesk Medium (weight 560), the app's own face, with the heading tracking (-0.02 em); its outlines are baked into the SVGs.
+  The wordmark and the two lockups (horizontal and vertical) come in the same five variants. The wordmark is "demain" in Host Grotesk Medium (weight 560), the text face until Brume (section 22), with the heading tracking (-0.02 em); its outlines are baked into the SVGs.
 - **Clear space:** twice the gap of the symbol on every side.
 - **Minimum size:** the symbol at 16 px, using the favicon cut below 24 px. The horizontal lockup at 96 px wide.
 - **Favicon:** `logo/favicon.svg`, a 16 px cut on whole pixels. The stem turns white in dark mode (the file carries its own media query). It ships as `src/app/icon.svg`.
@@ -681,12 +681,12 @@ With `tailwind.css`, Tailwind's default palette, sizes, weights, radii and shado
 | `rounded`, `focus:rounded` | `rounded-control` (or `rounded-pill` on buttons) |
 | `font-semibold` (69 uses) | `font-medium` |
 | `font-normal` | `font-regular` |
-| `font-mono` (2 uses) | Still compiles: it sets the text face, Host Grotesk, whose figures are already tabular |
+| `font-mono` (2 uses) | Still compiles: it sets the text face, whose figures are tabular from the root |
 | `text-xs`, `text-sm` | `text-label`, `text-caption` |
 | `text-lg`, `text-xl` | `text-title` |
 | `text-2xl` | `text-heading` |
 | `fill-*`, `stroke-*` of `real-chart.tsx` | Gone with the trajectory chart, whose CSS module reads the tokens |
-| `tabular-nums` (18 uses) | Still compiles; no longer needed with Host Grotesk |
+| `tabular-nums` (18 uses) | Still compiles; not needed, the root sets tabular figures |
 
 `min-h-11`, `min-w-11`, the spacing utilities, flex and grid utilities, `sr-only` and the breakpoints are unchanged.
 
@@ -1703,6 +1703,7 @@ Every text under 24 px reaches 4.5:1 in both themes. Hairlines and glass borders
 - **Logo:** unchanged. The wordmark keeps its Host Grotesk outlines (section 13).
 - **Figures:** `font-variant-numeric: tabular-nums` on the root.
 - **French thousands separator:** `Intl` writes U+202F, which renders 0.147 em wide on the mockups: the groups of digits look glued. Keep the `Intl` output, as section 5 says: in the shipped subset, map U+202F to the glyph of the no-break space U+00A0 (the width approved on the mockups, which write U+00A0), with the same fontTools step as for Host Grotesk, and measure the width again after each font update. The amount parser does not change.
+- **As built** (#311, 13 Dec 2026): `src/app/fonts/Outfit-Variable.woff2`, built by `scripts/fonts/build-outfit.py`. At 40 px, weight 300, "1&#x202F;296" and "1&#x00A0;296" both measure 103 px in Chromium, and "111" and "888" both 70.8 px with the root `tabular-nums` (`e2e/font.spec.ts`).
 - **Dates** such as "10 déc." never break between the day and the month: dates in rows and sentences take `white-space: nowrap`.
 - **Two-tone sentences:** the first half in `text-dim`, the figure in `text`, at 24 px and more only ("End of December, €11,660.87 planned.").
 

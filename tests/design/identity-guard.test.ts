@@ -80,4 +80,14 @@ describe("identity guard", () => {
 
     expect(findIdentityViolations(source, "link.tsx")).toEqual([]);
   });
+
+  it("accepts the light weight of the text face", () => {
+    expect(findIdentityViolations(`<p className="font-light">1 296</p>`, "amount.tsx")).toEqual([]);
+  });
+
+  it("rejects the bold weight, above the axis of the text face", () => {
+    expect(findIdentityViolations(`<p className="font-bold">1 296</p>`, "amount.tsx")).toEqual([
+      "font-bold",
+    ]);
+  });
 });

@@ -83,6 +83,12 @@ Then:
 3. Open `http://localhost:3100/login` in a private window (cookies on localhost are shared across ports) and sign in with the demo password. `/`, `/accounts`, `/transactions`, `/categories`, `/calendar`, `/planned/due`, `/planned` and `/simulations` all show data.
 4. Stop the server and delete the directory afterwards.
 
+### Rebuilding the text face
+
+`src/app/fonts/Outfit-Variable.woff2` is built from the upstream Outfit TTF by `scripts/fonts/build-outfit.py`. The TTF is not committed. fontTools is a development tool kept in a virtual environment outside the repository, never an npm dependency, and needs Python 3.11 or later (macOS ships 3.9: use one from Homebrew or python.org). The header of the script gives the source URL, its SHA-256, the pinned versions and the commands.
+
+The script reads its output back and fails unless U+202F uses the U+00A0 glyph, the weight axis is 300 to 500 and the `tnum` feature is kept. Measure the separator again in the browser after each font update (DESIGN.md section 22, "Typography").
+
 ### End-to-end journeys
 
 The Playwright specs in `e2e/` cover only part of a journey so far (see the [testing strategy](docs/ARCHITECTURE.md#testing-strategy)). Walk the three journeys below by hand in a real browser, on a throwaway instance, before closing a milestone and after any change to what they cross (authentication, import, categorization, synthesis, planned items, simulations, comparison, validation). Write the result in the pull request.

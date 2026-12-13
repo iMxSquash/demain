@@ -70,12 +70,12 @@
   --color-backdrop: var(--color-backdrop);
 
   --font-sans: var(--font-sans);
-  /* No monospace face: `font-mono` sets the text face, whose figures are already tabular (owner, 12 Nov 2026) */
+  /* No monospace face: `font-mono` sets the text face, whose figures are tabular from the root (owner, 12 Nov 2026) */
   --font-mono: var(--font-sans);
 
+  --font-weight-light: var(--weight-light);
   --font-weight-regular: var(--weight-regular);
   --font-weight-medium: var(--weight-medium);
-  --font-weight-bold: var(--weight-bold);
 
   /* Each size carries the line height and tracking the previews pair it with. */
   --text-label: var(--text-label);
@@ -286,6 +286,10 @@
     color: var(--color-text);
     font-size: var(--text-body);
     line-height: var(--leading-normal);
+    /* Outfit draws proportional figures by default: amounts line up through tnum (DESIGN.md section 22). */
+    font-variant-numeric: tabular-nums;
+    /* The face stops at 500: a bold <th> or <strong> takes 500 instead of a synthesized bold. */
+    font-synthesis-weight: none;
   }
 
   /* One visible focus indicator for every interactive element (WCAG 2.4.7, 2.4.13). */
