@@ -32,11 +32,12 @@ const LEISURE = 12;
 const TRANSPORT = 13;
 const HEALTH = 14;
 const CATEGORIES: MonthCategory[] = [
-  { id: HOUSING, name: "Housing" },
-  { id: FOOD, name: "Food" },
-  { id: LEISURE, name: "Leisure" },
-  { id: TRANSPORT, name: "Transport" },
-  { id: HEALTH, name: "Health" },
+  { id: HOUSING, name: "Housing", color: "peach" },
+  { id: FOOD, name: "Food", color: "sky" },
+  // A key a later release wrote: it reads as neutral.
+  { id: LEISURE, name: "Leisure", color: "ultraviolet" },
+  { id: TRANSPORT, name: "Transport", color: "neutral" },
+  { id: HEALTH, name: "Health", color: "neutral" },
 ];
 
 function account(overrides: Partial<MonthAccount> & Pick<MonthAccount, "id">): MonthAccount {
@@ -217,7 +218,7 @@ describe("outflowsByCategory", () => {
         kind: "category",
         categoryId: HOUSING,
         name: "Housing",
-        colorKey: "neutral",
+        colorKey: "peach",
         amount: -45_000,
         share: 50,
       },
@@ -225,7 +226,7 @@ describe("outflowsByCategory", () => {
         kind: "category",
         categoryId: FOOD,
         name: "Food",
-        colorKey: "neutral",
+        colorKey: "sky",
         amount: -20_000,
         share: 22,
       },
@@ -299,7 +300,7 @@ describe("largestOutflow", () => {
     expect(largestOutflow(outflows)).toEqual({
       categoryId: HOUSING,
       name: "Housing",
-      colorKey: "neutral",
+      colorKey: "peach",
       amount: -30_000,
       share: 30,
     });
@@ -350,7 +351,7 @@ describe("recentTransactions", () => {
       amount: -1_000,
       currency: "EUR",
       isTransfer: false,
-      category: { id: HOUSING, name: "Housing", colorKey: "neutral" },
+      category: { id: HOUSING, name: "Housing", colorKey: "peach" },
     });
     expect(recent[2]).toMatchObject({ currency: "USD", amount: -500, category: null });
   });
@@ -459,7 +460,7 @@ describe("upcomingToMonthEnd", () => {
       provision: null,
     });
     expect(upcoming[1]).toMatchObject({
-      category: { id: FOOD, name: "Food", colorKey: "neutral" },
+      category: { id: FOOD, name: "Food", colorKey: "sky" },
       amount: -18_800,
       currency: "EUR",
       isTransfer: false,

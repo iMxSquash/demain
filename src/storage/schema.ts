@@ -41,6 +41,8 @@ export const categories = sqliteTable(
     // A key of `CATEGORY_ICONS`: the application checks it, the default fills the categories
     // that existed before icons.
     icon: text("icon").notNull().default("tag"),
+    // A key of `CATEGORY_COLORS`, checked the same way; unknown stored keys read as neutral.
+    color: text("color").notNull().default("neutral"),
     // Hidden from pickers but kept for history: never deleted.
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
   },

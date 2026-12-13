@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 
 import {
   assertCategoryNameAvailable,
+  validateCategoryColor,
   validateCategoryIcon,
   validateCategoryName,
 } from "../domain/category";
@@ -42,24 +43,35 @@ function checkedName(db: AppDatabase, name: string, ignoreId?: number): string {
   return valid;
 }
 
-export function createCategory(db: AppDatabase, input: { name: string; icon?: string }): Category {
-  const name = checkedName(db, input.name);
-  const icon = validateCategoryIcon(input.icon);
-  return db.insert(categories).values({ name, icon }).returning().get();
+interface CategoryInput {
+  name: string;
+  icon?: string;
+  color?: string;
 }
 
-/** Changes the name, and the icon when one is given: without it the stored icon stays. */
-export function updateCategory(
-  db: AppDatabase,
-  id: number,
-  input: { name: string; icon?: string },
-): Category {
+export function createCategory(db: AppDatabase, input: CategoryInput): Category {
+  const name = checkedName(db, input.name);
+  const icon = validateCategoryIcon(input.icon);
+  const color = validateCategoryColor(input.color);
+  return db.insert(categories).values({ name, icon, color }).returning().get();
+}
+
+/**
+ * Changes the name, and the icon and the colour when they are given: without them the stored
+ * ones stay.
+ */
+export function updateCategory(db: AppDatabase, id: number, input: CategoryInput): Category {
   getCategory(db, id);
   const name = checkedName(db, input.name, id);
   const icon = input.icon === undefined ? undefined : validateCategoryIcon(input.icon);
+  const color = input.color === undefined ? undefined : validateCategoryColor(input.color);
   return db
     .update(categories)
-    .set({ name, ...(icon === undefined ? {} : { icon }) })
+    .set({
+      name,
+      ...(icon === undefined ? {} : { icon }),
+      ...(color === undefined ? {} : { color }),
+    })
     .where(eq(categories.id, id))
     .returning()
     .get();

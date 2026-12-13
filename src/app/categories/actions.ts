@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 
-import { CategoryValidationError, DEFAULT_CATEGORY_ICON } from "../../domain/category";
+import {
+  CategoryValidationError,
+  DEFAULT_CATEGORY_COLOR,
+  DEFAULT_CATEGORY_ICON,
+} from "../../domain/category";
 import { messageRef, type MessageRef, type Translate } from "../../domain/message";
 import { TransactionValidationError } from "../../domain/transaction";
 import {
@@ -22,6 +26,7 @@ import { parseRuleSuggestion } from "../rules/rule-form-data";
 import {
   parseCategoryChoice,
   readCategorizeValues,
+  readCategoryColor,
   readCategoryIcon,
   readCategoryName,
   type CategorizeState,
@@ -33,7 +38,7 @@ const CATEGORIES_PATH = "/categories";
 /** A failure that no field explains is told in a toast, the typed name comes back with it. */
 async function toFormState(
   error: unknown,
-  typed: { name: string; icon: string },
+  typed: { name: string; icon: string; color: string },
   translate: Translate,
 ): Promise<CategoryFormState> {
   if (error instanceof CategoryValidationError) {
@@ -58,12 +63,19 @@ export async function createCategoryAction(
   await requireSession();
   const name = readCategoryName(formData);
   const icon = readCategoryIcon(formData);
+  const color = readCategoryColor(formData);
   try {
-    withDatabase((db) => createCategory(db, { name, ...(icon === undefined ? {} : { icon }) }));
+    withDatabase((db) =>
+      createCategory(db, {
+        name,
+        ...(icon === undefined ? {} : { icon }),
+        ...(color === undefined ? {} : { color }),
+      }),
+    );
   } catch (error) {
     return await toFormState(
       error,
-      { name, icon: icon ?? DEFAULT_CATEGORY_ICON },
+      { name, icon: icon ?? DEFAULT_CATEGORY_ICON, color: color ?? DEFAULT_CATEGORY_COLOR },
       await getTranslator(),
     );
   }
@@ -81,12 +93,19 @@ export async function updateCategoryAction(
   await requireSession();
   const name = readCategoryName(formData);
   const icon = readCategoryIcon(formData);
+  const color = readCategoryColor(formData);
   try {
-    withDatabase((db) => updateCategory(db, id, { name, ...(icon === undefined ? {} : { icon }) }));
+    withDatabase((db) =>
+      updateCategory(db, id, {
+        name,
+        ...(icon === undefined ? {} : { icon }),
+        ...(color === undefined ? {} : { color }),
+      }),
+    );
   } catch (error) {
     return await toFormState(
       error,
-      { name, icon: icon ?? DEFAULT_CATEGORY_ICON },
+      { name, icon: icon ?? DEFAULT_CATEGORY_ICON, color: color ?? DEFAULT_CATEGORY_COLOR },
       await getTranslator(),
     );
   }

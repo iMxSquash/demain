@@ -100,6 +100,7 @@ An account that is no longer used is archived, not deleted, so that its history 
 | --- | --- |
 | id, name | Identifier and display name (translatable labels for default categories). |
 | icon | One key of a closed set of 20 icons (`CATEGORY_ICONS`), always present: a category without a chosen icon gets the default `tag`, which is also what the categories that existed before icons received. The set is closed so that the app draws it itself: no free text and no image. |
+| color | One key of the closed set `peach`, `blue`, `aqua`, `rose`, `sand`, `sky` and `neutral` (`CATEGORY_COLORS`), always present: the default `neutral` is what a category without a chosen colour and every category created before colours received. A stored key this release does not know reads as `neutral`. The colour is drawn as a mark next to the name, never as the only sign of the category. |
 | archived | Hidden from pickers but kept for history. |
 
 - **Unique names.** Category names are unique regardless of case, archived categories included, so that two homonyms never coexist in the history or in a rule.

@@ -6,7 +6,7 @@ import { z } from "zod";
  * test keeps the two in step. Any change to a field is a new schemaVersion.
  */
 export const EXPORT_FORMAT = "demain-export";
-export const EXPORT_SCHEMA_VERSION = 4;
+export const EXPORT_SCHEMA_VERSION = 5;
 
 const id = z.int().positive();
 const calendarDate = z.iso.date().describe("Calendar date, YYYY-MM-DD, without time or timezone.");
@@ -44,6 +44,11 @@ const category = z.strictObject({
   id,
   name: z.string(),
   icon: z.string().describe('A key of the closed set of category icons, such as "basket".'),
+  color: z
+    .string()
+    .describe(
+      'A key of the closed set of category colours, such as "peach"; "neutral" by default.',
+    ),
   archived: z.boolean(),
 });
 

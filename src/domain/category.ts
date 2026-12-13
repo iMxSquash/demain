@@ -39,12 +39,23 @@ export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
 /** The icon of a category that was not given one, and of every category created before icons. */
 export const DEFAULT_CATEGORY_ICON: CategoryIcon = "tag";
 
+/**
+ * The colour keys a category can have. The set is closed like the icons: the app draws each key
+ * with its `--color-cat-*` token (DESIGN section 22, "Category marks"), the name stays the label.
+ */
+export const CATEGORY_COLORS = ["peach", "blue", "aqua", "rose", "sand", "sky", "neutral"] as const;
+
+export type CategoryColor = (typeof CATEGORY_COLORS)[number];
+
+/** The colour of a category that was not given one, and of every category created before colours. */
+export const DEFAULT_CATEGORY_COLOR: CategoryColor = "neutral";
+
 export class CategoryValidationError extends Error {
   constructor(
     /** English text for logs and tests: users read the translation of `ref`. */
     message: string,
     readonly ref: MessageRef,
-    readonly field: "name" | "icon" = "name",
+    readonly field: "name" | "icon" | "color" = "name",
   ) {
     super(message);
     this.name = "CategoryValidationError";
@@ -74,6 +85,25 @@ export function validateCategoryIcon(icon: string | undefined): CategoryIcon {
     );
   }
   return known;
+}
+
+/** The colour to store: the default one when none is given, an error when it is not in the set. */
+export function validateCategoryColor(color: string | undefined): CategoryColor {
+  if (color === undefined) return DEFAULT_CATEGORY_COLOR;
+  const known = CATEGORY_COLORS.find((candidate) => candidate === color);
+  if (known === undefined) {
+    throw new CategoryValidationError(
+      `Unknown category colour "${color}"`,
+      messageRef("categoryColorUnknown"),
+      "color",
+    );
+  }
+  return known;
+}
+
+/** The colour to draw: a stored key this release does not know reads as the default one. */
+export function categoryColorOf(color: string): CategoryColor {
+  return CATEGORY_COLORS.find((candidate) => candidate === color) ?? DEFAULT_CATEGORY_COLOR;
 }
 
 /**
