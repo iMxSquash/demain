@@ -63,6 +63,24 @@ export function divideRoundBig(numerator: bigint, denominator: bigint): bigint {
   return numerator < 0n !== denominator < 0n ? quotient - 1n : quotient + 1n;
 }
 
+/**
+ * Whole percentages of non-negative integers that add up to 100 (largest remainder): each value
+ * gets its floor, then the points left go to the largest remainders, the earlier value on a tie.
+ * Empty, or all zero, gives zeros.
+ */
+export function percentShares(values: readonly number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total === 0) return values.map(() => 0);
+  const shares = values.map((value) => Math.floor((value * 100) / total));
+  const left = 100 - shares.reduce((sum, share) => sum + share, 0);
+  values
+    .map((value, index) => ({ index, remainder: (value * 100) % total }))
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
+    .slice(0, left)
+    .forEach(({ index }) => shares[index]!++);
+  return shares;
+}
+
 /** The symbol of a currency as `locale` writes it ("€"), or its code when it has none. */
 export function currencySymbol(currency: string, locale: string): string {
   const parts = getCurrencyFormatter(locale, currency).formatToParts(0);
