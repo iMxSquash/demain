@@ -1,3 +1,4 @@
+import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { messageRef, type Translate } from "../../domain/message";
 
 export interface CategoryFormState {
@@ -24,6 +25,27 @@ export function readCategoryIcon(formData: FormData): string | undefined {
 export function readCategoryColor(formData: FormData): string | undefined {
   const value = formData.get("color");
   return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/**
+ * What the category form posted: `input` for the ledger, where a missing icon or colour is left
+ * out (the default on creation, the stored one on edit), and `typed` to send back on a refusal.
+ */
+export function readCategoryForm(formData: FormData): {
+  input: { name: string; icon?: string; color?: string };
+  typed: { name: string; icon: string; color: string };
+} {
+  const name = readCategoryName(formData);
+  const icon = readCategoryIcon(formData);
+  const color = readCategoryColor(formData);
+  return {
+    input: {
+      name,
+      ...(icon === undefined ? {} : { icon }),
+      ...(color === undefined ? {} : { color }),
+    },
+    typed: { name, icon: icon ?? DEFAULT_CATEGORY_ICON, color: color ?? DEFAULT_CATEGORY_COLOR },
+  };
 }
 
 /** What the user typed in one row of the queue, with the rule suggestion. */
