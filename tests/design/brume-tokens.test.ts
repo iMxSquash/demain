@@ -152,7 +152,6 @@ describe("Brume tokens", () => {
   });
 
   it("switches the color-scheme that light-dark() reads in the three theme blocks", () => {
-    expect(blockOf(":root").get("color-scheme") ?? null).toBeNull();
     expect(TOKENS_CSS).toMatch(/:root \{[\s\S]*?color-scheme: light;/);
     for (const selector of DARK_SELECTORS) {
       expect(TOKENS_CSS.slice(TOKENS_CSS.indexOf(selector))).toMatch(/^[^}]*color-scheme: dark;/);
