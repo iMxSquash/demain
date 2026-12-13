@@ -6,7 +6,7 @@
  * design-system-preview/identity/00-reference-audit.md).
  * Layer 2: semantic tokens (what the interface uses), light by default, dark through
  * prefers-color-scheme or [data-theme="dark"]; [data-theme="light"] forces light.
- * Contrast of every text and component pair is listed in design-system-preview/identity/DECISIONS.md.
+ * The values are those of the Brume identity, DESIGN.md sections 22 and 25, which list the measured contrast.
  */
 
 /* Outfit, SIL Open Font License 1.1 (fonts/OFL-Outfit.txt): it may ship inside the app, subset by
@@ -14,45 +14,9 @@
    The root layout loads it with next/font/local and sets --font-outfit on <html>. */
 
 :root {
-  /* ---- Primitives: neutrals, light family ---- */
-  --gray-0: #ffffff; /* card, 07:20, 08:25, 12:47 */
-  --gray-50: #f0f0f0; /* inner card, 07:20 */
-  --gray-100: #ebebeb; /* page ground, 07:07, 07:32, 08:25 */
-  --gray-200: #dcdcdc; /* panel and hairline, 08:25 */
-  --gray-500: #838383; /* label grey 06:44, used only for control borders (3.18:1 min) */
-  --gray-600: #616163; /* caption grey, 07:20 (5.18:1 on gray-100) */
-  --gray-800: #2e2e30; /* hover of the ink button: one tone step up from gray-950 */
-  --gray-950: #080808; /* headline ink, 07:07 */
-
-  /* ---- Primitives: neutrals, dark family ---- */
-  --night-0: #090909; /* ground, 11:41, 12:59, 13:54 */
-  --night-1: #161616; /* app ground and card, 01 */
-  --night-2: #1c1c1c; /* raised panel, 11:01 */
-  --night-3: #212121; /* hairline divider, 01 */
-  --night-4: #242424; /* control and icon tile, 12:59, 13:19 */
-  --night-5: #2e2e2e; /* hover of a dark control: one tone step up from night-4 */
-  --night-6: #727272; /* control border: icon disc #414141 of 10:47 lifted to 3.2:1 on the control tone night-4 */
-  --night-8: #ababab; /* muted text, 01, 11:41 */
-
-  /* ---- Primitives: accent (the "today" blue) ---- */
-  --blue-600: #3555f6; /* 12:59 and 13:19 #3c5bf6, darkened to 4.6:1 on gray-100 */
-  --blue-400: #6f85f6; /* 13:54 #5973f5, lifted to 4.7:1 on night-4 */
-  --blue-50: #ebeefe; /* 10 % blue-600 on white */
-  --blue-950: #24283a; /* 16 % blue-400 on night-1 */
-
-  /* ---- Primitives: states (hue kept from the references, lightness adjusted for AA) ---- */
-  --green-700: #3c7350; /* 07:20 #4d9366 darkened */
-  --green-400: #70ce64; /* 10:47 */
-  --green-50: #e4f9f3; /* status pill, 11:54 */
-  --green-950: #243322; /* 16 % green-400 on night-1 */
-  --red-700: #bf3924; /* 08:25 #e17261 darkened */
-  --red-300: #e38388; /* 13:08 */
-  --red-50: #f7e7e5; /* 12 % red-700 on white */
-  --red-950: #372728; /* 16 % red-300 on night-1 */
-  --amber-700: #826313; /* 13:08 #eac86f darkened */
-  --amber-300: #eac86f; /* 13:08 */
-  --amber-50: #f3e5d8; /* status pill, 11:54 */
-  --amber-950: #383224; /* 16 % amber-300 on night-1 */
+  /* ---- Primitives: the two neutrals that stay fixed in both themes ---- */
+  --gray-0: #ffffff; /* the plate of the simulation chart on the holographic blur */
+  --gray-950: #080808; /* ink on the holographic blur, in both themes */
 
   /* ---- Primitives: holographic blur (the graphic signature, 11:54, 12:21, 12:47) ---- */
   --holo-sky: #6eb1f8; /* 12:21 */
@@ -77,17 +41,23 @@
   --weight-light: 300;
   --weight-regular: 400;
   --weight-medium: 500; /* axis maximum of the shipped subset */
-  --text-label: 0.75rem; /* 12 px, uppercase card labels (07:20) */
+  /* Type scale of DESIGN.md section 25: each size with its line height, tracking only where named */
+  --text-label: 0.875rem; /* 14 px */
+  --leading-label: 1.25rem; /* 20 px */
   --text-caption: 0.8125rem; /* 13 px */
+  --leading-caption: 1.125rem; /* 18 px */
   --text-body: 0.9375rem; /* 15 px */
-  --text-title: 1.25rem; /* 20 px, card titles */
-  --text-heading: 1.75rem; /* 28 px, page titles */
-  --text-amount: 2.25rem; /* 36 px, key amounts (01, 07:20) */
-  --text-display: 3.5rem; /* 56 px, a single headline number */
-  --leading-tight: 1.1;
-  --leading-normal: 1.45;
-  --tracking-label: 0.06em;
-  --tracking-tight: -0.02em;
+  --leading-body: 1.375rem; /* 22 px */
+  --text-title: 1.25rem; /* 20 px, h2 of a card, dialog title */
+  --leading-title: 1.75rem; /* 28 px */
+  --text-heading: 2.25rem; /* 36 px, h1 of an inner page */
+  --leading-heading: 2.5rem; /* 40 px */
+  --tracking-heading: -0.01em;
+  --text-amount: 1.5rem; /* 24 px, an amount in a list or a card */
+  --leading-amount: 1.75rem; /* 28 px */
+  --text-display: 3.5rem; /* 56 px, a lone big figure */
+  --leading-display: 3.5rem; /* 56 px */
+  --tracking-display: -0.02em;
 
   /* ---- Space: 4 px grid; card padding 24 (01, 08:25) ---- */
   --space-1: 4px;
@@ -100,14 +70,16 @@
   --space-16: 64px;
 
   /* ---- Radii (measured, see audit) ---- */
-  --radius-control: 12px; /* 0.27 x a 44 px button, 11:01 */
-  --radius-card: 20px; /* 07:20, 08:25, 11:01, 01 */
+  --radius-control: 16px; /* fields, lists, pickers, notices, toasts, tiles (DESIGN.md section 25) */
+  --radius-card: 28px; /* cards and dialogs (DESIGN.md section 22) */
+  --radius-card-compact: 24px; /* cards under 761 px */
+  --radius-capsule: 16px; /* the floating capsule */
   --radius-tile: 20%; /* app-icon tile, 12:59, 13:19 */
   --radius-pill: 999px; /* pills, chips, segmented controls, 01, 07:32, 13:19 */
 
   /* ---- Size ---- */
   --target-min: 44px; /* touch target */
-  --icon-size: 20px; /* Phosphor Regular, filled outlines: no stroke token */
+  --icon-size: 20px; /* Phosphor Light (DESIGN.md section 22, Icons): no stroke token */
 
   /* ---- App shell (DESIGN section 6, Navigation) ---- */
   --sidebar-width: 208px; /* brand-board.html, In use */
@@ -125,133 +97,104 @@
   --motion-duration-state: 120ms; /* a tone change on hover, press, check or selection */
   --motion-duration-exit: 140ms; /* a layer that leaves: shorter than its entrance */
   --motion-duration-enter: 200ms; /* a layer or a page that arrives */
-  --motion-duration-step: 260ms; /* a step of the add-transaction flow, the progress bar, the selected segment sliding */
+  --motion-duration-step: 260ms; /* a step of the add-transaction flow, the progress bar */
   --motion-duration-draw: 600ms; /* the trajectory line drawn once, the longest motion allowed */
   --motion-duration-shimmer: 1500ms; /* one sweep of the loading skeleton, the only repeating motion */
+  --motion-duration-fade: 160ms; /* the horizon fade (DESIGN.md section 22, Motion) */
+  --motion-duration-blur: 180ms; /* Hide amounts: the figures blur and clear */
   --motion-ease-enter: cubic-bezier(0.2, 0, 0, 1); /* decelerates: arrives fast, settles */
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1); /* accelerates: leaves without lingering */
   --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* from one place or tone to another */
+  /* The sliding segment, with the enter duration; the press uses the state duration with the enter easing */
+  --motion-ease-slide: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-offset: 8px; /* rise of a layer or a page as it fades in */
   --motion-offset-step: 24px; /* slide of a flow step, towards where the user is going */
 
-  /* ---- Semantic: light (default) ---- */
+  /* ---- Semantic, Brume (DESIGN.md sections 22 and 25): light-dark() gives the light value, then
+     the dark one, and follows the color-scheme the theme blocks below set ---- */
   color-scheme: light;
-  --color-bg: var(--gray-100);
-  --color-surface: var(--gray-0);
-  --color-surface-sunken: var(--gray-50);
-  --color-control: var(--gray-50);
-  --color-divider: var(--gray-200);
-  --color-border-control: var(--gray-500);
-  --color-text: var(--gray-950);
-  --color-text-muted: var(--gray-600);
-  --color-primary: var(--gray-950); /* primary action is ink, 06:44, 08:16, 12:21, 13:28 */
-  --color-on-primary: var(--gray-0);
-  --color-accent: var(--blue-600); /* today marker, focus, selection, links */
-  --color-on-accent: var(--gray-0);
-  --color-accent-tint: var(--blue-50);
-  --color-positive: var(--green-700);
-  --color-positive-tint: var(--green-50);
-  --color-negative: var(--red-700);
-  --color-negative-tint: var(--red-50);
-  --color-warning: var(--amber-700);
-  --color-warning-tint: var(--amber-50);
-  --color-focus: var(--blue-600);
-  --color-primary-hover: var(--gray-800);
-  --color-control-hover: var(--gray-200);
-  --color-danger: var(--red-700); /* fill of the confirm button of a destructive action only */
-  --color-on-danger: var(--gray-0);
-  --color-backdrop: rgb(8 8 8 / 0.45);
+  --color-bg: light-dark(oklch(0.962 0.004 286), oklch(0.145 0.002 286));
+  --color-surface: light-dark(oklch(0.993 0.002 286), oklch(0.213 0.008 264));
+  --color-surface-glass: light-dark(oklch(0.993 0.002 286 / 55%), oklch(0.213 0.008 264 / 40%));
+  --color-surface-float: light-dark(oklch(0.993 0.002 286), oklch(0.25 0.009 264));
+  --color-control: light-dark(oklch(0.93 0.004 286), oklch(0.255 0.009 264));
+  --color-control-hover: light-dark(oklch(0.255 0.012 286 / 6%), oklch(0.28 0.01 264));
+  --color-control-fill-hover: light-dark(oklch(0.9 0.005 286), oklch(0.29 0.01 264));
+  --color-glass-hover: light-dark(oklch(0.993 0.002 286 / 80%), oklch(0.25 0.01 264 / 65%));
+  --color-divider: light-dark(oklch(0.255 0.012 286 / 9%), oklch(1 0 0 / 7%));
+  --color-border-glass: light-dark(oklch(0.255 0.012 286 / 15%), oklch(1 0 0 / 12%));
+  --color-border-control: light-dark(oklch(0.58 0.014 277), oklch(0.56 0.016 277));
+  --color-text: light-dark(oklch(0.255 0.012 286), oklch(0.854 0.012 286));
+  --color-text-muted: light-dark(oklch(0.48 0.018 277), oklch(0.64 0.02 277));
+  --color-text-dim: oklch(0.6 0.014 269); /* the same in both themes */
+  --color-primary: light-dark(oklch(0.255 0.012 286), oklch(0.854 0.012 286));
+  --color-primary-hover: light-dark(oklch(0.34 0.012 286), oklch(0.9 0.012 286));
+  --color-on-primary: light-dark(oklch(0.985 0.003 286), oklch(0.145 0.002 286));
+  --color-positive: light-dark(oklch(0.5 0.11 155), oklch(0.8 0.11 158));
+  --color-negative: light-dark(oklch(0.52 0.17 27), oklch(0.72 0.14 20));
+  --color-warning: light-dark(oklch(0.5 0.1 70), oklch(0.84 0.11 82));
+  --color-danger-hover: light-dark(oklch(0.46 0.17 27), oklch(0.77 0.13 20));
+  --color-on-danger: light-dark(oklch(0.985 0.003 286), oklch(0.145 0.002 286));
+  --color-backdrop: light-dark(oklch(0.255 0.012 286 / 32%), oklch(0.145 0.002 286 / 72%));
+  --color-focus: light-dark(oklch(0.54 0.16 251), #9ac6f8);
+  --color-selection: light-dark(oklch(0.86 0.06 251), #9ac6f8);
+  --color-on-selection: light-dark(oklch(0.255 0.012 286), oklch(0.145 0.002 286));
+  --chart-savings: light-dark(oklch(0.6 0.13 52), #f1b28d);
+  --chart-checking: light-dark(oklch(0.55 0.16 251), #6eb1f8);
+  --mist-sky: light-dark(oklch(0.72 0.13 251), #6eb1f8);
+  --mist-aqua: light-dark(oklch(0.84 0.08 213), #bbebf6);
+  --mist-rose: light-dark(oklch(0.82 0.08 345), #f2cee1);
+  --mist-peach: light-dark(oklch(0.8 0.11 52), #f1b28d);
+  --mist-opacity: 0.75;
+  --mist-mobile-opacity: 0.6;
   /* Category marks (DESIGN section 22): the colour key a category carries, drawn as a swatch
-     next to its name, never alone. light-dark() follows the color-scheme the theme blocks set,
-     light value first. Neutral follows the muted text until B11 (#312) adds --color-text-dim. */
+     next to its name, never alone. */
   --color-cat-peach: light-dark(oklch(0.6 0.13 52), #f1b28d);
   --color-cat-blue: light-dark(oklch(0.6 0.11 240), #9ac6f8);
   --color-cat-aqua: light-dark(oklch(0.6 0.1 213), #bbebf6);
   --color-cat-rose: light-dark(oklch(0.6 0.14 345), #f2cee1);
   --color-cat-sand: light-dark(oklch(0.6 0.1 75), #f9e1cf);
   --color-cat-sky: light-dark(oklch(0.55 0.16 251), #6eb1f8);
-  --color-cat-neutral: var(--color-text-muted);
-  --chart-real: var(--gray-950); /* solid line: real transactions */
-  --chart-planned: var(--gray-600); /* dashed line with ring markers: dated planned items */
-  --chart-today: var(--blue-600);
+  /* Follow the theme through the values above. Danger fills the destructive button, in the
+     confirmation dialog only. */
+  --color-danger: var(--color-negative);
+  --color-on-positive: var(--color-on-danger);
+  --color-cat-neutral: var(--color-text-dim);
+  --logo-ink: var(--color-text);
+  /* Removed by DESIGN.md section 25, kept with the replacement it names until B35 deletes them,
+     so the classes not migrated yet keep working */
+  --color-surface-sunken: var(--color-control);
+  --color-positive-tint: var(--color-control);
+  --color-negative-tint: var(--color-control);
+  --color-warning-tint: var(--color-control);
+  --color-accent-tint: var(--color-control);
+  --chart-real: var(--chart-checking);
+  --chart-planned: var(--chart-savings);
+  /* Today stays blue until the screens that draw its mark (owner, 13 Dec 2026, #312) */
+  --color-accent: var(--color-focus);
+  --chart-today: var(--color-focus);
+  --color-on-accent: var(--color-on-primary);
   --color-on-holo: var(--gray-950); /* only ink text on holographic surfaces, in both themes */
-  --logo-ink: var(--gray-950);
   /* One soft, wide shadow, only for floating layers (12:47) */
-  --shadow-overlay: 0 24px 48px -16px rgb(8 8 8 / 0.16), 0 2px 6px rgb(8 8 8 / 0.05);
+  --shadow-overlay:
+    0 24px 48px -16px light-dark(rgb(8 8 8 / 0.16), rgb(0 0 0 / 0.6)),
+    0 2px 6px light-dark(rgb(8 8 8 / 0.05), transparent);
   /* A small, tight shadow for a control lifted from its own track, such as the selected type segment (owner, 12 Nov 2026) */
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-raised: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-bg: var(--night-0);
-    --color-surface: var(--night-1);
-    --color-surface-sunken: var(--night-2);
-    --color-control: var(--night-4);
-    --color-divider: var(--night-3);
-    --color-border-control: var(--night-6);
-    --color-text: var(--gray-0);
-    --color-text-muted: var(--night-8);
-    --color-primary: var(--gray-0);
-    --color-on-primary: var(--night-0);
-    --color-accent: var(--blue-400);
-    --color-on-accent: var(--night-0);
-    --color-accent-tint: var(--blue-950);
-    --color-positive: var(--green-400);
-    --color-positive-tint: var(--green-950);
-    --color-negative: var(--red-300);
-    --color-negative-tint: var(--red-950);
-    --color-warning: var(--amber-300);
-    --color-warning-tint: var(--amber-950);
-    --color-focus: var(--blue-400);
-    --color-primary-hover: var(--gray-200);
-    --color-control-hover: var(--night-5);
-    --color-danger: var(--red-300);
-    --color-on-danger: var(--night-0);
-    --color-backdrop: rgb(0 0 0 / 0.6);
-    --chart-real: var(--gray-0);
-    --chart-planned: var(--night-8);
-    --chart-today: var(--blue-400);
-    --logo-ink: var(--gray-0);
-    --shadow-overlay: 0 24px 48px -16px rgb(0 0 0 / 0.6);
-    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
+    --mist-opacity: 0.8;
+    --mist-mobile-opacity: 0.45;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: var(--night-0);
-  --color-surface: var(--night-1);
-  --color-surface-sunken: var(--night-2);
-  --color-control: var(--night-4);
-  --color-divider: var(--night-3);
-  --color-border-control: var(--night-6);
-  --color-text: var(--gray-0);
-  --color-text-muted: var(--night-8);
-  --color-primary: var(--gray-0);
-  --color-on-primary: var(--night-0);
-  --color-accent: var(--blue-400);
-  --color-on-accent: var(--night-0);
-  --color-accent-tint: var(--blue-950);
-  --color-positive: var(--green-400);
-  --color-positive-tint: var(--green-950);
-  --color-negative: var(--red-300);
-  --color-negative-tint: var(--red-950);
-  --color-warning: var(--amber-300);
-  --color-warning-tint: var(--amber-950);
-  --color-focus: var(--blue-400);
-  --color-primary-hover: var(--gray-200);
-  --color-control-hover: var(--night-5);
-  --color-danger: var(--red-300);
-  --color-on-danger: var(--night-0);
-  --color-backdrop: rgb(0 0 0 / 0.6);
-  --chart-real: var(--gray-0);
-  --chart-planned: var(--night-8);
-  --chart-today: var(--blue-400);
-  --logo-ink: var(--gray-0);
-  --shadow-overlay: 0 24px 48px -16px rgb(0 0 0 / 0.6);
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
+  --mist-opacity: 0.8;
+  --mist-mobile-opacity: 0.45;
 }
 
 /* Reduced motion turns every motion off, fades included (owner's rule): each change is then
@@ -264,6 +207,8 @@
     --motion-duration-step: 0ms;
     --motion-duration-draw: 0ms;
     --motion-duration-shimmer: 0ms; /* a zero active duration applies nothing: the band stays outside its block */
+    --motion-duration-fade: 0ms;
+    --motion-duration-blur: 0ms;
     --motion-offset: 0px;
     --motion-offset-step: 0px;
   }
