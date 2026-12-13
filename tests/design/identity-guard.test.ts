@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 
 import { readSourceFiles } from "../source-files";
@@ -81,6 +83,12 @@ describe("identity guard", () => {
     expect(findIdentityViolations(source, "link.tsx")).toEqual([]);
   });
 
+  it("accepts the Brume utilities", () => {
+    const source = `<span className="bg-cat-peach rounded-capsule rounded-card-compact text-text-dim border-border-glass bg-glass-hover bg-surface-glass bg-selection text-on-selection">Courses</span>`;
+
+    expect(findIdentityViolations(source, "chip.tsx")).toEqual([]);
+  });
+
   it("accepts the light weight of the text face", () => {
     expect(findIdentityViolations(`<p className="font-light">1 296</p>`, "amount.tsx")).toEqual([]);
   });
@@ -89,5 +97,36 @@ describe("identity guard", () => {
     expect(findIdentityViolations(`<p className="font-bold">1 296</p>`, "amount.tsx")).toEqual([
       "font-bold",
     ]);
+  });
+});
+
+// Builds the app stylesheet with Tailwind itself: a utility the theme does not map compiles to
+// nothing, which the pattern guard above cannot see.
+async function buildUtilities(candidates: string[]): Promise<string> {
+  const read = (file: string) => readFileSync(file, "utf8");
+  const compiler = await compile(read("src/app/globals.css"), {
+    base: "src/app",
+    loadStylesheet: async (id, base) => {
+      const file =
+        id === "tailwindcss" ? "node_modules/tailwindcss/index.css" : path.join(base, id);
+      return { path: file, base: path.dirname(file), content: read(file) };
+    },
+  });
+  return compiler.build(candidates);
+}
+
+describe("Brume theme mapping", () => {
+  it.each([
+    ["bg-cat-peach", "background-color: var(--color-cat-peach)"],
+    ["rounded-capsule", "border-radius: var(--radius-capsule)"],
+    ["rounded-card-compact", "border-radius: var(--radius-card-compact)"],
+    ["text-text-dim", "color: var(--color-text-dim)"],
+    ["border-border-glass", "border-color: var(--color-border-glass)"],
+    ["bg-glass-hover", "background-color: var(--color-glass-hover)"],
+    ["bg-surface-glass", "background-color: var(--color-surface-glass)"],
+    ["bg-selection", "background-color: var(--color-selection)"],
+    ["text-on-selection", "color: var(--color-on-selection)"],
+  ])("compiles %s", async (candidate, declaration) => {
+    expect(await buildUtilities([candidate])).toContain(declaration);
   });
 });

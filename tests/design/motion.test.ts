@@ -34,6 +34,8 @@ describe("motion values", () => {
       enter: readNumber("motion-duration-enter") / MS_PER_SECOND,
       step: readNumber("motion-duration-step") / MS_PER_SECOND,
       draw: readNumber("motion-duration-draw") / MS_PER_SECOND,
+      fade: readNumber("motion-duration-fade") / MS_PER_SECOND,
+      blur: readNumber("motion-duration-blur") / MS_PER_SECOND,
     });
   });
 
@@ -42,6 +44,7 @@ describe("motion values", () => {
       enter: readBezier("motion-ease-enter"),
       exit: readBezier("motion-ease-exit"),
       move: readBezier("motion-ease-move"),
+      slide: readBezier("motion-ease-slide"),
     });
   });
 
@@ -57,6 +60,20 @@ describe("motion values", () => {
   });
 });
 
+describe("reduced motion in tokens.css", () => {
+  it("sets every duration token to 0, the Brume fade and blur included", () => {
+    const reduced =
+      /prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(TOKENS_CSS)?.[1] ?? "";
+    const declared = [...TOKENS_CSS.matchAll(/--(motion-duration-[a-z]+):/g)].map(
+      (match) => match[1],
+    );
+
+    for (const name of new Set(declared)) {
+      expect(reduced).toMatch(new RegExp(`--${name}:\\s*0ms;`));
+    }
+  });
+});
+
 describe("resolveMotion", () => {
   it("returns the tokens when the user accepts motion", () => {
     expect(resolveMotion(false)).toEqual(MOTION);
@@ -65,7 +82,7 @@ describe("resolveMotion", () => {
   it("returns 0 for every duration when motion is reduced, fades included", () => {
     const { duration } = resolveMotion(true);
 
-    expect(Object.values(duration)).toEqual([0, 0, 0, 0, 0]);
+    expect(Object.values(duration)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("returns 0 for every offset when motion is reduced", () => {

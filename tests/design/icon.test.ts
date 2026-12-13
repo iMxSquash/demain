@@ -30,4 +30,16 @@ describe("Icon", () => {
     expect(markup).toContain('aria-label="Saved"');
     expect(markup).not.toContain("aria-hidden");
   });
+
+  it("draws the Light weight by default (DESIGN.md section 22, Icons)", () => {
+    const light = renderToStaticMarkup(
+      createElement(Check, { size: 20, weight: "light", "aria-hidden": true }),
+    );
+    const regular = renderToStaticMarkup(
+      createElement(Check, { size: 20, weight: "regular", "aria-hidden": true }),
+    );
+
+    expect(render()).toBe(light);
+    expect(render()).not.toBe(regular);
+  });
 });
