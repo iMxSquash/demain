@@ -28,13 +28,13 @@ export const instant = false;
 
 const CONTENT_ID = "content";
 
-// Self-hosted, never fetched from a CDN. The WOFF2 is a subset of the shipped TTF that keeps
-// U+202F (the French thousands separator) mapped to the thin space (DESIGN.md section 5).
-// next/font preloads it and adds a size-adjusted Arial fallback by default.
-const hostGrotesk = localFont({
-  src: "./fonts/HostGrotesk-Variable.woff2",
-  weight: "300 800",
-  variable: "--font-host-grotesk",
+// Self-hosted, never fetched from a CDN. The WOFF2 is a subset built by scripts/fonts/build-outfit.py
+// that maps U+202F (the French thousands separator) to the no-break space U+00A0 glyph
+// (DESIGN.md section 22). next/font preloads it and adds a size-adjusted Arial fallback by default.
+const outfit = localFont({
+  src: "./fonts/Outfit-Variable.woff2",
+  weight: "300 500",
+  variable: "--font-outfit",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -79,7 +79,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang={locale}
-      className={hostGrotesk.variable}
+      className={outfit.variable}
       data-theme={themeAttribute(cookieStore.get(THEME_COOKIE)?.value)}
     >
       <body>

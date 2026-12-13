@@ -9,9 +9,9 @@
  * Contrast of every text and component pair is listed in design-system-preview/identity/DECISIONS.md.
  */
 
-/* Host Grotesk, SIL Open Font License 1.1 (fonts/OFL-HostGrotesk.txt), no reserved font name: it may ship inside the app.
-   Chosen by the owner among the open neo-grotesks measured against Neue Montreal, the face named in 13:54.
-   The root layout loads it with next/font/local and sets --font-host-grotesk on <html>. */
+/* Outfit, SIL Open Font License 1.1 (fonts/OFL-Outfit.txt): it may ship inside the app, subset by
+   scripts/fonts/build-outfit.py (DESIGN.md section 22, "Typography").
+   The root layout loads it with next/font/local and sets --font-outfit on <html>. */
 
 :root {
   /* ---- Primitives: neutrals, light family ---- */
@@ -73,11 +73,10 @@
 
   /* ---- Typography ---- */
   /* The fallback name keeps the value valid if the variable is ever missing. */
-  --font-sans:
-    var(--font-host-grotesk, "Host Grotesk"), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --weight-regular: 400; /* stem 0.129 cap height, Neue Montreal Regular 0.126 */
-  --weight-medium: 560; /* stem 0.166, Neue Montreal Medium 0.166 */
-  --weight-bold: 800; /* axis maximum, stem 0.200; Neue Montreal Bold is 0.252 */
+  --font-sans: var(--font-outfit, "Outfit"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500; /* axis maximum of the shipped subset */
   --text-label: 0.75rem; /* 12 px, uppercase card labels (07:20) */
   --text-caption: 0.8125rem; /* 13 px */
   --text-body: 0.9375rem; /* 15 px */

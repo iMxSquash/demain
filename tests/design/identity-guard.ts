@@ -15,7 +15,7 @@ const FORBIDDEN_CLASSES: readonly RegExp[] = [
   // The other namespaces that globals.css resets: their named steps no longer compile.
   /^rounded(-[trblse]{1,2})?(-(xs|sm|md|lg|xl|\dxl))?$/,
   /^shadow(-(2xs|xs|sm|md|lg|xl|2xl|inner))?$/,
-  /^font-(thin|extralight|light|normal|semibold|extrabold|black)$/,
+  /^font-(thin|extralight|normal|semibold|bold|extrabold|black)$/,
   /^text-(xs|sm|base|lg|xl|\dxl)$/,
   /^leading-(tight|snug|normal|relaxed|loose)$/,
   /^tracking-(tighter|tight|normal|wide|wider|widest)$/,
