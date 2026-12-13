@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Month figures read model (#309): `readMonthOverview(today)` gives the current month on Home and Overview: In, Out, Net and Saved, the outflows by category, the largest outflow, the recent transactions, the upcoming items to month end and the savings fill of each open account. Cached for the app. Definitions in DOMAIN.md, Month figures. No screen uses it yet.
+
 - Home figures read model (#308): `readHomeFigures(today)` gives Available today, Planned month end and the Lowest point of the checking accounts, with the reference currency, the currencies left out for lack of a rate and the figures of each open account in its own currency. Real transactions and dated planned items only, nothing estimated. Definitions in DOMAIN.md, Home figures. No screen uses it yet.
 
 - Demo seed for visual checks (#302): `DEMAIN_DATA_DIR=<empty directory> DEMAIN_DEMO_PASSWORD=<12 characters or more> npm run demo:seed` creates the account and fills the directory with synthetic data dated from today, written through the ledger only: accounts (one archived, savings with a ceiling and an overflow, one in USD), categories and rules, 6 months of history, 7 transactions to categorize, planned items with 2 due payments, a balance assertion and a draft scenario with 2 modifications. It refuses a missing variable, a short password and a directory that is not empty (it may hold an account). It runs through Vitest with `scripts/demo/vitest.config.ts`, outside `npm test`, and checks its counts on calendar edge days (start and last day of a month, February).
