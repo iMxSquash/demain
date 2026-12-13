@@ -47,6 +47,7 @@ describe("categories", () => {
       id: expect.any(Number),
       name: "Groceries",
       icon: "tag",
+      color: "neutral",
       archived: false,
     });
     expect(listCategories(db)).toEqual([created]);
@@ -89,6 +90,36 @@ describe("categories", () => {
     db.insert(categories).values({ name: "Old" }).run();
 
     expect(listCategories(db)[0]?.icon).toBe("tag");
+  });
+
+  it("creates a category with the colour it is given, and refuses one outside the set", () => {
+    const created = createCategory(db, { name: "Groceries", color: "peach" });
+
+    expect(listCategories(db)[0]?.color).toBe("peach");
+    expect(() => createCategory(db, { name: "Rent", color: "ultraviolet" })).toThrow(
+      expect.objectContaining({ field: "color" }),
+    );
+    expect(listCategories(db)).toEqual([created]);
+  });
+
+  it("changes the colour when one is given, or leaves the stored one", () => {
+    const category = createCategory(db, { name: "Groceries", color: "peach" });
+
+    const renamed = updateCategory(db, category.id, { name: "Food" });
+    const changed = updateCategory(db, category.id, { name: "Food", color: "sky" });
+
+    expect(renamed.color).toBe("peach");
+    expect(changed.color).toBe("sky");
+    expect(() => updateCategory(db, category.id, { name: "Food", color: "ultraviolet" })).toThrow(
+      expect.objectContaining({ field: "color" }),
+    );
+    expect(listCategories(db)[0]?.color).toBe("sky");
+  });
+
+  it("gives neutral to a category stored without a colour, as the migration does", () => {
+    db.insert(categories).values({ name: "Old" }).run();
+
+    expect(listCategories(db)[0]?.color).toBe("neutral");
   });
 
   it("refuses a name that is already used, archived categories included", () => {

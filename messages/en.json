@@ -1338,6 +1338,16 @@
       "t-shirt": "Clothes",
       "barbell": "Sport",
       "briefcase": "Work"
+    },
+    "color": "Colour",
+    "colors": {
+      "peach": "Peach",
+      "blue": "Blue",
+      "aqua": "Aqua",
+      "rose": "Rose",
+      "sand": "Sand",
+      "sky": "Sky",
+      "neutral": "Neutral"
     }
   },
   "rules": {
@@ -2054,6 +2064,7 @@
     "vocabularyWordRestored": "Word restored.",
     "vocabularyNotChanged": "Something went wrong, the vocabulary was not changed.",
     "categoryIconUnknown": "This icon does not exist",
+    "categoryColorUnknown": "This colour does not exist",
     "occurrenceLinked": "Transaction linked to the planned item.",
     "occurrenceUnlinked": "Transaction unlinked from the planned item.",
     "occurrenceOverrideSaved": "Occurrence changed.",

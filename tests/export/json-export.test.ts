@@ -77,7 +77,7 @@ describe("JSON export", () => {
       openingBalance: 50_000,
       depositCeiling: 2_000_000,
     });
-    const groceries = createCategory(db, { name: "Groceries" });
+    const groceries = createCategory(db, { name: "Groceries", color: "peach" });
     createTransaction(db, {
       accountId: checking.id,
       date: "2026-02-03",
@@ -117,6 +117,16 @@ describe("JSON export", () => {
     expect(parsed.success).toBe(true);
   });
 
+  it("carries the colour key of each category", async () => {
+    seed();
+
+    const exported = exportSchema.parse(await exportAsObject());
+
+    expect(exported.categories).toEqual([
+      expect.objectContaining({ name: "Groceries", icon: "tag", color: "peach" }),
+    ]);
+  });
+
   it("is valid when the instance holds nothing", async () => {
     expect(exportSchema.safeParse(await exportAsObject()).success).toBe(true);
   });
@@ -131,7 +141,7 @@ describe("JSON export", () => {
   it("states its format, its version and when it was made", async () => {
     expect(await exportAsObject()).toMatchObject({
       format: "demain-export",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-10-30T09:15:00.000Z",
     });
   });

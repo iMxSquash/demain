@@ -4,9 +4,10 @@ import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 
 import { Button } from "../../components/button";
+import { CATEGORY_COLOR_CLASS } from "../../components/category-colors";
 import { categoryIconOf } from "../../components/category-icons";
 import { ChoiceChips, type ChipOption } from "../../components/choice-chips";
-import { CATEGORY_ICONS } from "../../domain/category";
+import { CATEGORY_COLORS, CATEGORY_ICONS, categoryColorOf } from "../../domain/category";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { CategoryFormState } from "./category-form-data";
@@ -18,16 +19,18 @@ interface CategoryFormProps {
   ) => Promise<CategoryFormState | null>;
   initialName: string;
   initialIcon: string;
+  initialColor: string;
   submitLabel: string;
   /** Adds a Cancel button next to the submit one, for a form shown in a modal. */
   onCancel?: () => void;
 }
 
-/** A category has a name and an icon: the form asks for both, the icon among the closed set. */
+/** A category has a name, an icon and a colour: the icon and the colour come from closed sets. */
 export function CategoryForm({
   action,
   initialName,
   initialIcon,
+  initialColor,
   submitLabel,
   onCancel,
 }: CategoryFormProps) {
@@ -36,6 +39,7 @@ export function CategoryForm({
   const [state, formAction, isPending] = useActionState(action, null);
   const formRef = useFocusFirstError(state);
   const [icon, setIcon] = useState(initialIcon);
+  const [color, setColor] = useState(categoryColorOf(initialColor));
   const [seenState, setSeenState] = useState(state);
   // The key remounts the radios after a result: the automatic form reset sends them back to
   // their first checked state and React does not re-apply an unchanged `checked`.
@@ -43,15 +47,24 @@ export function CategoryForm({
   if (state !== seenState) {
     setSeenState(state);
     setResultCount((count) => count + 1);
-    if (state !== null) setIcon(state.icon);
+    if (state !== null) {
+      setIcon(state.icon);
+      setColor(categoryColorOf(state.color));
+    }
   }
   const name = state?.name ?? initialName;
   const nameError = state?.field === "name" ? state.message : undefined;
   const iconError = state?.field === "icon" ? state.message : undefined;
+  const colorError = state?.field === "color" ? state.message : undefined;
   const iconOptions: ChipOption[] = CATEGORY_ICONS.map((key) => ({
     value: key,
     label: t(`icons.${key}`),
     icon: categoryIconOf(key),
+  }));
+  const colorOptions: ChipOption[] = CATEGORY_COLORS.map((key) => ({
+    value: key,
+    label: t(`colors.${key}`),
+    swatch: CATEGORY_COLOR_CLASS[key],
   }));
 
   return (
@@ -78,6 +91,26 @@ export function CategoryForm({
         options={iconOptions}
         layout="icons"
         error={iconError}
+      />
+
+      <ChoiceChips
+        key={`color-${resultCount}`}
+        id="color"
+        legend={
+          <>
+            {t("color")}
+            {/* The chosen name is written out, so the colour never carries the choice alone. */}
+            <span aria-hidden="true" className="ml-2 font-regular text-text-muted">
+              {t(`colors.${color}`)}
+            </span>
+          </>
+        }
+        name="color"
+        value={color}
+        onChange={(value) => setColor(categoryColorOf(value))}
+        options={colorOptions}
+        layout="swatches"
+        error={colorError}
       />
 
       <div className="flex gap-2">

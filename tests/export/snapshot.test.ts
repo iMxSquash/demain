@@ -35,7 +35,7 @@ import {
   setEstimationWindow,
 } from "../../src/ledger/simulation-settings";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
-import { accounts, modifications, settings } from "../../src/storage/schema";
+import { accounts, categories, modifications, settings } from "../../src/storage/schema";
 
 const PASSWORD = "a long enough backup passphrase";
 const OTHER_PASSWORD = "another long backup passphrase";
@@ -368,6 +368,8 @@ describe("encrypted snapshot", () => {
     const older = openDatabase(olderDir);
     openDatabases.push(older);
     migrateWithoutLastMigration(older, olderDir);
+    // Written before categories had a colour (0017): the restored row reads neutral.
+    older.$client.prepare("insert into categories (name, icon) values ('Rent', 'house')").run();
     const snapshot = await createSnapshot(older, PASSWORD);
     const migrationCount = () =>
       current.$client.prepare("select count(*) as count from __drizzle_migrations").get();
@@ -376,6 +378,9 @@ describe("encrypted snapshot", () => {
     await restoreSnapshot(current, snapshot, PASSWORD);
 
     expect(migrationCount()).toEqual(fullCount);
+    expect(current.select().from(categories).all()).toEqual([
+      { id: expect.any(Number), name: "Rent", icon: "house", color: "neutral", archived: false },
+    ]);
   });
 });
 

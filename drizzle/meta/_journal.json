@@ -120,6 +120,13 @@
       "when": 1796802960677,
       "tag": "0016_validation_record",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797162188703,
+      "tag": "0017_category_color",
+      "breakpoints": true
     }
   ]
 }

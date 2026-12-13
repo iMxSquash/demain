@@ -1,11 +1,14 @@
+import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { messageRef, type Translate } from "../../domain/message";
+import type { CategoryInput } from "../../ledger/categories";
 
 export interface CategoryFormState {
-  field?: "name" | "icon";
+  field?: "name" | "icon" | "color";
   message: string;
   /** What the user typed and chose: React resets the form after an action, so it is sent back. */
   name: string;
   icon: string;
+  color: string;
 }
 
 export function readCategoryName(formData: FormData): string {
@@ -13,10 +16,40 @@ export function readCategoryName(formData: FormData): string {
   return typeof value === "string" ? value : "";
 }
 
+function readOptionalKey(formData: FormData, name: "icon" | "color"): string | undefined {
+  const value = formData.get(name);
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 /** The posted icon key, undefined when there is none: the domain then gives the default icon. */
 export function readCategoryIcon(formData: FormData): string | undefined {
-  const value = formData.get("icon");
-  return typeof value === "string" && value !== "" ? value : undefined;
+  return readOptionalKey(formData, "icon");
+}
+
+/** The posted colour key, undefined when there is none: the domain then gives the default colour. */
+export function readCategoryColor(formData: FormData): string | undefined {
+  return readOptionalKey(formData, "color");
+}
+
+/**
+ * What the category form posted: `input` for the ledger, where a missing icon or colour is left
+ * out (the default on creation, the stored one on edit), and `typed` to send back on a refusal.
+ */
+export function readCategoryForm(formData: FormData): {
+  input: CategoryInput;
+  typed: { name: string; icon: string; color: string };
+} {
+  const name = readCategoryName(formData);
+  const icon = readCategoryIcon(formData);
+  const color = readCategoryColor(formData);
+  return {
+    input: {
+      name,
+      ...(icon === undefined ? {} : { icon }),
+      ...(color === undefined ? {} : { color }),
+    },
+    typed: { name, icon: icon ?? DEFAULT_CATEGORY_ICON, color: color ?? DEFAULT_CATEGORY_COLOR },
+  };
 }
 
 /** What the user typed in one row of the queue, with the rule suggestion. */

@@ -5,6 +5,7 @@ import {
   CHIP_DISC_CLASS,
   CHIP_ICON_ONLY_CLASS,
   CHIP_PILL_CLASS,
+  CHIP_SWATCH_CLASS,
   CHIP_TEXT_ONLY_CLASS,
   CHIP_TILE_CLASS,
   CHIP_WITH_DISC_CLASS,
@@ -22,13 +23,15 @@ export interface ChipOption {
    * a blue ring while it is not chosen.
    */
   tone?: "later" | "today";
+  /** The background utility of the 24 px swatch drawn in the "swatches" layout. */
+  swatch?: string;
   /** Not choosable: drawn dashed and muted, and skipped by the keyboard. */
   disabled?: boolean;
 }
 
 interface ChoiceChipsProps {
   id: string;
-  legend: string;
+  legend: ReactNode;
   /** The name of the radios, posted with the form. */
   name: string;
   value: string;
@@ -36,9 +39,10 @@ interface ChoiceChipsProps {
   options: readonly ChipOption[];
   /**
    * "tiles" is the grid of 76 px chips of the categories, "row" the pills of the date and the
-   * account, "icons" a grid of square icon-only chips whose word is only read.
+   * account, "icons" a grid of square icon-only chips whose word is only read, "swatches" a row of
+   * round colour swatches whose word is only read.
    */
-  layout: "row" | "tiles" | "icons";
+  layout: "row" | "tiles" | "icons" | "swatches";
   /** Another chip at the end of the row, such as the date picker. */
   trailing?: ReactNode;
   error?: string | undefined;
@@ -56,7 +60,13 @@ const GROUP_CLASS = {
   row: "flex flex-wrap gap-3",
   tiles: "grid grid-cols-4 gap-3",
   icons: "grid grid-cols-5 gap-2",
+  swatches: "flex flex-wrap gap-1",
 } as const;
+
+// The chosen swatch takes a 2 px ring in the text colour, 3 px away (DESIGN section 22).
+const SWATCH_LABEL_CLASS = `group/chip ${CHIP_SWATCH_CLASS} ${FOCUS_CLASS} hover:bg-control-hover`;
+const SWATCH_DOT_CLASS =
+  "size-6 rounded-pill group-has-[:checked]/chip:outline-2 group-has-[:checked]/chip:outline-offset-3 group-has-[:checked]/chip:outline-text";
 
 /**
  * A group of native radios drawn as chips (DESIGN section 10): one tab stop, arrows to move, and
@@ -83,6 +93,28 @@ export function ChoiceChips({
       <div className={GROUP_CLASS[layout]}>
         {options.map((option) => {
           const { icon } = option;
+          const radio = (
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              disabled={option.disabled}
+              onChange={() => onChange(option.value)}
+              aria-describedby={error ? errorId : undefined}
+              {...(error && option.value === invalidValue ? { "aria-invalid": true } : {})}
+              className="sr-only"
+            />
+          );
+          if (layout === "swatches") {
+            return (
+              <label key={option.value} title={option.label} className={SWATCH_LABEL_CLASS}>
+                {radio}
+                <span aria-hidden="true" className={`${SWATCH_DOT_CLASS} ${option.swatch ?? ""}`} />
+                <span className="sr-only">{option.label}</span>
+              </label>
+            );
+          }
           const isLater = option.tone === "later";
           const isIconOnly = layout === "icons";
           const shape =
@@ -99,17 +131,7 @@ export function ChoiceChips({
                 option.tone === "today" ? TODAY_RING_CLASS : ""
               }`}
             >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={option.value === value}
-                disabled={option.disabled}
-                onChange={() => onChange(option.value)}
-                aria-describedby={error ? errorId : undefined}
-                {...(error && option.value === invalidValue ? { "aria-invalid": true } : {})}
-                className="sr-only"
-              />
+              {radio}
               {icon && isIconOnly ? <Icon icon={icon} /> : null}
               {icon && !isIconOnly ? (
                 <span

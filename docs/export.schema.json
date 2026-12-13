@@ -8,7 +8,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 4
+      "const": 5
     },
     "exportedAt": {
       "type": "string",
@@ -167,6 +167,10 @@
             "type": "string",
             "description": "A key of the closed set of category icons, such as \"basket\"."
           },
+          "color": {
+            "type": "string",
+            "description": "A key of the closed set of category colours, such as \"peach\"; \"neutral\" by default."
+          },
           "archived": {
             "type": "boolean"
           }
@@ -175,6 +179,7 @@
           "id",
           "name",
           "icon",
+          "color",
           "archived"
         ],
         "additionalProperties": false

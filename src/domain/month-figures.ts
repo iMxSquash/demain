@@ -3,6 +3,7 @@
 // (ADR-011). No interface text: rows are discriminated and the views name them.
 
 import type { AccountKind } from "./account";
+import { categoryColorOf, type CategoryColor } from "./category";
 import { convertAmount, type ExchangeRate } from "./exchange-rate";
 import { percentShares } from "./money";
 import type { ResolvedOccurrence } from "./occurrence-resolution";
@@ -29,15 +30,14 @@ export interface MonthTransaction extends SynthesisTransaction {
 export interface MonthCategory {
   id: number;
   name: string;
+  /** The stored key, read through `categoryColorOf`. */
+  color: string;
 }
-
-// shortcut: every category has the neutral colour key until categories carry their own (B09, #310).
-export type CategoryColorKey = "neutral";
 
 export interface CategoryRef {
   id: number;
   name: string;
-  colorKey: CategoryColorKey;
+  colorKey: CategoryColor;
 }
 
 /** A planned item still running, resolved from before today to the month end. */
@@ -68,7 +68,7 @@ export type OutflowRow =
       kind: "category";
       categoryId: number;
       name: string;
-      colorKey: CategoryColorKey;
+      colorKey: CategoryColor;
       amount: number;
       share: number;
     }
@@ -139,17 +139,18 @@ export interface MonthOverviewInput extends MonthFlowsInput {
 
 const NAMED_OUTFLOW_ROWS = 4;
 const RECENT_LIMIT = 6;
-const COLOR_KEY: CategoryColorKey = "neutral";
 
 const isCurrent = (date: string, today: string) => date >= `${monthOf(today)}-01` && date <= today;
 
 function categoryRef(
   categoryId: number | null,
-  names: ReadonlyMap<number, string>,
+  byId: ReadonlyMap<number, MonthCategory>,
 ): CategoryRef | null {
   if (categoryId === null) return null;
-  const name = names.get(categoryId);
-  return name === undefined ? null : { id: categoryId, name, colorKey: COLOR_KEY };
+  const category = byId.get(categoryId);
+  return category === undefined
+    ? null
+    : { id: categoryId, name: category.name, colorKey: categoryColorOf(category.color) };
 }
 
 interface MonthFlow {
@@ -227,10 +228,10 @@ export function outflowsByCategory(
   const ranked = [...totals].sort(
     ([idA, a], [idB, b]) => a - b || (idA ?? Infinity) - (idB ?? Infinity),
   );
-  const names = new Map(input.categories.map((category) => [category.id, category.name]));
+  const byId = new Map(input.categories.map((category) => [category.id, category]));
   // Shares are set once the rows are final, so that a tie of remainders goes to the higher row.
   const rows: OutflowRow[] = ranked.slice(0, NAMED_OUTFLOW_ROWS).map(([categoryId, amount]) => {
-    const category = categoryRef(categoryId, names);
+    const category = categoryRef(categoryId, byId);
     return category === null
       ? { kind: "uncategorized" as const, amount, share: 0 }
       : {
@@ -278,7 +279,7 @@ export function recentTransactions({
   "accounts" | "categories" | "transactions" | "today"
 >): RecentTransaction[] {
   const currencies = new Map(accounts.map((account) => [account.id, account.currency]));
-  const names = new Map(categories.map((category) => [category.id, category.name]));
+  const byId = new Map(categories.map((category) => [category.id, category]));
   return (
     transactions
       // A transfer is listed once, by its outgoing leg.
@@ -301,7 +302,7 @@ export function recentTransactions({
         amount: transaction.amount,
         currency: currencies.get(transaction.accountId) ?? "",
         isTransfer: transaction.kind === "transfer",
-        category: categoryRef(transaction.categoryId, names),
+        category: categoryRef(transaction.categoryId, byId),
       }))
   );
 }
@@ -313,7 +314,7 @@ export function upcomingToMonthEnd({
   today,
 }: Pick<MonthOverviewInput, "accounts" | "categories" | "items" | "today">): UpcomingRow[] {
   const currencies = new Map(accounts.map((account) => [account.id, account.currency]));
-  const names = new Map(categories.map((category) => [category.id, category.name]));
+  const byId = new Map(categories.map((category) => [category.id, category]));
   const monthEnd = lastDayOfMonth(monthOf(today));
   return items
     .flatMap((item) =>
@@ -330,7 +331,7 @@ export function upcomingToMonthEnd({
           date: occurrence.date,
           label: item.name,
           accountId: item.accountId,
-          category: categoryRef(item.categoryId, names),
+          category: categoryRef(item.categoryId, byId),
           amount: occurrence.remaining,
           currency: currencies.get(item.accountId) ?? "",
           isTransfer: item.kind === "transfer",

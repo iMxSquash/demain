@@ -54,7 +54,7 @@ describe("month overview read from the database", () => {
       openingBalance: 20_000,
     });
     const housing = createCategory(db, { name: "Housing" });
-    const food = createCategory(db, { name: "Food" });
+    const food = createCategory(db, { name: "Food", color: "aqua" });
     const old = createCategory(db, { name: "Old" });
 
     // The closed account spends, then is emptied into savings and archived within the month.
@@ -161,7 +161,7 @@ describe("month overview read from the database", () => {
         label: "Groceries",
         date: "2026-03-28",
         amount: -18_800,
-        category: { id: food.id, name: "Food", colorKey: "neutral" },
+        category: { id: food.id, name: "Food", colorKey: "aqua" },
         provision: { remaining: -18_800, planned: -40_000, percentLeft: 47 },
       }),
     ]);

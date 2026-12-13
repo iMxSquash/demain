@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   parseCategoryChoice as parse,
+  readCategoryColor,
   readCategoryIcon,
 } from "../../../src/app/categories/category-form-data";
+import { validateCategoryColor } from "../../../src/domain/category";
 import { translateKey } from "../translate-key";
 
 const parseCategoryChoice = (formData: FormData) => parse(formData, translateKey);
@@ -43,5 +45,24 @@ describe("readCategoryIcon", () => {
     const blank = new FormData();
     blank.set("icon", "");
     expect(readCategoryIcon(blank)).toBeUndefined();
+  });
+});
+
+describe("readCategoryColor", () => {
+  it("reads the posted colour as it is, the domain refusing a key outside the set", () => {
+    const formData = new FormData();
+    formData.set("color", "ultraviolet");
+
+    expect(readCategoryColor(formData)).toBe("ultraviolet");
+    expect(() => validateCategoryColor(readCategoryColor(formData))).toThrow(
+      expect.objectContaining({ field: "color" }),
+    );
+  });
+
+  it("leaves it undefined when nothing is posted, so the stored or default colour applies", () => {
+    expect(readCategoryColor(new FormData())).toBeUndefined();
+    const blank = new FormData();
+    blank.set("color", "");
+    expect(readCategoryColor(blank)).toBeUndefined();
   });
 });

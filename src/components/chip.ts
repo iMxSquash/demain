@@ -16,3 +16,7 @@ export const CHIP_CHOSEN_CLASS = "border-primary bg-primary text-on-primary";
 
 /** A square chip with only an icon (the picker of the icon of a category): its word is read, not seen. */
 export const CHIP_ICON_ONLY_CLASS = `${CHIP_SHAPE} grid size-11 place-items-center rounded-control`;
+
+/** A round 44 px target around a 24 px swatch (the colour of a category): its word is read, not seen. */
+export const CHIP_SWATCH_CLASS =
+  "relative grid size-11 cursor-pointer place-items-center rounded-pill transition-colors";

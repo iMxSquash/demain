@@ -75,6 +75,7 @@ async function RenameCategory({ params }: { params: Promise<{ id: string }> }) {
         action={updateCategoryAction.bind(null, category.id)}
         initialName={category.name}
         initialIcon={category.icon}
+        initialColor={category.color}
         submitLabel={common("saveChanges")}
       />
     </>
