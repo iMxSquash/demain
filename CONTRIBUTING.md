@@ -85,13 +85,7 @@ Then:
 
 ### Rebuilding the text face
 
-`src/app/fonts/Outfit-Variable.woff2` is built from the upstream Outfit TTF by `scripts/fonts/build-outfit.py`, whose header gives the source URL and its SHA-256. The TTF is not committed. fontTools is a development tool kept outside the repository, never an npm dependency, and needs Python 3.11 or later (macOS ships 3.9: use one from Homebrew or python.org):
-
-```
-python3 -m venv ~/.venvs/demain-fonts
-~/.venvs/demain-fonts/bin/pip install fonttools==4.69.1 brotli==1.2.1
-~/.venvs/demain-fonts/bin/python scripts/fonts/build-outfit.py <Outfit[wght].ttf> src/app/fonts/Outfit-Variable.woff2
-```
+`src/app/fonts/Outfit-Variable.woff2` is built from the upstream Outfit TTF by `scripts/fonts/build-outfit.py`. The TTF is not committed. fontTools is a development tool kept in a virtual environment outside the repository, never an npm dependency, and needs Python 3.11 or later (macOS ships 3.9: use one from Homebrew or python.org). The header of the script gives the source URL, its SHA-256, the pinned versions and the commands.
 
 The script reads its output back and fails unless U+202F uses the U+00A0 glyph, the weight axis is 300 to 500 and the `tnum` feature is kept. Measure the separator again in the browser after each font update (DESIGN.md section 22, "Typography").
 

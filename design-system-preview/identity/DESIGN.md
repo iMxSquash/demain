@@ -615,7 +615,7 @@ Brume replaces it for brand moments with one mist behind the balance; simulation
   - colour reverse: white stem, on dark grounds;
   - black, white and mono (blue `#3555f6`): print and single colour.
 
-  The wordmark and the two lockups (horizontal and vertical) come in the same five variants. The wordmark is "demain" in Host Grotesk Medium (weight 560), the app's own face, with the heading tracking (-0.02 em); its outlines are baked into the SVGs.
+  The wordmark and the two lockups (horizontal and vertical) come in the same five variants. The wordmark is "demain" in Host Grotesk Medium (weight 560), the text face until Brume (section 22), with the heading tracking (-0.02 em); its outlines are baked into the SVGs.
 - **Clear space:** twice the gap of the symbol on every side.
 - **Minimum size:** the symbol at 16 px, using the favicon cut below 24 px. The horizontal lockup at 96 px wide.
 - **Favicon:** `logo/favicon.svg`, a 16 px cut on whole pixels. The stem turns white in dark mode (the file carries its own media query). It ships as `src/app/icon.svg`.
