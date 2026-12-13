@@ -89,12 +89,16 @@ test("the category modal of the add-transaction flow offers the colours, Neutral
 }) => {
   await page.goto("/accounts");
   await page.getByLabel("Name", { exact: true }).fill("Colour account");
-  await page.locator('input[name="openingDate"]').evaluate((input: HTMLInputElement) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-      input,
-      "2026-01-01",
-    );
-  });
+  // Scoped to the add form: another openingDate input can be in the page while it streams.
+  await page
+    .getByRole("region", { name: "Add an account" })
+    .locator('input[name="openingDate"]')
+    .evaluate((input: HTMLInputElement) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        input,
+        "2026-01-01",
+      );
+    });
   await page.getByRole("button", { name: "Add account" }).click();
   await expect(page.getByText("Colour account").first()).toBeVisible();
 
