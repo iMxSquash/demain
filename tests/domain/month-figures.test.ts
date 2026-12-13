@@ -170,6 +170,14 @@ describe("monthFigures", () => {
     const figures = monthFigures({ ...base, rates: [], accounts: ACCOUNTS, transactions });
 
     expect(figures).toMatchObject({ out: -1_000, unconvertedCurrencies: ["USD"] });
+    // A transfer between two non savings accounts feeds no figure: no currency is named for it.
+    const moved = monthFigures({
+      ...base,
+      rates: [],
+      accounts: ACCOUNTS,
+      transactions: transfer(USD, CHECKING, 1_000, "2026-03-02"),
+    });
+    expect(moved.unconvertedCurrencies).toEqual([]);
   });
 
   it("gives zeros for a month without any flow", () => {
@@ -489,6 +497,7 @@ describe("savingsFill", () => {
     expect(savingsFill(150_000, 100_000)).toEqual({ percent: 100, isFull: true });
     expect(savingsFill(-5_000, 100_000)).toEqual({ percent: 0, isFull: false });
     expect(savingsFill(0, 0)).toEqual({ percent: 100, isFull: true });
+    expect(savingsFill(-500, 0)).toEqual({ percent: 100, isFull: true });
   });
 
   it("is null without a ceiling", () => {
@@ -519,7 +528,6 @@ describe("computeMonthOverview", () => {
       figures: { in: 0, out: -45_000, net: -45_000, saved: 30_000 },
       outflowsByCategory: [{ categoryId: HOUSING, share: 100 }],
       largestOutflow: { categoryId: HOUSING, share: 100 },
-      unconvertedCurrencies: [],
     });
     expect(overview.recentTransactions).toHaveLength(2);
     expect(overview.upcomingToMonthEnd).toHaveLength(1);

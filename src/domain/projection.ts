@@ -36,6 +36,21 @@ export interface ProjectionFlow {
   source: FlowSource;
 }
 
+/** A stored transaction as a real flow: each leg of a transfer is a transaction of its own. */
+export function transactionFlow(transaction: {
+  id: number;
+  accountId: number;
+  date: string;
+  amount: number;
+}): ProjectionFlow {
+  return {
+    accountId: transaction.accountId,
+    date: transaction.date,
+    amount: transaction.amount,
+    source: { kind: "transaction", transactionId: transaction.id },
+  };
+}
+
 export interface PlannedItemOccurrences {
   plannedItemId: number;
   kind: "expense" | "income" | "interest" | "transfer";

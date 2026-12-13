@@ -5,6 +5,7 @@ import { convertAmount } from "../domain/exchange-rate";
 import { resolveOccurrences, type OccurrenceLink } from "../domain/occurrence-resolution";
 import {
   projectWithRouting,
+  transactionFlow,
   type DailyBalance,
   type PlannedItemOccurrences,
   type ProjectionAccount,
@@ -72,12 +73,7 @@ export function toProjectionAccount(account: Account): ProjectionAccount {
 
 /** Every stored transaction as a flow: each leg of a transfer is a transaction of its own. */
 export function listRealFlows(db: AppDatabase): ProjectionFlow[] {
-  return listTransactions(db).map((transaction) => ({
-    accountId: transaction.accountId,
-    date: transaction.date,
-    amount: transaction.amount,
-    source: { kind: "transaction", transactionId: transaction.id },
-  }));
+  return listTransactions(db).map(transactionFlow);
 }
 
 // The links of the planned items, read apart from the matching module so that the projection
@@ -133,18 +129,30 @@ export function resolveItem(
   };
 }
 
+/** The planned items still running with their details, resolved up to `to` with their links. */
+export function resolvePlannedItemsWithDetails(
+  db: AppDatabase,
+  today: string,
+  to: string,
+): { item: PlannedItemWithDetails; resolved: PlannedItemOccurrences }[] {
+  const plannedItems = listPlannedItems(db, { includeCancelled: false });
+  const links = linksByItem(
+    db,
+    plannedItems.map((item) => item.id),
+  );
+  return plannedItems.map((item) => ({
+    item,
+    resolved: resolveItem(item, links.get(item.id) ?? [], today, to),
+  }));
+}
+
 /** The planned items still running, resolved up to `to` with their links. */
 export function resolvePlannedItems(
   db: AppDatabase,
   today: string,
   to: string,
 ): PlannedItemOccurrences[] {
-  const plannedItems = listPlannedItems(db, { includeCancelled: false });
-  const links = linksByItem(
-    db,
-    plannedItems.map((item) => item.id),
-  );
-  return plannedItems.map((item) => resolveItem(item, links.get(item.id) ?? [], today, to));
+  return resolvePlannedItemsWithDetails(db, today, to).map(({ resolved }) => resolved);
 }
 
 // Totals are summed per kind in the reference currency; an account whose currency has no rate at

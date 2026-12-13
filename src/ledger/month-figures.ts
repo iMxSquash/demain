@@ -5,8 +5,7 @@ import type { AppDatabase } from "../storage/database";
 import { listAccounts } from "./accounts";
 import { listCategories } from "./categories";
 import { getReferenceCurrency, listExchangeRates } from "./exchange-rates";
-import { listPlannedItems } from "./planned-items";
-import { linksByItem, resolveItem, toProjectionAccount } from "./projection";
+import { resolvePlannedItemsWithDetails, toProjectionAccount } from "./projection";
 import { listTransactions } from "./transactions";
 
 /**
@@ -15,12 +14,6 @@ import { listTransactions } from "./transactions";
  * `readMonthOverview` of `src/app/month-figures-data.ts`.
  */
 export function getMonthOverview(db: AppDatabase, today: string): MonthOverview {
-  const plannedItems = listPlannedItems(db, { includeCancelled: false });
-  const links = linksByItem(
-    db,
-    plannedItems.map((item) => item.id),
-  );
-  const monthEnd = lastDayOfMonth(monthOf(today));
   return computeMonthOverview({
     accounts: listAccounts(db, { includeArchived: true }).map((account) => ({
       ...toProjectionAccount(account),
@@ -28,15 +21,17 @@ export function getMonthOverview(db: AppDatabase, today: string): MonthOverview 
     })),
     transactions: listTransactions(db),
     categories: listCategories(db, { includeArchived: true }),
-    items: plannedItems.map((item) => ({
-      plannedItemId: item.id,
-      name: item.name,
-      kind: item.kind,
-      accountId: item.accountId,
-      categoryId: item.categoryId,
-      isProvision: item.acceptsMultipleTransactions,
-      occurrences: resolveItem(item, links.get(item.id) ?? [], today, monthEnd).occurrences,
-    })),
+    items: resolvePlannedItemsWithDetails(db, today, lastDayOfMonth(monthOf(today))).map(
+      ({ item, resolved }) => ({
+        plannedItemId: item.id,
+        name: item.name,
+        kind: item.kind,
+        accountId: item.accountId,
+        categoryId: item.categoryId,
+        isProvision: item.acceptsMultipleTransactions,
+        occurrences: resolved.occurrences,
+      }),
+    ),
     rates: listExchangeRates(db),
     referenceCurrency: getReferenceCurrency(db),
     today,

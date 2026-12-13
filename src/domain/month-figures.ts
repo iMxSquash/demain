@@ -7,7 +7,7 @@ import { convertAmount, type ExchangeRate } from "./exchange-rate";
 import { percentShares } from "./money";
 import type { ResolvedOccurrence } from "./occurrence-resolution";
 import type { PlannedItemKind } from "./planned-item";
-import { projectDailyBalances, type ProjectionAccount } from "./projection";
+import { projectDailyBalances, transactionFlow, type ProjectionAccount } from "./projection";
 import { lastDayOfMonth } from "./summary-assertions";
 import {
   computeMonthlySynthesis,
@@ -75,13 +75,7 @@ export type OutflowRow =
   | { kind: "uncategorized"; amount: number; share: number }
   | { kind: "other"; amount: number; share: number };
 
-export interface LargestOutflow {
-  categoryId: number;
-  name: string;
-  colorKey: CategoryColorKey;
-  amount: number;
-  share: number;
-}
+export type LargestOutflow = Omit<Extract<OutflowRow, { kind: "category" }>, "kind">;
 
 export interface RecentTransaction {
   id: number;
@@ -126,7 +120,6 @@ export interface MonthOverview {
   upcomingToMonthEnd: UpcomingRow[];
   /** The open accounts, in the order given; `fill` is null without a ceiling. */
   savingsFill: { accountId: number; fill: SavingsFill | null }[];
-  unconvertedCurrencies: string[];
 }
 
 export interface MonthFlowsInput {
@@ -154,8 +147,15 @@ function categoryRef(
   categoryId: number | null,
   names: ReadonlyMap<number, string>,
 ): CategoryRef | null {
-  const name = categoryId === null ? undefined : names.get(categoryId);
-  return name === undefined ? null : { id: categoryId!, name, colorKey: COLOR_KEY };
+  if (categoryId === null) return null;
+  const name = names.get(categoryId);
+  return name === undefined ? null : { id: categoryId, name, colorKey: COLOR_KEY };
+}
+
+interface MonthFlow {
+  transaction: MonthTransaction;
+  /** In the reference currency. */
+  amount: number;
 }
 
 // Each flow is valued with the rate of its own date (DOMAIN, Monthly synthesis, Currencies), like
@@ -167,12 +167,13 @@ function convertedMonthFlows({
   referenceCurrency,
   today,
 }: MonthFlowsInput) {
-  const currencies = new Map(accounts.map((account) => [account.id, account.currency]));
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
   const unconverted = new Set<string>();
-  const flows: { transaction: MonthTransaction; amount: number }[] = [];
+  const flows: MonthFlow[] = [];
   for (const transaction of transactions) {
-    const currency = currencies.get(transaction.accountId);
-    if (currency === undefined || !isCurrent(transaction.date, today)) continue;
+    const account = accountsById.get(transaction.accountId);
+    if (account === undefined || !isCurrent(transaction.date, today)) continue;
+    const { currency } = account;
     const amount = convertAmount(
       transaction.amount,
       currency,
@@ -180,21 +181,20 @@ function convertedMonthFlows({
       transaction.date,
       rates,
     );
-    if (amount === null) unconverted.add(currency);
-    else flows.push({ transaction, amount });
+    // A transfer leg off savings feeds no figure, so its missing rate leaves nothing out.
+    const feedsFigures = transaction.kind !== "transfer" || account.kind === "savings";
+    if (amount === null) {
+      if (feedsFigures) unconverted.add(currency);
+    } else if (transaction.kind !== "transfer") flows.push({ transaction, amount });
   }
   return { flows, unconvertedCurrencies: [...unconverted].sort() };
 }
-
-const outflowsOf = (flows: ReturnType<typeof convertedMonthFlows>["flows"]) =>
-  flows.filter(({ transaction, amount }) => transaction.kind !== "transfer" && amount < 0);
 
 export function monthFigures(input: MonthFlowsInput): MonthFigures {
   const { flows, unconvertedCurrencies } = convertedMonthFlows(input);
   let inflow = 0;
   let outflow = 0;
-  for (const { transaction, amount } of flows) {
-    if (transaction.kind === "transfer") continue;
+  for (const { amount } of flows) {
     if (amount > 0) inflow += amount;
     else outflow += amount;
   }
@@ -219,7 +219,8 @@ export function outflowsByCategory(
   input: MonthFlowsInput & { categories: readonly MonthCategory[] },
 ): OutflowRow[] {
   const totals = new Map<number | null, number>();
-  for (const { transaction, amount } of outflowsOf(convertedMonthFlows(input).flows)) {
+  for (const { transaction, amount } of convertedMonthFlows(input).flows) {
+    if (amount >= 0) continue;
     totals.set(transaction.categoryId, (totals.get(transaction.categoryId) ?? 0) + amount);
   }
   // Largest first; a tie goes to the lower category id, the uncategorized after them.
@@ -256,9 +257,15 @@ export function outflowsByCategory(
 /** The first category row: the largest categorized line, always among the named rows. */
 export function largestOutflow(rows: readonly OutflowRow[]): LargestOutflow | null {
   const row = rows.find((candidate) => candidate.kind === "category");
-  if (row === undefined) return null;
-  const { kind: _kind, ...largest } = row;
-  return largest;
+  return row === undefined
+    ? null
+    : {
+        categoryId: row.categoryId,
+        name: row.name,
+        colorKey: row.colorKey,
+        amount: row.amount,
+        share: row.share,
+      };
 }
 
 export function recentTransactions({
@@ -284,7 +291,7 @@ export function recentTransactions({
             transaction.transferCounterpartId !== null
           ),
       )
-      .sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
       .slice(0, RECENT_LIMIT)
       .map((transaction) => ({
         id: transaction.id,
@@ -353,24 +360,17 @@ export function upcomingToMonthEnd({
 /** Today's balance over the deposit ceiling, from 0 to 100 rounded down; null without a ceiling. */
 export function savingsFill(balance: number, ceiling: number | null): SavingsFill | null {
   if (ceiling === null) return null;
-  const isFull = balance >= ceiling;
   // A ceiling of zero is full whatever the balance, without dividing by it.
-  if (isFull) return { percent: 100, isFull };
-  return { percent: Math.max(0, Math.floor((balance * 100) / ceiling)), isFull };
+  if (ceiling === 0 || balance >= ceiling) return { percent: 100, isFull: true };
+  return { percent: Math.max(0, Math.floor((balance * 100) / ceiling)), isFull: false };
 }
 
 export function computeMonthOverview(input: MonthOverviewInput): MonthOverview {
   const figures = monthFigures(input);
   const outflows = outflowsByCategory(input);
   const open = input.accounts.filter((account) => !account.archived);
-  const flows = input.transactions.map((transaction) => ({
-    accountId: transaction.accountId,
-    date: transaction.date,
-    amount: transaction.amount,
-    source: { kind: "transaction" as const, transactionId: transaction.id },
-  }));
   // The balance at today (invariant 8), as `balanceToday` of the Home figures.
-  const balancesToday = projectDailyBalances(open, flows, {
+  const balancesToday = projectDailyBalances(open, input.transactions.map(transactionFlow), {
     from: input.today,
     to: input.today,
   })[0]!.balances;
@@ -386,6 +386,5 @@ export function computeMonthOverview(input: MonthOverviewInput): MonthOverview {
       accountId: account.id,
       fill: savingsFill(balancesToday.get(account.id) ?? 0, account.ceiling),
     })),
-    unconvertedCurrencies: figures.unconvertedCurrencies,
   };
 }

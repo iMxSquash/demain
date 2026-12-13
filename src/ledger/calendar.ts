@@ -10,6 +10,7 @@ import {
 import {
   firstDayBelowZero,
   projectWithRouting,
+  transactionFlow,
   type DailyBalance,
   type PlannedTransferRouting,
 } from "../domain/projection";
@@ -332,12 +333,7 @@ export function getCalendarMonth(
   const projectionTo = range.to > today ? range.to : today;
   const { days: projected, transfers } = projectWithRouting(
     accounts.map(toProjectionAccount),
-    transactions.map((transaction) => ({
-      accountId: transaction.accountId,
-      date: transaction.date,
-      amount: transaction.amount,
-      source: { kind: "transaction", transactionId: transaction.id },
-    })),
+    transactions.map(transactionFlow),
     plannedItems.map((item) => resolveItem(item, links.get(item.id) ?? [], today, projectionTo)),
     today,
     range,
