@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const SETUP_TOKEN = "e2e-setup-token-not-a-secret-0123456789";
-const PASSWORD = "e2e-password-0123456789";
 const COLOURS = ["Peach", "Blue", "Aqua", "Rose", "Sand", "Sky", "Neutral"];
 const TARGET_MIN_PX = 44;
 
@@ -13,19 +11,9 @@ const colourRadio = (page: Page, name: string) =>
 const colourLabel = (page: Page, name: string) =>
   colourRadio(page, name).locator("xpath=ancestor::label");
 
-async function createOwner(page: Page) {
-  await page.goto("/setup");
-  await page.getByLabel("Setup token").fill(SETUP_TOKEN);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByLabel("Confirm the password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create the account" }).click();
-  await expect(page).not.toHaveURL(/\/setup$/);
-}
-
 test("a category colour is chosen in the form, kept on edit and on a refused form", async ({
   page,
 }) => {
-  await createOwner(page);
   await page.goto("/categories");
 
   await test.step("the form offers seven native radios, Neutral checked, each a 44 px target", async () => {
@@ -99,10 +87,6 @@ test("a category colour is chosen in the form, kept on edit and on a refused for
 test("the category modal of the add-transaction flow offers the colours, Neutral checked", async ({
   page,
 }) => {
-  await page.goto("/login");
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
   await page.goto("/accounts");
   await page.getByLabel("Name", { exact: true }).fill("Colour account");
   await page.locator('input[name="openingDate"]').evaluate((input: HTMLInputElement) => {

@@ -1,5 +1,6 @@
 import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { messageRef, type Translate } from "../../domain/message";
+import type { CategoryInput } from "../../ledger/categories";
 
 export interface CategoryFormState {
   field?: "name" | "icon" | "color";
@@ -15,16 +16,19 @@ export function readCategoryName(formData: FormData): string {
   return typeof value === "string" ? value : "";
 }
 
+function readOptionalKey(formData: FormData, name: "icon" | "color"): string | undefined {
+  const value = formData.get(name);
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 /** The posted icon key, undefined when there is none: the domain then gives the default icon. */
 export function readCategoryIcon(formData: FormData): string | undefined {
-  const value = formData.get("icon");
-  return typeof value === "string" && value !== "" ? value : undefined;
+  return readOptionalKey(formData, "icon");
 }
 
 /** The posted colour key, undefined when there is none: the domain then gives the default colour. */
 export function readCategoryColor(formData: FormData): string | undefined {
-  const value = formData.get("color");
-  return typeof value === "string" && value !== "" ? value : undefined;
+  return readOptionalKey(formData, "color");
 }
 
 /**
@@ -32,7 +36,7 @@ export function readCategoryColor(formData: FormData): string | undefined {
  * out (the default on creation, the stored one on edit), and `typed` to send back on a refusal.
  */
 export function readCategoryForm(formData: FormData): {
-  input: { name: string; icon?: string; color?: string };
+  input: CategoryInput;
   typed: { name: string; icon: string; color: string };
 } {
   const name = readCategoryName(formData);

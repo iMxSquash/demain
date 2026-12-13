@@ -43,7 +43,7 @@ function checkedName(db: AppDatabase, name: string, ignoreId?: number): string {
   return valid;
 }
 
-interface CategoryInput {
+export interface CategoryInput {
   name: string;
   icon?: string;
   color?: string;
