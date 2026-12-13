@@ -42,6 +42,24 @@ test("a category colour is chosen in the form, kept on edit and on a refused for
     await expect(colourRadio(page, "Neutral")).toBeChecked();
   });
 
+  await test.step("each swatch takes its token in the light and the dark theme", async () => {
+    const swatch = colourLabel(page, "Peach").locator("span[aria-hidden]");
+    const fill = () => swatch.evaluate((node) => getComputedStyle(node).backgroundColor);
+    // The build turns light-dark() into lab() values: compare the themes with each other.
+    await page.emulateMedia({ colorScheme: "light" });
+    const light = await fill();
+    await page.emulateMedia({ colorScheme: "dark" });
+    const dark = await fill();
+    expect(dark).not.toBe(light);
+    // The choice of the settings wins over the system, both ways.
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    expect(await fill()).toBe(light);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    expect(await fill()).toBe(dark);
+    await page.evaluate(() => delete document.documentElement.dataset.theme);
+  });
+
   await test.step("a colour is chosen by click and by the arrow keys", async () => {
     await colourLabel(page, "Sky").click();
     await expect(colourRadio(page, "Sky")).toBeChecked();

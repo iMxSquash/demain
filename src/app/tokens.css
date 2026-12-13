@@ -162,14 +162,14 @@
   --color-on-danger: var(--gray-0);
   --color-backdrop: rgb(8 8 8 / 0.45);
   /* Category marks (DESIGN section 22): the colour key a category carries, drawn as a swatch
-     next to its name, never alone. Neutral follows the muted text until B11 (#312) adds
-     --color-text-dim, its value in the identity. */
-  --color-cat-peach: oklch(0.6 0.13 52);
-  --color-cat-blue: oklch(0.6 0.11 240);
-  --color-cat-aqua: oklch(0.6 0.1 213);
-  --color-cat-rose: oklch(0.6 0.14 345);
-  --color-cat-sand: oklch(0.6 0.1 75);
-  --color-cat-sky: oklch(0.55 0.16 251);
+     next to its name, never alone. light-dark() follows the color-scheme the theme blocks set,
+     light value first. Neutral follows the muted text until B11 (#312) adds --color-text-dim. */
+  --color-cat-peach: light-dark(oklch(0.6 0.13 52), #f1b28d);
+  --color-cat-blue: light-dark(oklch(0.6 0.11 240), #9ac6f8);
+  --color-cat-aqua: light-dark(oklch(0.6 0.1 213), #bbebf6);
+  --color-cat-rose: light-dark(oklch(0.6 0.14 345), #f2cee1);
+  --color-cat-sand: light-dark(oklch(0.6 0.1 75), #f9e1cf);
+  --color-cat-sky: light-dark(oklch(0.55 0.16 251), #6eb1f8);
   --color-cat-neutral: var(--color-text-muted);
   --chart-real: var(--gray-950); /* solid line: real transactions */
   --chart-planned: var(--gray-600); /* dashed line with ring markers: dated planned items */
@@ -210,12 +210,6 @@
     --color-danger: var(--red-300);
     --color-on-danger: var(--night-0);
     --color-backdrop: rgb(0 0 0 / 0.6);
-    --color-cat-peach: #f1b28d;
-    --color-cat-blue: #9ac6f8;
-    --color-cat-aqua: #bbebf6;
-    --color-cat-rose: #f2cee1;
-    --color-cat-sand: #f9e1cf;
-    --color-cat-sky: #6eb1f8;
     --chart-real: var(--gray-0);
     --chart-planned: var(--night-8);
     --chart-today: var(--blue-400);
@@ -252,12 +246,6 @@
   --color-danger: var(--red-300);
   --color-on-danger: var(--night-0);
   --color-backdrop: rgb(0 0 0 / 0.6);
-  --color-cat-peach: #f1b28d;
-  --color-cat-blue: #9ac6f8;
-  --color-cat-aqua: #bbebf6;
-  --color-cat-rose: #f2cee1;
-  --color-cat-sand: #f9e1cf;
-  --color-cat-sky: #6eb1f8;
   --chart-real: var(--gray-0);
   --chart-planned: var(--night-8);
   --chart-today: var(--blue-400);
