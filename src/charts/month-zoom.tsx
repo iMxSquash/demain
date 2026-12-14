@@ -25,7 +25,8 @@ import {
   type ZoomDirection,
 } from "./month-window";
 import styles from "./simulation-chart.module.css";
-import { fillTemplate, type SimulationReading } from "./trajectory-types";
+import { Amount } from "../components/amount";
+import { fillTemplate, type SimulationReading, type TextPart } from "./trajectory-types";
 
 /**
  * The month axis of a comparison chart, zoomed and read by month (DESIGN.md section 20, "Zoom
@@ -100,7 +101,7 @@ export interface MonthReadingInput extends ReturnType<typeof useMonthView> {
   /** The month the keyboard starts on. */
   startMonth: () => number;
   /** What the live region says when a month is read. */
-  announcement: (index: number) => string;
+  announcement: (index: number) => TextPart[];
 }
 
 export function useMonthReading({
@@ -117,7 +118,7 @@ export function useMonthReading({
 }: MonthReadingInput) {
   const lastIndex = count - 1;
   const zoomed = isZoomed(view, count);
-  const [announced, setAnnounced] = useState("");
+  const [announced, setAnnounced] = useState<TextPart[]>([]);
   const drag = useRef<{ x: number; view: MonthWindow; moved: boolean } | null>(null);
   // The months shown are not announced at every month a drag crosses.
   const [panning, setPanning] = useState(false);
@@ -354,7 +355,9 @@ export function ReadingTip({ reading, from, to, width }: ReadingTipProps) {
       {reading.rows.map((row, position) => (
         <p key={position} className={styles.tipRow}>
           <span>{row.label}</span>
-          <b>{row.value}</b>
+          <b>
+            <Amount>{row.value}</Amount>
+          </b>
         </p>
       ))}
     </div>

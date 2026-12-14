@@ -35,6 +35,7 @@ import {
 import styles from "./simulation-chart.module.css";
 import { ellipsize, useFontsReady } from "./text-measure";
 import { fillTemplate } from "./trajectory-types";
+import { TextParts } from "./text-parts";
 import { useElementWidth } from "./use-element-width";
 
 export interface BarChartText extends ZoomText, BarReadingText {
@@ -358,7 +359,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
         {hint}
       </p>
       <p aria-live="polite" className="sr-only">
-        {announced}
+        <TextParts parts={announced} />
       </p>
     </div>
   );

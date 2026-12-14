@@ -138,10 +138,21 @@ describe("readBarMonth", () => {
     expect(single.rows.map((row) => row.label)).toEqual(["Buy a car", "Constant pace"]);
     expect(reference.rows.map((row) => row.label)).toEqual(["Constant pace"]);
     expect(single.rows[0]?.value).toBe("+I2-245000 / -E2-233297");
-    expect(single.announcement).toBe(
-      "label-2026-12, Simulated. Buy a car: income +I2-245000, expenses -E2-233297. " +
-        "Constant pace: income +I0-245000, expenses -E0-231297.",
-    );
+    expect(single.announcement).toEqual([
+      "label-2026-12, Simulated. ",
+      "Buy a car",
+      ": income ",
+      { amount: "+I2-245000" },
+      ", expenses ",
+      { amount: "-E2-233297" },
+      ". ",
+      "Constant pace",
+      ": income ",
+      { amount: "+I0-245000" },
+      ", expenses ",
+      { amount: "-E0-231297" },
+      ".",
+    ]);
   });
 });
 

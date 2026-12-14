@@ -41,6 +41,7 @@ import {
   type SimulationData,
   type SimulationKindText,
 } from "./trajectory-types";
+import { TextParts } from "./text-parts";
 import { useElementWidth } from "./use-element-width";
 
 export interface SimulationChartText extends SimulationKindText, ZoomText {
@@ -470,7 +471,7 @@ export function SimulationChart({
         {hint}
       </p>
       <p aria-live="polite" className="sr-only">
-        {announced}
+        <TextParts parts={announced} />
       </p>
     </div>
   );

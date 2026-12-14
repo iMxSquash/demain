@@ -10,6 +10,7 @@ import {
   type PointerEvent,
 } from "react";
 
+import { Amount } from "../components/amount";
 import { formatAxisAmount } from "./axis-format";
 import { moveCursor } from "./cursor";
 import styles from "./trajectory-chart.module.css";
@@ -17,11 +18,13 @@ import { textWidth, useFontsReady } from "./text-measure";
 import { buildTrajectoryGeometry, monthAt } from "./trajectory-geometry";
 import {
   kindLabel,
+  type TextPart,
   type TrajectoryKindText,
   type TrajectoryMonth,
   type TrajectorySeries,
   type TrajectoryTone,
 } from "./trajectory-types";
+import { TextParts } from "./text-parts";
 import { useElementWidth } from "./use-element-width";
 
 export interface TrajectoryChartText extends TrajectoryKindText {
@@ -94,7 +97,7 @@ export function TrajectoryChart({
   const width = useElementWidth(plotRef, FALLBACK_WIDTH);
   const fontsReady = useFontsReady();
   const [cursor, setCursor] = useState<number | null>(null);
-  const [announced, setAnnounced] = useState("");
+  const [announced, setAnnounced] = useState<TextPart[]>([]);
   const [pillWidth, setPillWidth] = useState(PILL.minWidth);
   const [beforeWidth, setBeforeWidth] = useState(0);
   const [afterWidth, setAfterWidth] = useState(0);
@@ -147,10 +150,13 @@ export function TrajectoryChart({
     tip.style.top = `${above < 0 ? highest + TIP_GAP : above}px`;
   }, [cursor, geometry, xs, plot, width]);
 
-  function readout(index: number): string {
-    const values = series.map((entry) => `${entry.label} ${entry.valueLabels[index] ?? ""}`);
+  function readout(index: number): TextPart[] {
+    const values = series.flatMap((entry): TextPart[] => [
+      `. ${entry.label} `,
+      { amount: entry.valueLabels[index] ?? "" },
+    ]);
     const kind = geometry.series[0]?.points[index]?.kind ?? "real";
-    return [months[index]?.label, kindLabel(kind, text), ...values].join(". ");
+    return [`${months[index]?.label ?? ""}. ${kindLabel(kind, text)}`, ...values];
   }
 
   function moveTo(index: number, announce: boolean) {
@@ -392,7 +398,7 @@ export function TrajectoryChart({
             {series.map((entry) => (
               <span key={entry.id} className={styles.tipRow}>
                 <span>{entry.label}</span>
-                <span>{entry.valueLabels[cursor]}</span>
+                <Amount>{entry.valueLabels[cursor]}</Amount>
               </span>
             ))}
           </div>
@@ -438,7 +444,7 @@ export function TrajectoryChart({
         {hint}
       </p>
       <p aria-live="polite" className={styles.srOnly}>
-        {announced}
+        <TextParts parts={announced} />
       </p>
     </div>
   );

@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useState, type KeyboardEvent } from "react";
 
+import { Amount } from "../components/amount";
 import { formatAmount } from "../domain/money";
 import { moveCursor } from "./cursor";
 import { buildLineChartGeometry } from "./line-chart-geometry";
@@ -113,12 +114,16 @@ export function LineChart({ label, hint, currency, locale, categories, series }:
   }
 
   const readout =
-    cursor === null
-      ? ""
-      : [
-          categories[cursor]?.label,
-          ...series.map((entry) => `${entry.label} ${entry.valueLabels[cursor] ?? ""}`),
-        ].join(", ");
+    cursor === null ? null : (
+      <>
+        {categories[cursor]?.label}
+        {series.map((entry) => (
+          <Fragment key={entry.id}>
+            , {entry.label} <Amount>{entry.valueLabels[cursor] ?? ""}</Amount>
+          </Fragment>
+        ))}
+      </>
+    );
 
   return (
     <div className="flex flex-col gap-2">

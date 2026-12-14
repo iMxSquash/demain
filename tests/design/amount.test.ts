@@ -7,7 +7,10 @@ import { Amount, AmountsProvider } from "../../src/components/amount";
 function render(hidden: boolean | undefined): string {
   const amount = createElement(Amount, null, "1 234,56 €");
   return renderToStaticMarkup(
-    hidden === undefined ? amount : createElement(AmountsProvider, { hidden, children: amount }),
+    hidden === undefined
+      ? amount
+      : // eslint-disable-next-line react/no-children-prop -- the provider's props type requires `children`
+        createElement(AmountsProvider, { hidden, children: amount }),
   );
 }
 
