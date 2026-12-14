@@ -280,6 +280,8 @@ describe("ChoiceChips (DESIGN.md section 25, choice chips)", () => {
       /size-8[^"]*border border-border-glass[^"]*group-has-\[:checked\]\/chip:border-on-primary\/40/,
     );
     expect(tiles).toMatch(/<svg[^>]*width="18"/);
+    // A word longer than a 375 px tile breaks inside it instead of overflowing.
+    expect(tiles).toContain('<span class="max-w-full wrap-anywhere">Food</span>');
   });
 
   it("draws icon chips as 44 px circles whose word is read, not seen", () => {

@@ -144,7 +144,10 @@ export function ChoiceChips({
               ) : icon ? (
                 <Icon icon={icon} />
               ) : null}
-              <span className={isIconOnly ? "sr-only" : "min-w-0 break-words"}>{option.label}</span>
+              {/* `wrap-anywhere`: a long word must break inside a narrow tile, whose centred grid sizes the label to it. */}
+              <span className={isIconOnly ? "sr-only" : "max-w-full wrap-anywhere"}>
+                {option.label}
+              </span>
             </label>
           );
         })}
