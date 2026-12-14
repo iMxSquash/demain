@@ -1,0 +1,36 @@
+/* Round icon buttons (DESIGN.md section 22, "Top bar"): 48 px, 44 px when the app frame is under 761 px. The glass and
+   the press are the `glass` and `motion-press` utilities; the focus ring is the global one. */
+.round {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--round-button);
+  block-size: var(--round-button);
+  border-radius: var(--radius-pill);
+}
+
+@container frame (width < 761px) {
+  .round {
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+  }
+}
+
+.glass {
+  color: var(--color-text);
+}
+
+.filled {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass:hover {
+    background: var(--color-glass-hover);
+  }
+
+  .filled:hover {
+    background: var(--color-primary-hover);
+  }
+}

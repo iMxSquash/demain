@@ -24,7 +24,7 @@ export default async function HomePage() {
     <main className="p-8">
       <h1 className="text-heading font-medium">Demain</h1>
       <nav aria-label={t("navLabel")} className="mt-4">
-        <ul className="flex gap-6">
+        <ul className="flex flex-wrap gap-6">
           {links.map((link) => (
             <li key={link.href}>
               <Link href={link.href} className="underline">

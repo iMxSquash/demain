@@ -81,6 +81,7 @@
   },
   "navigation": {
     "label": "Main",
+    "home": "Demain, home",
     "overview": "Overview",
     "calendar": "Calendar",
     "transactions": "Transactions",
@@ -88,12 +89,11 @@
     "imports": "Imports",
     "planned": "Planned",
     "simulations": "Simulations",
-    "toCategorize": "To categorize",
-    "queueCount": "{count, plural, one {# transaction} other {# transactions}}",
     "settings": "Settings",
     "addTransaction": "Add transaction",
     "toPay": "To pay",
-    "dueCount": "{count} due"
+    "dueCount": "{count} due",
+    "darkTheme": "Dark theme"
   },
   "home": {
     "metaDescription": "Self-hosted personal budget web app.",

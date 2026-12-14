@@ -1,0 +1,19 @@
+/* One of the two buttons shows, the one for the theme on screen: the same rule as tokens.css
+   (data-theme from the cookie, else prefers-color-scheme). `display: none` also takes the other
+   out of the accessibility tree. */
+:root[data-theme="dark"] .toDark,
+:root[data-theme="light"] .toLight {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .toDark {
+    display: none;
+  }
+}
+
+@media not (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .toLight {
+    display: none;
+  }
+}

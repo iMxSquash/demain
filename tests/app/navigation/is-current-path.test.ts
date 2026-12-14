@@ -3,9 +3,17 @@ import { describe, expect, it } from "vitest";
 import { isCurrentPath } from "../../../src/app/navigation/is-current-path";
 
 describe("isCurrentPath", () => {
-  it("marks the overview only on the root path", () => {
+  it("marks the home link only on the root path", () => {
     expect(isCurrentPath("/", "/")).toBe(true);
     expect(isCurrentPath("/accounts", "/")).toBe(false);
+    expect(isCurrentPath("/dashboard", "/")).toBe(false);
+  });
+
+  it("marks Overview on /dashboard and no capsule item on /", () => {
+    expect(isCurrentPath("/dashboard", "/dashboard")).toBe(true);
+    for (const href of ["/dashboard", "/calendar", "/planned", "/settings"]) {
+      expect(isCurrentPath("/", href)).toBe(false);
+    }
   });
 
   it("marks a section on its own path and on the pages under it", () => {
@@ -23,8 +31,8 @@ describe("isCurrentPath", () => {
 });
 
 describe("isCurrentPath, pages that belong to another entry", () => {
-  it("marks To pay and not Planned on the To pay page", () => {
-    expect(isCurrentPath("/planned/due", "/planned/due")).toBe(true);
+  it("marks Calendar and not Planned on the To pay page, which is reached from the calendar", () => {
+    expect(isCurrentPath("/planned/due", "/calendar")).toBe(true);
     expect(isCurrentPath("/planned/due", "/planned")).toBe(false);
   });
 

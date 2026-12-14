@@ -81,16 +81,25 @@
   --target-min: 44px; /* touch target */
   --icon-size: 20px; /* Phosphor Light (DESIGN.md section 22, Icons): no stroke token */
 
-  /* ---- App shell (DESIGN section 6, Navigation) ---- */
-  --sidebar-width: 208px; /* brand-board.html, In use */
-  --tab-bar-width: 343px; /* the pill track, 07:32 */
-  --tab-bar-item: 52px; /* 07:32 */
-  --tab-bar-padding: 6px; /* brand-board.html, In use */
-  --tab-bar-offset: calc(var(--space-3) + env(safe-area-inset-bottom));
-  /* Room kept under the content and the focused element, so the tab bar never covers them */
-  --tab-bar-clearance: calc(
-    var(--tab-bar-item) + 2 * var(--tab-bar-padding) + var(--tab-bar-offset) + var(--space-3)
+  /* ---- App shell (DESIGN.md section 22, "Top bar" and "Navigation"); compact is under 761 px ---- */
+  --blur-glass: 16px; /* glass: always with surface-glass and a border-glass border */
+  --top-bar-height: 72px;
+  --top-bar-height-compact: 64px;
+  --logo-height: 28px;
+  --logo-height-compact: 24px;
+  --round-button: 48px; /* compact: --target-min */
+  --capsule-height: 56px;
+  --capsule-height-compact: 64px;
+  --capsule-padding: 6px;
+  --capsule-offset: var(--space-6); /* above the bottom edge, plus the safe area */
+  --capsule-offset-compact: var(--space-4);
+  /* Room kept above the capsule for the toasts and a focused element: 56 + 24 + 12 px wide and
+     64 + 16 + 12 px compact, the same 92 px */
+  --capsule-clearance: calc(
+    var(--capsule-height) + var(--capsule-offset) + var(--space-3) + env(safe-area-inset-bottom)
   );
+  --content-clearance: 120px; /* under the last block of a page; Home sets 132 px itself */
+  --content-clearance-compact: 100px;
 
   /* ---- Motion (owner, 12 Nov 2026): short, no bounce, only on a change the user caused ---- */
   /* The references are still images, so these values are chosen by role, see DECISIONS.md "Motion" */
