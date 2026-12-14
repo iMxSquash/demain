@@ -16,12 +16,11 @@ import {
 } from "react";
 
 import chartStyles from "../../../charts/simulation-chart.module.css";
-import { Button } from "../../../components/button";
+import { Button, buttonClass } from "../../../components/button";
 import { Checkbox } from "../../../components/checkbox";
 import { Icon } from "../../../components/icon";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { DatePicker } from "../../../components/date-picker";
-import { SECONDARY_LINK_CLASS } from "../../../components/data-display";
 import { Select } from "../../../components/select";
 import { useIsHydrated } from "../../../components/use-is-hydrated";
 import { isWholeNumberDraft } from "../../../domain/amount-syntax";
@@ -213,7 +212,7 @@ export function ModificationForm({
           >
             {submitLabel}
           </Button>
-          <Link href={cancelHref} className={`${SECONDARY_LINK_CLASS} min-h-13`}>
+          <Link href={cancelHref} className={`${buttonClass("secondary")} min-h-13`}>
             {t("cancel")}
           </Link>
         </div>

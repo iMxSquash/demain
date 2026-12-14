@@ -7,9 +7,9 @@ import Link from "next/link";
 import { useActionState, useState, type ComponentPropsWithoutRef } from "react";
 import { useFormStatus } from "react-dom";
 
-import { Button } from "../../components/button";
-import { SECONDARY_LINK_CLASS } from "../../components/data-display";
+import { Button, buttonClass } from "../../components/button";
 import { Icon } from "../../components/icon";
+import { roundButtonClass } from "../../components/round-button";
 import { MAX_LABEL_LENGTH } from "../../domain/modification-label";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { Modal } from "../modal";
@@ -70,32 +70,19 @@ export function NewScenarioForm() {
   );
 }
 
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2";
 // Full width on a phone, stacked above the icon buttons (DESIGN 19).
 const PAGE_BUTTON_CLASS = "w-full @min-[640px]:mr-2 @min-[640px]:w-auto";
-
-export const ICON_BUTTON_CLASS =
-  "inline-grid size-11 flex-none place-items-center rounded-full transition-colors";
-export const ICON_TONE_CLASS = {
-  neutral: "text-text hover:bg-control",
-  negative: "text-negative hover:bg-negative-tint",
-} as const;
 
 type IconButtonProps = Omit<ComponentPropsWithoutRef<"button">, "className" | "children"> & {
   icon: PhosphorIcon;
   label: string;
-  tone?: keyof typeof ICON_TONE_CLASS;
+  tone?: "neutral" | "negative";
 };
 
-/** A 44 px icon button of DESIGN section 8; its label names the action and the scenario. */
+/** A plain round icon button of DESIGN section 25; its label names the action and the scenario. */
 export function IconButton({ icon, label, tone = "neutral", ...rest }: IconButtonProps) {
   return (
-    <button
-      {...rest}
-      aria-label={label}
-      className={`${ICON_BUTTON_CLASS} ${ICON_TONE_CLASS[tone]}`}
-    >
+    <button {...rest} aria-label={label} className={roundButtonClass("plain", tone)}>
       <Icon icon={icon} />
     </button>
   );
@@ -211,7 +198,9 @@ export function ScenarioActions({
           href={`${COMPARE_PATH}?s=${id}`}
           aria-label={t("compareLabel", { name })}
           // Only the scenario page leaves on delete, and there "Compare" is a secondary button.
-          className={leaveOnDelete ? `${SECONDARY_LINK_CLASS} ${PAGE_BUTTON_CLASS}` : LINK_CLASS}
+          className={
+            leaveOnDelete ? `${buttonClass("secondary")} ${PAGE_BUTTON_CLASS}` : buttonClass("link")
+          }
         >
           {t("compareAction")}
         </Link>
@@ -221,7 +210,7 @@ export function ScenarioActions({
         <Link
           href={validatePath(id)}
           aria-label={t("validateLabel", { name })}
-          className={`${SECONDARY_LINK_CLASS} ${PAGE_BUTTON_CLASS}`}
+          className={`${buttonClass("secondary")} ${PAGE_BUTTON_CLASS}`}
         >
           {t("validateAction")}
         </Link>

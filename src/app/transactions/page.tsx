@@ -1,3 +1,4 @@
+import { Archive, Tray } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations, getTimeZone } from "next-intl/server";
@@ -142,7 +143,7 @@ async function TransactionList() {
   // A transfer never has a category, any other one waits in the queue without it.
   const categoryCell = (row: Transaction) => {
     if (row.kind === "transfer") return "";
-    if (row.categoryId === null) return <Pill tone="warning">{t("toCategorize")}</Pill>;
+    if (row.categoryId === null) return <Pill icon={Tray}>{t("toCategorize")}</Pill>;
     return categoryNameById.get(row.categoryId);
   };
 
@@ -178,7 +179,9 @@ async function TransactionList() {
               <td className="text-right">{formatAmount(row.amount, account.currency, locale)}</td>
               <td>
                 {account.archived ? (
-                  <Pill>{t("archivedAccount")}</Pill>
+                  <Pill tone="muted" icon={Archive}>
+                    {t("archivedAccount")}
+                  </Pill>
                 ) : (
                   <div className="flex gap-2">
                     {row.kind === "transfer" ? null : (

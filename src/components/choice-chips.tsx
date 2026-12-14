@@ -3,12 +3,13 @@ import type { ReactNode } from "react";
 
 import {
   CHIP_DISC_CLASS,
-  CHIP_ICON_ONLY_CLASS,
-  CHIP_PILL_CLASS,
+  CHIP_FILL_CLASS,
+  CHIP_ICON_ONLY_SHAPE,
+  CHIP_LATER_CLASS,
+  CHIP_PILL_SHAPE,
   CHIP_SWATCH_CLASS,
-  CHIP_TEXT_ONLY_CLASS,
-  CHIP_TILE_CLASS,
-  CHIP_WITH_DISC_CLASS,
+  CHIP_TILE_SHAPE,
+  TODAY_MARK_CLASS,
 } from "./chip";
 import { FieldError } from "../app/form-field";
 import { Icon } from "./icon";
@@ -16,11 +17,11 @@ import { Icon } from "./icon";
 export interface ChipOption {
   value: string;
   label: string;
-  /** Drawn in a 32 px disc before the word, or above it in a tile. */
+  /** Drawn before the word in a pill, in a 32 px disc above it in a tile, alone in an icon chip. */
   icon?: PhosphorIcon;
   /**
-   * "later" is the amber chip that sends a transaction to the to-categorize queue. "today" keeps
-   * a blue ring while it is not chosen.
+   * "later" (no date or no category yet) is transparent and dashed. "today" carries the today mark,
+   * a short bar under its word.
    */
   tone?: "later" | "today";
   /** The background utility of the 24 px swatch drawn in the "swatches" layout. */
@@ -51,20 +52,24 @@ interface ChoiceChipsProps {
 // The radio is visually hidden and the label is the chip: the ring goes on the label.
 const FOCUS_CLASS =
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
-const CHOSEN_CLASS = {
-  plain: "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-on-primary",
-  later: "has-[:checked]:border-warning has-[:checked]:bg-warning-tint has-[:checked]:text-text",
+// Variants, so they win over the resting tone whatever the stylesheet order.
+const STATE_CLASS =
+  "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-on-primary " +
+  "has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:disabled]:border-border-glass has-[:disabled]:bg-transparent has-[:disabled]:text-text-muted";
+const SHAPE_CLASS = {
+  row: CHIP_PILL_SHAPE,
+  tiles: CHIP_TILE_SHAPE,
+  icons: CHIP_ICON_ONLY_SHAPE,
 } as const;
-const TODAY_RING_CLASS = "not-has-[:checked]:shadow-[inset_0_0_0_1.5px_var(--color-accent)]";
 const GROUP_CLASS = {
-  row: "flex flex-wrap gap-3",
-  tiles: "grid grid-cols-4 gap-3",
+  row: "flex flex-wrap gap-2",
+  tiles: "grid grid-cols-4 gap-2",
   icons: "grid grid-cols-5 gap-2",
   swatches: "flex flex-wrap gap-1",
 } as const;
 
 // The chosen swatch takes a 2 px ring in the text colour, 3 px away (DESIGN section 22).
-const SWATCH_LABEL_CLASS = `group/chip ${CHIP_SWATCH_CLASS} ${FOCUS_CLASS} hover:bg-control-hover`;
+const SWATCH_LABEL_CLASS = `group/chip ${CHIP_SWATCH_CLASS} ${FOCUS_CLASS} hover-fine:bg-control-hover`;
 const SWATCH_DOT_CLASS =
   "size-6 rounded-pill group-has-[:checked]/chip:outline-2 group-has-[:checked]/chip:outline-offset-3 group-has-[:checked]/chip:outline-text";
 
@@ -115,34 +120,29 @@ export function ChoiceChips({
               </label>
             );
           }
-          const isLater = option.tone === "later";
           const isIconOnly = layout === "icons";
-          const shape =
-            layout === "tiles"
-              ? CHIP_TILE_CLASS
-              : isIconOnly
-                ? CHIP_ICON_ONLY_CLASS
-                : `${CHIP_PILL_CLASS} ${icon ? CHIP_WITH_DISC_CLASS : CHIP_TEXT_ONLY_CLASS}`;
+          // Written whole: Tailwind only compiles a class it finds as one literal.
+          const tone =
+            option.tone === "later"
+              ? `${CHIP_LATER_CLASS} not-has-[:checked]:hover-fine:bg-control-hover`
+              : `${CHIP_FILL_CLASS} not-has-[:checked]:not-has-[:disabled]:hover-fine:bg-control-fill-hover`;
           return (
             <label
               key={option.value}
               title={isIconOnly ? option.label : undefined}
-              className={`group/chip ${shape} ${CHOSEN_CLASS[isLater ? "later" : "plain"]} ${FOCUS_CLASS} not-has-[:checked]:not-has-[:disabled]:hover:border-text has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:disabled]:bg-transparent has-[:disabled]:text-text-muted ${
-                option.tone === "today" ? TODAY_RING_CLASS : ""
+              className={`group/chip ${SHAPE_CLASS[layout]} ${tone} ${STATE_CLASS} ${FOCUS_CLASS} ${
+                option.tone === "today" ? TODAY_MARK_CLASS : ""
               }`}
             >
               {radio}
-              {icon && isIconOnly ? <Icon icon={icon} /> : null}
-              {icon && !isIconOnly ? (
+              {icon && layout === "tiles" ? (
                 <span
-                  className={`${CHIP_DISC_CLASS} group-has-[:checked]/chip:bg-surface group-has-[:disabled]/chip:bg-surface-sunken group-has-[:disabled]/chip:text-text-muted ${
-                    isLater
-                      ? "bg-warning-tint text-warning group-has-[:checked]/chip:text-warning"
-                      : ""
-                  }`}
+                  className={`${CHIP_DISC_CLASS} group-has-[:checked]/chip:border-on-primary/40`}
                 >
-                  <Icon icon={icon} />
+                  <Icon icon={icon} size={18} />
                 </span>
+              ) : icon ? (
+                <Icon icon={icon} />
               ) : null}
               <span className={isIconOnly ? "sr-only" : "min-w-0 break-words"}>{option.label}</span>
             </label>

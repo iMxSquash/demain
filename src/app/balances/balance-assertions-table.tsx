@@ -1,3 +1,4 @@
+import { Archive } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -73,7 +74,9 @@ export async function BalanceAssertionsTable({
                   {assertion.accountArchived ? (
                     <>
                       {" "}
-                      <Pill>{t("archivedAccount")}</Pill>
+                      <Pill tone="muted" icon={Archive}>
+                        {t("archivedAccount")}
+                      </Pill>
                     </>
                   ) : null}
                 </td>

@@ -61,11 +61,11 @@ describe("ToastProvider rendered by the server", () => {
     expect(markup).not.toContain("style=");
   });
 
-  it("gives the dismiss button a name and a 44 px target", () => {
+  it("gives the dismiss button a name and the plain 44 px round button", () => {
     const markup = render({ id: "a", kind: "success", message: "Done." });
 
     expect(markup).toContain('aria-label="Dismiss the notification"');
-    expect(markup).toContain("min-h-11");
-    expect(markup).toContain("min-w-11");
+    // The shared plain round button: 44 px (tests/design/button.test.ts).
+    expect(markup).toMatch(/aria-label="Dismiss the notification" class="_round_\S* _plain_/);
   });
 });

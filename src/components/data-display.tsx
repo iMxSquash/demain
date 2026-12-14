@@ -1,5 +1,10 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { Warning } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { buttonClass } from "./button-class";
+import { Icon } from "./icon";
 
 // The table, pill, count badge and empty state of DESIGN section 8 ("Data display" and
 // "Feedback"). No hooks and no client code: server and client components can both use it.
@@ -53,22 +58,32 @@ export function DataTable({
 }
 
 const PILL_TONE_CLASS = {
-  neutral: "bg-control text-text",
-  warning: "bg-warning-tint text-warning",
+  neutral: "border-border-glass text-text",
+  muted: "border-border-glass text-text-muted",
+  warning: "border-border-glass text-warning",
+  estimate: "border-dashed border-border-control text-text",
 } as const;
 
-/** A status written as a word. It is never a button. The 10 px side padding is the spec's. */
+/**
+ * A status tag (DESIGN.md section 25, "Status tags"): always a word, never a button. Cancelled and
+ * Archived are `muted`; Overdue is `warning` and always carries its icon, so colour is never alone;
+ * Estimate is dashed.
+ */
 export function Pill({
   tone = "neutral",
+  icon = tone === "warning" ? Warning : undefined,
   children,
 }: {
   tone?: keyof typeof PILL_TONE_CLASS;
+  /** Drawn at 15 px before the word. */
+  icon?: PhosphorIcon | undefined;
   children: ReactNode;
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-pill px-2.5 py-1 text-caption font-medium ${PILL_TONE_CLASS[tone]}`}
+      className={`inline-flex h-6.5 items-center gap-1.5 rounded-pill border px-2.5 text-caption whitespace-nowrap ${PILL_TONE_CLASS[tone]}`}
     >
+      {icon ? <Icon icon={icon} size={15} /> : null}
       {children}
     </span>
   );
@@ -90,7 +105,7 @@ export function CountBadge({
   return (
     <span
       aria-hidden={decorative ? true : undefined}
-      className={`inline-grid h-7 min-w-7 place-items-center rounded-pill bg-control px-2.5 text-label leading-none text-text ${className}`}
+      className={`inline-grid h-6 min-w-6 place-items-center rounded-pill bg-control px-1.75 text-caption leading-none text-text ${className}`}
     >
       {count}
     </span>
@@ -103,16 +118,12 @@ interface EmptyStateProps {
   action?: { href: string; label: string };
 }
 
-/** A link drawn as the secondary button, for server markup (the button module is client code). */
-export const SECONDARY_LINK_CLASS =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill bg-control px-4 font-medium text-text transition-colors hover:bg-control-hover";
-
 export function EmptyState({ children, action }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-control bg-surface-sunken px-4 py-8 text-center text-text-muted">
       <p className="max-w-[36ch]">{children}</p>
       {action === undefined ? null : (
-        <Link href={action.href} className={SECONDARY_LINK_CLASS}>
+        <Link href={action.href} className={buttonClass("secondary")}>
           {action.label}
         </Link>
       )}

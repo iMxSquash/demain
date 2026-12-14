@@ -17,7 +17,7 @@ import {
 } from "react";
 
 import { CONTROL_CLASS } from "../app/form-field";
-import { CHIP_CHOSEN_CLASS, CHIP_DISC_CLASS, CHIP_PILL_CLASS, CHIP_WITH_DISC_CLASS } from "./chip";
+import { CHIP_CHOSEN_CLASS, CHIP_FILL_CLASS, CHIP_HOVER_CLASS, CHIP_PILL_SHAPE } from "./chip";
 import { useMotion } from "../app/motion-provider";
 import { isCalendarDate } from "../domain/account";
 import {
@@ -36,7 +36,9 @@ import {
   resolveDateKey,
   weekStartOf,
 } from "./date-picker-keyboard";
+import { buttonClass } from "./button-class";
 import { Icon } from "./icon";
+import { roundButtonClass } from "./round-button";
 import { useFormReset } from "./use-form-reset";
 import { useIsHydrated } from "./use-is-hydrated";
 
@@ -52,8 +54,6 @@ const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 16;
 const FOCUSABLE = "button:not([disabled]):not([tabindex='-1'])";
 const DAY_BASE_CLASS = "inline-flex size-11 items-center justify-center rounded-pill tabular-nums";
-const ICON_BUTTON_CLASS =
-  "inline-flex size-11 items-center justify-center rounded-control text-text hover:bg-control";
 
 export interface DatePickerHandle {
   focus: () => void;
@@ -361,15 +361,13 @@ export function DatePicker({
             onClick={() => (isDialogShown ? closeDialog() : openDialog())}
             className={
               chip
-                ? `${CHIP_PILL_CLASS} ${CHIP_WITH_DISC_CLASS} ${chip.isChosen ? CHIP_CHOSEN_CLASS : "hover:border-text"}`
+                ? `${CHIP_PILL_SHAPE} ${chip.isChosen ? CHIP_CHOSEN_CLASS : `${CHIP_FILL_CLASS} ${CHIP_HOVER_CLASS}`}`
                 : `${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-2 text-left`
             }
           >
             {chip ? (
               <>
-                <span className={`${CHIP_DISC_CLASS} ${chip.isChosen ? "bg-surface" : ""}`}>
-                  <Icon icon={CalendarBlank} />
-                </span>
+                <Icon icon={CalendarBlank} />
                 <span>{chip.isChosen ? shownDate : chip.label}</span>
               </>
             ) : (
@@ -416,7 +414,7 @@ export function DatePicker({
                     type="button"
                     aria-label={t("previousMonth")}
                     onClick={() => moveTo(addMonths(focusedDate, -1), false)}
-                    className={ICON_BUTTON_CLASS}
+                    className={roundButtonClass("plain")}
                   >
                     <Icon icon={CaretLeft} />
                   </button>
@@ -427,7 +425,7 @@ export function DatePicker({
                     type="button"
                     aria-label={t("nextMonth")}
                     onClick={() => moveTo(addMonths(focusedDate, 1), false)}
-                    className={ICON_BUTTON_CLASS}
+                    className={roundButtonClass("plain")}
                   >
                     <Icon icon={CaretRight} />
                   </button>
@@ -493,7 +491,7 @@ export function DatePicker({
                     <button
                       type="button"
                       onClick={() => choose(today)}
-                      className="min-h-11 rounded-control px-3 text-accent underline underline-offset-4"
+                      className={buttonClass("link")}
                     >
                       {t("today")}
                     </button>

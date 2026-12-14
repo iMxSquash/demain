@@ -28,6 +28,16 @@
   }
 }
 
+/* Hover tones only where a hover exists and is precise (DESIGN.md section 25): a tap on a phone
+   never leaves a control stuck in its hover tone. */
+@custom-variant hover-fine {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 @theme inline reference {
   /* Only identity values compile: a default palette colour, size, weight, radius or
      shadow is an error to fix, not a choice. */
@@ -51,6 +61,8 @@
   --color-border-glass: var(--color-border-glass);
   --color-control: var(--color-control);
   --color-control-hover: var(--color-control-hover);
+  --color-control-fill-hover: var(--color-control-fill-hover);
+  --color-surface-float: var(--color-surface-float);
   --color-divider: var(--color-divider);
   --color-border-control: var(--color-border-control);
   --color-text: var(--color-text);
@@ -69,6 +81,7 @@
   --color-warning: var(--color-warning);
   --color-warning-tint: var(--color-warning-tint);
   --color-danger: var(--color-danger);
+  --color-danger-hover: var(--color-danger-hover);
   --color-on-danger: var(--color-on-danger);
   --color-focus: var(--color-focus);
   --color-backdrop: var(--color-backdrop);
@@ -135,12 +148,14 @@
 }
 
 /* The press of a button or a link (DESIGN.md section 22, "Motion"): only transform moves, so a
-   theme switch never fades a colour. */
+   theme switch never fades a colour. No scale at all under reduced motion, not only an instant one. */
 @utility motion-press {
   transition: transform var(--motion-duration-state) var(--motion-ease-enter);
 
-  &:active {
-    transform: scale(0.97);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, :has(:disabled)) {
+      transform: scale(0.97);
+    }
   }
 }
 
