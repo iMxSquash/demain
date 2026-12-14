@@ -1,3 +1,4 @@
+import { CalendarBlank, Tray } from "@phosphor-icons/react/ssr";
 import { NextIntlClientProvider } from "next-intl";
 import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -5,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import messages from "../../messages/en.json";
 import { Checkbox } from "../../src/components/checkbox";
+import { ChoiceChips, type ChipOption } from "../../src/components/choice-chips";
 import { Disclosure } from "../../src/components/disclosure";
 import { FileInput } from "../../src/components/file-input";
 import { Notice } from "../../src/components/notice";
@@ -110,7 +112,8 @@ describe("FileInput", () => {
   it("marks a disabled button with colours, never with opacity", () => {
     const disabled = render(createElement(FileInput, { id: "f", disabled: true }));
 
-    expect(disabled).toContain("peer-disabled:bg-surface-sunken");
+    expect(disabled).toContain("peer-disabled:bg-transparent");
+    expect(disabled).toContain("peer-disabled:border-border-glass");
   });
 });
 
@@ -166,5 +169,126 @@ describe("Notice", () => {
     expect(markup).toContain("rounded-control");
     expect(markup).toContain("text-text");
     expect(markup).toContain('id="n1"');
+  });
+});
+
+describe("ChoiceChips (DESIGN.md section 25, choice chips)", () => {
+  function chips(layout: "row" | "tiles" | "icons", options: readonly ChipOption[]): string {
+    return render(
+      createElement(ChoiceChips, {
+        id: "when",
+        legend: "When",
+        name: "when",
+        value: options[0]?.value ?? "",
+        onChange: () => undefined,
+        options,
+        layout,
+      }),
+    );
+  }
+  function labelOf(markup: string, word: string): string {
+    const labels = markup.match(/<label[^>]*>.*?<\/label>/g) ?? [];
+    return labels.find((label) => label.includes(word)) ?? "";
+  }
+
+  const row = chips("row", [
+    { value: "yesterday", label: "Yesterday" },
+    { value: "today", label: "Today", tone: "today" },
+    { value: "later", label: "Later", icon: Tray, tone: "later" },
+    { value: "pick", label: "Pick a date", icon: CalendarBlank },
+    { value: "off", label: "Off", disabled: true },
+  ]);
+
+  it("draws a 44 px control pill, padding 0 18 px, 15 px, 8 px apart", () => {
+    const chip = labelOf(row, "Yesterday");
+
+    for (const token of [
+      "min-h-11",
+      "rounded-pill",
+      "px-4.5",
+      "text-body",
+      "bg-control",
+      "motion-press",
+    ]) {
+      expect(chip).toContain(token);
+    }
+    expect(row).toContain("flex flex-wrap gap-2");
+  });
+
+  it("turns primary when chosen, and hovers only when not chosen on a precise pointer", () => {
+    const chip = labelOf(row, "Yesterday");
+
+    expect(chip).toContain("has-[:checked]:bg-primary has-[:checked]:text-on-primary");
+    expect(chip).toContain(
+      "not-has-[:checked]:not-has-[:disabled]:hover-fine:bg-control-fill-hover",
+    );
+    expect(row).not.toMatch(/\shover:/);
+  });
+
+  it("rings the chip when its radio has keyboard focus", () => {
+    expect(labelOf(row, "Yesterday")).toContain("has-[:focus-visible]:outline-focus");
+  });
+
+  it("draws the icon of a pill bare at 20 px, with no disc", () => {
+    const chip = labelOf(row, "Pick a date");
+
+    expect(chip).toMatch(/<svg[^>]*width="20"/);
+    expect(chip).not.toContain("size-8");
+  });
+
+  it("draws later transparent with a dashed border-control border and the Tray icon", () => {
+    const chip = labelOf(row, "Later");
+
+    expect(chip).toContain("border-dashed border-border-control bg-transparent");
+    expect(chip).toContain("not-has-[:checked]:not-has-[:disabled]:hover-fine:bg-control-hover");
+    expect(chip).not.toContain("bg-control ");
+    expect(chip).not.toContain("warning");
+  });
+
+  it("marks today with a 14 x 2 px bar in currentColor, 7 px from the bottom, no shadow or blue", () => {
+    const chip = labelOf(row, "Today");
+
+    for (const token of [
+      "after:absolute",
+      "after:bottom-1.75",
+      "after:h-0.5",
+      "after:w-3.5",
+      "after:bg-current",
+    ]) {
+      expect(chip).toContain(token);
+    }
+    expect(row).not.toContain("shadow");
+    expect(row).not.toContain("accent");
+  });
+
+  it("draws a disabled chip transparent with a dashed border-glass border", () => {
+    const chip = labelOf(row, "Off");
+
+    expect(chip).toContain("has-[:disabled]:border-dashed has-[:disabled]:border-border-glass");
+    expect(chip).toContain("has-[:disabled]:bg-transparent has-[:disabled]:text-text-muted");
+    expect(chip).toMatch(/<input[^>]*disabled/);
+  });
+
+  it("draws 76 px tiles, four columns 8 px apart, with a 32 px bordered disc and an 18 px icon", () => {
+    const tiles = chips("tiles", [{ value: "food", label: "Food", icon: Tray }]);
+
+    expect(tiles).toContain("grid grid-cols-4 gap-2");
+    expect(tiles).toContain("min-h-19");
+    expect(tiles).toContain("rounded-control");
+    expect(tiles).toContain("text-caption");
+    expect(tiles).toMatch(
+      /size-8[^"]*border border-border-glass[^"]*group-has-\[:checked\]\/chip:border-on-primary\/40/,
+    );
+    expect(tiles).toMatch(/<svg[^>]*width="18"/);
+    // A word longer than a 375 px tile breaks inside it instead of overflowing.
+    expect(tiles).toContain('<span class="max-w-full wrap-anywhere">Food</span>');
+  });
+
+  it("draws icon chips as 44 px circles whose word is read, not seen", () => {
+    const icons = chips("icons", [{ value: "tray", label: "Tray", icon: Tray }]);
+
+    expect(icons).toContain("size-11");
+    expect(icons).toContain("rounded-pill");
+    expect(icons).toContain('<span class="sr-only">Tray</span>');
   });
 });

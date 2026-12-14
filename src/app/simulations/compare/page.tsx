@@ -14,8 +14,9 @@ import type { CategorySimulation } from "../../../charts/category-bars-geometry"
 import { LineSample, SimulationChart } from "../../../charts/simulation-chart";
 import { SimulationTable } from "../../../charts/trajectory-table";
 import type { SimulationData } from "../../../charts/trajectory-types";
-import { CHIP_PILL_CLASS, CHIP_TEXT_ONLY_CLASS } from "../../../components/chip";
-import { EmptyState, Pill, SECONDARY_LINK_CLASS } from "../../../components/data-display";
+import { CHIP_HOVER_CLASS, CHIP_PILL_CLASS } from "../../../components/chip";
+import { EmptyState, Pill } from "../../../components/data-display";
+import { buttonClass } from "../../../components/button-class";
 import { Disclosure } from "../../../components/disclosure";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
@@ -249,7 +250,7 @@ async function ValidateDrafts({ drafts }: { drafts: readonly { id: number; name:
       <ul className="flex flex-wrap gap-2">
         {drafts.map(({ id, name }) => (
           <li key={id} className="w-full @min-[640px]:w-auto">
-            <Link href={validatePath(id)} className={`${SECONDARY_LINK_CLASS} w-full`}>
+            <Link href={validatePath(id)} className={`${buttonClass("secondary")} w-full`}>
               {t("validateLabel", { name })}
             </Link>
           </li>
@@ -386,8 +387,8 @@ async function Balances({
 }
 
 // The chips of the selector are links, so a choice applies at once, with or without JavaScript.
-// The chosen state is a variant, so it wins over the sunken fill of the chip in the stylesheet.
-const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} ${CHIP_TEXT_ONLY_CLASS} max-w-full aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary`;
+// The chosen state is a variant, so it wins over the control fill of the chip in the stylesheet.
+const SHOWN_CHIP_CLASS = `${CHIP_PILL_CLASS} max-w-full aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary`;
 
 /**
  * Diagram 2: every simulation grouped, or the one chosen in "Simulation shown" (`bars`), with
@@ -439,7 +440,7 @@ async function IncomeExpenses({
               href={barsHref(form, id)}
               scroll={false}
               aria-current={isChosen ? "true" : undefined}
-              className={`${SHOWN_CHIP_CLASS} ${isChosen ? "" : "hover:border-text"}`}
+              className={`${SHOWN_CHIP_CLASS} ${isChosen ? "" : CHIP_HOVER_CLASS}`}
             >
               {/* A long name wraps, never cut: the chip reads it whole by sight too. */}
               <span className="min-w-0 py-2 break-words whitespace-normal">{label}</span>

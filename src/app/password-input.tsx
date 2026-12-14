@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, type AriaAttributes } from "react";
 
 import { Icon } from "../components/icon";
+import { roundButtonClass } from "../components/round-button";
 import { CONTROL_CLASS } from "./form-field";
 
 // The 44 px button sits 2 px inside the 48 px control (DESIGN section 9): 50 px keeps the text clear of it.
@@ -47,11 +48,8 @@ export function PasswordInput({ id, ...inputProps }: PasswordInputProps) {
         aria-controls={id}
         aria-pressed={isVisible}
         onClick={() => setIsVisible((visible) => !visible)}
-        className={
-          "absolute right-0.5 top-0.5 inline-flex size-11 items-center justify-center rounded-control transition-colors " +
-          "hover:bg-control-hover hover:text-text " +
-          (isVisible ? "text-text" : "text-text-muted")
-        }
+        // Plain round button inside the field, at its right (DESIGN.md section 25, "Fields").
+        className={`absolute top-0.5 right-0.5 ${roundButtonClass("plain")}`}
       >
         <Icon icon={isVisible ? EyeSlash : Eye} />
       </button>

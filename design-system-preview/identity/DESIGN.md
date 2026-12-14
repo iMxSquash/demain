@@ -2040,6 +2040,8 @@ Every state below is drawn on `b-components.html`; forced states carry an `is-ho
 
 Motion follows section 22 and `animate`: hover tone changes only under `(hover: hover) and (pointer: fine)`, and every duration is 0 under `prefers-reduced-motion: reduce`.
 
+- **As built** (#318, 14 Dec 2026): `buttonClass` lives in `src/components/button-class.ts`, a module without directive that a server component can import; `button.tsx` re-exports it. Hover goes through the `hover-fine` variant of `globals.css`. `motion-press` no longer scales under reduced motion, nor on a label whose input is disabled. `roundButtonClass("plain", tone)` replaces the three icon buttons (date picker, password, simulations) and the toast close button; `RoundLink` and `PillLink` are in `src/components/`. `Pill` has the tones neutral, muted, warning and estimate, with an `icon` (warning takes `Warning` by default); "To categorize" is neutral with `Tray`. For the chips, shape and tone are separate strings in `chip.ts`. These stay raw buttons: the Select, the date picker day cells, the chart zoom, the hidden submit of the estimates, the numeric keypad, the label suggestions and the "new category" tile (redrawn with the add flow, [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow)). No colour transition: only the transform moves (decision of #313).
+
 ### Inner page template
 
 - **Shell.** The top bar and the capsule of section 22. Home and Overview keep their own layouts.

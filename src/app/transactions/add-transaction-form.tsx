@@ -14,7 +14,12 @@ import {
 
 import { useElementWidth } from "../../charts/use-element-width";
 import { Button } from "../../components/button";
-import { CHIP_DISC_CLASS, CHIP_TILE_CLASS } from "../../components/chip";
+import {
+  CHIP_DISC_CLASS,
+  CHIP_FILL_CLASS,
+  CHIP_HOVER_CLASS,
+  CHIP_TILE_SHAPE,
+} from "../../components/chip";
 import { categoryIconOf } from "../../components/category-icons";
 import { DatePicker } from "../../components/date-picker";
 import { Disclosure } from "../../components/disclosure";
@@ -541,7 +546,7 @@ export function AddTransactionForm({
                       <button
                         type="button"
                         onClick={() => pickSuggestion(suggestion)}
-                        className="inline-flex min-h-11 items-center rounded-pill border border-dashed border-border-control px-3 text-caption hover:border-solid hover:border-text"
+                        className="inline-flex min-h-11 items-center rounded-pill border border-dashed border-border-control px-3 text-caption hover-fine:border-solid hover-fine:border-text"
                       >
                         {suggestion.label}
                       </button>
@@ -576,10 +581,10 @@ export function AddTransactionForm({
                     <button
                       type="button"
                       onClick={() => setCategoryModalOpen(true)}
-                      className={`${CHIP_TILE_CLASS} hover:border-text`}
+                      className={`${CHIP_TILE_SHAPE} ${CHIP_FILL_CLASS} ${CHIP_HOVER_CLASS}`}
                     >
                       <span className={CHIP_DISC_CLASS}>
-                        <Icon icon={Plus} />
+                        <Icon icon={Plus} size={18} />
                       </span>
                       {add("newCategory")}
                     </button>

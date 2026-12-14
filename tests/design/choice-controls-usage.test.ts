@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -55,4 +55,56 @@ describe("warnings use the Notice", () => {
 
     expect(text).not.toMatch(new RegExp(`"(?:shadowed|jsonWarning|restoreWarning)": "${word}`));
   });
+});
+
+describe("plain action buttons use the shared classes (DESIGN.md section 25)", () => {
+  // Raw buttons kept on purpose: custom widgets, or controls that a later screen issue redraws.
+  const KEPT: Record<string, string> = {
+    "src/components/button.tsx": "the shared Button itself",
+    "src/components/select.tsx": "the trigger and options of the Select widget",
+    "src/components/date-picker.tsx": "the trigger field and the day cells of the calendar grid",
+    "src/charts/month-zoom.tsx": "the zoom controls of the chart",
+    "src/app/simulations/settings/estimation-forms.tsx": "a hidden submit that lets Enter save",
+    "src/app/transactions/add-transaction-keypad.tsx": "the 52 px keys of the keypad widget",
+    "src/app/transactions/add-transaction-form.tsx":
+      "label suggestions and the new-category tile, redrawn with the add flow (section 27)",
+  };
+  // Every raw button of these files is a shared round button.
+  const ROUND = [
+    "src/app/amounts/amounts-toggle.tsx",
+    "src/app/feedback/toast-provider.tsx",
+    "src/app/password-input.tsx",
+    "src/app/simulations/scenario-controls.tsx",
+    "src/app/theme/theme-toggle.tsx",
+  ];
+
+  function sourcesWithButtons(dir: string): string[] {
+    return readdirSync(path.join(process.cwd(), dir), { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx"))
+      .map((file) => path.join(dir, file))
+      .filter((file) => readFileSync(path.join(process.cwd(), file), "utf8").includes("<button"));
+  }
+
+  it("keeps a raw button only in a listed widget or as a shared round button", () => {
+    const found = sourcesWithButtons("src").sort();
+
+    expect(found).toEqual([...Object.keys(KEPT), ...ROUND].sort());
+  });
+
+  it.each(ROUND)("%s draws each raw button with roundButtonClass", (file) => {
+    const source = readFileSync(path.join(process.cwd(), file), "utf8");
+    const tags = source.match(/<button\b[\s\S]*?className=\{[^\n]*/g) ?? [];
+
+    expect(tags.length).toBe(source.split("<button").length - 1);
+    for (const tag of tags) expect(tag).toMatch(/roundButtonClass\(|BUTTON_CLASS/);
+  });
+
+  it.each(["src/app/theme/theme-switcher.tsx", "src/app/locale/locale-switcher.tsx"])(
+    "%s submits with the shared Button",
+    (file) => {
+      expect(readFileSync(path.join(process.cwd(), file), "utf8")).toContain(
+        '<Button type="submit" variant="secondary">',
+      );
+    },
+  );
 });

@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { Icon } from "../../components/icon";
+import { roundButtonClass } from "../../components/round-button";
 import { useMotion } from "../motion-provider";
 import { FLASH_COOKIE, type FlashKind } from "./flash-codec";
 
@@ -104,7 +105,7 @@ function ToastItem({ notice, isRenderedByServer, onDismiss }: ToastItemProps) {
         type="button"
         onClick={() => onDismiss(notice.id)}
         aria-label={t("toastDismiss")}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors hover:bg-control"
+        className={roundButtonClass("plain")}
       >
         <Icon icon={X} />
       </button>

@@ -8,8 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "../../../components/button";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
+import { roundButtonClass } from "../../../components/round-button";
 import { Modal } from "../../modal";
-import { ICON_BUTTON_CLASS, ICON_TONE_CLASS, IconButton, KeepItButton } from "../scenario-controls";
+import { IconButton, KeepItButton } from "../scenario-controls";
 import { deleteModificationAction, moveModificationAction } from "./modification-actions";
 import type { MenuItem, ModificationRow } from "./scenario-view";
 
@@ -85,7 +86,7 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
           <Link
             href={row.editHref}
             aria-label={t("edit", { label: row.label })}
-            className={`${ICON_BUTTON_CLASS} ${ICON_TONE_CLASS.neutral}`}
+            className={roundButtonClass("plain")}
           >
             <Icon icon={PencilSimple} />
           </Link>

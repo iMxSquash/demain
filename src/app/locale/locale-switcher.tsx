@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { Button } from "../../components/button";
 import { Select } from "../../components/select";
 import { listLocales } from "../../i18n/message-files";
 import { setLocaleAction } from "./actions";
@@ -23,9 +24,9 @@ export async function LocaleSwitcher() {
           </option>
         ))}
       </Select>
-      <button type="submit" className="min-h-11 rounded-pill border border-border-control px-3">
+      <Button type="submit" variant="secondary">
         {t("apply")}
-      </button>
+      </Button>
     </form>
   );
 }

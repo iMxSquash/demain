@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 
+import { Button } from "../../components/button";
 import { setThemeAction } from "./actions";
 import { THEME_COOKIE, THEME_PREFERENCES, themeAttribute } from "./theme-preference";
 
@@ -29,9 +30,9 @@ export async function ThemeSwitcher() {
           ))}
         </div>
       </fieldset>
-      <button type="submit" className="min-h-11 rounded-pill border border-border-control px-3">
+      <Button type="submit" variant="secondary">
         {t("apply")}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -158,7 +158,7 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
         </dl>
         {item.cancelled ? (
           <p>
-            <Pill>{t("cancelled")}</Pill>
+            <Pill tone="muted">{t("cancelled")}</Pill>
           </p>
         ) : null}
       </PageSection>

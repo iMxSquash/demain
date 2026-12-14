@@ -1,3 +1,4 @@
+import { Tray } from "@phosphor-icons/react/ssr";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -47,18 +48,43 @@ describe("DataTable", () => {
   });
 });
 
-describe("Pill", () => {
-  it("is neutral by default", () => {
-    const markup = renderToStaticMarkup(Pill({ children: "Archived" }));
+describe("Pill (DESIGN.md section 25, status tags)", () => {
+  it("is a 26 px bordered pill, padding 0 10 px, 13 px, neutral in text by default", () => {
+    const markup = renderToStaticMarkup(Pill({ children: "Draft" }));
 
-    expect(markup).toContain("bg-control text-text");
-    expect(markup).toContain("rounded-pill");
+    for (const token of ["h-6.5", "rounded-pill", "border", "px-2.5", "text-caption"]) {
+      expect(markup).toContain(token);
+    }
+    expect(markup).toContain("border-border-glass text-text");
+    expect(markup).not.toContain("bg-");
   });
 
-  it("draws the warning tone", () => {
-    const markup = renderToStaticMarkup(Pill({ tone: "warning", children: "To categorize" }));
+  it("draws Cancelled and Archived in text-muted", () => {
+    const markup = renderToStaticMarkup(Pill({ tone: "muted", children: "Archived" }));
 
-    expect(markup).toContain("bg-warning-tint text-warning");
+    expect(markup).toContain("border-border-glass text-text-muted");
+  });
+
+  it("draws Overdue in warning with its 15 px icon, so colour is never alone", () => {
+    const markup = renderToStaticMarkup(Pill({ tone: "warning", children: "Overdue" }));
+
+    expect(markup).toContain("text-warning");
+    expect(markup).not.toContain("warning-tint");
+    expect(markup).toMatch(/<svg[^>]*width="15"[^>]*aria-hidden="true"[^>]*>.*<\/svg>Overdue/);
+  });
+
+  it("draws Estimate with a dashed border-control border, the word kept", () => {
+    const markup = renderToStaticMarkup(Pill({ tone: "estimate", children: "Estimate" }));
+
+    expect(markup).toContain("border-dashed border-border-control");
+    expect(markup).toContain(">Estimate<");
+  });
+
+  it("draws the icon it is given at 15 px, and none by default", () => {
+    expect(renderToStaticMarkup(Pill({ children: "Draft" }))).not.toContain("<svg");
+    expect(renderToStaticMarkup(Pill({ icon: Tray, children: "To categorize" }))).toMatch(
+      /<svg[^>]*width="15"/,
+    );
   });
 
   it("is a status, not a control", () => {
@@ -70,10 +96,13 @@ describe("Pill", () => {
 });
 
 describe("CountBadge", () => {
-  it("shows the count on the control tone", () => {
+  it("is 24 px on the control tone, in 13 px", () => {
     const markup = renderToStaticMarkup(CountBadge({ count: 12 }));
 
+    expect(markup).toContain("h-6");
+    expect(markup).toContain("min-w-6");
     expect(markup).toContain("bg-control");
+    expect(markup).toContain("text-caption");
     expect(markup).toContain(">12<");
   });
 

@@ -7,7 +7,8 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { SECONDARY_LINK_CLASS, Pill } from "../../../../components/data-display";
+import { Pill } from "../../../../components/data-display";
+import { buttonClass } from "../../../../components/button-class";
 import { Icon } from "../../../../components/icon";
 import { Notice } from "../../../../components/notice";
 import { SkeletonLine, SkeletonRegion, SkeletonRows } from "../../../../components/skeleton";
@@ -146,7 +147,7 @@ async function Validation({ params, searchParams }: PageProps) {
               </ol>
             </section>
             <div className="mt-4">
-              <Link href={scenarioPath(id)} className={SECONDARY_LINK_CLASS}>
+              <Link href={scenarioPath(id)} className={buttonClass("secondary")}>
                 {t("backTo", { name })}
               </Link>
             </div>
