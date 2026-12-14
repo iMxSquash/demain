@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -7,6 +7,7 @@ import {
   CategoryTable,
   type CategoryBarsProps,
 } from "../../src/charts/category-bars";
+import { AmountsProvider } from "../../src/components/amount";
 import {
   buildCategoryRows,
   type CategorySimulation,
@@ -207,6 +208,32 @@ describe("buildCategoryRows", () => {
     ).toThrow(RangeError);
     expect(() => buildCategoryRows([entry("a", 1.5)])).toThrow(RangeError);
     expect(() => buildCategoryRows([entry("a", -1)])).toThrow(RangeError);
+  });
+});
+
+/** Renders an element with amounts hidden, as the root layout does when the cookie says so. */
+function renderHidden(element: ReactElement): string {
+  // eslint-disable-next-line react/no-children-prop -- the provider's props type requires `children`
+  return renderToString(createElement(AmountsProvider, { hidden: true, children: element }));
+}
+
+describe("Hide amounts", () => {
+  const HIDDEN = /<span data-amount="" class="amount-hidden" aria-hidden="true">/g;
+
+  it("hides every figure of the category table", () => {
+    const markup = renderHidden(createElement(CategoryTable, props()));
+    const cells = markup.slice(markup.indexOf("<tbody")).match(/<td[^>]*>.*?<\/td>/g) ?? [];
+
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell).toMatch(HIDDEN);
+  });
+
+  it("hides the figure of every bar, the invisible widest one left as is", () => {
+    const markup = renderHidden(createElement(CategoryBars, props()));
+    const bars = markup.match(/<li /g) ?? [];
+
+    expect(bars.length).toBeGreaterThan(0);
+    expect(markup.match(HIDDEN)).toHaveLength(bars.length);
   });
 });
 
