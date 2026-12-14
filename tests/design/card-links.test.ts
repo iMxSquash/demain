@@ -26,7 +26,7 @@ describe("RoundLink (DESIGN.md section 25, card links)", () => {
 
 describe("PillLink", () => {
   const markup = renderToStaticMarkup(
-    createElement(PillLink, { href: "/calendar" }, "Voir le calendrier"),
+    createElement(PillLink, { href: "/calendar", children: "Voir le calendrier" }),
   );
 
   it("is a link with its words", () => {
