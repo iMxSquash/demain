@@ -72,7 +72,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <ToastProvider notice={notice}>
               <a
                 href={`#${CONTENT_ID}`}
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-30 focus:rounded-pill focus:border focus:border-border-glass focus:bg-surface-glass focus:px-4 focus:py-3 focus:text-text focus:backdrop-blur-(--blur-glass)"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-30 focus:glass focus:rounded-pill focus:px-4 focus:py-3 focus:text-text"
               >
                 {tCommon("skipToContent")}
               </a>

@@ -70,11 +70,11 @@ export async function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className={styles.content}>{children}</div>
-      <nav aria-label={t("label")} className={styles.nav}>
+      <nav aria-label={t("label")} className={`${styles.nav} glass`}>
         <ul className={styles.items}>
           {TABS.map((tab) => (
             <li key={tab.href} className={"wideOnly" in tab ? styles.wideOnly : undefined}>
-              <NavLink href={tab.href} className={styles.item}>
+              <NavLink href={tab.href} className={`${styles.item} motion-press`}>
                 <Icon icon={tab.icon} />
                 <span>{t(tab.key)}</span>
               </NavLink>
@@ -86,7 +86,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <NavLink
             href={SETTINGS_HREF}
             aria-label={t("settings")}
-            className={`${styles.item} ${styles.settings}`}
+            className={`${styles.item} ${styles.settings} motion-press`}
           >
             <Icon icon={GearSix} />
           </NavLink>

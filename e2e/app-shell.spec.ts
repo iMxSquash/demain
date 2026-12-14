@@ -308,17 +308,21 @@ test("the Brume app shell adapts across widths, tracks the current route, toggle
     await lastCapsuleItem.focus();
     await expect(lastCapsuleItem).toBeFocused();
 
+    // A page taller than the viewport, scrolled to its end: its last block stays above the capsule.
+    await page.goto("/settings");
     const clearance = await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
-      const lastContentChild = document.querySelector("#content")?.lastElementChild;
-      const nav = document.querySelector('nav[aria-label="Main"]');
-      const toast = document.querySelector("[data-toast-region]");
+      const lastBlock = document.querySelector("main")!.lastElementChild!;
+      const nav = document.querySelector('nav[aria-label="Main"]')!;
+      const toast = document.querySelector("[data-toast-region]")!;
       return {
-        contentBottom: lastContentChild ? lastContentChild.getBoundingClientRect().bottom : 0,
-        capsuleTop: nav ? nav.getBoundingClientRect().top : 0,
-        toastBottom: toast ? Number.parseFloat(getComputedStyle(toast).bottom) : 0,
+        scrollY: window.scrollY,
+        contentBottom: lastBlock.getBoundingClientRect().bottom,
+        capsuleTop: nav.getBoundingClientRect().top,
+        toastBottom: Number.parseFloat(getComputedStyle(toast).bottom),
       };
     });
+    expect(clearance.scrollY).toBeGreaterThan(0);
     expect(clearance.contentBottom).toBeLessThanOrEqual(clearance.capsuleTop);
     expect(clearance.toastBottom).toBeGreaterThanOrEqual(92);
   });

@@ -76,7 +76,7 @@ async function DefaultPaymentMode() {
   return <DefaultPaymentModeForm key={stored} stored={stored} />;
 }
 
-// The count of the To pay row, the one the sidebar shows on a wide screen (DESIGN section 18).
+// The count of the To pay row (DESIGN section 18).
 async function ToPayCount() {
   const [t, timeZone] = await Promise.all([
     getTranslations("navigation"),

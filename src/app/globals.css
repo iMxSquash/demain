@@ -127,6 +127,23 @@
      --space-6 (24 px) and `min-h-11` is --target-min (44 px). */
 }
 
+/* Brume glass (DESIGN.md section 22): only for what floats over the page. */
+@utility glass {
+  border: 1px solid var(--color-border-glass);
+  background-color: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+/* The press of a button or a link (DESIGN.md section 22, "Motion"): only transform moves, so a
+   theme switch never fades a colour. */
+@utility motion-press {
+  transition: transform var(--motion-duration-state) var(--motion-ease-enter);
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
 /* The holographic blur sits behind its content on a pseudo-element, as on the board. */
 @utility holo {
   position: relative;

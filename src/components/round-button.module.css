@@ -1,23 +1,15 @@
-/*
- * Round icon buttons (DESIGN.md section 22, "Top bar" and "Motion"): 48 px, 44 px under 761 px.
- * Only the press moves, on transform: a colour transition would fade on a theme switch, which
- * section 22 forbids. The focus ring is the global one.
- */
+/* Round icon buttons (DESIGN.md section 22, "Top bar"): 48 px, 44 px when the app frame is under 761 px. The glass and
+   the press are the `glass` and `motion-press` utilities; the focus ring is the global one. */
 .round {
   display: inline-grid;
   flex: none;
   place-items: center;
   inline-size: var(--round-button);
   block-size: var(--round-button);
-  border-radius: 50%;
-  transition: transform var(--motion-duration-state) var(--motion-ease-enter);
-
-  &:active {
-    transform: scale(0.97);
-  }
+  border-radius: var(--radius-pill);
 }
 
-@container (width < 761px) {
+@container frame (width < 761px) {
   .round {
     inline-size: var(--target-min);
     block-size: var(--target-min);
@@ -25,9 +17,6 @@
 }
 
 .glass {
-  border: 1px solid var(--color-border-glass);
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
   color: var(--color-text);
 }
 

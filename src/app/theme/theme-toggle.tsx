@@ -14,7 +14,7 @@ const BUTTON_CLASS = roundButtonClass("glass");
  */
 export function ThemeToggle({ label }: { label: string }) {
   return (
-    <form action={setThemeAction} className={styles.form}>
+    <form action={setThemeAction} className="contents">
       <button
         type="submit"
         name="theme"

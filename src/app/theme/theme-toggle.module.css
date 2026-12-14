@@ -1,10 +1,6 @@
 /* One of the two buttons shows, the one for the theme on screen: the same rule as tokens.css
    (data-theme from the cookie, else prefers-color-scheme). `display: none` also takes the other
    out of the accessibility tree. */
-.form {
-  display: contents;
-}
-
 :root[data-theme="dark"] .toDark,
 :root[data-theme="light"] .toLight {
   display: none;
