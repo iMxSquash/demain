@@ -33,8 +33,8 @@ import {
   type ZoomText,
 } from "./month-zoom";
 import styles from "./simulation-chart.module.css";
-import { ReadingStatus } from "./text-parts";
 import { ellipsize, useFontsReady } from "./text-measure";
+import { ReadingStatus } from "./text-parts";
 import { fillTemplate } from "./trajectory-types";
 import { useElementWidth } from "./use-element-width";
 
