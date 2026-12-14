@@ -1749,6 +1749,8 @@ New with the redesign. The `Eye` button has `aria-pressed` and the name "Hide am
 
 **Decided** (owner, 10 Dec 2026, #301 answer 2 A): the choice is remembered in an `amounts` cookie for one year, like `theme`, rendered by the server and applied on every page, data tables and chart tooltips included.
 
+**As built** (#314, 14 Dec 2026): every amount rendered as text goes through the `Amount` component (`src/components/amount.tsx`), in table cells, tooltips and live regions too. The root layout reads the cookie once and gives the state to `AmountsProvider` and to the top bar button (`src/app/amounts/amounts-toggle.tsx`). Hidden, `Amount` adds the `amount-hidden` class and `aria-hidden="true"`; the blur uses `--motion-duration-blur` and `--motion-ease-enter`, so it is immediate under reduced motion. An amount inside a translated sentence stays a part of its own (`fillTemplateParts` in `src/charts/trajectory-types.ts`, or `t.rich` with an `<amount>` tag). Never put an amount in an `aria-label`, a `title` or an SVG `<title>`: a hidden amount would still be read. Axis ticks and SVG labels are not wrapped (a `span` is not valid in SVG). Amount input fields stay readable.
+
 ### Navigation
 
 These replace "Navigation, wide" and "Navigation, narrow" of section 6 (owner, 10 Dec 2026: one capsule at every width).
