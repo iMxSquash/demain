@@ -12,7 +12,6 @@ import {
   HEIGHT,
   LEFT,
   MIN_LABEL_GAP,
-  ReadingStatus,
   ReadingTip,
   rightMargin,
   svgId,
@@ -24,6 +23,7 @@ import {
   type ZoomText,
 } from "./month-zoom";
 import styles from "./simulation-chart.module.css";
+import { ReadingStatus } from "./text-parts";
 import { ellipsize, textWidth, useFontsReady } from "./text-measure";
 import {
   BLUR_FADE,
