@@ -34,6 +34,7 @@ import {
 } from "./month-zoom";
 import styles from "./simulation-chart.module.css";
 import { ellipsize, useFontsReady } from "./text-measure";
+import { ReadingStatus } from "./text-parts";
 import { fillTemplate } from "./trajectory-types";
 import { useElementWidth } from "./use-element-width";
 
@@ -354,12 +355,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
       </div>
 
       <p className={styles.legend}>{shown === null ? text.legendGrouped : text.legendSingle}</p>
-      <p id={hintId} className="sr-only">
-        {hint}
-      </p>
-      <p aria-live="polite" className="sr-only">
-        {announced}
-      </p>
+      <ReadingStatus hintId={hintId} hint={hint} announced={announced} />
     </div>
   );
 }

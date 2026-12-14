@@ -1,6 +1,6 @@
 import {
   assertSimulationData,
-  fillTemplate,
+  fillTemplateParts,
   isSharedMonth,
   kindLabel,
   simulationKindLabel,
@@ -11,6 +11,8 @@ import {
   type TrajectoryMonth,
   type TrajectorySeries,
 } from "./trajectory-types";
+import { Amount } from "../components/amount";
+import { TextParts } from "./text-parts";
 import { monthKind } from "./trajectory-geometry";
 
 export interface TrajectoryTableText extends TrajectoryKindText {
@@ -58,7 +60,7 @@ export function TrajectoryTable({ months, todayIndex, series, text }: Trajectory
             </th>
             {series.map((entry) => (
               <td key={entry.id} className="py-2 pl-4 text-right tabular-nums">
-                {entry.valueLabels[index]}
+                <Amount>{entry.valueLabels[index]}</Amount>
               </td>
             ))}
             <td className="py-2 pl-4">{kindLabel(monthKind(index, todayIndex), text)}</td>
@@ -113,12 +115,16 @@ export function SimulationTable({ text, ...data }: SimulationTableProps) {
             </th>
             {isSharedMonth(data, index) ? (
               <td colSpan={simulations.length} className="py-2 pl-4 text-center tabular-nums">
-                {fillTemplate(text.sharedValue, { value: simulationValueLabel(data, 0, index) })}
+                <TextParts
+                  parts={fillTemplateParts(text.sharedValue, {
+                    value: { amount: simulationValueLabel(data, 0, index) },
+                  })}
+                />
               </td>
             ) : (
               simulations.map((entry, position) => (
                 <td key={entry.id} className="py-2 pl-4 text-right tabular-nums">
-                  {simulationValueLabel(data, position, index)}
+                  <Amount>{simulationValueLabel(data, position, index)}</Amount>
                 </td>
               ))
             )}

@@ -93,7 +93,9 @@
     "addTransaction": "Add transaction",
     "toPay": "To pay",
     "dueCount": "{count} due",
-    "darkTheme": "Dark theme"
+    "darkTheme": "Dark theme",
+    "hideAmounts": "Hide amounts",
+    "showAmounts": "Show amounts"
   },
   "home": {
     "metaDescription": "Self-hosted personal budget web app.",

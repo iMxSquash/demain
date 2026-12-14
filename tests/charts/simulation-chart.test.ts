@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { SimulationChart, type SimulationChartProps } from "../../src/charts/simulation-chart";
 import { SimulationTable } from "../../src/charts/trajectory-table";
 import {
+  fillTemplateParts,
   readSimulationMonth,
   type SimulatedSeries,
   type SimulationData,
@@ -151,16 +152,29 @@ describe("readSimulationMonth", () => {
   it("the cursor announces every series of the month", () => {
     const reading = readSimulationMonth(data(3), 4, KIND_TEXT);
 
-    expect(reading.announcement).toBe(
-      "label-2027-01, Simulated. Constant pace V0-360000, Music yearly V1-358000, Buy a car V2-356000.",
-    );
+    // Each amount stays a part of its own, so the live region wraps it in Amount.
+    expect(reading.announcement).toEqual([
+      "label-2027-01, Simulated. ",
+      "Constant pace ",
+      { amount: "V0-360000" },
+      ", Music yearly ",
+      { amount: "V1-358000" },
+      ", Buy a car ",
+      { amount: "V2-356000" },
+      ".",
+    ]);
   });
 
   it("reads a real month once for every simulation", () => {
     const reading = readSimulationMonth(data(3), 1, KIND_TEXT);
 
     expect(reading.rows).toEqual([{ label: "Every simulation", value: "€3,284.10" }]);
-    expect(reading.announcement).toBe("label-2026-10, Real, shared. Every simulation €3,284.10.");
+    expect(reading.announcement).toEqual([
+      "label-2026-10, Real, shared. ",
+      "Every simulation ",
+      { amount: "€3,284.10" },
+      ".",
+    ]);
   });
 
   it("shares today's month only when every simulation ends it on the same value", () => {
@@ -187,8 +201,30 @@ describe("SimulationTable on the server", () => {
   it("gives a shared month one centred cell across the simulation columns", () => {
     const markup = renderTable(3);
 
-    expect(markup).toMatch(/<td colSpan="3"[^>]*>€3,120.45, every simulation<\/td>/);
+    expect(markup).toMatch(
+      /<td colSpan="3"[^>]*><span data-amount="">€3,120.45<\/span>, every simulation<\/td>/,
+    );
     expect(markup).toContain(">Real, shared</td>");
     expect(markup).toContain(">Today, shared</td>");
+  });
+});
+
+describe("fillTemplateParts", () => {
+  it("keeps each value a part of its own, an amount included", () => {
+    expect(
+      fillTemplateParts("{name}: income {income}, expenses {expenses}", {
+        name: "Buy a car",
+        income: { amount: "+1" },
+        expenses: { amount: "-2" },
+      }),
+    ).toEqual(["Buy a car", ": income ", { amount: "+1" }, ", expenses ", { amount: "-2" }]);
+  });
+
+  it("leaves an unknown placeholder as written", () => {
+    expect(fillTemplateParts("{value} and {other}", { value: { amount: "€1" } })).toEqual([
+      { amount: "€1" },
+      " and ",
+      "{other}",
+    ]);
   });
 });

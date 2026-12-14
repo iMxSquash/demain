@@ -4,9 +4,10 @@
  */
 
 import {
-  fillTemplate,
+  fillTemplateParts,
   MAX_SIMULATED_SERIES,
   type SimulationReading,
+  type TextPart,
   type TrajectoryMonth,
 } from "./trajectory-types";
 
@@ -94,20 +95,27 @@ export function readBarMonth(
   const positions =
     shown === null ? data.simulations.map((_, position) => position) : [...new Set([shown, 0])];
   const rows: SimulationReading["rows"] = [];
-  const spoken: string[] = [];
+  const spoken: TextPart[] = [];
   for (const position of positions) {
     const entry = data.simulations[position];
     if (entry === undefined) continue;
     const income = entry.incomeLabels[index] ?? "";
     const expenses = entry.expenseLabels[index] ?? "";
     rows.push({ label: entry.label, value: `${income} / ${expenses}` });
-    spoken.push(fillTemplate(text.reading, { name: entry.label, income, expenses }));
+    if (spoken.length > 0) spoken.push(". ");
+    spoken.push(
+      ...fillTemplateParts(text.reading, {
+        name: entry.label,
+        income: { amount: income },
+        expenses: { amount: expenses },
+      }),
+    );
   }
   const month = data.months[index]?.label ?? "";
   return {
     month,
     kind: text.simulated,
     rows,
-    announcement: `${month}, ${text.simulated}. ${spoken.join(". ")}.`,
+    announcement: [`${month}, ${text.simulated}. `, ...spoken, "."],
   };
 }

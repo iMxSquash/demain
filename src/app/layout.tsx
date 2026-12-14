@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
+import { AmountsProvider } from "../components/amount";
+import { AMOUNTS_COOKIE, areAmountsHidden } from "./amounts/amounts-preference";
 import { readSession } from "./auth/session";
 import { readFlash } from "./feedback/flash";
 import { ToastProvider, type Notice } from "./feedback/toast-provider";
@@ -53,6 +55,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     cookies(),
   ]);
   const isSignedIn = session !== null && !session.mfaPending;
+  const amountsHidden = areAmountsHidden(cookieStore.get(AMOUNTS_COOKIE)?.value);
   // Focus target of the skip link; each page renders its own <main>.
   const content = (
     <div id={CONTENT_ID} tabIndex={-1}>
@@ -69,15 +72,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <NextIntlClientProvider>
           <MotionProvider>
-            <ToastProvider notice={notice}>
-              <a
-                href={`#${CONTENT_ID}`}
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-30 focus:glass focus:rounded-pill focus:px-4 focus:py-3 focus:text-text"
-              >
-                {tCommon("skipToContent")}
-              </a>
-              {isSignedIn ? <AppShell>{content}</AppShell> : content}
-            </ToastProvider>
+            <AmountsProvider hidden={amountsHidden}>
+              <ToastProvider notice={notice}>
+                <a
+                  href={`#${CONTENT_ID}`}
+                  className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-30 focus:glass focus:rounded-pill focus:px-4 focus:py-3 focus:text-text"
+                >
+                  {tCommon("skipToContent")}
+                </a>
+                {isSignedIn ? (
+                  <AppShell amountsHidden={amountsHidden}>{content}</AppShell>
+                ) : (
+                  content
+                )}
+              </ToastProvider>
+            </AmountsProvider>
           </MotionProvider>
         </NextIntlClientProvider>
       </body>

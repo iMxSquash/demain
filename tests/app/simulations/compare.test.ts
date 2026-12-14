@@ -34,6 +34,7 @@ import {
   unplacedByAccount,
 } from "../../../src/app/simulations/compare/view";
 import { BarChart } from "../../../src/charts/bar-chart";
+import { Amount } from "../../../src/components/amount";
 import { SimulationChart } from "../../../src/charts/simulation-chart";
 import { lastCompleteMonth } from "../../../src/domain/synthesis";
 import { loadMessages } from "../../../src/i18n/message-files";
@@ -534,7 +535,13 @@ describe("the diagrams 2 and 3 of the comparison", () => {
 type AnyComponent = (props: Record<string, unknown>) => ReactNode | Promise<ReactNode>;
 
 // A client component with hooks cannot be called as a function by `resolve`: React renders it.
-const RENDERED_BY_REACT: readonly unknown[] = [CompareForm, SimulationChart, BarChart, Link];
+const RENDERED_BY_REACT: readonly unknown[] = [
+  CompareForm,
+  SimulationChart,
+  BarChart,
+  Link,
+  Amount,
+];
 
 /** Server components are async: resolve them down to plain elements before rendering to a string. */
 async function resolve(node: ReactNode): Promise<ReactNode> {

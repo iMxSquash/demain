@@ -155,7 +155,7 @@ export interface SimulationReading {
   kind: string;
   rows: { label: string; value: string }[];
   /** What the polite live region says. */
-  announcement: string;
+  announcement: TextPart[];
 }
 
 /** The reading of one month: one row for a shared month, else one row per simulation. */
@@ -172,11 +172,25 @@ export function readSimulationMonth(
         label: entry.label,
         value: simulationValueLabel(data, position, index),
       }));
-  const values = rows.map((row) => `${row.label} ${row.value}`).join(", ");
-  return { month, kind, rows, announcement: `${month}, ${kind}. ${values}.` };
+  const values = rows.flatMap((row, position): TextPart[] => [
+    `${position === 0 ? "" : ", "}${row.label} `,
+    { amount: row.value },
+  ]);
+  return { month, kind, rows, announcement: [`${month}, ${kind}. `, ...values, "."] };
+}
+
+/** A piece of text shown or read out; an amount stays apart, so the view wraps it in `Amount`. */
+export type TextPart = string | { amount: string };
+
+/** Like `fillTemplate`, but keeps each value a part of its own, so an amount stays apart. */
+export function fillTemplateParts(template: string, values: Record<string, TextPart>): TextPart[] {
+  return template
+    .split(/\{(\w+)\}/)
+    .map((part, position) => (position % 2 === 0 ? part : (values[part] ?? `{${part}}`)))
+    .filter((part) => part !== "");
 }
 
 /** Puts values into a message read raw from the translation files (`{from} to {to}`). */
 export function fillTemplate(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
+  return fillTemplateParts(template, values).join("");
 }

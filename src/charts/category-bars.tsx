@@ -1,3 +1,4 @@
+import { Amount } from "../components/amount";
 import { formatAmount } from "../domain/money";
 import {
   buildCategoryRows,
@@ -133,7 +134,9 @@ export function CategoryBars({
                       amount column and so the same bar track: one scale across blocks. */}
                   <span className="grid justify-items-end whitespace-nowrap tabular-nums">
                     <span className="col-start-1 row-start-1">
-                      {formatExpense(row.amounts[simulationIndex] ?? 0, currency, locale)}
+                      <Amount>
+                        {formatExpense(row.amounts[simulationIndex] ?? 0, currency, locale)}
+                      </Amount>
                     </span>
                     <span aria-hidden="true" className="invisible col-start-1 row-start-1">
                       {widest}
@@ -195,7 +198,7 @@ export function CategoryTable({
               </th>
               {simulations.map((entry, index) => (
                 <td key={entry.id} className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
-                  {formatExpense(row.amounts[index] ?? 0, currency, locale)}
+                  <Amount>{formatExpense(row.amounts[index] ?? 0, currency, locale)}</Amount>
                 </td>
               ))}
             </tr>

@@ -1,3 +1,4 @@
+import { Amount } from "../components/amount";
 import { assertBarData, type BarChartData } from "./bar-chart-types";
 
 export interface BarTableText {
@@ -74,13 +75,13 @@ export function BarTable({ firstMonthNote, text, ...data }: BarTableProps) {
                   key={`${entry.id}-income`}
                   className="py-2 pl-4 text-right whitespace-nowrap tabular-nums"
                 >
-                  {entry.incomeLabels[index]}
+                  <Amount>{entry.incomeLabels[index]}</Amount>
                 </td>,
                 <td
                   key={`${entry.id}-expenses`}
                   className="py-2 pl-4 text-right whitespace-nowrap tabular-nums"
                 >
-                  {entry.expenseLabels[index]}
+                  <Amount>{entry.expenseLabels[index]}</Amount>
                 </td>,
               ])}
             </tr>

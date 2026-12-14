@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +11,7 @@ import {
 } from "../../src/charts/bar-chart-types";
 import { BarTable } from "../../src/charts/bar-table";
 import { moveCursor } from "../../src/charts/cursor";
+import { AmountsProvider } from "../../src/components/amount";
 
 // Today's month (partial), then three months.
 const KEYS = ["2026-11", "2026-12", "2027-01", "2027-02"];
@@ -138,10 +139,21 @@ describe("readBarMonth", () => {
     expect(single.rows.map((row) => row.label)).toEqual(["Buy a car", "Constant pace"]);
     expect(reference.rows.map((row) => row.label)).toEqual(["Constant pace"]);
     expect(single.rows[0]?.value).toBe("+I2-245000 / -E2-233297");
-    expect(single.announcement).toBe(
-      "label-2026-12, Simulated. Buy a car: income +I2-245000, expenses -E2-233297. " +
-        "Constant pace: income +I0-245000, expenses -E0-231297.",
-    );
+    expect(single.announcement).toEqual([
+      "label-2026-12, Simulated. ",
+      "Buy a car",
+      ": income ",
+      { amount: "+I2-245000" },
+      ", expenses ",
+      { amount: "-E2-233297" },
+      ". ",
+      "Constant pace",
+      ": income ",
+      { amount: "+I0-245000" },
+      ", expenses ",
+      { amount: "-E0-231297" },
+      ".",
+    ]);
   });
 });
 
@@ -165,7 +177,28 @@ describe("assertBarData", () => {
   });
 });
 
+/** Renders an element with amounts hidden, as the root layout does when the cookie says so. */
+function renderHidden(element: ReactElement): string {
+  // eslint-disable-next-line react/no-children-prop -- the provider's props type requires `children`
+  return renderToString(createElement(AmountsProvider, { hidden: true, children: element }));
+}
+
 describe("BarTable", () => {
+  it("hides every figure of the table when amounts are hidden", () => {
+    const markup = renderHidden(
+      createElement(BarTable, {
+        ...data(2),
+        text: { caption: "Table", month: "Month", income: "Income", expenses: "Expenses" },
+      }),
+    );
+    const cells = markup.slice(markup.indexOf("<tbody")).match(/<td[^>]*>.*?<\/td>/g) ?? [];
+
+    expect(cells).toHaveLength(MONTHS.length * 2 * 2);
+    for (const cell of cells) {
+      expect(cell).toMatch(/<span data-amount="" class="amount-hidden" aria-hidden="true">/);
+    }
+  });
+
   it("the table has the same rows", () => {
     const markup = renderToString(
       createElement(BarTable, {

@@ -24,6 +24,7 @@ import {
 } from "./month-zoom";
 import styles from "./simulation-chart.module.css";
 import { ellipsize, textWidth, useFontsReady } from "./text-measure";
+import { ReadingStatus } from "./text-parts";
 import {
   BLUR_FADE,
   buildSimulationGeometry,
@@ -466,12 +467,7 @@ export function SimulationChart({
       </div>
 
       <p className={styles.legend}>{text.legend}</p>
-      <p id={hintId} className="sr-only">
-        {hint}
-      </p>
-      <p aria-live="polite" className="sr-only">
-        {announced}
-      </p>
+      <ReadingStatus hintId={hintId} hint={hint} announced={announced} />
     </div>
   );
 }

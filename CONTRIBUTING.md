@@ -141,6 +141,7 @@ Start from an empty instance, signed in, in December 2026: the figures below hol
 
 - TypeScript in strict mode, no `any` (use `unknown` and narrow).
 - Amounts are integers in minor units, never floating-point numbers. See [docs/DOMAIN.md](docs/DOMAIN.md#invariants).
+- Every amount rendered as text is wrapped in `Amount` (`src/components/amount.tsx`), so Hide amounts blurs it. Never put an amount in an `aria-label`, a `title` or an SVG `<title>`. See DESIGN.md section 22, "Hide amounts".
 - Estimation of unplanned spending exists only in simulations. See [ADR-011](docs/ARCHITECTURE.md#adr-011-estimation-only-inside-simulations).
 - Database reads for pages are cached. A server action that writes the database calls `refreshData()`, and a new `"use cache"` read calls `tagDataRead()` and gets "today" as an argument, never from the clock. See [ADR-023](docs/ARCHITECTURE.md#adr-023-database-reads-cached-in-memory-behind-one-tag-refreshed-by-every-write).
 - Comments explain why, not what. No commented-out code.

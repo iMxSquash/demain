@@ -16,6 +16,7 @@ const NARROW_ITEMS = ["Overview", "Calendar", "Accounts", "Simulations"] as cons
 const banner = (page: Page) => page.getByRole("banner");
 const capsule = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const logoLink = (page: Page) => banner(page).getByRole("link", { name: "Demain, home" });
+const amountsButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
 const themeButton = (page: Page) => banner(page).getByRole("button", { name: "Dark theme" });
 const bannerSettings = (page: Page) => banner(page).getByRole("link", { name: "Settings" });
 const addLink = (page: Page) => banner(page).getByRole("link", { name: "Add transaction" });
@@ -275,6 +276,10 @@ test("the Brume app shell adapts across widths, tracks the current route, toggle
 
     await page.keyboard.press("Tab");
     await expect(logoLink(page)).toBeFocused();
+    expect(await focusedOutline()).toBe("2px");
+
+    await page.keyboard.press("Tab");
+    await expect(amountsButton(page)).toBeFocused();
     expect(await focusedOutline()).toBe("2px");
 
     await page.keyboard.press("Tab");

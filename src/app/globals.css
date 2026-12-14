@@ -217,6 +217,18 @@
   }
 }
 
+/* Hide amounts (DESIGN.md section 22): every amount is an `Amount` span. The blur fades in over
+   the blur token, which is 0 under reduced motion (tokens.css), so the change is then immediate. */
+@layer components {
+  [data-amount] {
+    transition: filter var(--motion-duration-blur) var(--motion-ease-enter);
+  }
+  .amount-hidden {
+    filter: blur(7px);
+    user-select: none;
+  }
+}
+
 /* Segmented control of native radios (DESIGN section 8): the selected pill is one element under
    equal segments, moved by the index read from :has(), so the server-rendered radios work
    without JavaScript. The duration is 0 under reduced motion (tokens.css). */
