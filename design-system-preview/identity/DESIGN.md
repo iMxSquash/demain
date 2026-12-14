@@ -1761,6 +1761,7 @@ These replace "Navigation, wide" and "Navigation, narrow" of section 6 (owner, 1
 - **To pay and To categorize** leave the navigation: their counts become the two shortcuts of the balance on Home and Overview ("7 transactions to categorize", "2 payments due").
 - **A shortcut at zero** (owner, 10 Dec 2026, #301 answer 3 A): the glass capsule stays with words of done, "Rien à catégoriser" / "Nothing to categorize" and "Aucun paiement à régler" / "No payment due". It is not a link, has no arrow and its text is `text-muted`.
 - **Icons** as drawn: Overview `SquaresFour`, Calendar `CalendarBlank`, Transactions `ArrowsLeftRight`, Accounts `Wallet`, Imports `UploadSimple`, Planned `CalendarCheck`, Simulations `ChartLine`, Settings `GearSix`.
+- **As built** (#313, 14 Dec 2026): `src/app/navigation/app-shell.tsx` renders the top bar, the content, then the capsule, in that reading order (skip link, top bar, content, capsule). One list serves every width: the container query of the frame hides the `wideOnly` items under 961 px and the top bar Settings button from 961 px. The current item: `/dashboard` is Overview; `/planned/due` and `/planned/link` are Calendar, not Planned, since both are reached from the calendar header; `/` marks no item, the logo carries `aria-current`. Until B16, `/dashboard` renders the Home page. Toasts and the scroll padding keep 92 px above the bottom at every width (`--capsule-clearance`: 56 + 24 + 12 px wide, 64 + 16 + 12 px under 761 px). Round buttons come from `roundButtonClass("glass" | "filled")` in `src/components/round-button.ts`, a plain module so server components can call it; they move only on press (`transform`), never on colour, so a theme switch does not fade. Hover follows the issue: `glass-hover` on round glass buttons, `primary-hover` on the filled one, `control-hover` on capsule items. The theme button is a form of two submit buttons; `src/app/theme/theme-toggle.module.css` shows one from `data-theme`, or from `prefers-color-scheme` when it is absent.
 
 ### Icons
 
@@ -1781,6 +1782,8 @@ These replace the matching rows of section 6; its tokens, its "Never" list and i
 | Chart tooltip | Opacity, 120 ms, ease-out |
 | Hide amounts | The blur fades in 180 ms, ease-out |
 | Theme switch | None |
+
+**As built** (#313, 14 Dec 2026): `src/app/template.tsx` is a client component that reads the pathname and puts the `motion-enter` class on its wrapper except on `/` and `/dashboard` (`src/app/page-fade.ts`). The fade still runs from the stylesheet from the first paint, with no `style` attribute; a route group was not used, so the page folders stay where they are.
 
 With `prefers-reduced-motion: reduce`, every duration is 0, fades included.
 
