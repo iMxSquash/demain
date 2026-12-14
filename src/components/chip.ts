@@ -25,7 +25,7 @@ export const CHIP_DISC_CLASS =
 
 /** A round 44 px target around a 24 px swatch (the colour of a category): its word is read, not seen. */
 export const CHIP_SWATCH_CLASS =
-  "relative grid size-11 cursor-pointer place-items-center rounded-pill transition-colors";
+  "relative grid size-11 cursor-pointer place-items-center rounded-pill";
 
 /** The today mark (section 25, "Today"): a 14 x 2 px bar in `currentColor`, 7 px above the bottom. */
 export const TODAY_MARK_CLASS =

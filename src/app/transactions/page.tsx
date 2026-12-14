@@ -15,8 +15,9 @@ import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { listTransactions, type Transaction } from "../../ledger/transactions";
 import { getLastUsedAccountId, listLabelSuggestions } from "../../ledger/transaction-suggestions";
 import { withDatabase } from "../../storage/with-database";
-import { addDays } from "../../components/date-picker-keyboard";
+import { buttonClass } from "../../components/button-class";
 import { DataTable, EmptyState, Pill } from "../../components/data-display";
+import { addDays } from "../../components/date-picker-keyboard";
 import { PageSection } from "../../components/page-section";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { ConfirmActionButton } from "../confirm-action-button";
@@ -185,10 +186,7 @@ async function TransactionList() {
                 ) : (
                   <div className="flex gap-2">
                     {row.kind === "transfer" ? null : (
-                      <Link
-                        href={`/transactions/${row.id}/edit`}
-                        className="inline-flex min-h-11 items-center px-2 underline"
-                      >
+                      <Link href={`/transactions/${row.id}/edit`} className={buttonClass("link")}>
                         {t("edit")}
                         <span className="sr-only"> {row.label}</span>
                       </Link>

@@ -26,10 +26,26 @@ function rule(css: string, selector: string): string {
 
 describe("Button (DESIGN.md section 25)", () => {
   it.each<[ButtonVariant, string, string]>([
-    ["primary", "bg-primary text-on-primary", "not-disabled:hover-fine:bg-primary-hover"],
-    ["secondary", "bg-control text-text", "not-disabled:hover-fine:bg-control-fill-hover"],
-    ["destructive", "bg-danger text-on-danger", "not-disabled:hover-fine:bg-danger-hover"],
-    ["link", "underline decoration-1 underline-offset-4", "not-disabled:hover-fine:decoration-2"],
+    [
+      "primary",
+      "bg-primary text-on-primary",
+      "not-disabled:not-aria-disabled:hover-fine:bg-primary-hover",
+    ],
+    [
+      "secondary",
+      "bg-control text-text",
+      "not-disabled:not-aria-disabled:hover-fine:bg-control-fill-hover",
+    ],
+    [
+      "destructive",
+      "bg-danger text-on-danger",
+      "not-disabled:not-aria-disabled:hover-fine:bg-danger-hover",
+    ],
+    [
+      "link",
+      "underline decoration-1 underline-offset-4",
+      "not-disabled:not-aria-disabled:hover-fine:decoration-2",
+    ],
   ])("draws the %s variant and its hover", (variant, tone, hover) => {
     const markup = render({ variant });
 
@@ -61,7 +77,9 @@ describe("Button (DESIGN.md section 25)", () => {
 
     expect(markup).toContain("min-h-11");
     expect(markup).toContain("font-regular");
+    expect(markup).toContain("rounded-[4px]");
     expect(markup).not.toContain("font-medium");
+    expect(markup).not.toContain("rounded-pill");
   });
 
   it("presses with the shared motion-press utility", () => {
@@ -121,7 +139,7 @@ describe("the press and the hover variant (globals.css)", () => {
     const press = css.slice(css.indexOf("@utility motion-press"));
 
     expect(press).toMatch(
-      /^@utility motion-press \{\s*transition: transform var\(--motion-duration-state\) var\(--motion-ease-enter\);\s*@media \(prefers-reduced-motion: no-preference\) \{\s*&:active:not\(:disabled, :has\(:disabled\)\) \{\s*transform: scale\(0\.97\);/,
+      /^@utility motion-press \{\s*transition: transform var\(--motion-duration-state\) var\(--motion-ease-enter\);\s*@media \(prefers-reduced-motion: no-preference\) \{\s*&:active:not\(:disabled, :has\(:disabled\), \[aria-disabled="true"\]\) \{\s*transform: scale\(0\.97\);/,
     );
   });
 });

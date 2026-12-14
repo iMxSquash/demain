@@ -240,7 +240,7 @@ describe("ChoiceChips (DESIGN.md section 25, choice chips)", () => {
     const chip = labelOf(row, "Later");
 
     expect(chip).toContain("border-dashed border-border-control bg-transparent");
-    expect(chip).toContain("not-has-[:checked]:hover-fine:bg-control-hover");
+    expect(chip).toContain("not-has-[:checked]:not-has-[:disabled]:hover-fine:bg-control-hover");
     expect(chip).not.toContain("bg-control ");
     expect(chip).not.toContain("warning");
   });

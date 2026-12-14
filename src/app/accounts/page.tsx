@@ -10,6 +10,7 @@ import { formatAmount } from "../../domain/money";
 import { overflowTargetsOf } from "../../domain/overflow";
 import { listAccounts, listOverflowAccounts, type Account } from "../../ledger/accounts";
 import { withDatabase } from "../../storage/with-database";
+import { buttonClass } from "../../components/button-class";
 import { DataTable, EmptyState } from "../../components/data-display";
 import { PageSection } from "../../components/page-section";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
@@ -252,17 +253,11 @@ async function AccountRow({
       <td>
         {account.archived ? null : (
           <div className="flex gap-2">
-            <Link
-              href={`/accounts/${account.id}/edit`}
-              className="inline-flex min-h-11 items-center px-2 underline"
-            >
+            <Link href={`/accounts/${account.id}/edit`} className={buttonClass("link")}>
               {t("edit")}
               <span className="sr-only"> {account.name}</span>
             </Link>
-            <Link
-              href={`/accounts/${account.id}/balances`}
-              className="inline-flex min-h-11 items-center px-2 underline"
-            >
+            <Link href={`/accounts/${account.id}/balances`} className={buttonClass("link")}>
               {t("balances")}
               <span className="sr-only"> {account.name}</span>
             </Link>

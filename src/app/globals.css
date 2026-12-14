@@ -62,7 +62,6 @@
   --color-control: var(--color-control);
   --color-control-hover: var(--color-control-hover);
   --color-control-fill-hover: var(--color-control-fill-hover);
-  --color-surface-float: var(--color-surface-float);
   --color-divider: var(--color-divider);
   --color-border-control: var(--color-border-control);
   --color-text: var(--color-text);
@@ -148,12 +147,13 @@
 }
 
 /* The press of a button or a link (DESIGN.md section 22, "Motion"): only transform moves, so a
-   theme switch never fades a colour. No scale at all under reduced motion, not only an instant one. */
+   theme switch never fades a colour. No scale at all under reduced motion, not only an instant one,
+   nor on a disabled or pending control. */
 @utility motion-press {
   transition: transform var(--motion-duration-state) var(--motion-ease-enter);
 
   @media (prefers-reduced-motion: no-preference) {
-    &:active:not(:disabled, :has(:disabled)) {
+    &:active:not(:disabled, :has(:disabled), [aria-disabled="true"]) {
       transform: scale(0.97);
     }
   }

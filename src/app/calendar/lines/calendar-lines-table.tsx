@@ -61,7 +61,7 @@ interface LineView {
   isPlanned: boolean;
   account: string;
   kind: string;
-  status: { label: string; tone: "neutral" | "warning" } | null;
+  status: { label: string; tone: "neutral" | "muted" | "warning" } | null;
   amount: string;
   notes: string[];
 }
@@ -102,7 +102,12 @@ function lineViewOf(
         ? null
         : {
             label: text.statuses[entry.status],
-            tone: entry.status === "overdue" ? "warning" : "neutral",
+            tone:
+              entry.status === "overdue"
+                ? "warning"
+                : entry.status === "cancelled"
+                  ? "muted"
+                  : "neutral",
           },
     // A move says "X to Y": a sign would claim a direction for the selected account.
     amount: formatAmount(

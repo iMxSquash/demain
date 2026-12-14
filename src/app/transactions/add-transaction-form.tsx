@@ -546,7 +546,7 @@ export function AddTransactionForm({
                       <button
                         type="button"
                         onClick={() => pickSuggestion(suggestion)}
-                        className="inline-flex min-h-11 items-center rounded-pill border border-dashed border-border-control px-3 text-caption hover:border-solid hover:border-text"
+                        className="inline-flex min-h-11 items-center rounded-pill border border-dashed border-border-control px-3 text-caption hover-fine:border-solid hover-fine:border-text"
                       >
                         {suggestion.label}
                       </button>

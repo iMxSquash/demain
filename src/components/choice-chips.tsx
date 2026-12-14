@@ -124,7 +124,7 @@ export function ChoiceChips({
           // Written whole: Tailwind only compiles a class it finds as one literal.
           const tone =
             option.tone === "later"
-              ? `${CHIP_LATER_CLASS} not-has-[:checked]:hover-fine:bg-control-hover`
+              ? `${CHIP_LATER_CLASS} not-has-[:checked]:not-has-[:disabled]:hover-fine:bg-control-hover`
               : `${CHIP_FILL_CLASS} not-has-[:checked]:not-has-[:disabled]:hover-fine:bg-control-fill-hover`;
           return (
             <label
