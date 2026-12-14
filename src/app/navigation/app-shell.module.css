@@ -86,7 +86,8 @@
   align-items: center;
   gap: var(--space-2);
   block-size: var(--target-min);
-  padding-inline: var(--space-4);
+  /* 16 px from 1000 px; just under it at 961 px, so the English labels keep 16 px margins */
+  padding-inline: min(var(--space-4), 1.6cqi);
   border-radius: var(--radius-pill);
   color: var(--color-text-muted);
   font-size: var(--text-label);
