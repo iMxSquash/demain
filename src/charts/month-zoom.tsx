@@ -26,6 +26,7 @@ import {
 } from "./month-window";
 import styles from "./simulation-chart.module.css";
 import { Amount } from "../components/amount";
+import { TextParts } from "./text-parts";
 import { fillTemplate, type SimulationReading, type TextPart } from "./trajectory-types";
 
 /**
@@ -361,5 +362,27 @@ export function ReadingTip({ reading, from, to, width }: ReadingTipProps) {
         </p>
       ))}
     </div>
+  );
+}
+
+/** The hint of a chart's plot and the polite live region that reads the month out. */
+export function ReadingStatus({
+  hintId,
+  hint,
+  announced,
+}: {
+  hintId: string;
+  hint: string;
+  announced: TextPart[];
+}) {
+  return (
+    <>
+      <p id={hintId} className="sr-only">
+        {hint}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        <TextParts parts={announced} />
+      </p>
+    </>
   );
 }

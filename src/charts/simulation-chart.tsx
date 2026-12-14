@@ -12,6 +12,7 @@ import {
   HEIGHT,
   LEFT,
   MIN_LABEL_GAP,
+  ReadingStatus,
   ReadingTip,
   rightMargin,
   svgId,
@@ -41,7 +42,6 @@ import {
   type SimulationData,
   type SimulationKindText,
 } from "./trajectory-types";
-import { TextParts } from "./text-parts";
 import { useElementWidth } from "./use-element-width";
 
 export interface SimulationChartText extends SimulationKindText, ZoomText {
@@ -467,12 +467,7 @@ export function SimulationChart({
       </div>
 
       <p className={styles.legend}>{text.legend}</p>
-      <p id={hintId} className="sr-only">
-        {hint}
-      </p>
-      <p aria-live="polite" className="sr-only">
-        <TextParts parts={announced} />
-      </p>
+      <ReadingStatus hintId={hintId} hint={hint} announced={announced} />
     </div>
   );
 }

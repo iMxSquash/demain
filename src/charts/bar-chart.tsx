@@ -22,6 +22,7 @@ import {
   HEIGHT,
   LEFT,
   MIN_LABEL_GAP,
+  ReadingStatus,
   ReadingTip,
   rightMargin,
   svgId,
@@ -35,7 +36,6 @@ import {
 import styles from "./simulation-chart.module.css";
 import { ellipsize, useFontsReady } from "./text-measure";
 import { fillTemplate } from "./trajectory-types";
-import { TextParts } from "./text-parts";
 import { useElementWidth } from "./use-element-width";
 
 export interface BarChartText extends ZoomText, BarReadingText {
@@ -355,12 +355,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
       </div>
 
       <p className={styles.legend}>{shown === null ? text.legendGrouped : text.legendSingle}</p>
-      <p id={hintId} className="sr-only">
-        {hint}
-      </p>
-      <p aria-live="polite" className="sr-only">
-        <TextParts parts={announced} />
-      </p>
+      <ReadingStatus hintId={hintId} hint={hint} announced={announced} />
     </div>
   );
 }
