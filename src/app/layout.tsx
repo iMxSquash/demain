@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
-import { todayIn } from "../i18n/dates";
-import { countUncategorizedTransactions } from "../ledger/transactions";
-import { withDatabase } from "../storage/with-database";
 import { readSession } from "./auth/session";
-import { tagDataRead } from "./data-cache";
 import { readFlash } from "./feedback/flash";
 import { ToastProvider, type Notice } from "./feedback/toast-provider";
 import { MotionProvider } from "./motion-provider";
 import { AppShell } from "./navigation/app-shell";
-import { readDueCount } from "./planned/due-count";
 import { THEME_COOKIE, themeAttribute } from "./theme/theme-preference";
 import { getTranslator } from "./translator";
 
@@ -42,12 +37,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: "Demain", description: t("metaDescription") };
 }
 
-async function readToCategorizeCount(): Promise<number> {
-  "use cache";
-  tagDataRead();
-  return withDatabase(countUncategorizedTransactions);
-}
-
 async function readNotice(): Promise<Notice | null> {
   const flash = await readFlash();
   if (flash === null) return null;
@@ -56,19 +45,14 @@ async function readNotice(): Promise<Notice | null> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [locale, session, tCommon, notice, cookieStore, timeZone] = await Promise.all([
+  const [locale, session, tCommon, notice, cookieStore] = await Promise.all([
     getLocale(),
     readSession(),
     getTranslations("common"),
     readNotice(),
     cookies(),
-    getTimeZone(),
   ]);
   const isSignedIn = session !== null && !session.mfaPending;
-  // "Today" is read once the request is known, and passed to the cached count.
-  const [toCategorizeCount, toPayCount] = isSignedIn
-    ? await Promise.all([readToCategorizeCount(), readDueCount(todayIn(timeZone, new Date()))])
-    : [0, 0];
   // Focus target of the skip link; each page renders its own <main>.
   const content = (
     <div id={CONTENT_ID} tabIndex={-1}>
@@ -88,17 +72,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <ToastProvider notice={notice}>
               <a
                 href={`#${CONTENT_ID}`}
-                className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-control focus:bg-surface focus:px-4 focus:py-3 focus:text-text"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-30 focus:rounded-pill focus:border focus:border-border-glass focus:bg-surface-glass focus:px-4 focus:py-3 focus:text-text focus:backdrop-blur-(--blur-glass)"
               >
                 {tCommon("skipToContent")}
               </a>
-              {isSignedIn ? (
-                <AppShell toCategorizeCount={toCategorizeCount} toPayCount={toPayCount}>
-                  {content}
-                </AppShell>
-              ) : (
-                content
-              )}
+              {isSignedIn ? <AppShell>{content}</AppShell> : content}
             </ToastProvider>
           </MotionProvider>
         </NextIntlClientProvider>

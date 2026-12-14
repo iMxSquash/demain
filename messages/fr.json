@@ -81,6 +81,7 @@
   },
   "navigation": {
     "label": "Principale",
+    "home": "Demain, accueil",
     "overview": "Aperçu",
     "calendar": "Calendrier",
     "transactions": "Transactions",
@@ -88,12 +89,11 @@
     "imports": "Imports",
     "planned": "Prévu",
     "simulations": "Simulations",
-    "toCategorize": "À catégoriser",
-    "queueCount": "{count, plural, one {# transaction} other {# transactions}}",
     "settings": "Réglages",
     "addTransaction": "Ajouter une transaction",
     "toPay": "À régler",
-    "dueCount": "{count} à régler"
+    "dueCount": "{count} à régler",
+    "darkTheme": "Thème sombre"
   },
   "home": {
     "metaDescription": "Application web de budget personnel, auto-hébergée.",

@@ -1,162 +1,224 @@
 /*
- * App shell (DESIGN section 6, Navigation). The frame is the query container, so the shell
- * follows the room it is given, not the viewport. Narrow: a top bar and a floating tab bar.
- * From 900 px: a sidebar with the queue and Settings at its foot.
+ * App shell (DESIGN.md section 22, "Top bar" and "Navigation"). The frame is the query container,
+ * so the shell follows the room it is given, not the viewport: wide from 961 px, middle from
+ * 761 px, phone below. Only the press moves: a colour transition would fade on a theme switch.
  */
 .frame {
   container-type: inline-size;
 }
 
-/* A focused element is scrolled clear of the floating tab bar (WCAG 2.4.11). A container
-   query cannot reach the root, so the room is kept on every width of a signed-in page. */
+/* A focused element is scrolled clear of the capsule (WCAG 2.4.11) and the toasts sit above it.
+   Both are outside the frame, where a container query cannot reach; the clearance is the same at
+   every width (tokens.css). */
 :global(html):has(.nav) {
-  scroll-padding-bottom: var(--tab-bar-clearance);
+  scroll-padding-bottom: var(--capsule-clearance);
 }
 
-/* The toasts sit outside the frame, where the container query cannot reach them. The frame
-   spans the viewport, so a viewport query mirrors it and lifts them above the tab bar. */
-@media (width < 900px) {
-  :global(html):has(.nav) :global([data-toast-region]) {
-    bottom: var(--tab-bar-clearance);
-  }
+:global(html):has(.nav) :global([data-toast-region]) {
+  bottom: var(--capsule-clearance);
 }
+
+/* ---- Top bar ---- */
 
 .bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  block-size: var(--top-bar-height);
+  margin-inline: var(--space-8);
+}
+
+.logo {
+  display: block;
+  flex: none;
+
+  & svg {
+    display: block;
+    inline-size: auto;
+    block-size: var(--logo-height);
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.narrowOnly {
+  display: flex;
+}
+
+/* Content keeps room under its last block, so nothing hides under the capsule. */
+.content {
+  padding-bottom: var(--content-clearance);
+}
+
+/* ---- Capsule ---- */
+
+.nav {
+  position: fixed;
+  z-index: 10;
+  inset-inline: 0;
+  bottom: calc(var(--capsule-offset) + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--space-4));
+  block-size: var(--capsule-height);
+  margin-inline: auto;
+  padding-inline: var(--capsule-padding);
+  border: 1px solid var(--color-border-glass);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.items {
+  display: flex;
+  gap: var(--space-1);
 }
 
 .item {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  block-size: var(--target-min);
+  padding-inline: var(--space-4);
   border-radius: var(--radius-pill);
   color: var(--color-text-muted);
-  font-weight: var(--weight-medium);
-  transition:
-    color var(--motion-duration-state) var(--motion-ease-move),
-    background-color var(--motion-duration-state) var(--motion-ease-move);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  white-space: nowrap;
+  transition: transform var(--motion-duration-state) var(--motion-ease-enter);
 
-  &:hover {
+  & svg {
+    inline-size: 19px;
+    block-size: 19px;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &[aria-current="page"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:not([aria-current="page"]):hover {
+    background: var(--color-control-hover);
     color: var(--color-text);
   }
 }
 
-@container (width < 900px) {
-  /* The header and the navigation are laid out on their own. */
-  .side {
-    display: contents;
-  }
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 
-  .bar {
-    padding: var(--space-3) var(--space-4) 0;
-  }
+.divider {
+  inline-size: 1px;
+  block-size: 26px;
+  margin-inline: 3px;
+  background: var(--color-divider);
+}
 
-  .narrowOnly {
-    display: flex;
+.end .settings {
+  justify-content: center;
+  inline-size: var(--target-min);
+  padding-inline: 0;
+}
+
+/* ---- Widths ---- */
+
+@container (width >= 761px) {
+  /* The filled round button becomes the labelled pill. */
+  .actions .add {
+    display: inline-flex;
     gap: var(--space-2);
+    inline-size: auto;
+    padding-inline: var(--space-6);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-body);
+    font-weight: var(--weight-medium);
   }
+}
 
+@container (width >= 961px) {
+  .narrowOnly {
+    display: none;
+  }
+}
+
+@container (width < 961px) {
   .wideOnly {
     display: none;
   }
+}
 
-  /* Fixed to the viewport, above the content, which keeps room for it below. */
-  .nav {
-    position: fixed;
-    z-index: 1;
-    inset-inline: 0;
-    bottom: var(--tab-bar-offset);
-    width: min(var(--tab-bar-width), 100% - 2 * var(--space-4));
-    margin-inline: auto;
+@container (width < 761px) {
+  .bar {
+    block-size: var(--top-bar-height-compact);
+    margin-inline: var(--space-4);
   }
 
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-1);
-    padding: var(--tab-bar-padding);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-overlay);
+  .logo svg {
+    block-size: var(--logo-height-compact);
+  }
+
+  .actions {
+    gap: var(--space-2);
+  }
+
+  /* The add button is a round "+": its words stay its accessible name. */
+  .addLabel {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .content {
+    padding-bottom: var(--content-clearance-compact);
+  }
+
+  .nav {
+    inset-inline: var(--space-4);
+    bottom: calc(var(--capsule-offset-compact) + env(safe-area-inset-bottom));
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: var(--capsule-height-compact);
+    margin-inline: 0;
+    padding-inline: var(--space-2);
+  }
+
+  .items {
+    flex: 1;
+    justify-content: space-around;
+    gap: 2px;
   }
 
   .item {
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
-    min-height: var(--tab-bar-item);
-    font-size: var(--text-label);
+    gap: 1px;
+    min-inline-size: 58px;
+    block-size: 52px;
+    padding: 2px var(--space-2);
+    font-size: 11px;
+    line-height: 1.2;
 
-    /* The current tab is ink: blue only marks today (DESIGN section 4). */
-    &[aria-current="page"] {
-      background: var(--color-primary);
-      color: var(--color-on-primary);
+    & svg {
+      inline-size: 21px;
+      block-size: 21px;
     }
-  }
-
-  .content {
-    padding-bottom: var(--tab-bar-clearance);
-  }
-}
-
-@container (width >= 900px) {
-  /* A container cannot query itself: the grid sits on the element inside it. */
-  .shell {
-    display: grid;
-    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-    gap: var(--space-6);
-    padding-left: var(--space-4);
-  }
-
-  .side {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    height: 100dvh;
-    overflow-y: auto;
-    padding-block: var(--space-6) var(--space-4);
-  }
-
-  .bar {
-    padding: 0 var(--space-3);
-  }
-
-  .narrowOnly {
-    display: none;
-  }
-
-  .nav {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .tabs {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  /* Selected item raised on white, with ink text (DESIGN section 6). */
-  .item {
-    gap: var(--space-3);
-    min-height: var(--target-min);
-    padding: 0 var(--space-3);
-
-    &[aria-current="page"] {
-      background: var(--color-surface);
-      color: var(--color-text);
-    }
-  }
-
-  .foot {
-    margin-top: auto;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-divider);
   }
 }
