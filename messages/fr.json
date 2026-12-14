@@ -93,7 +93,9 @@
     "addTransaction": "Ajouter une transaction",
     "toPay": "À régler",
     "dueCount": "{count} à régler",
-    "darkTheme": "Thème sombre"
+    "darkTheme": "Thème sombre",
+    "hideAmounts": "Masquer les montants",
+    "showAmounts": "Afficher les montants"
   },
   "home": {
     "metaDescription": "Application web de budget personnel, auto-hébergée.",

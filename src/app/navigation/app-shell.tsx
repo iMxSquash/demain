@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { Icon } from "../../components/icon";
 import { Logo } from "../../components/logo";
 import { roundButtonClass } from "../../components/round-button";
+import { AmountsToggle } from "../amounts/amounts-toggle";
 import { ThemeToggle } from "../theme/theme-toggle";
 import styles from "./app-shell.module.css";
 import { NavLink } from "./nav-link";
@@ -40,7 +41,13 @@ const ADD_TRANSACTION_HREF = "/transactions#new-heading";
  * capsule, in that reading order. A container query on the frame adapts both to the room given.
  * Settings has two links: in the capsule from 961 px, in the top bar below.
  */
-export async function AppShell({ children }: { children: ReactNode }) {
+export async function AppShell({
+  amountsHidden,
+  children,
+}: {
+  amountsHidden: boolean;
+  children: ReactNode;
+}) {
   const t = await getTranslations("navigation");
 
   return (
@@ -50,6 +57,11 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <Logo label={t("home")} />
         </NavLink>
         <div className={styles.actions}>
+          <AmountsToggle
+            hidden={amountsHidden}
+            hideLabel={t("hideAmounts")}
+            showLabel={t("showAmounts")}
+          />
           <ThemeToggle label={t("darkTheme")} />
           <div className={styles.narrowOnly}>
             <NavLink
