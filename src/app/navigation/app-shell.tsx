@@ -59,8 +59,7 @@ export async function AppShell({
         <div className={styles.actions}>
           <AmountsToggle
             hidden={amountsHidden}
-            hideLabel={t("hideAmounts")}
-            showLabel={t("showAmounts")}
+            label={t(amountsHidden ? "showAmounts" : "hideAmounts")}
           />
           <ThemeToggle label={t("darkTheme")} />
           <div className={styles.narrowOnly}>

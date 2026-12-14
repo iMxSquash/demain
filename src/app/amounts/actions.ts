@@ -3,9 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
-import { AMOUNTS_COOKIE } from "./amounts-preference";
-
-const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
+import { PREFERENCE_COOKIE_OPTIONS } from "../preference-cookie";
+import { AMOUNTS_COOKIE, AMOUNTS_HIDDEN } from "./amounts-preference";
 
 /** Same shape as setThemeAction: a plain form post, so it works without JavaScript. */
 export async function setAmountsHiddenAction(formData: FormData): Promise<void> {
@@ -14,11 +13,7 @@ export async function setAmountsHiddenAction(formData: FormData): Promise<void> 
   if (requested !== "true" && requested !== "false") return;
   const cookieStore = await cookies();
   if (requested === "true") {
-    cookieStore.set(AMOUNTS_COOKIE, "hidden", {
-      path: "/",
-      maxAge: ONE_YEAR_IN_SECONDS,
-      sameSite: "lax",
-    });
+    cookieStore.set(AMOUNTS_COOKIE, AMOUNTS_HIDDEN, PREFERENCE_COOKIE_OPTIONS);
   } else {
     cookieStore.delete(AMOUNTS_COOKIE);
   }

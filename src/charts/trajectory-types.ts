@@ -192,5 +192,5 @@ export function fillTemplateParts(template: string, values: Record<string, TextP
 
 /** Puts values into a message read raw from the translation files (`{from} to {to}`). */
 export function fillTemplate(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
+  return fillTemplateParts(template, values).join("");
 }

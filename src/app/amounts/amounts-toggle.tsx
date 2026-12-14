@@ -9,15 +9,7 @@ import { setAmountsHiddenAction } from "./actions";
  * posts the opposite state, so it works without JavaScript. The root layout reads the cookie and
  * passes the state down; the name changes with `aria-pressed`, as the spec asks.
  */
-export function AmountsToggle({
-  hidden,
-  hideLabel,
-  showLabel,
-}: {
-  hidden: boolean;
-  hideLabel: string;
-  showLabel: string;
-}) {
+export function AmountsToggle({ hidden, label }: { hidden: boolean; label: string }) {
   return (
     <form action={setAmountsHiddenAction} className="contents">
       <button
@@ -25,7 +17,7 @@ export function AmountsToggle({
         name="hidden"
         value={hidden ? "false" : "true"}
         aria-pressed={hidden}
-        aria-label={hidden ? showLabel : hideLabel}
+        aria-label={label}
         className={roundButtonClass("glass")}
       >
         <Icon icon={hidden ? EyeSlash : Eye} />
