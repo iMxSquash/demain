@@ -25,11 +25,7 @@ import {
   type MonthEndData,
   type MonthEndLane,
 } from "./month-end-geometry";
-import {
-  monthEndKindLabel,
-  MonthEndTable,
-  type MonthEndTableText,
-} from "./month-end-table";
+import { monthEndKindLabel, MonthEndTable, type MonthEndTableText } from "./month-end-table";
 import { textWidth, useFontsReady } from "./text-measure";
 import { monthAt } from "./trajectory-geometry";
 import { useElementHeight, useElementWidth } from "./use-element-width";
