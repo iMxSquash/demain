@@ -4,6 +4,8 @@ import path from "node:path";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
+import { loadMessages } from "../../src/i18n/message-files";
+
 const MESSAGES_DIR = path.join(process.cwd(), "messages");
 const REFERENCE_LOCALE = "en";
 
@@ -103,5 +105,30 @@ describe("translation files", () => {
         expect(output, key).toContain(String(sampleOf(name)));
       }
     }
+  });
+});
+
+describe("title of the current month on Home", () => {
+  const title = (locale: "en" | "fr", month: string, day: number) =>
+    createTranslator({ locale, messages: loadMessages(locale), namespace: "home" })("monthTitle", {
+      month,
+      day,
+    });
+
+  it.each([
+    [1, "December, to the 1st"],
+    [2, "December, to the 2nd"],
+    [3, "December, to the 3rd"],
+    [11, "December, to the 11th"],
+    [21, "December, to the 21st"],
+  ])("writes the English ordinal of %i", (day, expected) => {
+    expect(title("en", "December", day)).toBe(expected);
+  });
+
+  it.each([
+    [1, "Décembre, au 1er"],
+    [2, "Décembre, au 2"],
+  ])("writes the French day %i", (day, expected) => {
+    expect(title("fr", "Décembre", day)).toBe(expected);
   });
 });

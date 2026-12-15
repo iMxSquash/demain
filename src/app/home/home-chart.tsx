@@ -38,10 +38,7 @@ export async function HomeChart({ titleId }: { titleId: string }) {
     month: t("month"),
     kind: t("kind"),
     empty: tReal("empty"),
-    unconverted:
-      data.unconverted.length > 0
-        ? tReal("unconverted", { currencies: data.unconverted.join(", ") })
-        : "",
+    unconverted: tReal("unconverted", { currencies: data.unconverted.join(", ") }),
   };
 
   return <MonthEndChart variant="home" titleId={titleId} data={data} text={text} />;

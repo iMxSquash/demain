@@ -1,14 +1,15 @@
 import { getTranslations } from "next-intl/server";
 
 import { Amount } from "../../components/amount";
-import { CATEGORY_COLOR_CLASS } from "../../components/category-colors";
+import { CategoryDot } from "../../components/category-dot";
 import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { formatDisplayAmount } from "../../domain/money";
-import { formatMonthName } from "../../i18n/dates";
+import { capitalizeFirst, formatMonthName } from "../../i18n/dates";
 import { readMonthOverview } from "../month-figures-data";
 import styles from "./home.module.css";
 import { readRequestDay } from "./request-day";
-import { capitalizeFirst } from "./view";
+import { UnconvertedNote } from "./unconverted-note";
+import { isLongAmount } from "./view";
 
 export async function MonthFigures({ titleId }: { titleId: string }) {
   const { locale, today } = await readRequestDay();
@@ -21,31 +22,31 @@ export async function MonthFigures({ titleId }: { titleId: string }) {
     { key: "out", label: t("out"), amount: figures.out },
     { key: "net", label: t("net"), amount: figures.net },
     { key: "saved", label: t("saved"), amount: figures.saved },
-  ];
+  ].map((stat) => ({
+    ...stat,
+    text: formatDisplayAmount(stat.amount, referenceCurrency, locale, "exceptZero"),
+  }));
+  // One size for the four figures: the longest decides.
+  const isLong = stats.some((stat) => isLongAmount(stat.text));
 
   return (
     <>
       <h2 id={titleId} className={`section-title ${styles.sectionTitle}`}>
         {t("monthTitle", { month, day })}
       </h2>
-      <dl className={styles.monthGrid}>
+      <dl className={isLong ? `${styles.monthGrid} ${styles.monthGridLong}` : styles.monthGrid}>
         {stats.map((stat) => (
           <div key={stat.key} className={styles.stat}>
             <dt className={styles.statLabel}>{stat.label}</dt>
             <dd className={styles.statValue}>
-              <Amount>
-                {formatDisplayAmount(stat.amount, referenceCurrency, locale, "exceptZero")}
-              </Amount>
+              <Amount>{stat.text}</Amount>
             </dd>
           </div>
         ))}
       </dl>
       {overview.largestOutflow !== null ? (
         <p className={styles.biggest}>
-          <span
-            className={`${styles.catDot} ${styles.biggestDot} ${CATEGORY_COLOR_CLASS[overview.largestOutflow.colorKey]}`}
-            aria-hidden="true"
-          />
+          <CategoryDot colorKey={overview.largestOutflow.colorKey} className={styles.biggestDot} />
           {t.rich("largestOutflow", {
             category: overview.largestOutflow.name,
             share: overview.largestOutflow.share,
@@ -53,11 +54,10 @@ export async function MonthFigures({ titleId }: { titleId: string }) {
           })}
         </p>
       ) : null}
-      {figures.unconvertedCurrencies.length > 0 ? (
-        <p role="status" className={styles.unconverted}>
-          {t("monthUnconverted", { currencies: figures.unconvertedCurrencies.join(", ") })}
-        </p>
-      ) : null}
+      <UnconvertedNote
+        currencies={figures.unconvertedCurrencies}
+        message={(currencies) => t("monthUnconverted", { currencies })}
+      />
     </>
   );
 }

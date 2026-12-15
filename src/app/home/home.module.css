@@ -344,14 +344,6 @@
   white-space: nowrap;
 }
 
-.catDot {
-  display: block;
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--radius-pill);
-}
-
 .eventInfo {
   min-inline-size: 0;
 }
@@ -382,8 +374,6 @@
 }
 
 .provisionLeft {
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
   color: var(--color-text);
   white-space: nowrap;
 }
@@ -409,8 +399,15 @@
 /* ---- Current month ---- */
 
 .monthGrid {
+  --stat-size: min(7.3cqi, 40px);
+
+  container-type: inline-size;
   display: grid;
   grid-template-columns: 1fr 1fr;
+}
+
+.monthGridLong {
+  --stat-size: min(5.3cqi, 40px);
 }
 
 .stat {
@@ -441,7 +438,7 @@
 }
 
 .statValue {
-  font-size: 40px;
+  font-size: var(--stat-size);
   font-weight: var(--weight-light);
   line-height: 1;
   white-space: nowrap;
@@ -612,6 +609,10 @@
     letter-spacing: -0.025em;
   }
 
+  .balanceLong {
+    font-size: 10cqi;
+  }
+
   .heroBottom {
     padding-block: var(--space-3) 20px;
   }
@@ -758,8 +759,8 @@
     }
   }
 
-  .statValue {
-    font-size: var(--text-amount);
+  .monthGrid:not(.monthGridLong) {
+    --stat-size: min(7cqi, var(--text-amount));
   }
 
   .biggest {

@@ -198,7 +198,7 @@ describe("the Home page", () => {
     expect(text).toContain("€14,353.94");
     // Less the phone, the rent and the fuel; the transfer moves nothing overall.
     expect(text).toContain("End of December, €13,523.94 planned.");
-    expect(text).toContain("Lowest point of the checking account: €3,110.00 on Dec 28");
+    expect(text).toContain("Lowest point of the checking account: €3,110.00 on Dec 28.");
     expect(html).not.toMatch(/<p[^>]*aria-label/);
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accountRows, capitalizeFirst } from "../../../src/app/home/view";
+import { accountRows, isLongAmount } from "../../../src/app/home/view";
 import type { HomeAccountFigures } from "../../../src/domain/home-figures";
 
 const account = (id: number, over: Partial<HomeAccountFigures> = {}): HomeAccountFigures => ({
@@ -61,8 +61,10 @@ describe("accountRows", () => {
   });
 });
 
-describe("capitalizeFirst", () => {
-  it("starts a French date with a capital", () => {
-    expect(capitalizeFirst("jeudi 10 décembre 2026", "fr")).toBe("Jeudi 10 décembre 2026");
+describe("isLongAmount", () => {
+  it("takes the small size from 13 characters", () => {
+    expect(isLongAmount("114 353,94 €")).toBe(false);
+    expect(isLongAmount("−114 353,94 €")).toBe(true);
+    expect(isLongAmount("CHF 114,353.94")).toBe(true);
   });
 });

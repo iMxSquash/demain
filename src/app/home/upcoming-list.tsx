@@ -2,7 +2,7 @@ import { ArrowsLeftRight } from "@phosphor-icons/react/ssr";
 import { getTranslations } from "next-intl/server";
 
 import { Amount } from "../../components/amount";
-import { CATEGORY_COLOR_CLASS } from "../../components/category-colors";
+import { CategoryDot } from "../../components/category-dot";
 import { Icon } from "../../components/icon";
 import { SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { formatDisplayAmount } from "../../domain/money";
@@ -27,10 +27,7 @@ export async function UpcomingList({ variant }: { variant: "home" }) {
           <time dateTime={row.date} className={styles.eventDate}>
             {formatDayMonth(row.date, locale)}
           </time>
-          <span
-            className={`${styles.catDot} ${CATEGORY_COLOR_CLASS[row.category?.colorKey ?? "neutral"]}`}
-            aria-hidden="true"
-          />
+          <CategoryDot colorKey={row.category?.colorKey ?? "neutral"} />
           <div className={styles.eventInfo}>
             <p className={styles.eventLabel}>{row.label}</p>
             {row.isTransfer ? (

@@ -105,7 +105,7 @@
     "monthEnd": "Month end",
     "available": "Available today",
     "outlook": "<dim>End of {month},</dim> <money>{amount}</money> planned.",
-    "lowest": "Lowest point of the checking account: <money>{amount}</money> <when>on {date}</when>",
+    "lowest": "Lowest point of the checking account: <money>{amount}</money> <when>on {date}</when>.",
     "totalsUnconverted": "Accounts in {currencies} have no exchange rate today: they are left out of these totals. Enter a rate on the currencies page.",
     "toCategorize": "{count, plural, =0 {Nothing to categorize} one {# transaction to categorize} other {# transactions to categorize}}",
     "toPay": "{count, plural, =0 {No payment due} one {# payment due} other {# payments due}}",

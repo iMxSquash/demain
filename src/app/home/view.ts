@@ -34,7 +34,10 @@ function accountDetail(account: HomeAccountFigures, fill: SavingsFill | null): A
     : { kind: "ceiling", ceiling: account.ceiling, percent: fill.percent };
 }
 
-/** French writes a date and a month in lower case; at the start of a line they take a capital. */
-export function capitalizeFirst(text: string, locale: string): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+/**
+ * Whether an amount is too wide for the display sizes: "114 353,94 €" still fits the narrowest
+ * screen at full size, one more character does not.
+ */
+export function isLongAmount(text: string): boolean {
+  return text.length > 12;
 }

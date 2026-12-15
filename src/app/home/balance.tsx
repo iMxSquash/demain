@@ -5,11 +5,17 @@ import { Amount } from "../../components/amount";
 import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { formatDisplayAmount, splitAmount } from "../../domain/money";
 import { monthOf } from "../../domain/synthesis";
-import { formatDayMonth, formatFullCalendarDate, formatMonthName } from "../../i18n/dates";
+import {
+  capitalizeFirst,
+  formatDayMonth,
+  formatFullCalendarDate,
+  formatMonthName,
+} from "../../i18n/dates";
 import { readHomeFigures } from "../home-figures-data";
 import styles from "./home.module.css";
 import { readRequestDay } from "./request-day";
-import { capitalizeFirst } from "./view";
+import { UnconvertedNote } from "./unconverted-note";
+import { isLongAmount } from "./view";
 
 export async function HeroDate() {
   const { locale, today } = await readRequestDay();
@@ -32,8 +38,10 @@ export async function HeroBalance() {
   const figures = await readHomeFigures(today);
   const parts = splitAmount(figures.availableToday, figures.referenceCurrency, locale);
 
+  const isLong = isLongAmount(parts.map((part) => part.text).join(""));
+
   return (
-    <p className={styles.balance}>
+    <p className={isLong ? `${styles.balance} ${styles.balanceLong}` : styles.balance}>
       <Amount>
         {parts.map((part, index) =>
           part.isMinor ? (
@@ -85,11 +93,10 @@ export async function HeroOutlook() {
           })}
         </p>
       ) : null}
-      {figures.unconvertedCurrencies.length > 0 ? (
-        <p role="status" className={styles.unconverted}>
-          {t("totalsUnconverted", { currencies: figures.unconvertedCurrencies.join(", ") })}
-        </p>
-      ) : null}
+      <UnconvertedNote
+        currencies={figures.unconvertedCurrencies}
+        message={(currencies) => t("totalsUnconverted", { currencies })}
+      />
     </>
   );
 }

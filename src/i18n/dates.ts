@@ -89,3 +89,8 @@ export function formatWeekdayDate(date: string, locale: string): string {
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
+
+/** French writes a date and a month in lower case; at the start of a line they take a capital. */
+export function capitalizeFirst(text: string, locale: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
