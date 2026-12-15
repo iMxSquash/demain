@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { addAccount as createAccount } from "./forms";
+
 const TARGET_PX = 44;
 const PRESSED = "matrix(0.97, 0, 0, 0.97, 0, 0)";
 
@@ -62,19 +64,7 @@ test("the Brume actions have their shape, press, focus ring and today mark", asy
   });
 
   // An account, so that the add flow shows its chips.
-  await page.getByLabel("Name", { exact: true }).fill("Actions account");
-  // Scoped to the add form: another openingDate input can be in the page while it streams.
-  await page
-    .getByRole("region", { name: "Add an account" })
-    .locator('input[name="openingDate"]')
-    .evaluate((input: HTMLInputElement) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-        input,
-        "2026-01-01",
-      );
-    });
-  await addAccount.click();
-  await expect(page.getByText("Actions account").first()).toBeVisible();
+  await createAccount(page, { name: "Actions account", openingDate: "2026-01-01" });
 
   await page.goto("/transactions");
   const today = page.getByRole("radio", { name: "Today", exact: true });

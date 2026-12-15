@@ -49,7 +49,7 @@ describe("monthEndSeries", () => {
       { id: "checking", label: "Checking accounts", values: [100_000, 120_050, -1_000] },
       { id: "savings", label: "Savings", values: [500_000, 500_000, 600_000] },
     ]);
-    expect(result.series[0]?.valueLabels).toEqual(["€1,000.00", "€1,200.50", "-€10.00"]);
+    expect(result.series[0]?.valueLabels).toEqual(["€1,000.00", "€1,200.50", "−€10.00"]);
   });
 
   it("writes the axis months the way the chart asks", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  capitalizeFirst,
   formatCalendarDate,
   formatDayMonth,
   formatFullCalendarDate,
@@ -68,5 +69,11 @@ describe("formatWeekday", () => {
     expect(formatWeekday(1, "fr", "short")).toBe("lun.");
     expect(formatWeekday(6, "en", "long")).toBe("Saturday");
     expect(formatWeekday(3, "en", "short")).toBe("Wed");
+  });
+});
+
+describe("capitalizeFirst", () => {
+  it("starts a French date with a capital", () => {
+    expect(capitalizeFirst("jeudi 10 décembre 2026", "fr")).toBe("Jeudi 10 décembre 2026");
   });
 });

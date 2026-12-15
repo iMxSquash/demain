@@ -1,0 +1,820 @@
+/*
+ * Brume Home page (DESIGN.md section 23). Every colour is a token from tokens.css, widths use
+ * container queries on the app shell frame, and no rule sets a box-shadow.
+ */
+
+/* AppShell gives 120 px of bottom clearance (100 px under 761 px); add 12 px wide for 132 px. */
+.page {
+  padding-block-end: var(--space-3);
+
+  & :global([data-amount]) {
+    white-space: nowrap;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.minor,
+.dim {
+  color: var(--color-text-dim);
+}
+
+.unconverted {
+  margin-block-start: var(--space-3);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+}
+
+.emptyBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.emptyText {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+/* ---- Hero ---- */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--space-16);
+  min-block-size: 600px;
+  padding-inline: var(--space-8);
+  /* Clip horizontally only so the mobile mist can extend up behind the 64 px top bar. */
+  overflow-x: clip;
+}
+
+.mist {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 760px;
+  block-size: 608px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 19%, var(--mist-sky) 0%, transparent 30%),
+    radial-gradient(ellipse at 67% 37%, var(--mist-aqua) 0%, transparent 32%),
+    radial-gradient(ellipse at 56% 55%, var(--mist-rose) 0%, transparent 31%),
+    radial-gradient(ellipse at 46% 72%, var(--mist-peach) 0%, transparent 29%);
+  filter: blur(40px);
+  opacity: var(--mist-opacity);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--color-text) 120px,
+    var(--color-text) calc(100% - 120px),
+    transparent 100%
+  );
+}
+
+.heroMeta {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-block-start: 22px;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+
+  & h1 {
+    font-size: var(--text-body);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+  }
+}
+
+.dot {
+  color: var(--color-text-dim);
+}
+
+.heroMain {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  min-inline-size: 0;
+  padding-block: 35px 25px;
+}
+
+.timeMark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block-end: 26px;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+.star {
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+}
+
+.eyebrow {
+  margin-block-end: 10px;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+.balance {
+  font-size: clamp(52px, 7.8cqi, 112px);
+  font-weight: var(--weight-light);
+  line-height: 0.9;
+  letter-spacing: var(--tracking-display);
+  white-space: nowrap;
+}
+
+/* A long balance keeps its last figures out of the mist, where they would lose their contrast. */
+.balanceLong {
+  font-size: 5.5cqi;
+}
+
+.heroBottom {
+  grid-column: 1;
+  grid-row: 3;
+  min-inline-size: 0;
+  padding-block-end: 34px;
+}
+
+.monthOutlook {
+  max-inline-size: 620px;
+  margin-block-end: 14px;
+  font-size: clamp(24px, 2.5cqi, 36px);
+  font-weight: var(--weight-light);
+  line-height: 1.17;
+  letter-spacing: -0.015em;
+}
+
+.lowpoint {
+  /* Wraps before the mist, which comes closest just above 960 px. */
+  max-inline-size: 36cqi;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+/* ---- Shortcuts ---- */
+
+.shortcuts {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  display: grid;
+  gap: var(--space-3);
+  padding-block-end: 38px;
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 320px;
+  min-block-size: 78px;
+  padding-block: var(--space-4);
+  padding-inline: 20px 18px;
+  border-radius: var(--radius-capsule);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--color-text);
+  text-decoration: none;
+
+  & > span:first-child {
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+.shortcutArrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 1px solid var(--color-border-glass);
+  border-radius: var(--radius-pill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.shortcut:hover {
+    background-color: var(--color-glass-hover);
+  }
+}
+
+/* ---- Sections ---- */
+
+.section {
+  margin-block-start: 96px;
+  margin-inline: var(--space-8);
+}
+
+.sectionTitle {
+  margin-block-end: var(--space-6);
+}
+
+/* ---- Accounts ---- */
+
+.accountList {
+  border-block-start: 1px solid var(--color-divider);
+}
+
+.account {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) 220px minmax(200px, auto);
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: 96px;
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-divider);
+}
+
+.accountInfo {
+  grid-column: 1;
+  min-inline-size: 0;
+}
+
+.accountName {
+  margin-block-end: var(--space-1);
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.accountDetail {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+
+.meterWrap {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.meter {
+  display: block;
+  flex: none;
+}
+
+.meterTrack {
+  fill: var(--color-border-glass);
+}
+
+.meterFill {
+  fill: var(--color-text);
+}
+
+.accountMeter {
+  inline-size: 200px;
+}
+
+.meterWord {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.accountAmount {
+  grid-column: 3;
+  font-size: 40px;
+  font-weight: var(--weight-light);
+  line-height: 1;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* ---- Chart card ---- */
+
+.chartCard {
+  padding: 40px;
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+/* ---- Lower two-column grid ---- */
+
+.lowerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
+  gap: var(--space-16);
+  margin-block-start: 96px;
+  margin-inline: var(--space-8);
+
+  & .section {
+    margin: 0;
+  }
+}
+
+/* ---- Upcoming ---- */
+
+.upcomingList {
+  border-block-start: 1px solid var(--color-divider);
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 72px 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 64px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--color-divider);
+}
+
+.eventDate {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.eventInfo {
+  min-inline-size: 0;
+}
+
+.eventLabel {
+  margin-block-end: 2px;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.eventDetail {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+
+.provisionDetail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.provisionMeter {
+  inline-size: 78px;
+}
+
+.provisionLeft {
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.eventAmount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 17px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.transferIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+.calendarLink {
+  margin-block-start: 20px;
+}
+
+/* ---- Current month ---- */
+
+.monthGrid {
+  --stat-size: min(7.3cqi, 40px);
+
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.monthGridLong {
+  --stat-size: min(5.3cqi, 40px);
+}
+
+.stat {
+  min-inline-size: 0;
+  padding-block: 10px 20px;
+  border-block-end: 1px solid var(--color-divider);
+
+  &:nth-child(odd) {
+    padding-inline-end: 20px;
+    border-inline-end: 1px solid var(--color-divider);
+  }
+
+  &:nth-child(even) {
+    padding-inline-start: 20px;
+  }
+
+  &:nth-child(n + 3) {
+    padding-block-start: 20px;
+    border-block-end: 0;
+  }
+}
+
+.statLabel {
+  margin-block-end: var(--space-2);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+}
+
+.statValue {
+  font-size: var(--stat-size);
+  font-weight: var(--weight-light);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.biggest {
+  max-inline-size: 450px;
+  margin-block-start: 22px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+
+.biggestDot {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  vertical-align: 1px;
+}
+
+.biggestName {
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+/* ---- Loading skeletons (sized to match final content) ---- */
+
+.dateSkeleton {
+  inline-size: 180px;
+}
+
+.balanceSkeleton {
+  inline-size: min(360px, 75%);
+  block-size: clamp(46px, 7cqi, 100px);
+}
+
+.outlookSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-inline-size: 620px;
+}
+
+.shortcutsSkeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.shortcutSkeleton {
+  inline-size: 320px;
+  block-size: 78px;
+}
+
+.accountAmountSkeleton {
+  inline-size: 140px;
+  block-size: 36px;
+  justify-self: end;
+}
+
+.chartHintSkeleton {
+  margin-block: 14px 22px;
+}
+
+.chartPlotSkeleton {
+  inline-size: 100%;
+  block-size: 340px;
+}
+
+.statValueSkeleton {
+  inline-size: 70%;
+  block-size: 36px;
+}
+
+/* ---- Container widths (widest to narrowest) ---- */
+
+@container frame (width < 1280px) {
+  .lowerGrid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 96px;
+  }
+}
+
+@container frame (761px <= width < 961px) {
+  .mist {
+    opacity: var(--mist-medium-opacity);
+  }
+
+  .account {
+    grid-template-columns: minmax(0, 1fr) 200px auto;
+    gap: var(--space-6);
+  }
+
+  .accountMeter {
+    inline-size: 140px;
+  }
+}
+
+@container frame (width < 761px) {
+  .page {
+    padding-block-end: 0;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-block-size: 0;
+    padding-inline: var(--space-4);
+  }
+
+  .mist {
+    /* Align with the 375 px mockup: 40 px above the top of the page, 100 px past the 16 px bar edge. */
+    inset-block-start: calc(-40px - var(--top-bar-height-compact));
+    inset-inline-end: calc(-100px + var(--space-4));
+    inline-size: 500px;
+    block-size: 280px;
+    background:
+      radial-gradient(ellipse at 88% 8%, var(--mist-sky) 0%, transparent 32%),
+      radial-gradient(ellipse at 78% 28%, var(--mist-aqua) 0%, transparent 34%),
+      radial-gradient(ellipse at 68% 48%, var(--mist-rose) 0%, transparent 32%),
+      radial-gradient(ellipse at 58% 66%, var(--mist-peach) 0%, transparent 29%);
+    filter: blur(22px);
+    opacity: var(--mist-mobile-opacity);
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent 0%,
+        transparent 48%,
+        var(--color-text) 68%,
+        var(--color-text) 100%
+      ),
+      linear-gradient(to bottom, var(--color-text) 0 48%, transparent 78%);
+    mask-composite: intersect;
+  }
+
+  .heroMeta {
+    gap: var(--space-2);
+    padding-block-start: 18px;
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+
+    & h1 {
+      font-size: var(--text-label);
+      line-height: var(--leading-label);
+    }
+  }
+
+  .heroMain {
+    align-self: stretch;
+    padding-block: 52px 25px;
+  }
+
+  .timeMark {
+    gap: 11px;
+    margin-block-end: 20px;
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+  }
+
+  .eyebrow {
+    margin-block-end: var(--space-3);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+  }
+
+  .balance {
+    font-size: clamp(48px, 13.8cqi, 52px);
+    letter-spacing: -0.025em;
+  }
+
+  .balanceLong {
+    font-size: 10cqi;
+  }
+
+  .heroBottom {
+    padding-block: var(--space-3) 20px;
+  }
+
+  .monthOutlook {
+    max-inline-size: 360px;
+    margin-block-end: var(--space-3);
+    font-size: var(--text-amount);
+    line-height: 1.17;
+  }
+
+  .lowpoint {
+    max-inline-size: none;
+    font-size: var(--text-label);
+    line-height: 1.45;
+  }
+
+  .shortcuts {
+    align-self: stretch;
+    gap: 10px;
+    padding-block: 20px var(--space-6);
+  }
+
+  .shortcut {
+    inline-size: 100%;
+    min-block-size: 64px;
+    padding-block: var(--space-3);
+    padding-inline: var(--space-4) 14px;
+    font-size: 16px;
+  }
+
+  .shortcutArrow {
+    inline-size: 36px;
+    block-size: 36px;
+
+    & svg {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+  }
+
+  .section {
+    margin-block-start: var(--space-16);
+    margin-inline: var(--space-4);
+  }
+
+  .sectionTitle {
+    margin-block-end: 20px;
+  }
+
+  .account {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px var(--space-4);
+    min-block-size: 0;
+    padding-block: 18px;
+  }
+
+  .accountInfo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .accountName {
+    font-size: 16px;
+  }
+
+  .meterWrap {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .accountMeter {
+    inline-size: min(200px, 55cqi);
+  }
+
+  .accountAmount {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    font-size: 28px;
+  }
+
+  .account:has(.meterWrap) .accountAmount {
+    grid-row: 1 / 3;
+  }
+
+  .chartCard {
+    padding: 20px;
+    border-radius: var(--radius-card-compact);
+  }
+
+  .lowerGrid {
+    row-gap: var(--space-16);
+    margin-block-start: var(--space-16);
+    margin-inline: var(--space-4);
+  }
+
+  .event {
+    grid-template-columns: 53px 8px minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    min-block-size: 68px;
+  }
+
+  .eventDate {
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+  }
+
+  .eventLabel {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .eventDetail {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .eventAmount {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .provisionMeter {
+    inline-size: 54px;
+  }
+
+  .calendarLink {
+    margin-block-start: var(--space-4);
+  }
+
+  .stat {
+    padding-block-end: var(--space-4);
+
+    &:nth-child(odd) {
+      padding-inline-end: var(--space-3);
+    }
+
+    &:nth-child(even) {
+      padding-inline-start: var(--space-3);
+    }
+
+    &:nth-child(n + 3) {
+      padding-block-start: var(--space-4);
+    }
+  }
+
+  .monthGrid:not(.monthGridLong) {
+    --stat-size: min(7cqi, var(--text-amount));
+  }
+
+  .biggest {
+    margin-block-start: 18px;
+    font-size: 16px;
+  }
+
+  .balanceSkeleton {
+    inline-size: min(260px, 80%);
+    block-size: 46px;
+  }
+
+  .shortcutsSkeleton {
+    gap: 10px;
+  }
+
+  .shortcutSkeleton {
+    inline-size: 100%;
+    block-size: 64px;
+  }
+
+  .accountAmountSkeleton {
+    inline-size: 96px;
+    block-size: 28px;
+  }
+
+  .chartPlotSkeleton {
+    block-size: 240px;
+  }
+
+  .statValueSkeleton {
+    block-size: 24px;
+  }
+}
+
+@container frame (width < 391px) {
+  .event {
+    grid-template-columns: 48px 8px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+
+  .eventAmount {
+    font-size: var(--text-label);
+  }
+
+  .provisionMeter {
+    inline-size: 44px;
+  }
+}

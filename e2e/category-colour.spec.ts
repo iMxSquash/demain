@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { addAccount } from "./forms";
+
 const COLOURS = ["Peach", "Blue", "Aqua", "Rose", "Sand", "Sky", "Neutral"];
 const TARGET_MIN_PX = 44;
 
@@ -88,19 +90,7 @@ test("the category modal of the add-transaction flow offers the colours, Neutral
   page,
 }) => {
   await page.goto("/accounts");
-  await page.getByLabel("Name", { exact: true }).fill("Colour account");
-  // Scoped to the add form: another openingDate input can be in the page while it streams.
-  await page
-    .getByRole("region", { name: "Add an account" })
-    .locator('input[name="openingDate"]')
-    .evaluate((input: HTMLInputElement) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-        input,
-        "2026-01-01",
-      );
-    });
-  await page.getByRole("button", { name: "Add account" }).click();
-  await expect(page.getByText("Colour account").first()).toBeVisible();
+  await addAccount(page, { name: "Colour account", openingDate: "2026-01-01" });
 
   await page.goto("/transactions");
   await page.getByRole("button", { name: "New category" }).click();

@@ -19,7 +19,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 
 ## Shared homes (single source)
 
-- Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
+- Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`, and for views `formatDisplayAmount`, `splitAmount`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
 - UI components: `src/components/` (button, select, date-picker, checkbox, icon, notice, skeleton, page-section, data-display), plus `src/app/form-field.tsx`, `modal.tsx`, `confirm-action-button.tsx`, `feedback/toast-provider.tsx`. Design system: `design-system-preview/identity/DESIGN.md` sections 1 to 16 (Brume, sections 22 to 24, is approved but not built: do not use it unless the issue says so). Build from the rendered `components.html`, not only the text.
 - Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.
 - Constants and config: `src/cache-lifetime.ts`, `src/security-headers.ts`, `src/auth/owner.ts`, `src/storage/env.ts`, `next.config.ts`.
@@ -37,7 +37,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 
 ## Tests
 
-- Unit and integration: `tests/**/*.test.ts` (Vitest, node). Integration tests open a temporary SQLite with `mkdtempSync(path.join(tmpdir(), "demain-test-"))`, `openDatabase(dir)`, `migrateDatabase(db)`, and remove it in `afterEach`.
+- Unit and integration: `tests/**/*.test.ts` (Vitest, node). Integration tests open a temporary SQLite with `mkdtempSync(path.join(tmpdir(), "demain-test-"))`, `openDatabase(dir)`, `migrateDatabase(db)`, and remove it in `afterEach`. A test that renders a whole page uses `renderPage` (`tests/app/render-page.ts`).
 - E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on port 3100 with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
 - Coverage: the gate wants 90% of the changed `.ts` lines of `src/` covered by Vitest. `.tsx` views are out of the report: cover them with a Playwright spec, and keep their logic in `.ts` files that unit tests reach.
 - Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.

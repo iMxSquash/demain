@@ -8,6 +8,9 @@ import { messageRef, type MessageRef } from "./message";
 /** How the currency is written: "€1,143.88" (symbol) or "EUR 1,143.88" (code, which a screen reader spells out). */
 type CurrencyDisplay = "symbol" | "code";
 
+/** Whether a positive amount is written with its "+" (a move of money) or not (a balance). */
+type SignDisplay = "auto" | "exceptZero";
+
 const formatters = new Map<string, Intl.NumberFormat>();
 
 // Building an Intl.NumberFormat is far more expensive than using it, and imports
@@ -16,11 +19,17 @@ function getCurrencyFormatter(
   locale: string,
   currency: string,
   currencyDisplay: CurrencyDisplay = "symbol",
+  signDisplay: SignDisplay = "auto",
 ): Intl.NumberFormat {
-  const key = `${locale}|${currency}|${currencyDisplay}`;
+  const key = `${locale}|${currency}|${currencyDisplay}|${signDisplay}`;
   let formatter = formatters.get(key);
   if (formatter === undefined) {
-    formatter = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay });
+    formatter = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      currencyDisplay,
+      signDisplay,
+    });
     formatters.set(key, formatter);
   }
   return formatter;
@@ -294,6 +303,15 @@ export function detectDecimalMark(texts: readonly string[]): DecimalMarkDetectio
   };
 }
 
+// "114388E-2" is the exact decimal 1143.88: the exponent form lets Intl place the decimal point
+// instead of us dividing or slicing digits.
+function toExactDecimal(minorUnits: number, currency: string): `${number}` {
+  if (!Number.isSafeInteger(minorUnits)) {
+    throw new RangeError(`An amount is a safe integer of minor units, got ${minorUnits}`);
+  }
+  return `${minorUnits}E-${currencyDecimals(currency)}` as `${number}`;
+}
+
 /**
  * Formats integer minor units for display or export. The amount is handed to
  * Intl as an exact decimal string, so no division by a power of ten happens.
@@ -304,15 +322,41 @@ export function formatAmount(
   locale: string,
   currencyDisplay: CurrencyDisplay = "symbol",
 ): string {
-  if (!Number.isSafeInteger(minorUnits)) {
-    throw new RangeError(`formatAmount expects a safe integer, got ${minorUnits}`);
+  return getCurrencyFormatter(locale, currency, currencyDisplay).format(
+    toExactDecimal(minorUnits, currency),
+  );
+}
+
+export interface AmountPart {
+  text: string;
+  /** The decimals and the currency, which a big figure writes in a quieter tone. */
+  isMinor: boolean;
+}
+
+/** The text of an amount in runs of units and of decimals or currency, with a true minus sign (U+2212). */
+export function splitAmount(
+  minorUnits: number,
+  currency: string,
+  locale: string,
+  signDisplay: SignDisplay = "auto",
+): AmountPart[] {
+  const runs: AmountPart[] = [];
+  const formatter = getCurrencyFormatter(locale, currency, "symbol", signDisplay);
+  for (const { type, value } of formatter.formatToParts(toExactDecimal(minorUnits, currency))) {
+    const isMinor = ["decimal", "fraction", "currency", "literal"].includes(type);
+    const text = type === "minusSign" ? "\u2212" : value;
+    const last = runs.at(-1);
+    if (last?.isMinor === isMinor) last.text += text;
+    else runs.push({ text, isMinor });
   }
+  return runs;
+}
 
-  // "114388E-2" is the exact decimal 1143.88: the exponent form lets Intl place
-  // the decimal point instead of us dividing or slicing digits.
-  const exactDecimal = `${minorUnits}E-${currencyDecimals(currency)}` as `${number}`;
-
-  return getCurrencyFormatter(locale, currency, currencyDisplay).format(exactDecimal);
+/** `splitAmount` in one string: the amounts of the Brume screens. */
+export function formatDisplayAmount(...args: Parameters<typeof splitAmount>): string {
+  return splitAmount(...args)
+    .map(({ text }) => text)
+    .join("");
 }
 
 /**

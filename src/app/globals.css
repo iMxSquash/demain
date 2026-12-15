@@ -149,6 +149,18 @@
   backdrop-filter: blur(var(--blur-glass));
 }
 
+/* Home section heading (DESIGN.md section 23): shared between Home sections and MonthEndChart's Home variant. */
+@utility section-title {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-light);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-heading);
+
+  @container frame (width < 761px) {
+    font-size: 1.75rem;
+  }
+}
+
 /* The press of a button or a link (DESIGN.md section 22, "Motion"): only transform moves, so a
    theme switch never fades a colour. No scale at all under reduced motion, not only an instant one,
    nor on a disabled or pending control. */
@@ -240,6 +252,10 @@
 @layer components {
   [data-amount] {
     transition: filter var(--motion-duration-blur) var(--motion-ease-enter);
+  }
+  /* A closed disclosure skips its content: the fade would start as it opens, showing the amounts. */
+  details [data-amount] {
+    transition: none;
   }
   .amount-hidden {
     filter: blur(7px);

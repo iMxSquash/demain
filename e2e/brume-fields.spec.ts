@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { contrast, rgbaOf } from "./colors";
+
 const CONTROL_HEIGHT = 48;
 const MIN_BORDER_CONTRAST = 3;
 const POPOVER_GAP = 6;
@@ -15,37 +17,6 @@ const styleOf = (locator: Locator, property: string, pseudo?: string) =>
 
 const px = async (locator: Locator, property: string, pseudo?: string) =>
   Number.parseFloat(await styleOf(locator, property, pseudo));
-
-/**
- * Any CSS colour (oklch, lab, light-dark results) read back as sRGB: painted on a 1 x 1 canvas,
- * which parses every colour syntax the page can compute.
- */
-async function rgbaOf(page: Page, color: string) {
-  return page.evaluate((value) => {
-    const context = document
-      .createElement("canvas")
-      .getContext("2d", { willReadFrequently: true })!;
-    context.canvas.width = 1;
-    context.canvas.height = 1;
-    context.fillStyle = value;
-    context.fillRect(0, 0, 1, 1);
-    const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
-    return { r, g, b, a: a / 255 };
-  }, color);
-}
-
-function luminance({ r, g, b }: { r: number; g: number; b: number }) {
-  const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((channel) => {
-    const value = channel / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
-}
-
-function contrast(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
 
 /** A design token resolved to the colour it has now, in the current theme. */
 const tokenColor = (page: Page, token: string) =>

@@ -29,7 +29,7 @@ function valuesOf(text: string): string[] {
 }
 
 function pluralsOf(text: string): string[] {
-  return [...text.matchAll(/\{(\w+),\s*plural,/g)].map((m) => m[1] ?? "");
+  return [...text.matchAll(/\{(\w+),\s*(?:plural|selectordinal),/g)].map((m) => m[1] ?? "");
 }
 
 // A plural argument needs a number; any other value is shown as `[name]`.
@@ -103,5 +103,34 @@ describe("translation files", () => {
         expect(output, key).toContain(String(sampleOf(name)));
       }
     }
+  });
+});
+
+describe("title of the current month on Home", () => {
+  type Messages = { home: { monthTitle: string } };
+  const title = (locale: string, month: string, day: number) =>
+    createTranslator({ locale, messages: load(locale) as unknown as Messages, namespace: "home" })(
+      "monthTitle",
+      {
+        month,
+        day,
+      },
+    );
+
+  it.each([
+    [1, "December, to the 1st"],
+    [2, "December, to the 2nd"],
+    [3, "December, to the 3rd"],
+    [11, "December, to the 11th"],
+    [21, "December, to the 21st"],
+  ])("writes the English ordinal of %i", (day, expected) => {
+    expect(title("en", "December", day)).toBe(expected);
+  });
+
+  it.each([
+    [1, "Décembre, au 1er"],
+    [2, "Décembre, au 2"],
+  ])("writes the French day %i", (day, expected) => {
+    expect(title("fr", "Décembre", day)).toBe(expected);
   });
 });

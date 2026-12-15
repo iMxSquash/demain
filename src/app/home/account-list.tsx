@@ -1,0 +1,111 @@
+import { getTranslations } from "next-intl/server";
+
+import { Amount } from "../../components/amount";
+import { PillLink } from "../../components/pill-link";
+import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
+import { formatDisplayAmount } from "../../domain/money";
+import { readHomeFigures } from "../home-figures-data";
+import { readMonthOverview } from "../month-figures-data";
+import styles from "./home.module.css";
+import { Meter } from "./meter";
+import { readRequestDay } from "./request-day";
+import { accountRows, type AccountDetail } from "./view";
+
+type HomeTranslator = Awaited<ReturnType<typeof getTranslations<"home">>>;
+
+function formatAccountDetail(
+  detail: AccountDetail,
+  currency: string,
+  locale: string,
+  t: HomeTranslator,
+) {
+  switch (detail.kind) {
+    case "monthEnd":
+      return t.rich("accountMonthEnd", {
+        amount: formatDisplayAmount(detail.amount, currency, locale),
+        money: (chunks) => <Amount>{chunks}</Amount>,
+      });
+    case "ceiling":
+      return t.rich("accountCeiling", {
+        amount: formatDisplayAmount(detail.ceiling, currency, locale),
+        percent: detail.percent,
+        money: (chunks) => <Amount>{chunks}</Amount>,
+      });
+    case "full":
+      return detail.target !== null
+        ? t("accountOverflows", { target: detail.target })
+        : t("accountFull");
+    case "noCeiling":
+      return t("accountNoCeiling");
+  }
+}
+
+export async function AccountList() {
+  const { locale, today } = await readRequestDay();
+  const [t, tAccounts, figures, overview] = await Promise.all([
+    getTranslations("home"),
+    getTranslations("accounts"),
+    readHomeFigures(today),
+    readMonthOverview(today),
+  ]);
+  const rows = accountRows(figures.accounts, overview.savingsFill);
+
+  if (rows.length === 0) {
+    return (
+      <div className={styles.emptyBlock}>
+        <p className={styles.emptyText}>{t("noAccount")}</p>
+        <PillLink href="/accounts">{tAccounts("emptyAction")}</PillLink>
+      </div>
+    );
+  }
+
+  return (
+    <ul className={styles.accountList}>
+      {rows.map(({ account, detail, fill }) => (
+        <li key={account.id} className={styles.account}>
+          <div className={styles.accountInfo}>
+            <p className={styles.accountName}>{account.name}</p>
+            <p className={styles.accountDetail}>
+              {formatAccountDetail(detail, account.currency, locale, t)}
+            </p>
+          </div>
+          {fill !== null ? (
+            <div className={styles.meterWrap}>
+              <Meter
+                percent={fill.percent}
+                label={
+                  fill.isFull ? t("accountFull") : t("meterCeiling", { percent: fill.percent })
+                }
+                className={styles.accountMeter}
+              />
+              {fill.isFull ? <span className={styles.meterWord}>{t("accountFull")}</span> : null}
+            </div>
+          ) : null}
+          <p className={styles.accountAmount}>
+            <Amount>{formatDisplayAmount(account.balanceToday, account.currency, locale)}</Amount>
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const SKELETON_ROWS = [0, 1, 2];
+
+export function AccountListSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonRegion label={label} className={styles.accountList}>
+      {SKELETON_ROWS.map((row) => (
+        <div key={row} className={styles.account}>
+          <div className={styles.accountInfo}>
+            <SkeletonLine size="body" width="1/2" />
+            <SkeletonLine size="caption" width="3/4" />
+          </div>
+          <SkeletonBlock
+            className={`rounded-control ${styles.accountAmount} ${styles.accountAmountSkeleton}`}
+          />
+        </div>
+      ))}
+    </SkeletonRegion>
+  );
+}

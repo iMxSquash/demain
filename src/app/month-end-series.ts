@@ -1,5 +1,5 @@
 import type { MonthEndLane } from "../charts/month-end-geometry";
-import { formatAmount } from "../domain/money";
+import { formatDisplayAmount } from "../domain/money";
 import type { MonthlySynthesis } from "../domain/synthesis";
 import { formatMonth } from "../i18n/dates";
 import type { PlannedMonthEnd } from "../ledger/projection";
@@ -54,7 +54,7 @@ export function monthEndSeries(
         label: labels[kind],
         tone,
         values,
-        valueLabels: values.map((value) => formatAmount(value, referenceCurrency, locale)),
+        valueLabels: values.map((value) => formatDisplayAmount(value, referenceCurrency, locale)),
       };
     }),
     unconverted: [...new Set(shown.flatMap((month) => month.unconvertedCurrencies))].sort(),

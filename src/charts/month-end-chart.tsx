@@ -288,7 +288,10 @@ export function MonthEndChart({ variant, titleId, data, text }: MonthEndChartPro
   return (
     <>
       <div className={headerClass}>
-        <h2 id={titleId} className="text-title font-regular">
+        <h2
+          id={titleId}
+          className={variant === "home" ? "section-title" : "text-title font-regular"}
+        >
           {text.title}
         </h2>
         {hasPlanned ? (

@@ -156,6 +156,10 @@
   .headerHome .horizon {
     display: grid;
     width: 100%;
+
+    & label {
+      padding-inline: 6px;
+    }
   }
 
   .plotHome {
