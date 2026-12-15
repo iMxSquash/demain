@@ -10,7 +10,8 @@ import { LoadingStatus } from "./loading-status";
 // Sizes and widths are written as whole class names so that Tailwind finds them, and never as a
 // style attribute, which the content security policy blocks.
 
-// A block is 12 px for a line of text and 20 px for an amount, whatever the height of the line.
+// A block is 12 px for a line of text and 20 px for an amount, whatever the
+// height of the line; only an h1 keeps a taller one.
 const LINE_SIZE = {
   label: { text: "text-label", bar: "h-3" },
   caption: { text: "text-caption", bar: "h-3" },

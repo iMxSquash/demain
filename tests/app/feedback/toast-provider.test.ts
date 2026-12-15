@@ -1,10 +1,16 @@
+import { CheckCircle, WarningCircle } from "@phosphor-icons/react/ssr";
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import messages from "../../../messages/en.json";
+import { Icon } from "../../../src/components/icon";
 import { ToastProvider, type Notice } from "../../../src/app/feedback/toast-provider";
+
+function iconMarkup(icon: typeof CheckCircle): string {
+  return renderToStaticMarkup(createElement(Icon, { icon }));
+}
 
 function render(notice: Notice | null): string {
   return renderToStaticMarkup(
@@ -40,7 +46,7 @@ describe("ToastProvider rendered by the server", () => {
 
     expect(statusRegion).toContain("Success.");
     expect(statusRegion).toContain("Account archived.");
-    expect(statusRegion).toMatch(/<svg[^>]*width="20"/);
+    expect(statusRegion).toContain(`<span>${iconMarkup(CheckCircle)}</span>`);
     expect(statusRegion).toContain('<strong class="font-medium">Success.');
     expect(statusRegion).not.toContain("positive");
   });
@@ -51,7 +57,9 @@ describe("ToastProvider rendered by the server", () => {
 
     expect(alertRegion).toContain("Error.");
     expect(alertRegion).toContain("Nothing was saved.");
-    expect(alertRegion).toMatch(/<span class="text-negative"><svg[^>]*width="20"/);
+    expect(alertRegion).toContain(
+      `<span class="text-negative">${iconMarkup(WarningCircle)}</span>`,
+    );
     expect(alertRegion).toContain('<strong class="font-medium text-negative">Error.');
     expect(markup.slice(0, markup.indexOf('role="alert"'))).not.toContain("Nothing was saved.");
   });

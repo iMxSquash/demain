@@ -148,8 +148,8 @@ describe("Disclosure", () => {
     expect(chevron).toContain("text-text-muted");
     expect(chevron).toContain("group-open:rotate-180");
     expect(chevron).toContain("[transition-duration:var(--motion-duration-enter)]");
-    // "&", ">" and quotes are escaped in the markup.
-    expect(markup).toContain("hover-fine:[&amp;&gt;[aria-hidden]]:text-text");
+    // "&" and ">" are escaped in the markup.
+    expect(markup).toContain("hover-fine:[&amp;&gt;span:last-child]:text-text");
   });
 
   it("is closed by default and opens when asked", () => {

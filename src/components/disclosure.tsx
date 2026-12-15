@@ -23,7 +23,7 @@ export function Disclosure({ summary, open, edges = "both", children }: Disclosu
       open={open}
       className={`group ${edges === "both" ? "border-y" : "border-t"} border-divider`}
     >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-body hover-fine:[&>[aria-hidden]]:text-text [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-body hover-fine:[&>span:last-child]:text-text [&::-webkit-details-marker]:hidden">
         {summary}
         <span
           aria-hidden="true"

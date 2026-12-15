@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { Icon } from "../../components/icon";
+import { FLOATING_SURFACE_CLASS } from "../../components/picker-class";
 import { roundButtonClass } from "../../components/round-button";
 import { overlayMotion } from "../motion";
 import { useMotion } from "../motion-provider";
@@ -70,7 +71,7 @@ function ToastItem({ notice, isRenderedByServer, onDismiss }: ToastItemProps) {
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
-      className={`grid min-h-15 grid-cols-[20px_minmax(0,1fr)_44px] items-center gap-3 rounded-control border border-border-glass bg-surface-float py-2 pr-2 pl-4 text-text${
+      className={`${FLOATING_SURFACE_CLASS} grid min-h-15 grid-cols-[20px_minmax(0,1fr)_44px] items-center gap-3 py-2 pr-2 pl-4${
         isRenderedByServer ? " motion-enter" : ""
       }`}
     >
