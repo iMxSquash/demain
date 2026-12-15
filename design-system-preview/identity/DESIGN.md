@@ -1662,6 +1662,7 @@ Names follow section 4 (the project convention); the mockup names are given to r
 | `--chart-checking` (new) | `--line-checking` | `#6eb1f8` | `oklch(0.55 0.16 251)` | Checking curve |
 | `--mist-sky`, `--mist-aqua`, `--mist-rose`, `--mist-peach` (new) | same | `#6eb1f8`, `#bbebf6`, `#f2cee1`, `#f1b28d` | `oklch(0.72 0.13 251)`, `oklch(0.84 0.08 213)`, `oklch(0.82 0.08 345)`, `oklch(0.8 0.11 52)` | The mist only |
 | `--mist-opacity`, `--mist-mobile-opacity` (new) | same | 0.8, 0.45 | 0.75, 0.6 | The mist only |
+| `--mist-medium-opacity` (new, #316) | | 0.18 | 0.4 | The mist of Home from 761 to 960 px |
 
 The dark values of the curves, the mist and the categories are the colours of the logo's half-disc: sky `#6eb1f8`, blue `#9ac6f8`, aqua `#bbebf6`, rose `#f2cee1`, peach `#f1b28d`, sand `#f9e1cf`. Their light values are darker so that a mark reaches 3:1 on `bg` and `surface`.
 
@@ -1761,7 +1762,7 @@ These replace "Navigation, wide" and "Navigation, narrow" of section 6 (owner, 1
 - Content keeps 132 px (Home) or 120 px (Overview) under its last block, 100 px under 761 px, so nothing hides under the capsule.
 - **Routes:** `/` is Home and `/dashboard` is Overview. The Overview item leads to `/dashboard`; the logo leads to `/` (owner, 10 Dec 2026).
 - **To pay and To categorize** leave the navigation: their counts become the two shortcuts of the balance on Home and Overview ("7 transactions to categorize", "2 payments due").
-- **A shortcut at zero** (owner, 10 Dec 2026, #301 answer 3 A): the glass capsule stays with words of done, "Rien à catégoriser" / "Nothing to categorize" and "Aucun paiement à régler" / "No payment due". It is not a link, has no arrow and its text is `text-muted`.
+- **A shortcut at zero** (owner, 10 Dec 2026, #301 answer 3 A): the glass capsule stays with words of done, "Rien à catégoriser" / "Nothing to categorize" and "Aucun paiement à régler" / "No payment due". It is not a link, has no arrow and its text is `text`: `text-muted` fell to 2.50:1 on the glass over the mist (owner, 15 Dec 2026, #316).
 - **Icons** as drawn: Overview `SquaresFour`, Calendar `CalendarBlank`, Transactions `ArrowsLeftRight`, Accounts `Wallet`, Imports `UploadSimple`, Planned `CalendarCheck`, Simulations `ChartLine`, Settings `GearSix`.
 - **As built** (#313, 14 Dec 2026): `src/app/navigation/app-shell.tsx` renders the top bar, the content, then the capsule, in that reading order (skip link, top bar, content, capsule). One list serves every width: the container query of the frame hides the `wideOnly` items under 961 px and the top bar Settings button from 961 px. The current item: `/dashboard` is Overview; `/planned/due` and `/planned/link` are Calendar, not Planned, since both are reached from the calendar header; `/` marks no item, the logo carries `aria-current`. Until B16, `/dashboard` renders the Home page. Toasts and the scroll padding keep 92 px above the bottom at every width (`--capsule-clearance`: 56 + 24 + 12 px wide, 64 + 16 + 12 px under 761 px). Round buttons come from `roundButtonClass("glass" | "filled")` in `src/components/round-button.ts`, a plain module so server components can call it. Two utilities of `globals.css` carry the shared rules: `glass` (the surface, its border and blur) and `motion-press` (the 0.97 press on `transform` only, never a colour, so a theme switch does not fade). The frame is the named container `frame`, so a round button keeps 48 px inside a narrower container of a page. The capsule sits at `z-index: 1`, under a menu opened from the content. Hover follows the issue: `glass-hover` on round glass buttons, `primary-hover` on the filled one, `control-hover` on capsule items. The theme button is a form of two submit buttons; `src/app/theme/theme-toggle.module.css` shows one from `data-theme`, or from `prefers-color-scheme` when it is absent.
 
@@ -1840,7 +1841,7 @@ Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open p
 8. Answered for simulations in [section 29](#29-brume-simulations-and-comparison) (B06, #307, approved on 12 Dec 2026): the estimate signal is a dashed outline and a band after Today, meaning not yet real, with no visible tag. The today mark is chosen in [section 25](#25-brume-components-and-inner-pages) and drawn on the calendar in [section 26](#26-brume-calendar-to-pay-and-link) (answered for the calendar, awaiting the owner's approval).
 9. Decided: shown in a closed Disclosure ("The month-end chart").
 10. Decided: the page fade of section 6 stays on every page except Home and Overview ("Motion").
-11. Open: text over the mist, measured on the rendered mist.
+11. Closed (15 Dec 2026, #316): text over the mist, measured on the rendered mist ("Measured contrast").
 
 ## 23. Home (`/`)
 
@@ -1854,7 +1855,7 @@ Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open p
 2. **Hero**, at least 600 px high, a grid of `1fr 320px` with a 64 px column gap, the mist behind it.
    - Top left: the date and the h1 on one line, separated by a middle dot in `text-dim` with `aria-hidden`.
    - Middle left: "Today", the asterisk, "Month end" (15 px `text-muted`, the marker of the two figures); "Available today" (15 px `text-muted`); the balance, its minor units and currency in `text-dim`.
-   - Bottom left: the two-tone sentence on two lines at most, its accessible name "Planned month end"; under it in 15 px `text-muted`, the lowest point of the checking account.
+   - Bottom left: the two-tone sentence on two lines at most; under it in 15 px `text-muted`, the lowest point of the checking account.
    - Bottom right: the two shortcuts, glass capsules of 320 x 78 px, 12 px apart, radius 16, text 17 px and a round 40 px `ArrowUpRight` at the right. They lead to the to-categorize queue and to the To pay page.
 3. **Accounts** (h2, 96 px above): a list, not cards. Rows of 96 px at least, between `divider` hairlines, on a grid of `minmax(230px, 1fr) 220px minmax(200px, auto)` with 32 px gaps (`1fr 200px auto` with 24 px gaps and a 140 px meter from 761 to 960 px): the name in 17 px and the detail in 13 px `text-muted`; a 2 px meter, 200 px wide (track `border-glass`, fill `text`), for a savings account with a ceiling, with "Full" in 13 px when full; the amount in 40 px at the right.
 4. **Month-end balances** (96 px above): the chart card, radius 28, padding 40, the h2 at the left and the horizon at the right, the hint in 15 px `text-muted`, the chart 340 px high.
@@ -1874,7 +1875,6 @@ Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open p
 | Marker | Aujourd'hui, Fin du mois | Today, Month end |
 | Balance label | Disponible aujourd'hui | Available today |
 | Two-tone sentence | Fin décembre, 11 660,87 € prévus. | End of December, €11,660.87 planned. |
-| Its accessible name | Fin de mois prévue | Planned month end |
 | Lowest point | Point bas du compte courant : 1 296,93 € le 28 déc. | Lowest point of the checking account: €1,296.93 on Dec 28. |
 | Shortcuts | 7 transactions à catégoriser ; 2 paiements à régler | 7 transactions to categorize; 2 payments due |
 | Shortcuts at zero (#301 answer 3) | Rien à catégoriser ; Aucun paiement à régler | Nothing to categorize; No payment due |
@@ -1889,7 +1889,9 @@ Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open p
 | Links | Voir le calendrier ; Aller au contenu | See the calendar; Skip to content |
 | Top bar | Demain, accueil ; Masquer les montants ; Afficher les montants ; Thème sombre ; Réglages ; Ajouter une transaction | Demain, home; Hide amounts; Show amounts; Dark theme; Settings; Add transaction |
 
-**Accessibility.** One h1, an h2 per block, `header`, `nav` and `main`, a skip link, `aria-pressed` on the two toggles, a name on every icon button, the chart label and table of section 22. A meter is `role="img"` with its words ("Ceiling 37 % full", "Full"); the words are also written next to it.
+**Accessibility.** One h1, an h2 per block, `header`, `nav` and `main`, a skip link, `aria-pressed` on the two toggles, a name on every icon button, the chart label and table of section 22. A meter is `role="img"` with its words ("Ceiling 37 % full", "Full"); the words are also written next to it. The two-tone sentence has no accessible name of its own: a paragraph cannot be named, and its visible words read well.
+
+**As built** (#316, 15 Dec 2026): `src/app/page.tsx` and `src/app/home/`. Each block reads its own cached figures behind its own `Suspense`, so the titles paint first. `splitAmount` (`src/domain/money.ts`) cuts the balance into its whole and minor parts from `Intl.NumberFormat.formatToParts`. The h2 share the `section-title` utility with the Home variant of the month-end chart. The currencies without a rate are named under the month-end sentence (rate of today) and under the month figures (rate of the date of each flow), only when there are any: the two lists can differ, so they are not merged. An amount never wraps and is never cut: over 12 characters the balance goes down to 10 % of the width under 761 px, and the four month figures share one fluid size, 40 px at most, smaller when one of them is that long. Without an open account, the list gives way to one sentence and a link to `/accounts`. The same page still answers on `/dashboard` until section 24 is built.
 
 ## 24. Overview (`/dashboard`)
 

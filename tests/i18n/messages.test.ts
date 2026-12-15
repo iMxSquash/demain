@@ -4,8 +4,6 @@ import path from "node:path";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import { loadMessages } from "../../src/i18n/message-files";
-
 const MESSAGES_DIR = path.join(process.cwd(), "messages");
 const REFERENCE_LOCALE = "en";
 
@@ -109,11 +107,15 @@ describe("translation files", () => {
 });
 
 describe("title of the current month on Home", () => {
-  const title = (locale: "en" | "fr", month: string, day: number) =>
-    createTranslator({ locale, messages: loadMessages(locale), namespace: "home" })("monthTitle", {
-      month,
-      day,
-    });
+  type Messages = { home: { monthTitle: string } };
+  const title = (locale: string, month: string, day: number) =>
+    createTranslator({ locale, messages: load(locale) as unknown as Messages, namespace: "home" })(
+      "monthTitle",
+      {
+        month,
+        day,
+      },
+    );
 
   it.each([
     [1, "December, to the 1st"],
