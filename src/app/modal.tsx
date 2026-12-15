@@ -76,3 +76,13 @@ export function ConfirmationBody({ message, children }: { message: string; child
     </div>
   );
 }
+
+/**
+ * The click handler of a button that submits and closes its dialog. It closes after the submit:
+ * under reduced motion the content leaves at once, and a form out of the page is never sent.
+ */
+export function afterSubmit(close: () => void): () => void {
+  return () => {
+    setTimeout(close);
+  };
+}

@@ -9,7 +9,7 @@ import { Button, buttonClass } from "../../../components/button";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
 import { roundButtonClass } from "../../../components/round-button";
-import { ConfirmationBody, Modal } from "../../modal";
+import { afterSubmit, ConfirmationBody, Modal } from "../../modal";
 import { IconButton, KeepItButton } from "../scenario-controls";
 import { deleteModificationAction, moveModificationAction } from "./modification-actions";
 import type { MenuItem, ModificationRow } from "./scenario-view";
@@ -106,10 +106,10 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
             <Button
               type="submit"
               variant="destructive"
-              onClick={() => {
+              onClick={afterSubmit(() => {
                 onDelete(row.id);
                 close();
-              }}
+              })}
             >
               {simulations("delete")}
             </Button>

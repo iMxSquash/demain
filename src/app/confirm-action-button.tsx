@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, type ButtonVariant } from "../components/button";
-import { ConfirmationBody, Modal } from "./modal";
+import { afterSubmit, ConfirmationBody, Modal } from "./modal";
 
 type ConfirmTarget =
   | {
@@ -60,7 +60,7 @@ export function ConfirmActionButton({
       <Button type="button" variant="secondary" autoFocus onClick={requestClose}>
         {t("cancel")}
       </Button>
-      <Button type="submit" variant="destructive" form={formId} onClick={requestClose}>
+      <Button type="submit" variant="destructive" form={formId} onClick={afterSubmit(requestClose)}>
         {confirmLabel}
       </Button>
     </ConfirmationBody>

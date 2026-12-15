@@ -12,7 +12,7 @@ import { Icon } from "../../components/icon";
 import { roundButtonClass } from "../../components/round-button";
 import { MAX_LABEL_LENGTH } from "../../domain/modification-label";
 import { CONTROL_CLASS, FormField } from "../form-field";
-import { ConfirmationBody, Modal } from "../modal";
+import { afterSubmit, ConfirmationBody, Modal } from "../modal";
 import { useFocusFirstError } from "../use-focus-first-error";
 import {
   createScenarioAction,
@@ -244,7 +244,7 @@ export function ScenarioActions({
         <form action={deleteScenarioAction.bind(null, id, leaveOnDelete)}>
           <ConfirmationBody message={deleteMessage}>
             <KeepItButton onClick={close} />
-            <Button type="submit" variant="destructive" onClick={close}>
+            <Button type="submit" variant="destructive" onClick={afterSubmit(close)}>
               {t("delete")}
             </Button>
           </ConfirmationBody>
