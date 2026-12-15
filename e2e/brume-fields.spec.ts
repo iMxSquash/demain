@@ -85,6 +85,18 @@ async function gapError(field: Locator, panel: Locator) {
   return Math.abs(Math.abs(await gapBetween(field, panel)) - POPOVER_GAP);
 }
 
+/**
+ * The list and the calendar close on any scroll, and a focus may scroll the page: the scroll event
+ * comes with a later frame, so it must be over before a key opens the panel.
+ */
+const settleScroll = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+
 test("the Brume fields have their shape, focus, error, select list and calendar", async ({
   page,
 }) => {
@@ -180,6 +192,7 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
 
   await test.step("the select list opens from the keyboard, 6 px from the field, solid, with 44 px options", async () => {
     await kind.focus();
+    await settleScroll(page);
     await kind.press("Enter");
     const listbox = page.getByRole("listbox");
     await expect(listbox).toBeVisible();
@@ -238,6 +251,7 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
 
   await test.step("the calendar is a 332 px solid panel with 12 px padding and 44 px days", async () => {
     await openingDate.focus();
+    await settleScroll(page);
     await openingDate.press("Enter");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
@@ -293,6 +307,8 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
       (node, top) => window.scrollBy(0, node.getBoundingClientRect().top - top),
       fieldTop,
     );
+    await openingDate.focus();
+    await settleScroll(page);
     expect((await openingDate.boundingBox())!.y).toBeCloseTo(fieldTop, -1);
     await openingDate.press("Enter");
     const dialog = page.getByRole("dialog");
