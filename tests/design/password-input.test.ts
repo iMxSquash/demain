@@ -62,9 +62,9 @@ describe("PasswordInput", () => {
   it("reserves 52 px on the right of the input for the button, invalid or not", () => {
     const input = render().match(/<input[^>]*>/)?.[0] ?? "";
 
-    expect(input).toContain("pl-4 pr-13");
+    expect(input).toContain("pr-13");
     expect(input).toContain("aria-[invalid=true]:pr-12.75");
-    expect(input).not.toContain("px-");
+    expect(input).not.toContain("pr-4");
   });
 
   it("receives aria-describedby and aria-invalid from FormField on the input, not the wrapper", () => {

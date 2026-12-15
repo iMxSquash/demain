@@ -30,13 +30,7 @@ import { formatCalendarDate, formatMonth } from "../../../i18n/dates";
 import { versionScheduleText } from "../../planned/planned-item-view";
 import { AmountInput } from "../../amount-input";
 import { DraftTextInput } from "../../draft-text-input";
-import {
-  AMOUNT_CONTROL_CLASS,
-  CONTROL_CLASS,
-  FIELD_LABEL_CLASS,
-  FieldError,
-  FormField,
-} from "../../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError, FormField } from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import { formatSpending } from "../settings/estimate-rows";
 import {
@@ -175,7 +169,7 @@ export function ModificationForm({
         // The date picker and the Select notify their native input, so every change reaches here.
         onChange={() => setChange(({ count }) => ({ count: count + 1, resultCount }))}
         noValidate
-        className="grid gap-4 @min-[640px]:grid-cols-2"
+        className="grid gap-5 @min-[640px]:grid-cols-2"
       >
         <FieldContext value={{ values, live, state, resultCount }}>
           <div className={FULL_WIDTH_CLASS}>
@@ -375,7 +369,7 @@ function AmountField({
   const amount = useField(name);
   return (
     <FormField id={name} label={label} hint={hint} error={amount.error}>
-      <AmountInput key={amount.key} {...amount.control} className={AMOUNT_CONTROL_CLASS} required />
+      <AmountInput key={amount.key} {...amount.control} required />
     </FormField>
   );
 }

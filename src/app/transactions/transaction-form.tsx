@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { Button } from "../../components/button";
 import { ENTERED_TRANSACTION_KINDS, PAYMENT_MODES } from "../../domain/transaction";
 import { AmountInput } from "../amount-input";
-import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type {
   TransactionFormField,
@@ -104,7 +104,7 @@ export function TransactionForm({
         hint={t("form.amountHint")}
         error={errorOf("amount")}
       >
-        <AmountInput {...controlProps("amount")} className={AMOUNT_CONTROL_CLASS} required />
+        <AmountInput {...controlProps("amount")} required />
       </FormField>
 
       <FormField id="label" label={t("form.label")} error={errorOf("label")}>

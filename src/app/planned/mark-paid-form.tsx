@@ -5,7 +5,7 @@ import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObjec
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
 import { AmountInput } from "../amount-input";
-import { AMOUNT_CONTROL_CLASS, FieldError, FormField } from "../form-field";
+import { FieldError, FormField } from "../form-field";
 import { SurplusStep } from "../transactions/surplus-step";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { markOccurrencePaidAction } from "./actions";
@@ -175,7 +175,6 @@ export function MarkPaidCardForm({
           name="amount"
           aria-label={`${amountLabel} ${fieldSubject}`}
           defaultValue={values.amount}
-          className={AMOUNT_CONTROL_CLASS}
         />
       </FormField>
       <div className={state?.status === "surplus" ? "col-span-full" : undefined}>

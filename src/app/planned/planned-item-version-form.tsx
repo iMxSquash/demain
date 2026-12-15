@@ -10,7 +10,7 @@ import { useIsHydrated } from "../../components/use-is-hydrated";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { AmountInput } from "../amount-input";
 import { DraftTextInput } from "../draft-text-input";
-import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { AmountModeFields } from "./amount-mode-fields";
 import {
@@ -170,7 +170,7 @@ export function PlannedItemVersionForm({
         {...fieldProps("amount", isRolling ? t("startingEstimate") : t("amount"))}
         hint={isRolling ? `${t("amountHint")} ${t("startingEstimateHint")}` : t("amountHint")}
       >
-        <AmountInput {...controlProps("amount")} className={AMOUNT_CONTROL_CLASS} required />
+        <AmountInput {...controlProps("amount")} required />
       </FormField>
 
       {/* A refusal that no control shows, such as a failed save, is told above the button. */}

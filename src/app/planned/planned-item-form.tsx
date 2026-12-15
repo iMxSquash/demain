@@ -9,7 +9,7 @@ import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
 import { AmountInput } from "../amount-input";
-import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FormField } from "../form-field";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { DraftTextInput } from "../draft-text-input";
 import { KindSegments } from "../transactions/kind-segments";
@@ -305,7 +305,7 @@ export function PlannedItemForm({
           {...fieldProps("amount", isRolling ? t("startingEstimate") : t("amount"))}
           hint={isRolling ? `${t("amountHint")} ${t("startingEstimateHint")}` : t("amountHint")}
         >
-          <AmountInput {...controlProps("amount")} className={AMOUNT_CONTROL_CLASS} required />
+          <AmountInput {...controlProps("amount")} required />
         </FormField>
 
         {isProvisionOffered ? (

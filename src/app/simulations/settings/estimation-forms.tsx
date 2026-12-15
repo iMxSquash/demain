@@ -325,7 +325,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                               defaultValue={value}
                               aria-describedby={describedBy}
                               aria-invalid={error ? true : undefined}
-                              className={`${CONTROL_BOX_CLASS} pl-4 aria-[invalid=true]:pl-3.75 ${paddingRight} text-right tabular-nums`}
+                              className={`${CONTROL_BOX_CLASS} ${paddingRight} text-right tabular-nums`}
                             />
                             <span
                               aria-hidden="true"

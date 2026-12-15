@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
+import { FIELD_LABEL_CLASS } from "../form-field";
 import { Disclosure } from "../../components/disclosure";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import {
@@ -63,15 +64,17 @@ export function ColumnRoles({ columns, isBusy, onChange }: ColumnRolesProps) {
       <p id={hintId} className="pb-3">
         {t("columnsHint")}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         {COLUMN_ROLES.map(({ role, label }) => {
           const takenByOthers = COLUMN_ROLES.filter((other) => other.role !== role).map(
             (other) => columns.roles[other.role],
           );
           const id = `${hintId}-${role}`;
           return (
-            <div key={role} className="flex flex-col gap-1">
-              <label htmlFor={id}>{t(label)}</label>
+            <div key={role} className="flex flex-col gap-1.5">
+              <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+                {t(label)}
+              </label>
               <Select
                 id={id}
                 ref={(node) => {
@@ -136,9 +139,11 @@ export function BulkEdit({ lookups, selectedCount, isBusy, onApply }: BulkEditPr
     <fieldset className="flex flex-col gap-3 rounded-control border border-border-control p-3">
       <legend className="px-1 font-medium">{t("bulkHeading")}</legend>
       <p id={hintId}>{t("bulkHint")}</p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-type`}>{t("columnType")}</label>
+      <div className="grid gap-5 sm:grid-cols-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-type`} className={FIELD_LABEL_CLASS}>
+            {t("columnType")}
+          </label>
           <Select
             id={`${id}-type`}
             ref={firstSelectRef}
@@ -154,8 +159,10 @@ export function BulkEdit({ lookups, selectedCount, isBusy, onApply }: BulkEditPr
             ))}
           </Select>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-category`}>{t("columnCategory")}</label>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-category`} className={FIELD_LABEL_CLASS}>
+            {t("columnCategory")}
+          </label>
           <Select
             id={`${id}-category`}
             value={choice.category}
@@ -171,8 +178,10 @@ export function BulkEdit({ lookups, selectedCount, isBusy, onApply }: BulkEditPr
             ))}
           </Select>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-savings`}>{t("columnSavingsAccount")}</label>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-savings`} className={FIELD_LABEL_CLASS}>
+            {t("columnSavingsAccount")}
+          </label>
           <Select
             id={`${id}-savings`}
             value={choice.savingsAccount}

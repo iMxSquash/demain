@@ -6,7 +6,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
 import { AmountInput } from "../amount-input";
-import { AMOUNT_CONTROL_CLASS, FormField } from "../form-field";
+import { FormField } from "../form-field";
 import { Modal } from "../modal";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { deleteOccurrenceOverrideAction, saveOccurrenceOverrideAction } from "./actions";
@@ -157,7 +157,6 @@ function OccurrenceChangeForms({
             id={idOf("overrideAmount")}
             name="overrideAmount"
             defaultValue={values.overrideAmount}
-            className={AMOUNT_CONTROL_CLASS}
           />
         </FormField>
 

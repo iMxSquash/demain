@@ -9,8 +9,8 @@ import { roundButtonClass } from "../components/round-button";
 import { CONTROL_BOX_CLASS } from "./form-field";
 
 // The 44 px button sits 2 px inside the 48 px control (DESIGN.md section 25, "Fields"): 52 px on the
-// right keeps the text clear of it, 1 px less on each side under the thicker invalid border.
-const PADDING_CLASS = "pl-4 pr-13 aria-[invalid=true]:pl-3.75 aria-[invalid=true]:pr-12.75";
+// right keeps the text clear of it, 1 px less under the thicker invalid border.
+const PADDING_CLASS = "pr-13 aria-[invalid=true]:pr-12.75";
 
 interface PasswordInputProps {
   id: string;

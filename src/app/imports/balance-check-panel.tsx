@@ -5,7 +5,7 @@ import { useId, useState, useTransition } from "react";
 
 import { Button } from "../../components/button";
 import { BalanceSideField } from "../balance-side-field";
-import { CONTROL_CLASS } from "../form-field";
+import { AMOUNT_CONTROL_CLASS, FIELD_LABEL_CLASS } from "../form-field";
 import { formatCalendarDate } from "../../i18n/dates";
 import { checkBatchBalanceAction, recordBatchBalanceAssertionAction } from "./checks-actions";
 import type { BalanceCheckState } from "./import-form-data";
@@ -66,8 +66,12 @@ export function BalanceCheckPanel({ batchId, endDate }: { batchId: number; endDa
         }}
         className="flex w-full flex-col items-start gap-2"
       >
-        <label htmlFor={inputId}>{t("label", { date: formatCalendarDate(endDate, locale) })}</label>
-        <p id={hintId}>{t("hint")}</p>
+        <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
+          {t("label", { date: formatCalendarDate(endDate, locale) })}
+        </label>
+        <p id={hintId} className="text-caption text-text-muted">
+          {t("hint")}
+        </p>
         <input
           id={inputId}
           type="text"
@@ -77,7 +81,7 @@ export function BalanceCheckPanel({ batchId, endDate }: { batchId: number; endDa
           onChange={(event) => setText(event.currentTarget.value)}
           aria-invalid={isError}
           aria-describedby={isError ? `${hintId} ${resultId}` : hintId}
-          className={`${CONTROL_CLASS} max-w-xs`}
+          className={`${AMOUNT_CONTROL_CLASS} max-w-xs`}
         />
         <BalanceSideField name={SIDE_FIELD} value="credit" />
         <Button type="submit" variant="secondary" pending={isPending}>

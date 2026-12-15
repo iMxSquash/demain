@@ -69,7 +69,7 @@ export function CompareForm({ today, drafts, values, errors }: CompareFormProps)
       <h2 id="compare-form-heading" className="text-title font-medium">
         {t("heading")}
       </h2>
-      <div className="grid gap-6 @min-[640px]:grid-cols-2 @min-[640px]:gap-4">
+      <div className="grid gap-5 @min-[640px]:grid-cols-2">
         <fieldset className="flex min-w-0 flex-col">
           <legend className={`mb-1.5 ${FIELD_LABEL_CLASS}`}>{t("drafts")}</legend>
           <p id={DRAFTS_HINT_ID} className="text-caption text-text-muted">
@@ -108,7 +108,7 @@ export function CompareForm({ today, drafts, values, errors }: CompareFormProps)
           {errors.scenarios ? <FieldError id={DRAFTS_ERROR_ID} message={errors.scenarios} /> : null}
         </fieldset>
 
-        <div className="group/horizon flex min-w-0 flex-col gap-4">
+        <div className="group/horizon flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-1">
             <ChoiceChips
               id="compare-horizon"

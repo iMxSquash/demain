@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ComponentPropsWithoutRef } from "reac
 
 import { checkAmountSyntax, isAmountDraft, stripAmountSpaces } from "../domain/amount-syntax";
 import { type MessageRef, messageRef } from "../domain/message";
-import { FIELD_ERROR_CLASS, FieldErrorContent } from "./form-field";
+import { AMOUNT_CONTROL_CLASS, FIELD_ERROR_CLASS, FieldErrorContent } from "./form-field";
 
 type AmountInputProps = Omit<
   ComponentPropsWithoutRef<"input">,
@@ -33,7 +33,13 @@ function refusedCharacter(value: string, incoming: string, start: number, end: n
  * incomplete value when the field is left. The server applies the same rule from
  * `domain/amount-syntax` and stays the authority.
  */
-export function AmountInput({ id, inputMode = "decimal", onBlur, ...rest }: AmountInputProps) {
+export function AmountInput({
+  id,
+  inputMode = "decimal",
+  className = AMOUNT_CONTROL_CLASS,
+  onBlur,
+  ...rest
+}: AmountInputProps) {
   const t = useTranslations("feedback");
   const inputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -86,6 +92,7 @@ export function AmountInput({ id, inputMode = "decimal", onBlur, ...rest }: Amou
         {...rest}
         ref={inputRef}
         id={id}
+        className={className}
         type="text"
         inputMode={inputMode}
         autoComplete="off"

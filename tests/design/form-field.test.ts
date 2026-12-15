@@ -48,7 +48,8 @@ describe("CONTROL_CLASS (DESIGN.md section 25, Fields)", () => {
         "border",
         "border-border-control",
         "bg-control",
-        "px-4",
+        "pl-4",
+        "pr-4",
         "text-body",
       ]),
     );
@@ -65,7 +66,8 @@ describe("CONTROL_CLASS (DESIGN.md section 25, Fields)", () => {
       expect.arrayContaining([
         "aria-[invalid=true]:border-2",
         "aria-[invalid=true]:border-negative",
-        "aria-[invalid=true]:px-3.75",
+        "aria-[invalid=true]:pl-3.75",
+        "aria-[invalid=true]:pr-3.75",
       ]),
     );
   });

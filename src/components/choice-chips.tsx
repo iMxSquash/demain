@@ -11,7 +11,7 @@ import {
   CHIP_TILE_SHAPE,
   TODAY_MARK_CLASS,
 } from "./chip";
-import { FieldError } from "../app/form-field";
+import { FIELD_LABEL_CLASS, FieldError } from "../app/form-field";
 import { Icon } from "./icon";
 
 export interface ChipOption {
@@ -94,7 +94,7 @@ export function ChoiceChips({
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="mb-3 text-caption font-medium text-text">{legend}</legend>
+      <legend className={`mb-3 ${FIELD_LABEL_CLASS}`}>{legend}</legend>
       <div className={GROUP_CLASS[layout]}>
         {options.map((option) => {
           const { icon } = option;

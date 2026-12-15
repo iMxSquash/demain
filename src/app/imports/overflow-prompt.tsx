@@ -10,7 +10,7 @@ import {
   type OverflowTarget,
 } from "../../domain/import-overflow";
 import { formatAmount } from "../../domain/money";
-import { CONTROL_CLASS, FieldError } from "../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
 import type { ImportAccountOption } from "./import-form-data";
 import { Select, type SelectHandle } from "../../components/select";
 
@@ -105,8 +105,10 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
           rows: demand.rows,
         })}
       </p>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={selectId}>{t("selectLabel", { account: accountName })}</label>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
+          {t("selectLabel", { account: accountName })}
+        </label>
         <Select
           id={selectId}
           ref={selectRef}
@@ -125,7 +127,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
             </option>
           ))}
         </Select>
-        <p id={hintId} className="text-caption">
+        <p id={hintId} className="text-caption text-text-muted">
           {t("permanent", { account: accountName })}
         </p>
         {selectError.errorParagraph}
@@ -140,9 +142,11 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
         {t("choose")}
       </Button>
       <form onSubmit={create} className="flex flex-col gap-2">
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-1.5">
           <legend className="font-medium">{t("createLegend")}</legend>
-          <label htmlFor={nameId}>{t("nameLabel")}</label>
+          <label htmlFor={nameId} className={FIELD_LABEL_CLASS}>
+            {t("nameLabel")}
+          </label>
           <input
             id={nameId}
             ref={nameRef}
@@ -155,7 +159,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
             }}
             className={CONTROL_CLASS}
           />
-          <p id={nameHintId} className="text-caption">
+          <p id={nameHintId} className="text-caption text-text-muted">
             {t("createHint", { currency })}
           </p>
           {nameError.errorParagraph}

@@ -7,7 +7,7 @@ import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { Disclosure } from "../../components/disclosure";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
-import { CONTROL_CLASS, FieldError } from "../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { CategorizeState } from "./category-form-data";
 import { Select } from "../../components/select";
@@ -75,7 +75,9 @@ export function CategorizeForm({
             defaultChecked={state?.values?.createRule ?? false}
             label={t("ruleCreate")}
           />
-          <label htmlFor={operatorId}>{rules("operator")}</label>
+          <label htmlFor={operatorId} className={FIELD_LABEL_CLASS}>
+            {rules("operator")}
+          </label>
           <Select
             id={operatorId}
             name="ruleOperator"
@@ -87,7 +89,9 @@ export function CategorizeForm({
               </option>
             ))}
           </Select>
-          <label htmlFor={valueId}>{rules("value")}</label>
+          <label htmlFor={valueId} className={FIELD_LABEL_CLASS}>
+            {rules("value")}
+          </label>
           <input
             id={valueId}
             name="ruleValue"

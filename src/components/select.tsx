@@ -22,6 +22,7 @@ import {
 import { CONTROL_CLASS } from "../app/form-field";
 import { useMotion } from "../app/motion-provider";
 import { Icon } from "./icon";
+import { PICKER_PANEL_CLASS, PICKER_TRIGGER_CLASS } from "./picker-class";
 import { firstEnabled, resolveSelectKey, type SelectOption } from "./select-keyboard";
 import { useFormReset } from "./use-form-reset";
 import { useIsHydrated } from "./use-is-hydrated";
@@ -386,7 +387,7 @@ export function Select({
             }}
             onKeyDown={handleKeyDown}
             onBlur={closeList}
-            className={`${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-3 text-left`}
+            className={PICKER_TRIGGER_CLASS}
           >
             <span className="truncate">{selectedLabel === "" ? " " : selectedLabel}</span>
             <span
@@ -415,7 +416,7 @@ export function Select({
                   opacity: 0,
                   transition: { duration: motion.duration.exit, ease: motion.ease.exit },
                 }}
-                className="m-0 inset-auto overflow-visible rounded-control border border-border-glass bg-surface-float p-1.5 text-text"
+                className={`${PICKER_PANEL_CLASS} p-1.5`}
               >
                 <ul
                   ref={listRef}

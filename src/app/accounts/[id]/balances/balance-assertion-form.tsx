@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { Button } from "../../../../components/button";
 import { AmountInput } from "../../../amount-input";
 import { BalanceSideField } from "../../../balance-side-field";
-import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../../../form-field";
+import { CONTROL_CLASS, FormField } from "../../../form-field";
 import { useFocusFirstError } from "../../../use-focus-first-error";
 import type {
   BalanceAssertionFormState,
@@ -64,7 +64,7 @@ export function BalanceAssertionForm({
       </FormField>
 
       <FormField id="amount" label={t("form.amount")} error={errorOf("amount")}>
-        <AmountInput {...controlProps("amount")} className={AMOUNT_CONTROL_CLASS} required />
+        <AmountInput {...controlProps("amount")} required />
       </FormField>
 
       <BalanceSideField name="side" value={values.side} error={errorOf("side")} />

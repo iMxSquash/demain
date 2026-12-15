@@ -44,6 +44,7 @@ import {
 } from "./date-picker-keyboard";
 import { buttonClass } from "./button-class";
 import { Icon } from "./icon";
+import { PICKER_PANEL_CLASS, PICKER_TRIGGER_CLASS } from "./picker-class";
 import { roundButtonClass } from "./round-button";
 import { useFormReset } from "./use-form-reset";
 import { useIsHydrated } from "./use-is-hydrated";
@@ -370,7 +371,7 @@ export function DatePicker({
             className={
               chip
                 ? `${CHIP_PILL_SHAPE} ${chip.isChosen ? CHIP_CHOSEN_CLASS : `${CHIP_FILL_CLASS} ${CHIP_HOVER_CLASS}`}`
-                : `${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-3 text-left`
+                : PICKER_TRIGGER_CLASS
             }
           >
             {chip ? (
@@ -415,7 +416,7 @@ export function DatePicker({
                   transition: { duration: motion.duration.exit, ease: motion.ease.exit },
                 }}
                 onKeyDown={handleDialogKeyDown}
-                className="m-0 inset-auto overflow-visible rounded-control border border-border-glass bg-surface-float p-3 text-text"
+                className={`${PICKER_PANEL_CLASS} p-3`}
               >
                 <div className="mb-1 flex items-center justify-between">
                   <button

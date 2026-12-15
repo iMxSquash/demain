@@ -8,15 +8,15 @@ import { Icon } from "../components/icon";
 // the invalid one and would otherwise turn the red border ink while the pointer is on it.
 // Read-only uses the attribute, not `read-only:`, which also matches every select, file input
 // and disabled input.
-// The box has no padding: a field with something inside it (the password button, a currency) sets
-// its own, and the invalid border, 1 px thicker, takes that pixel from the padding.
+// The box leaves the right padding out: a field with something inside it (the password button, a
+// currency) sets its own. The invalid border, 1 px thicker, takes that pixel from the padding.
 export const CONTROL_BOX_CLASS =
-  "min-h-12 w-full rounded-control border border-border-control bg-control text-body text-text placeholder:text-text-muted " +
+  "min-h-12 w-full rounded-control border border-border-control bg-control pl-4 text-body text-text placeholder:text-text-muted " +
   "not-aria-[invalid=true]:enabled:hover-fine:border-text not-aria-[invalid=true]:focus-visible:border-text " +
-  "aria-[invalid=true]:border-2 aria-[invalid=true]:border-negative " +
+  "aria-[invalid=true]:border-2 aria-[invalid=true]:border-negative aria-[invalid=true]:pl-3.75 " +
   "[&[readonly]]:bg-transparent " +
   "disabled:cursor-not-allowed disabled:border-border-glass disabled:bg-transparent disabled:text-text-muted";
-export const CONTROL_CLASS = `${CONTROL_BOX_CLASS} px-4 aria-[invalid=true]:px-3.75`;
+export const CONTROL_CLASS = `${CONTROL_BOX_CLASS} pr-4 aria-[invalid=true]:pr-3.75`;
 /** The field of an amount: its figures line up on the right. */
 export const AMOUNT_CONTROL_CLASS = `${CONTROL_CLASS} text-right`;
 
