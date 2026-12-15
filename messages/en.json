@@ -139,6 +139,21 @@
       "planned": "Planned, dated"
     }
   },
+  "monthEndChart": {
+    "title": "Month-end balances",
+    "hint": "Real values up to {month}, then dated planned items. Nothing else is estimated.",
+    "horizon": "Months ahead",
+    "months": "{count} months",
+    "savings": "Savings",
+    "checking": "Checking accounts",
+    "today": "Today",
+    "real": "Real",
+    "planned": "Planned, dated",
+    "label": "Month-end balances of the checking accounts and the savings",
+    "tableToggle": "See the values",
+    "month": "Month",
+    "kind": "Kind"
+  },
   "comparisonChart": {
     "hint": "Arrow keys move one month, Home and End go to the ends, plus and minus zoom on the months, Shift with an arrow moves the view, 0 shows every month, Escape hides the reading. The data table below holds the same values.",
     "legend": "Real months solid, up to the blue Today rule. After it, on the blur, each simulation by its line, its round markers and its name at the end.",
