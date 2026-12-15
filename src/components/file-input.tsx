@@ -14,7 +14,7 @@ import { useFormReset } from "./use-form-reset";
 const BUTTON_CLASS =
   `${buttonClass("secondary")} cursor-pointer shrink-0 ` +
   "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus " +
-  "peer-disabled:cursor-not-allowed peer-disabled:border-border-glass peer-disabled:bg-transparent peer-disabled:text-text-muted peer-disabled:hover-fine:bg-transparent";
+  "peer-disabled:pointer-events-none peer-disabled:border-border-glass peer-disabled:bg-transparent peer-disabled:text-text-muted";
 
 type FileInputProps = Omit<ComponentPropsWithoutRef<"input">, "type" | "className" | "children"> & {
   /** The same `id` as the field: FormField's label points at the input. */

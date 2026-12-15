@@ -69,37 +69,41 @@ export function CategorizeForm({
         </Button>
       </div>
       <Disclosure summary={t("ruleSummary")} open={state?.field === "rule"}>
-        <div className="flex flex-col gap-2 py-1">
+        <div className="flex flex-col gap-5 py-1">
           <Checkbox
             name="createRule"
             defaultChecked={state?.values?.createRule ?? false}
             label={t("ruleCreate")}
           />
-          <label htmlFor={operatorId} className={FIELD_LABEL_CLASS}>
-            {rules("operator")}
-          </label>
-          <Select
-            id={operatorId}
-            name="ruleOperator"
-            defaultValue={state?.values?.ruleOperator ?? "contains"}
-          >
-            {RULE_OPERATORS.map((operator) => (
-              <option key={operator} value={operator}>
-                {rules(`operators.${operator}`)}
-              </option>
-            ))}
-          </Select>
-          <label htmlFor={valueId} className={FIELD_LABEL_CLASS}>
-            {rules("value")}
-          </label>
-          <input
-            id={valueId}
-            name="ruleValue"
-            defaultValue={state?.values?.ruleValue ?? transactionLabel}
-            className={CONTROL_CLASS}
-            aria-invalid={state?.field === "rule" ? true : undefined}
-            aria-describedby={state?.field === "rule" ? errorId : undefined}
-          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={operatorId} className={FIELD_LABEL_CLASS}>
+              {rules("operator")}
+            </label>
+            <Select
+              id={operatorId}
+              name="ruleOperator"
+              defaultValue={state?.values?.ruleOperator ?? "contains"}
+            >
+              {RULE_OPERATORS.map((operator) => (
+                <option key={operator} value={operator}>
+                  {rules(`operators.${operator}`)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={valueId} className={FIELD_LABEL_CLASS}>
+              {rules("value")}
+            </label>
+            <input
+              id={valueId}
+              name="ruleValue"
+              defaultValue={state?.values?.ruleValue ?? transactionLabel}
+              className={CONTROL_CLASS}
+              aria-invalid={state?.field === "rule" ? true : undefined}
+              aria-describedby={state?.field === "rule" ? errorId : undefined}
+            />
+          </div>
         </div>
       </Disclosure>
       {state ? <FieldError id={errorId} message={state.message} /> : null}

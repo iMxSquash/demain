@@ -61,8 +61,10 @@ const DIALOG_HEIGHT = 44 + 4 + 32 + 6 * 44 + 44 + 9 + 24 + 2;
 const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 16;
 const FOCUSABLE = "button:not([disabled]):not([tabindex='-1'])";
+// Seven days of 44 px are 2 px wider than the room inside the padding: from 364 px of window they
+// keep their width and overlap by a hair, under it they shrink with the dialog.
 const DAY_BASE_CLASS =
-  "relative inline-flex size-11 items-center justify-center rounded-pill text-body tabular-nums";
+  "relative inline-flex size-11 min-[364px]:shrink-0 items-center justify-center rounded-pill text-body tabular-nums";
 
 export interface DatePickerHandle {
   focus: () => void;
