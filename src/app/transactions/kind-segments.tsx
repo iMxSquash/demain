@@ -40,7 +40,9 @@ export function KindSegments<Kind extends keyof typeof KIND_ICON>({
       {/* A utility class, not an inline style: the CSP forbids style attributes. */}
       <div
         className={`segmented raised grid w-full [&_label]:gap-1 [&_label]:px-0 [&_label]:text-caption ${
-          options.length === 4 ? "[--n:4]" : "[--n:3]"
+          options.length === 4
+            ? "[--n:4] @max-[761px]/frame:[&_label]:flex-col @max-[761px]/frame:[&_label]:gap-0"
+            : "[--n:3]"
         }`}
       >
         {options.map((option) => (
