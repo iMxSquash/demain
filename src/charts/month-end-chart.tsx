@@ -332,7 +332,8 @@ export function MonthEndChart({ variant, titleId, data, text }: MonthEndChartPro
           />
           <div className="mt-4">
             <Disclosure summary={text.tableToggle}>
-              <div role="region" aria-label={text.title} tabIndex={0} className="overflow-x-auto">
+              {/* Not a region: the section of the page already is one, with this name. */}
+              <div role="group" aria-label={text.title} tabIndex={0} className="overflow-x-auto">
                 <MonthEndTable data={shown} text={text} />
               </div>
             </Disclosure>
