@@ -1,0 +1,193 @@
+/* Month-end chart (DESIGN.md section 22). Every colour is a token from tokens.css. */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.horizonFieldset {
+  flex: none;
+  min-width: 0;
+}
+
+.hintHome {
+  max-width: 60ch;
+  margin: 14px 0 22px;
+}
+
+.hintOverview {
+  margin: 0 0 var(--space-3);
+}
+
+.plot {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.plotHome {
+  height: 340px;
+}
+
+.plotOverview {
+  height: 200px;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+  border-radius: var(--radius-control);
+}
+
+.svg text {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  fill: var(--color-text-muted);
+}
+
+.baseline {
+  stroke: var(--color-divider);
+  stroke-width: 1;
+}
+
+.savings {
+  color: var(--chart-savings);
+}
+
+.checking {
+  color: var(--chart-checking);
+}
+
+.curve {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.planned {
+  stroke-dasharray: 5 5;
+}
+
+.dot {
+  fill: currentColor;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.plannedFade {
+  animation: fade var(--motion-duration-fade) var(--motion-ease-enter);
+}
+
+.todayRule {
+  stroke: var(--color-text-dim);
+  stroke-width: 1;
+}
+
+.todayPill {
+  fill: var(--color-surface-glass);
+  stroke: var(--color-border-glass);
+  stroke-width: 1;
+}
+
+.laneName {
+  /* Halo in surface so the today rule never cuts across a lane name. */
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-3);
+  pointer-events: none;
+  min-width: 218px;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-capsule);
+  white-space: nowrap;
+  animation: fade var(--motion-duration-state) var(--motion-ease-enter);
+}
+
+.tooltipMonth {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tooltipLabel {
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  color: var(--color-text-muted);
+}
+
+.tooltipValue {
+  /* Tooltip figure size of DESIGN.md section 22; no text token at 17 px. */
+  font-size: 17px;
+  color: var(--color-text);
+}
+
+@container frame (width < 761px) {
+  .headerHome {
+    display: block;
+  }
+
+  .headerHome .horizonFieldset {
+    margin-top: var(--space-4);
+  }
+
+  .headerHome .horizon {
+    display: grid;
+    width: 100%;
+  }
+
+  .plotHome {
+    height: 240px;
+  }
+
+  .plotOverview {
+    height: 220px;
+  }
+
+  .tooltip {
+    min-width: 195px;
+    padding: var(--space-3);
+  }
+}
+
+@container frame (width < 1101px) {
+  .headerOverview {
+    display: block;
+  }
+
+  .headerOverview .horizonFieldset {
+    margin-top: var(--space-4);
+  }
+
+  .headerOverview .horizon {
+    display: grid;
+    width: 100%;
+    --segment-height: var(--target-min);
+  }
+
+  .hintOverview {
+    margin-top: var(--space-2);
+  }
+}

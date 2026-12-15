@@ -2,15 +2,12 @@
 
 import { useState } from "react";
 
+import { DEFAULT_HORIZON, HORIZONS, type Horizon } from "../charts/month-end-geometry";
 import { TrajectoryChart, type TrajectoryChartText } from "../charts/trajectory-chart";
 import { TrajectoryTable, type TrajectoryTableText } from "../charts/trajectory-table";
 import type { TrajectoryMonth, TrajectorySeries } from "../charts/trajectory-types";
 import { lowestPlannedIndex } from "../domain/projection";
 
-const HORIZONS = [3, 6, 12] as const;
-type Horizon = (typeof HORIZONS)[number];
-
-const DEFAULT_HORIZON: Horizon = 6;
 // The lowest planned balance is read on the checking series (issue 171).
 const LOWEST_SERIES_ID = "checking";
 

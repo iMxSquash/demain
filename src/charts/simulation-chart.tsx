@@ -8,7 +8,6 @@ import {
   AXIS_LABEL_OFFSET,
   BOTTOM,
   ESTIMATE_INSET,
-  FALLBACK_WIDTH,
   HEIGHT,
   LEFT,
   MIN_LABEL_GAP,
@@ -42,7 +41,7 @@ import {
   type SimulationData,
   type SimulationKindText,
 } from "./trajectory-types";
-import { useElementWidth } from "./use-element-width";
+import { FALLBACK_WIDTH, useElementWidth } from "./use-element-width";
 
 export interface SimulationChartText extends SimulationKindText, ZoomText {
   upToToday: string;

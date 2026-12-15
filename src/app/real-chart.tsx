@@ -1,19 +1,11 @@
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 
-import type { TrajectoryMonth, TrajectorySeries } from "../charts/trajectory-types";
-import { formatAmount } from "../domain/money";
-import { formatMonth, formatShortMonth, todayIn } from "../i18n/dates";
+import { formatShortMonth, todayIn } from "../i18n/dates";
 import { requireSession } from "./auth/session";
+import { monthEndSeries } from "./month-end-series";
 import { readChartMonths } from "./real-chart-data";
 import { RealChartView } from "./real-chart-view";
-
-// The kinds of account drawn, with the tone that tells them apart (each line
-// also carries its name).
-const CHART_SERIES = [
-  { kind: "checking", tone: "primary" },
-  { kind: "savings", tone: "secondary" },
-] as const;
 
 /**
  * The main chart: month-end totals of the checking and savings accounts, real
@@ -32,31 +24,12 @@ export async function RealChart() {
     getLocale(),
     getTimeZone(),
   ]);
-  const {
-    months: realMonths,
-    plannedMonths,
-    referenceCurrency,
-  } = await readChartMonths(todayIn(timeZone, new Date()));
-  // Without real months the chart has no today to anchor on, so no planned month is drawn either.
-  const planned = realMonths.length === 0 ? [] : plannedMonths;
-  const money = (minorUnits: number) => formatAmount(minorUnits, referenceCurrency, locale);
-  const unconverted = [
-    ...new Set([...realMonths, ...planned].flatMap((month) => month.unconvertedCurrencies)),
-  ].sort();
-
-  const chartMonths: TrajectoryMonth[] = [...realMonths, ...planned].map((month) => ({
-    key: month.month,
-    label: formatMonth(month.month, locale),
-    tickLabel: formatShortMonth(month.month, locale),
-  }));
-  // The last complete month is today: the planned months start with the current one.
-  const todayIndex = realMonths.length - 1;
-  const chartSeries: TrajectorySeries[] = CHART_SERIES.map(({ kind, tone }) => {
-    const values = [
-      ...realMonths.map((month) => month.totalByKind[kind]),
-      ...planned.map((month) => month[kind]),
-    ];
-    return { id: kind, label: kinds(kind), tone, values, valueLabels: values.map(money) };
+  const chartMonths = await readChartMonths(todayIn(timeZone, new Date()));
+  const { referenceCurrency } = chartMonths;
+  const { todayIndex, months, series, unconverted } = monthEndSeries(chartMonths, {
+    locale,
+    labels: { checking: kinds("checking"), savings: kinds("savings") },
+    formatTick: formatShortMonth,
   });
   const kindText = {
     real: t("kinds.real"),
@@ -78,7 +51,7 @@ export async function RealChart() {
         <p role="status">{t("unconverted", { currencies: unconverted.join(", ") })}</p>
       ) : null}
 
-      {realMonths.length === 0 ? (
+      {chartMonths.months.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
         <RealChartView
@@ -86,9 +59,9 @@ export async function RealChart() {
           hint={t("hint")}
           currency={referenceCurrency}
           locale={locale}
-          months={chartMonths}
+          months={months}
           todayIndex={todayIndex}
-          series={chartSeries}
+          series={series}
           tableHeading={t("tableHeading")}
           text={{
             ...kindText,

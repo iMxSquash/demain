@@ -244,24 +244,25 @@
   }
 }
 
-/* Segmented control of native radios (DESIGN section 8): the selected pill is one element under
+/* Segmented control of native radios (DESIGN.md section 25): the selected pill is one element under
    equal segments, moved by the index read from :has(), so the server-rendered radios work
    without JavaScript. The duration is 0 under reduced motion (tokens.css). */
 @layer components {
   .segmented {
     --n: 3;
     --i: 0;
+    --segment-height: 36px;
+    @apply glass;
     position: relative;
-    /* Its labels are lifted above the thumb only: they must not rise over the fixed tab bar. */
+    /* Its labels are lifted above the thumb only: they must not rise over the fixed capsule. */
     isolation: isolate;
     display: inline-grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 2px;
-    padding: 3px;
+    /* Equal columns even when a label is wider than its share: the thumb moves by whole columns. */
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 4px;
     max-width: 100%;
     border-radius: var(--radius-pill);
-    background: var(--color-control);
 
     &:has(> label:nth-child(2) input:checked) {
       --i: 1;
@@ -278,14 +279,14 @@
     &::before {
       content: "";
       position: absolute;
-      top: 3px;
-      bottom: 3px;
-      left: 3px;
-      width: calc((100% - 6px - (var(--n) - 1) * 2px) / var(--n));
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / var(--n));
       border-radius: var(--radius-pill);
       background: var(--color-primary);
-      translate: calc(var(--i) * (100% + 2px)) 0;
-      transition: translate var(--motion-duration-step) var(--motion-ease-move);
+      transform: translateX(calc(var(--i) * 100%));
+      transition: transform var(--motion-duration-enter) var(--motion-ease-slide);
     }
 
     & label {
@@ -294,15 +295,20 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: var(--target-min);
-      padding: 0 var(--space-4);
+      min-height: var(--segment-height);
+      padding: 0 14px;
       border-radius: var(--radius-pill);
       color: var(--color-text-muted);
-      font-weight: var(--weight-medium);
       cursor: pointer;
       transition: color var(--motion-duration-state) var(--motion-ease-move);
 
-      &:hover {
+      /* The hit area covers the padding of the track: 44 px for a segment of 36 px. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -4px 0;
+      }
+      @variant hover-fine {
         color: var(--color-text);
       }
       &:has(input:checked) {
@@ -323,12 +329,19 @@
     }
   }
 
-  /* Raised variant (transaction type): the chosen segment sits on the surface, so the red and green
-     icons keep their colour on it. */
+  @container frame (width < 761px) {
+    .segmented {
+      --segment-height: var(--target-min);
+    }
+  }
+
+  /* Raised variant (transaction type), always at full width: the chosen segment is `control`, so
+     the red and green icons keep their colour on it. */
   .segmented.raised {
+    --segment-height: var(--target-min);
+
     &::before {
-      background: var(--color-surface);
-      box-shadow: var(--shadow-raised);
+      background: var(--color-control);
     }
     & label:has(input:checked) {
       color: var(--color-text);

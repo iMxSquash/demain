@@ -18,7 +18,6 @@ import {
   AXIS_LABEL_OFFSET,
   BOTTOM,
   ESTIMATE_INSET,
-  FALLBACK_WIDTH,
   HEIGHT,
   LEFT,
   MIN_LABEL_GAP,
@@ -36,7 +35,7 @@ import styles from "./simulation-chart.module.css";
 import { ellipsize, useFontsReady } from "./text-measure";
 import { ReadingStatus } from "./text-parts";
 import { fillTemplate } from "./trajectory-types";
-import { useElementWidth } from "./use-element-width";
+import { FALLBACK_WIDTH, useElementWidth } from "./use-element-width";
 
 export interface BarChartText extends ZoomText, BarReadingText {
   /** The tag on the blur. */

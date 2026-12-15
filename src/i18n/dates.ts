@@ -62,6 +62,13 @@ export function formatShortMonth(month: string, locale: string): string {
   }).format(new Date(`${month}-01T00:00:00Z`));
 }
 
+/** The short month name alone, "Jan": an axis whose reading gives the year. `month` is "YYYY-MM". */
+export function formatShortMonthName(month: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+}
+
 /** The calendar date, YYYY-MM-DD, of an instant in the given IANA time zone. */
 export function todayIn(timeZone: string, now: Date): string {
   // The en-CA locale writes dates as YYYY-MM-DD.

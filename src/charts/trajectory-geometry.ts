@@ -184,7 +184,7 @@ export function buildTrajectoryGeometry(input: TrajectoryGeometryInput): Traject
 }
 
 /** The month nearest to a horizontal position in the plot, for the pointer. */
-export function monthAt(geometry: TrajectoryGeometry, x: number): number {
+export function monthAt(geometry: Pick<TrajectoryGeometry, "xs" | "step">, x: number): number {
   const lastIndex = geometry.xs.length - 1;
   if (geometry.step === 0) return 0;
   const index = Math.round((x - (geometry.xs[0] ?? 0)) / geometry.step);
@@ -255,6 +255,35 @@ function commandsOf(points: readonly ChartPoint[]): string[] {
   return toCurve(points as ChartPoint[])?.match(/[MLC][^MLC]*/g) ?? [];
 }
 
+/** One curve cut at `index`: the months up to it, then the rest, which starts again on it. */
+export function splitCurve(
+  points: readonly ChartPoint[],
+  index: number,
+): { before: string; after: string } {
+  const commands = commandsOf(points);
+  const cut = points[index];
+  const after = commands.slice(index + 1);
+  return {
+    before: index === 0 ? "" : commands.slice(0, index + 1).join(""),
+    after: cut === undefined || after.length === 0 ? "" : `M${cut.x},${cut.y}${after.join("")}`,
+  };
+}
+
+const TOOLTIP_GAP = 12;
+
+/**
+ * Left edge of a tooltip beside the month that spans `from` to `to`: after it, before it when there
+ * is no room, always inside `width`.
+ */
+export function tooltipLeft(
+  { from, to }: { from: number; to: number },
+  tooltipWidth: number,
+  width: number,
+): number {
+  const after = to + TOOLTIP_GAP;
+  return Math.max(0, after + tooltipWidth > width ? from - TOOLTIP_GAP - tooltipWidth : after);
+}
+
 function valueAt(input: SimulationGeometryInput, line: readonly number[], month: number): number {
   return month < input.todayIndex
     ? (input.real[month] ?? 0)
@@ -292,18 +321,11 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
 
   const curves = input.simulations.map((values) => {
     const points = xs.map((x, month) => ({ x, y: toY(valueAt(input, values, month)) }));
-    return { points, commands: commandsOf(points) };
+    return { points, ...splitCurve(points, todayIndex) };
   });
-  const lines = curves.map(({ points, commands }) => {
-    const today = points[todayIndex];
-    const after = commands.slice(todayIndex + 1);
-    const path =
-      today === undefined || after.length === 0 ? "" : `M${today.x},${today.y}${after.join("")}`;
-    return { points, path };
-  });
+  const lines = curves.map(({ points, after }) => ({ points, path: after }));
   // The real line is the part of the first simulation, the reference, up to today.
-  const realPath =
-    todayIndex === 0 ? "" : (curves[0]?.commands.slice(0, todayIndex + 1).join("") ?? "");
+  const realPath = curves[0]?.before ?? "";
 
   const todayX = toX(todayIndex);
   const blurFrom = Math.min(Math.max(todayX - BLUR_FADE, plot.left), plot.right);

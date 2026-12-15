@@ -25,7 +25,7 @@ import {
   type TrajectoryTone,
 } from "./trajectory-types";
 import { TextParts } from "./text-parts";
-import { useElementWidth } from "./use-element-width";
+import { FALLBACK_WIDTH, useElementWidth } from "./use-element-width";
 
 export interface TrajectoryChartText extends TrajectoryKindText {
   upToToday: string;
@@ -57,7 +57,6 @@ export interface TrajectoryChartProps {
 }
 
 const HEIGHT = 280;
-const FALLBACK_WIDTH = 640;
 const MARGIN = { top: 28, right: 8, bottom: 36, left: 52 };
 const MIN_LABEL_GAP = 52;
 const PILL = { minWidth: 52, padding: 20, height: 22 };
