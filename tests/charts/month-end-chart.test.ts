@@ -54,7 +54,6 @@ const DATA: MonthEndChartProps["data"] = {
     {
       id: "checking",
       label: "Checking accounts",
-      tone: "primary",
       values: [
         100_000, 110_000, 120_000, 130_000, 140_000, 150_000, 160_000, 170_000, 180_000, 190_000,
         200_000, 210_000, 220_000, 230_000, 240_000, 250_000, 260_000, 270_000, 280_000, 290_000,
@@ -85,7 +84,6 @@ const DATA: MonthEndChartProps["data"] = {
     {
       id: "savings",
       label: "Savings",
-      tone: "secondary",
       values: [
         800_000, 810_000, 820_000, 830_000, 840_000, 850_000, 860_000, 870_000, 880_000, 890_000,
         900_000, 910_000, 920_000, 930_000, 940_000, 950_000, 960_000, 970_000, 980_000, 990_000,
@@ -132,8 +130,8 @@ const EMPTY_DATA: MonthEndChartProps["data"] = {
   todayIndex: -1,
   months: [],
   series: [
-    { id: "checking", label: "Checking accounts", tone: "primary", values: [], valueLabels: [] },
-    { id: "savings", label: "Savings", tone: "secondary", values: [], valueLabels: [] },
+    { id: "checking", label: "Checking accounts", values: [], valueLabels: [] },
+    { id: "savings", label: "Savings", values: [], valueLabels: [] },
   ],
   unconverted: [],
 };

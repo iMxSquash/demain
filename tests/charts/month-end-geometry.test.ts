@@ -4,11 +4,10 @@ import {
   buildMonthEndGeometry,
   currentMonthIndex,
   HORIZONS,
-  tooltipLeft,
   visibleMonthEnd,
   type MonthEndData,
 } from "../../src/charts/month-end-geometry";
-import { monthAt } from "../../src/charts/trajectory-geometry";
+import { monthAt, tooltipLeft } from "../../src/charts/trajectory-geometry";
 
 const HOME = { width: 1000, height: 340 };
 
@@ -18,7 +17,6 @@ function dataOf(real: number, planned: number, checking?: number[], savings?: nu
   const entry = (id: "checking" | "savings", values: number[]) => ({
     id,
     label: id,
-    tone: id === "checking" ? ("primary" as const) : ("secondary" as const),
     values,
     valueLabels: values.map((value) => `${id} ${value}`),
   });
@@ -191,11 +189,11 @@ describe("buildMonthEndGeometry", () => {
 
 describe("tooltipLeft", () => {
   it("sits after the month, or before it when there is no room", () => {
-    expect(tooltipLeft(100, 200, 1000)).toBe(112);
-    expect(tooltipLeft(900, 200, 1000)).toBe(688);
+    expect(tooltipLeft({ from: 100, to: 100 }, 200, 1000)).toBe(112);
+    expect(tooltipLeft({ from: 900, to: 900 }, 200, 1000)).toBe(688);
   });
 
   it("stays inside a plot too narrow for either side", () => {
-    expect(tooltipLeft(150, 200, 303)).toBe(0);
+    expect(tooltipLeft({ from: 150, to: 150 }, 200, 303)).toBe(0);
   });
 });

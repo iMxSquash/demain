@@ -9,7 +9,7 @@ export interface MonthEndTableText {
   planned: string;
 }
 
-export interface MonthEndTableProps {
+interface MonthEndTableProps {
   data: MonthEndData;
   text: MonthEndTableText;
 }

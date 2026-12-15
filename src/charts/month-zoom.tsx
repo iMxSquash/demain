@@ -26,6 +26,7 @@ import {
   type ZoomDirection,
 } from "./month-window";
 import styles from "./simulation-chart.module.css";
+import { tooltipLeft } from "./trajectory-geometry";
 import { fillTemplate, type SimulationReading, type TextPart } from "./trajectory-types";
 
 /**
@@ -54,14 +55,12 @@ const PLOT_HEIGHT = 280;
 export const BOTTOM = 36;
 export const HEIGHT = TOP + PLOT_HEIGHT + BOTTOM;
 export const LEFT = 52;
-export const FALLBACK_WIDTH = 640;
 export const MIN_LABEL_GAP = 52;
 export const AXIS_LABEL_OFFSET = 8;
 export const X_LABEL_BASELINE = 22;
 export const ESTIMATE_INSET = 8;
 // The names live in the right margin, narrower on a small chart.
 const RIGHT = { wide: 120, narrow: 108, below: 560 };
-const TIP_GAP = 12;
 
 export function rightMargin(width: number): number {
   return width < RIGHT.below ? RIGHT.narrow : RIGHT.wide;
@@ -340,9 +339,7 @@ export function ReadingTip({ reading, from, to, width }: ReadingTipProps) {
   useLayoutEffect(() => {
     const tip = tipRef.current;
     if (tip === null) return;
-    const after = to + TIP_GAP;
-    const left = after + tip.offsetWidth > width ? from - TIP_GAP - tip.offsetWidth : after;
-    tip.style.left = `${Math.max(0, left)}px`;
+    tip.style.left = `${tooltipLeft({ from, to }, tip.offsetWidth, width)}px`;
     tip.style.top = `${TOP + ESTIMATE_INSET}px`;
   }, [reading, from, to, width]);
 

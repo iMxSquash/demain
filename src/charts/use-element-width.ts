@@ -2,6 +2,9 @@
 
 import { useLayoutEffect, useState, type RefObject } from "react";
 
+/** Width of a chart before its element is measured. */
+export const FALLBACK_WIDTH = 640;
+
 type Dimension = "clientWidth" | "clientHeight";
 
 function useElementDimension(

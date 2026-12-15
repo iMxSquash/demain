@@ -7,7 +7,7 @@
 import { scaleLinear } from "d3-scale";
 
 import type { ChartPoint } from "./line-chart-geometry";
-import { commandsOf, roundCoordinate } from "./trajectory-geometry";
+import { roundCoordinate, splitCurve } from "./trajectory-geometry";
 import type { TrajectoryMonth, TrajectorySeries } from "./trajectory-types";
 
 export const HORIZONS = [3, 6, 12] as const;
@@ -23,7 +23,7 @@ export interface MonthEndData {
   months: TrajectoryMonth[];
   /** Index of the last real month: the current month comes right after it. */
   todayIndex: number;
-  series: (Omit<TrajectorySeries, "id"> & { id: MonthEndLane })[];
+  series: (Omit<TrajectorySeries, "id" | "tone"> & { id: MonthEndLane })[];
 }
 
 /** The last real months and the planned months of the horizon: what the plot and the table show. */
@@ -46,7 +46,7 @@ export function currentMonthIndex(data: MonthEndData): number {
   return Math.min(data.todayIndex + 1, data.months.length - 1);
 }
 
-export interface LaneGeometry {
+interface LaneGeometry {
   points: ChartPoint[];
   realPath: string;
   /** Starts on the last real point, so the two parts join. */
@@ -57,7 +57,7 @@ export interface LaneGeometry {
   nameY: number;
 }
 
-export interface MonthEndGeometry {
+interface MonthEndGeometry {
   left: number;
   right: number;
   xs: number[];
@@ -132,15 +132,12 @@ export function buildMonthEndGeometry(
       x: xs[index] ?? left,
       y: roundCoordinate(scale(value)),
     }));
-    // One curve cut on the last real month: both parts share its tangent there.
-    const commands = commandsOf(points);
-    const last = points[todayIndex];
-    const planned = commands.slice(todayIndex + 1);
+    // Both parts share the tangent of the curve on the last real month.
+    const { before, after } = splitCurve(points, todayIndex);
     return {
       points,
-      realPath: commands.slice(0, todayIndex + 1).join(""),
-      plannedPath:
-        last === undefined || planned.length === 0 ? "" : `M${last.x},${last.y}${planned.join("")}`,
+      realPath: before,
+      plannedPath: after,
       baseline: frame.baseline,
       nameY: frame.nameY,
     };
@@ -173,13 +170,4 @@ export function buildMonthEndGeometry(
       }),
     },
   };
-}
-
-const TOOLTIP_GAP = 12;
-
-/** Left edge of the tooltip: after the month read, before it when there is no room, always inside. */
-export function tooltipLeft(x: number, tooltipWidth: number, width: number): number {
-  const after = x + TOOLTIP_GAP;
-  if (after + tooltipWidth <= width) return after;
-  return Math.max(0, x - TOOLTIP_GAP - tooltipWidth);
 }

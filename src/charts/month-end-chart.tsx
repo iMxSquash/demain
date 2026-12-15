@@ -19,7 +19,6 @@ import {
   currentMonthIndex,
   DEFAULT_HORIZON,
   HORIZONS,
-  tooltipLeft,
   visibleMonthEnd,
   type Horizon,
   type MonthEndData,
@@ -27,10 +26,10 @@ import {
 } from "./month-end-geometry";
 import { monthEndKindLabel, MonthEndTable, type MonthEndTableText } from "./month-end-table";
 import { textWidth, useFontsReady } from "./text-measure";
-import { monthAt } from "./trajectory-geometry";
-import { useElementHeight, useElementWidth } from "./use-element-width";
+import { monthAt, tooltipLeft } from "./trajectory-geometry";
+import { FALLBACK_WIDTH, useElementHeight, useElementWidth } from "./use-element-width";
 
-export type MonthEndChartVariant = "home" | "overview";
+type MonthEndChartVariant = "home" | "overview";
 
 export interface MonthEndChartText extends MonthEndTableText {
   hint: string;
@@ -50,8 +49,9 @@ export interface MonthEndChartProps {
   text: MonthEndChartText;
 }
 
+const cx = (...names: (string | undefined)[]) => names.filter(Boolean).join(" ");
+
 const LANE_ORDER: readonly MonthEndLane[] = ["savings", "checking"];
-const FALLBACK_WIDTH = 640;
 const FALLBACK_HEIGHT: Record<MonthEndChartVariant, number> = { home: 340, overview: 200 };
 const PILL = { initialWidth: 76, padding: 20, y: 2, height: 25, rx: 12.5, textY: 19 };
 const TODAY_RULE_TOP = 27;
@@ -61,19 +61,11 @@ interface MonthEndPlotProps {
   variant: MonthEndChartVariant;
   shown: MonthEndData;
   horizon: Horizon;
-  hasPlanned: boolean;
   animatePlanned: boolean;
   text: MonthEndChartText;
 }
 
-function MonthEndPlot({
-  variant,
-  shown,
-  horizon,
-  hasPlanned,
-  animatePlanned,
-  text,
-}: MonthEndPlotProps) {
+function MonthEndPlot({ variant, shown, horizon, animatePlanned, text }: MonthEndPlotProps) {
   const plotRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const todayTextRef = useRef<SVGTextElement>(null);
@@ -106,7 +98,7 @@ function MonthEndPlot({
     const panel = tipRef.current;
     if (panel === null || reading === null) return;
     const x = geometry.xs[reading] ?? geometry.left;
-    panel.style.left = `${tooltipLeft(x, panel.offsetWidth, width)}px`;
+    panel.style.left = `${tooltipLeft({ from: x, to: x }, panel.offsetWidth, width)}px`;
   }, [reading, geometry, width]);
 
   function handleKeyDown(event: KeyboardEvent<SVGSVGElement>) {
@@ -128,9 +120,7 @@ function MonthEndPlot({
     geometry.todayX === null
       ? 0
       : Math.min(Math.max(geometry.todayX - pillWidth / 2, 0), Math.max(0, width - pillWidth));
-  const plotClass = [styles.plot, variant === "home" ? styles.plotHome : styles.plotOverview]
-    .filter(Boolean)
-    .join(" ");
+  const plotClass = cx(styles.plot, variant === "home" ? styles.plotHome : styles.plotOverview);
 
   return (
     <div ref={plotRef} className={plotClass}>
@@ -165,24 +155,16 @@ function MonthEndPlot({
         {LANE_ORDER.map((id) => {
           const path = geometry.lanes[id].realPath;
           return path === "" ? null : (
-            <path
-              key={id}
-              d={path}
-              className={[styles.curve, styles[id]].filter(Boolean).join(" ")}
-            />
+            <path key={id} d={path} className={cx(styles.curve, styles[id])} />
           );
         })}
 
-        {hasPlanned ? (
+        {hasTodayRule ? (
           <g key={horizon} className={animatePlanned ? styles.plannedFade : undefined}>
             {LANE_ORDER.map((id) => {
               const path = geometry.lanes[id].plannedPath;
               return path === "" ? null : (
-                <path
-                  key={id}
-                  d={path}
-                  className={[styles.curve, styles.planned, styles[id]].filter(Boolean).join(" ")}
-                />
+                <path key={id} d={path} className={cx(styles.curve, styles.planned, styles[id])} />
               );
             })}
           </g>
@@ -220,7 +202,7 @@ function MonthEndPlot({
                 cx={geometry.left + 7}
                 cy={lane.nameY - 4}
                 r={MARKER_RADIUS}
-                className={[styles.dot, styles[id]].filter(Boolean).join(" ")}
+                className={cx(styles.dot, styles[id])}
               />
               <text x={geometry.left + 18} y={lane.nameY} className={styles.laneName}>
                 {series?.label}
@@ -237,7 +219,7 @@ function MonthEndPlot({
               cx={point.x}
               cy={point.y}
               r={MARKER_RADIUS}
-              className={[styles.dot, styles[id]].filter(Boolean).join(" ")}
+              className={cx(styles.dot, styles[id])}
             />
           );
         })}
@@ -257,7 +239,7 @@ function MonthEndPlot({
       {/* Sibling of the SVG because role="img" hides SVG children from assistive technology. */}
       <div role="status" aria-live="polite">
         {reading === null ? null : (
-          <div ref={tipRef} className={["glass", styles.tooltip].filter(Boolean).join(" ")}>
+          <div ref={tipRef} className={cx("glass", styles.tooltip)}>
             <p className={styles.tooltipMonth}>
               {shown.months[reading]?.label} · {monthEndKindLabel(reading, shown.todayIndex, text)}
             </p>
@@ -289,19 +271,15 @@ export function MonthEndChart({ variant, titleId, data, text }: MonthEndChartPro
   const hasPlanned = !isEmpty && data.months.length > data.todayIndex + 1;
   const shown = useMemo(() => visibleMonthEnd(data, horizon), [data, horizon]);
 
-  const headerClass = [
+  const headerClass = cx(
     styles.header,
     variant === "home" ? styles.headerHome : styles.headerOverview,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const hintClass = [
+  );
+  const hintClass = cx(
     variant === "home" ? "text-body" : "text-caption",
     "text-text-muted",
     variant === "home" ? styles.hintHome : styles.hintOverview,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
 
   return (
     <>
@@ -312,7 +290,7 @@ export function MonthEndChart({ variant, titleId, data, text }: MonthEndChartPro
         {hasPlanned ? (
           <fieldset className={styles.horizonFieldset}>
             <legend className="sr-only">{text.horizon}</legend>
-            <div className={["segmented [--n:3]", styles.horizon].filter(Boolean).join(" ")}>
+            <div className={cx("segmented", styles.horizon)}>
               {HORIZONS.map((option) => (
                 <label key={option}>
                   <input
@@ -349,7 +327,6 @@ export function MonthEndChart({ variant, titleId, data, text }: MonthEndChartPro
             variant={variant}
             shown={shown}
             horizon={horizon}
-            hasPlanned={hasPlanned}
             animatePlanned={hasChangedHorizon}
             text={text}
           />

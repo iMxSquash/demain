@@ -1,4 +1,4 @@
-import type { MonthEndData, MonthEndLane } from "../charts/month-end-geometry";
+import type { MonthEndLane } from "../charts/month-end-geometry";
 import { formatAmount } from "../domain/money";
 import type { MonthlySynthesis } from "../domain/synthesis";
 import { formatMonth } from "../i18n/dates";
@@ -32,7 +32,7 @@ interface SeriesWords {
 export function monthEndSeries(
   { months: realMonths, plannedMonths, referenceCurrency }: ChartMonths,
   { locale, labels, formatTick }: SeriesWords,
-): MonthEndData & { unconverted: string[] } {
+) {
   // Without real months the chart has no today to anchor on, so no planned month is drawn either.
   const planned = realMonths.length === 0 ? [] : plannedMonths;
   const shown = [...realMonths, ...planned];
