@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import {
   assertSimulationData,
   fillTemplateParts,
@@ -28,6 +30,39 @@ export interface TrajectoryTableProps {
   text: TrajectoryTableText;
 }
 
+/** A body row of a month table: the month, then the cells given. */
+export function MonthRow({
+  month,
+  children,
+}: {
+  month: Pick<TrajectoryMonth, "key" | "label">;
+  children: ReactNode;
+}) {
+  return (
+    <tr className="border-b border-divider">
+      <th scope="row" className="py-2 pr-4 font-medium">
+        <time dateTime={month.key}>{month.label}</time>
+      </th>
+      {children}
+    </tr>
+  );
+}
+
+/** The amounts of one month, a cell per series. */
+export function ValueCells({
+  series,
+  index,
+}: {
+  series: readonly Pick<TrajectorySeries, "id" | "valueLabels">[];
+  index: number;
+}) {
+  return series.map((entry) => (
+    <td key={entry.id} className="py-2 pl-4 text-right tabular-nums">
+      <Amount>{entry.valueLabels[index]}</Amount>
+    </td>
+  ));
+}
+
 /**
  * The data table every chart needs (DOMAIN, "Every chart has an equivalent data
  * table"). It shows exactly the months the chart draws. The caller wraps it in
@@ -54,17 +89,10 @@ export function TrajectoryTable({ months, todayIndex, series, text }: Trajectory
       </thead>
       <tbody>
         {months.map((month, index) => (
-          <tr key={month.key} className="border-b border-divider">
-            <th scope="row" className="py-2 pr-4 font-medium">
-              <time dateTime={month.key}>{month.label}</time>
-            </th>
-            {series.map((entry) => (
-              <td key={entry.id} className="py-2 pl-4 text-right tabular-nums">
-                <Amount>{entry.valueLabels[index]}</Amount>
-              </td>
-            ))}
+          <MonthRow key={month.key} month={month}>
+            <ValueCells series={series} index={index} />
             <td className="py-2 pl-4">{kindLabel(monthKind(index, todayIndex), text)}</td>
-          </tr>
+          </MonthRow>
         ))}
       </tbody>
     </table>
@@ -109,10 +137,7 @@ export function SimulationTable({ text, ...data }: SimulationTableProps) {
       </thead>
       <tbody>
         {months.map((month, index) => (
-          <tr key={month.key} className="border-b border-divider">
-            <th scope="row" className="py-2 pr-4 font-medium">
-              <time dateTime={month.key}>{month.label}</time>
-            </th>
+          <MonthRow key={month.key} month={month}>
             {isSharedMonth(data, index) ? (
               <td colSpan={simulations.length} className="py-2 pl-4 text-center tabular-nums">
                 <TextParts
@@ -129,7 +154,7 @@ export function SimulationTable({ text, ...data }: SimulationTableProps) {
               ))
             )}
             <td className="py-2 pl-4">{simulationKindLabel(data, index, text)}</td>
-          </tr>
+          </MonthRow>
         ))}
       </tbody>
     </table>

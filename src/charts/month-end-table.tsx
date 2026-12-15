@@ -1,5 +1,5 @@
-import { Amount } from "../components/amount";
 import type { MonthEndData } from "./month-end-geometry";
+import { MonthRow, ValueCells } from "./trajectory-table";
 
 export interface MonthEndTableText {
   title: string;
@@ -47,17 +47,10 @@ export function MonthEndTable({ data, text }: MonthEndTableProps) {
       </thead>
       <tbody>
         {data.months.map((month, index) => (
-          <tr key={month.key} className="border-b border-divider">
-            <th scope="row" className="py-2 pr-4 font-medium">
-              <time dateTime={month.key}>{month.label}</time>
-            </th>
+          <MonthRow key={month.key} month={month}>
             <td className="py-2 pl-4">{monthEndKindLabel(index, data.todayIndex, text)}</td>
-            {data.series.map((entry) => (
-              <td key={entry.id} className="py-2 pl-4 text-right tabular-nums">
-                <Amount>{entry.valueLabels[index]}</Amount>
-              </td>
-            ))}
-          </tr>
+            <ValueCells series={data.series} index={index} />
+          </MonthRow>
         ))}
       </tbody>
     </table>

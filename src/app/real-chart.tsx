@@ -51,7 +51,7 @@ export async function RealChart() {
         <p role="status">{t("unconverted", { currencies: unconverted.join(", ") })}</p>
       ) : null}
 
-      {months.length === 0 ? (
+      {chartMonths.months.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
         <RealChartView
