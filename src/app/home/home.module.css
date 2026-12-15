@@ -142,6 +142,11 @@
   white-space: nowrap;
 }
 
+/* A long balance keeps its last figures out of the mist, where they would lose their contrast. */
+.balanceLong {
+  font-size: 5.5cqi;
+}
+
 .heroBottom {
   grid-column: 1;
   grid-row: 3;
@@ -159,6 +164,8 @@
 }
 
 .lowpoint {
+  /* Wraps before the mist, which comes closest just above 960 px. */
+  max-inline-size: 36cqi;
   font-size: var(--text-body);
   line-height: var(--leading-body);
   color: var(--color-text-muted);
@@ -625,6 +632,7 @@
   }
 
   .lowpoint {
+    max-inline-size: none;
     font-size: var(--text-label);
     line-height: 1.45;
   }

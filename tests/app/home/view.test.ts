@@ -62,9 +62,9 @@ describe("accountRows", () => {
 });
 
 describe("isLongAmount", () => {
-  it("takes the small size from 13 characters", () => {
-    expect(isLongAmount("114 353,94 €")).toBe(false);
-    expect(isLongAmount("−114 353,94 €")).toBe(true);
+  it("takes the small size from 12 characters", () => {
+    expect(isLongAmount("17 743,67 €")).toBe(false);
+    expect(isLongAmount("114 353,94 €")).toBe(true);
     expect(isLongAmount("CHF 114,353.94")).toBe(true);
   });
 });

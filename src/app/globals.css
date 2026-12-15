@@ -253,6 +253,10 @@
   [data-amount] {
     transition: filter var(--motion-duration-blur) var(--motion-ease-enter);
   }
+  /* A closed disclosure skips its content: the fade would start as it opens, showing the amounts. */
+  details [data-amount] {
+    transition: none;
+  }
   .amount-hidden {
     filter: blur(7px);
     user-select: none;

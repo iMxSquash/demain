@@ -35,9 +35,9 @@ function accountDetail(account: HomeAccountFigures, fill: SavingsFill | null): A
 }
 
 /**
- * Whether an amount is too wide for the display sizes: "114 353,94 €" still fits the narrowest
- * screen at full size, one more character does not.
+ * Whether an amount is too wide for the display sizes: "17 743,67 €" still fits the narrowest
+ * screen at full size and stays clear of the mist, "−€227,256.33" does not.
  */
 export function isLongAmount(text: string): boolean {
-  return text.length > 12;
+  return text.length > 11;
 }
