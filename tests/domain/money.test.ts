@@ -7,9 +7,11 @@ import {
   divideRound,
   divideRoundBig,
   formatAmount,
+  formatDisplayAmount,
   formatEditableAmount,
   MoneyParseError,
   parseAmount,
+  splitAmount,
 } from "../../src/domain/money";
 
 describe("divideRound", () => {
@@ -388,5 +390,60 @@ describe("currencySymbol", () => {
 
   it("falls back to the code when the locale has no symbol", () => {
     expect(currencySymbol("CHF", "en")).toBe("CHF");
+  });
+});
+
+describe("splitAmount", () => {
+  it("sets the decimals and the currency apart, after the units in French", () => {
+    expect(splitAmount(1_248_236, "EUR", "fr")).toEqual([
+      { text: "12\u202f482", isMinor: false },
+      { text: ",36\u00a0€", isMinor: true },
+    ]);
+  });
+
+  it("sets the decimals and the currency apart, around the units in English", () => {
+    expect(splitAmount(1_248_236, "EUR", "en")).toEqual([
+      { text: "€", isMinor: true },
+      { text: "12,482", isMinor: false },
+      { text: ".36", isMinor: true },
+    ]);
+  });
+
+  it("keeps a true minus sign with the units", () => {
+    expect(splitAmount(-5, "EUR", "fr")).toEqual([
+      { text: "\u22120", isMinor: false },
+      { text: ",05\u00a0€", isMinor: true },
+    ]);
+  });
+
+  it("writes every digit of the largest safe integer", () => {
+    expect(formatDisplayAmount(Number.MAX_SAFE_INTEGER, "EUR", "en")).toBe(
+      "€90,071,992,547,409.91",
+    );
+  });
+
+  it("has no decimals in a currency without minor unit", () => {
+    expect(splitAmount(1234, "JPY", "en")).toEqual([
+      { text: "¥", isMinor: true },
+      { text: "1,234", isMinor: false },
+    ]);
+  });
+
+  it("rejects an amount that is not a safe integer", () => {
+    expect(() => splitAmount(1.5, "EUR", "fr")).toThrow(RangeError);
+  });
+});
+
+describe("formatDisplayAmount", () => {
+  it.each([
+    [214_000, "+2\u202f140,00\u00a0€"],
+    [-158_658, "\u22121\u202f586,58\u00a0€"],
+    [0, "0,00\u00a0€"],
+  ])("signs the move of money %i", (amount, expected) => {
+    expect(formatDisplayAmount(amount, "EUR", "fr", "exceptZero")).toBe(expected);
+  });
+
+  it("leaves a positive balance without sign", () => {
+    expect(formatDisplayAmount(231_842, "EUR", "en")).toBe("€2,318.42");
   });
 });
