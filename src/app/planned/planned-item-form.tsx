@@ -8,13 +8,13 @@ import { Checkbox } from "../../components/checkbox";
 import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
-import { AmountInput } from "../amount-input";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { DraftTextInput } from "../draft-text-input";
 import { KindSegments } from "../transactions/kind-segments";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { AmountModeFields } from "./amount-mode-fields";
+import { PlannedAmountField } from "./planned-amount-field";
 import { MatchingFields, ProvisionMatchingNote } from "./matching-fields";
 import {
   BUSINESS_DAY_RULES,
@@ -173,7 +173,7 @@ export function PlannedItemForm({
         ref={formRef}
         action={formAction}
         noValidate
-        className="grid gap-4 @min-[640px]:grid-cols-2"
+        className="grid gap-5 @min-[640px]:grid-cols-2"
       >
         <div className={FULL_WIDTH_CLASS}>
           <FormField {...fieldProps("name", t("name"))} hint={t("nameHint")}>
@@ -301,12 +301,12 @@ export function PlannedItemForm({
           />
         </div>
 
-        <FormField
-          {...fieldProps("amount", isRolling ? t("startingEstimate") : t("amount"))}
-          hint={isRolling ? `${t("amountHint")} ${t("startingEstimateHint")}` : t("amountHint")}
-        >
-          <AmountInput {...controlProps("amount")} className={CONTROL_CLASS} required />
-        </FormField>
+        <PlannedAmountField
+          id="amount"
+          defaultValue={values.amount}
+          error={errorOf("amount")}
+          isRolling={isRolling}
+        />
 
         {isProvisionOffered ? (
           <div className={FULL_WIDTH_CLASS}>

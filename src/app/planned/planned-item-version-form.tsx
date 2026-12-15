@@ -8,11 +8,11 @@ import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
-import { AmountInput } from "../amount-input";
 import { DraftTextInput } from "../draft-text-input";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { AmountModeFields } from "./amount-mode-fields";
+import { PlannedAmountField } from "./planned-amount-field";
 import {
   BUSINESS_DAY_RULES,
   ONCE,
@@ -94,7 +94,7 @@ export function PlannedItemVersionForm({
   const hasOwnControl = state?.field !== undefined && !(isOneOff && state.field === "repetition");
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="flex max-w-md flex-col gap-4">
+    <form ref={formRef} action={formAction} noValidate className="flex max-w-md flex-col gap-5">
       <FormField
         {...fieldProps("effectiveFrom", versionT("effectiveFrom"))}
         hint={versionT("effectiveFromHint")}
@@ -166,12 +166,12 @@ export function PlannedItemVersionForm({
         windowError={state?.field === "averageWindow" ? state.message : undefined}
       />
 
-      <FormField
-        {...fieldProps("amount", isRolling ? t("startingEstimate") : t("amount"))}
-        hint={isRolling ? `${t("amountHint")} ${t("startingEstimateHint")}` : t("amountHint")}
-      >
-        <AmountInput {...controlProps("amount")} className={CONTROL_CLASS} required />
-      </FormField>
+      <PlannedAmountField
+        id={ID_OF.amount}
+        defaultValue={values.amount}
+        error={state?.field === "amount" ? state.message : undefined}
+        isRolling={isRolling}
+      />
 
       {/* A refusal that no control shows, such as a failed save, is told above the button. */}
       {state !== null && !hasOwnControl ? (

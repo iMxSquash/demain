@@ -66,7 +66,7 @@ export function DownloadForm({
   }
 
   return (
-    <form onSubmit={download} className="flex max-w-md flex-col gap-4" noValidate>
+    <form onSubmit={download} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField
         id={passwordId}
         label={passwordLabel}

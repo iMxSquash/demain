@@ -34,6 +34,7 @@ describe("Checkbox", () => {
 
     expect(markup).toContain('type="checkbox"');
     expect(markup).toContain("size-5");
+    expect(markup).toContain("rounded-checkbox border-[1.5px] border-border-control");
     expect(markup).toMatch(/^<label[^>]*>.*<input/);
   });
 
@@ -62,8 +63,8 @@ describe("Checkbox", () => {
   it("marks a disabled box with colours, never with opacity", () => {
     const markup = render(createElement(Checkbox, { name: "x", label: "L", disabled: true }));
 
-    expect(markup).toContain("disabled:bg-surface-sunken");
-    expect(markup).toContain("disabled:border-divider");
+    expect(markup).toContain("disabled:bg-transparent");
+    expect(markup).toContain("disabled:border-border-glass");
     expect(markup).not.toContain("opacity-50");
   });
 });
@@ -81,7 +82,7 @@ describe("FileInput", () => {
   });
 
   it("shows a Choose a file button that is the label of the input", () => {
-    expect(markup).toMatch(/<label[^>]*for="file"[^>]*>Choose a file<\/label>/);
+    expect(markup).toMatch(/<label[^>]*for="file"[^>]*><svg.*<\/svg>Choose a file<\/label>/);
     expect(markup).toContain("bg-control");
     expect(markup).toContain("min-h-11");
   });
@@ -92,7 +93,7 @@ describe("FileInput", () => {
   });
 
   it("says that no file is chosen next to the button", () => {
-    expect(markup).toContain("No file chosen");
+    expect(markup).toMatch(/text-caption text-text-muted"[^>]*>No file chosen/);
   });
 
   it("passes the field links to the input", () => {

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 
 import { Button } from "../../components/button";
+import { FIELD_LABEL_CLASS } from "../form-field";
 import { linkReviewAssertions, type AssertionLinkSnapshot } from "../../domain/import-assertions";
 import {
   choicesForShortfalls,
@@ -273,9 +274,11 @@ function ReviewBody({
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={accountSelectId}>{t("receivingAccount")}</label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={accountSelectId} className={FIELD_LABEL_CLASS}>
+            {t("receivingAccount")}
+          </label>
           <Select
             id={accountSelectId}
             ref={accountSelectRef}
@@ -290,12 +293,14 @@ function ReviewBody({
               </option>
             ))}
           </Select>
-          <p id={accountHintId} className="text-caption">
+          <p id={accountHintId} className="text-caption text-text-muted">
             {t("receivingAccountHint")}
           </p>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={savingsSelectId}>{t("savingsAccount")}</label>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={savingsSelectId} className={FIELD_LABEL_CLASS}>
+            {t("savingsAccount")}
+          </label>
           <Select
             id={savingsSelectId}
             value={savingsAccountId ?? ""}
@@ -315,14 +320,14 @@ function ReviewBody({
               </option>
             ))}
           </Select>
-          <p id={savingsHintId} className="text-caption">
+          <p id={savingsHintId} className="text-caption text-text-muted">
             {t("savingsAccountHint")}
           </p>
         </div>
       </div>
 
       {state.files.length < 2 ? null : (
-        <section aria-labelledby={orderHeadingId} className="flex flex-col gap-1">
+        <section aria-labelledby={orderHeadingId} className="flex flex-col gap-1.5">
           <h2 id={orderHeadingId} className="font-medium">
             {t("order.heading")}
           </h2>

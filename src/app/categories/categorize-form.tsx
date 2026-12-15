@@ -7,7 +7,7 @@ import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { Disclosure } from "../../components/disclosure";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
-import { CONTROL_CLASS } from "../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { CategorizeState } from "./category-form-data";
 import { Select } from "../../components/select";
@@ -29,7 +29,6 @@ export function CategorizeForm({
 }: CategorizeFormProps) {
   const t = useTranslations("categories");
   const rules = useTranslations("rules");
-  const common = useTranslations("common");
   const [state, formAction, isPending] = useActionState(action, null);
   const formRef = useFocusFirstError(state);
   const selectId = `${idPrefix}-category`;
@@ -70,40 +69,44 @@ export function CategorizeForm({
         </Button>
       </div>
       <Disclosure summary={t("ruleSummary")} open={state?.field === "rule"}>
-        <div className="flex flex-col gap-2 py-1">
+        <div className="flex flex-col gap-5 py-1">
           <Checkbox
             name="createRule"
             defaultChecked={state?.values?.createRule ?? false}
             label={t("ruleCreate")}
           />
-          <label htmlFor={operatorId}>{rules("operator")}</label>
-          <Select
-            id={operatorId}
-            name="ruleOperator"
-            defaultValue={state?.values?.ruleOperator ?? "contains"}
-          >
-            {RULE_OPERATORS.map((operator) => (
-              <option key={operator} value={operator}>
-                {rules(`operators.${operator}`)}
-              </option>
-            ))}
-          </Select>
-          <label htmlFor={valueId}>{rules("value")}</label>
-          <input
-            id={valueId}
-            name="ruleValue"
-            defaultValue={state?.values?.ruleValue ?? transactionLabel}
-            className={CONTROL_CLASS}
-            aria-invalid={state?.field === "rule" ? true : undefined}
-            aria-describedby={state?.field === "rule" ? errorId : undefined}
-          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={operatorId} className={FIELD_LABEL_CLASS}>
+              {rules("operator")}
+            </label>
+            <Select
+              id={operatorId}
+              name="ruleOperator"
+              defaultValue={state?.values?.ruleOperator ?? "contains"}
+            >
+              {RULE_OPERATORS.map((operator) => (
+                <option key={operator} value={operator}>
+                  {rules(`operators.${operator}`)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={valueId} className={FIELD_LABEL_CLASS}>
+              {rules("value")}
+            </label>
+            <input
+              id={valueId}
+              name="ruleValue"
+              defaultValue={state?.values?.ruleValue ?? transactionLabel}
+              className={CONTROL_CLASS}
+              aria-invalid={state?.field === "rule" ? true : undefined}
+              aria-describedby={state?.field === "rule" ? errorId : undefined}
+            />
+          </div>
         </div>
       </Disclosure>
-      {state ? (
-        <p id={errorId} role="alert" className="font-medium text-negative">
-          {common("error", { message: state.message })}
-        </p>
-      ) : null}
+      {state ? <FieldError id={errorId} message={state.message} /> : null}
     </form>
   );
 }

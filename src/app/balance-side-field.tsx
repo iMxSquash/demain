@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { BALANCE_SIDES, type BalanceSide } from "../domain/amount-syntax";
+import { FIELD_LABEL_CLASS, FieldError } from "./form-field";
 
 interface BalanceSideFieldProps {
   /** The name of the radios, posted with the form. */
@@ -18,28 +19,31 @@ interface BalanceSideFieldProps {
  */
 export function BalanceSideField({ name, value, error }: BalanceSideFieldProps) {
   const t = useTranslations("common.balanceSide");
-  const common = useTranslations("common");
+  const errorId = `${name}-error`;
   const current: BalanceSide = value === "debit" ? "debit" : "credit";
 
   return (
     // The key remounts the radios: React does not re-apply a changed defaultChecked after the
     // form reset that follows an action (same reason as ThemeSwitcher).
-    <fieldset key={current} className="flex flex-col gap-1">
-      <legend className="mb-1 text-caption font-medium text-text">{t("legend")}</legend>
+    <fieldset key={current} className="flex flex-col gap-1.5">
+      <legend className={`mb-1.5 ${FIELD_LABEL_CLASS}`}>{t("legend")}</legend>
       {/* A utility class, not an inline style: the CSP forbids style attributes. */}
       <div className="segmented self-start [--n:2]">
         {BALANCE_SIDES.map((side) => (
           <label key={side}>
-            <input type="radio" name={name} value={side} defaultChecked={side === current} />
+            <input
+              type="radio"
+              name={name}
+              value={side}
+              defaultChecked={side === current}
+              aria-describedby={error ? errorId : undefined}
+              aria-invalid={error && side === current ? true : undefined}
+            />
             {t(side)}
           </label>
         ))}
       </div>
-      {error ? (
-        <p role="alert" className="text-caption font-medium text-negative">
-          {common("error", { message: error })}
-        </p>
-      ) : null}
+      {error ? <FieldError id={errorId} message={error} /> : null}
     </fieldset>
   );
 }

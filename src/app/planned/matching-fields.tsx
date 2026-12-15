@@ -6,7 +6,7 @@ import { Disclosure } from "../../components/disclosure";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { isTolerancePercentDraft } from "../../domain/planned-item";
 import { DraftTextInput } from "../draft-text-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FormField } from "../form-field";
 
 interface MatchingFieldsProps {
   windowDays: string;
@@ -30,7 +30,7 @@ export function MatchingFields({
 
   return (
     <Disclosure summary={t("matching")} open={hasError || undefined}>
-      <div className="grid gap-4 pt-2 @min-[640px]:grid-cols-2">
+      <div className="grid gap-5 pt-2 @min-[640px]:grid-cols-2">
         <FormField
           id="matchWindowDays"
           label={t("windowDays")}
@@ -73,8 +73,8 @@ export function ProvisionMatchingNote() {
   const t = useTranslations("planned.form");
 
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-caption font-medium text-text">{t("matching")}</p>
+    <div className="flex flex-col gap-1.5">
+      <p className={FIELD_LABEL_CLASS}>{t("matching")}</p>
       <p className="text-caption text-text-muted">{t("provisionMatchingNote")}</p>
     </div>
   );

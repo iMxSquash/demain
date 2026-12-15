@@ -22,7 +22,7 @@ export function ReferenceCurrencyForm({ action, currentCurrency }: ReferenceCurr
   const formRef = useFocusFirstError(state);
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField
         id="currency"
         label={t("referenceLabel")}

@@ -56,7 +56,7 @@ export function AccountForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField {...fieldProps("name", t("form.name"))}>
         <input
           {...controlProps("name")}
@@ -95,7 +95,7 @@ export function AccountForm({
       </FormField>
 
       <FormField {...fieldProps("openingBalance", t("form.openingBalance"))}>
-        <AmountInput {...controlProps("openingBalance")} className={CONTROL_CLASS} required />
+        <AmountInput {...controlProps("openingBalance")} required />
       </FormField>
 
       <BalanceSideField
@@ -109,7 +109,7 @@ export function AccountForm({
         optional
         hint={t("form.depositCeilingHint")}
       >
-        <AmountInput {...controlProps("depositCeiling")} className={CONTROL_CLASS} />
+        <AmountInput {...controlProps("depositCeiling")} />
       </FormField>
 
       <FormField {...fieldProps("overflowAccountId", t("form.overflowAccount"))} optional>

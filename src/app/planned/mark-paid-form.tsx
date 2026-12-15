@@ -1,12 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
 import { AmountInput } from "../amount-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { FieldError, FormField } from "../form-field";
 import { SurplusStep } from "../transactions/surplus-step";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { markOccurrencePaidAction } from "./actions";
@@ -95,15 +94,6 @@ function useFocusOnCancel(
   }, [state, buttonRef]);
 }
 
-function RefusalMessage({ message }: { message: string }) {
-  const common = useTranslations("common");
-  return (
-    <p role="alert" className="text-caption font-medium text-negative">
-      {common("error", { message })}
-    </p>
-  );
-}
-
 /** A refusal that no visible field explains: a chosen surplus account, or a planned value. */
 function Refusal({
   state,
@@ -114,7 +104,7 @@ function Refusal({
 }) {
   if (state?.status !== "error" || state.field === undefined || visibleFields.includes(state.field))
     return null;
-  return <RefusalMessage message={state.message} />;
+  return <FieldError message={state.message} />;
 }
 
 const CARD_FIELDS = ["date", "amount"] as const;
@@ -167,7 +157,7 @@ export function MarkPaidCardForm({
       ref={formRef}
       action={formAction}
       noValidate
-      className="grid grid-cols-1 items-end gap-4 rounded-card bg-surface p-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_192px]"
+      className="grid grid-cols-1 items-end gap-5 rounded-card bg-surface p-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_192px]"
     >
       <TargetFields itemId={itemId} nominalDate={nominalDate} />
       <div className="self-center">{children}</div>
@@ -185,7 +175,6 @@ export function MarkPaidCardForm({
           name="amount"
           aria-label={`${amountLabel} ${fieldSubject}`}
           defaultValue={values.amount}
-          className={`${CONTROL_CLASS} text-right`}
         />
       </FormField>
       <div className={state?.status === "surplus" ? "col-span-full" : undefined}>

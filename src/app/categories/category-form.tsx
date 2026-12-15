@@ -68,7 +68,7 @@ export function CategoryForm({
   }));
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField id="name" label={t("name")} error={nameError}>
         <input
           id="name"

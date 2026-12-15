@@ -51,7 +51,7 @@ export function PlannedItemDetailsForm({
       ref={formRef}
       action={formAction}
       noValidate
-      className="@container flex max-w-md flex-col gap-4"
+      className="@container flex max-w-md flex-col gap-5"
     >
       <FormField id="name" label={t("form.name")} error={errorOf("name")}>
         <input

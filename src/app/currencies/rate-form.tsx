@@ -30,7 +30,7 @@ export function RateForm({ action, initialValues }: RateFormProps) {
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField id="date" label={t("form.date")} error={errorOf("date")}>
         <DatePicker {...controlProps("date")} required />
       </FormField>

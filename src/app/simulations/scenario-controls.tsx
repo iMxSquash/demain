@@ -53,7 +53,7 @@ export function NewScenarioForm() {
       ref={formRef}
       action={formAction}
       noValidate
-      className="grid gap-4 rounded-card bg-surface p-4 @min-[640px]:grid-cols-[minmax(0,1fr)_auto] @min-[640px]:items-end @min-[640px]:p-6"
+      className="grid gap-5 rounded-card bg-surface p-4 @min-[640px]:grid-cols-[minmax(0,1fr)_auto] @min-[640px]:items-end @min-[640px]:p-6"
     >
       <FormField
         id="new-scenario"
@@ -139,7 +139,7 @@ function RenameForm({ id, name, onDone }: { id: number; name: string; onDone: ()
   const fieldId = `rename-scenario-${id}`;
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-5">
       <FormField
         id={fieldId}
         label={t("renameField")}

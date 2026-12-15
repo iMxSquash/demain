@@ -6,10 +6,11 @@ import { useState, type AriaAttributes } from "react";
 
 import { Icon } from "../components/icon";
 import { roundButtonClass } from "../components/round-button";
-import { CONTROL_CLASS } from "./form-field";
+import { CONTROL_BOX_CLASS } from "./form-field";
 
-// The 44 px button sits 2 px inside the 48 px control (DESIGN section 9): 50 px keeps the text clear of it.
-const PADDING_CLASS = "pr-[50px]";
+// The 44 px button sits 2 px inside the 48 px control (DESIGN.md section 25, "Fields"): 52 px on the
+// right keeps the text clear of it, 1 px less under the thicker invalid border.
+const PADDING_CLASS = "pr-13 aria-[invalid=true]:pr-12.75";
 
 interface PasswordInputProps {
   id: string;
@@ -39,7 +40,7 @@ export function PasswordInput({ id, ...inputProps }: PasswordInputProps) {
         // The value is a credential: never kept across a failed submit.
         defaultValue=""
         spellCheck={false}
-        className={`${CONTROL_CLASS} ${PADDING_CLASS}`}
+        className={`${CONTROL_BOX_CLASS} ${PADDING_CLASS}`}
         {...inputProps}
       />
       <button

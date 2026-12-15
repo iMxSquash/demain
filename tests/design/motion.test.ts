@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { MOTION, resolveMotion } from "../../src/app/motion";
+import { MOTION, overlayMotion, resolveMotion } from "../../src/app/motion";
 
 const TOKENS_CSS = readFileSync("src/app/tokens.css", "utf8");
 const MS_PER_SECOND = 1000;
@@ -93,5 +93,27 @@ describe("resolveMotion", () => {
 
   it("keeps the easings when motion is reduced, since a zero duration ignores them", () => {
     expect(resolveMotion(true).ease).toEqual(MOTION.ease);
+  });
+});
+
+describe("overlayMotion", () => {
+  it("settles in with the enter tokens and leaves with the exit tokens", () => {
+    expect(overlayMotion(MOTION)).toEqual({
+      animate: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: MOTION.duration.enter, ease: MOTION.ease.enter },
+      },
+      exit: {
+        opacity: 0,
+        transition: { duration: MOTION.duration.exit, ease: MOTION.ease.exit },
+      },
+    });
+  });
+
+  it("takes no time when motion is reduced", () => {
+    const { animate, exit } = overlayMotion(resolveMotion(true));
+
+    expect([animate.transition.duration, exit.transition.duration]).toEqual([0, 0]);
   });
 });

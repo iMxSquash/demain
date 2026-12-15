@@ -15,6 +15,7 @@ import {
 
 import { Icon } from "../../components/icon";
 import { roundButtonClass } from "../../components/round-button";
+import { overlayMotion } from "../motion";
 import { useMotion } from "../motion-provider";
 import { FLASH_COOKIE, type FlashKind } from "./flash-codec";
 
@@ -63,19 +64,8 @@ function ToastItem({ notice, isRenderedByServer, onDismiss }: ToastItemProps) {
       // paint. Giving it a Motion target would write that target in a style attribute, which the
       // content security policy blocks, so Motion only animates the toasts that the browser adds (ADR-020).
       initial={{ opacity: 0, y: motion.offset.rise }}
-      animate={
-        isRenderedByServer
-          ? undefined
-          : {
-              opacity: 1,
-              y: 0,
-              transition: { duration: motion.duration.enter, ease: motion.ease.enter },
-            }
-      }
-      exit={{
-        opacity: 0,
-        transition: { duration: motion.duration.exit, ease: motion.ease.exit },
-      }}
+      animate={isRenderedByServer ? undefined : overlayMotion(motion).animate}
+      exit={overlayMotion(motion).exit}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}

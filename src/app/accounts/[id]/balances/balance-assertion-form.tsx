@@ -45,7 +45,7 @@ export function BalanceAssertionForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       {accounts === undefined ? null : (
         <FormField id="accountId" label={t("form.account")} error={errorOf("accountId")}>
           <Select {...controlProps("accountId")} required>
@@ -64,7 +64,7 @@ export function BalanceAssertionForm({
       </FormField>
 
       <FormField id="amount" label={t("form.amount")} error={errorOf("amount")}>
-        <AmountInput {...controlProps("amount")} className={CONTROL_CLASS} required />
+        <AmountInput {...controlProps("amount")} required />
       </FormField>
 
       <BalanceSideField name="side" value={values.side} error={errorOf("side")} />

@@ -5,7 +5,12 @@ import { useId, useState, useTransition } from "react";
 
 import { Button } from "../../components/button";
 import { BalanceSideField } from "../balance-side-field";
-import { CONTROL_CLASS } from "../form-field";
+import {
+  AMOUNT_CONTROL_CLASS,
+  FIELD_ERROR_CLASS,
+  FIELD_LABEL_CLASS,
+  FieldErrorContent,
+} from "../form-field";
 import { formatCalendarDate } from "../../i18n/dates";
 import { checkBatchBalanceAction, recordBatchBalanceAssertionAction } from "./checks-actions";
 import type { BalanceCheckState } from "./import-form-data";
@@ -64,47 +69,55 @@ export function BalanceCheckPanel({ batchId, endDate }: { batchId: number; endDa
           event.preventDefault();
           run(checkBatchBalanceAction, event.currentTarget, "checking", "failed");
         }}
-        className="flex w-full flex-col items-start gap-2"
+        className="flex w-full flex-col items-start gap-5"
       >
-        <label htmlFor={inputId}>{t("label", { date: formatCalendarDate(endDate, locale) })}</label>
-        <p id={hintId}>{t("hint")}</p>
-        <input
-          id={inputId}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={text}
-          onChange={(event) => setText(event.currentTarget.value)}
-          aria-invalid={isError}
-          aria-describedby={isError ? `${hintId} ${resultId}` : hintId}
-          className={`${CONTROL_CLASS} max-w-xs`}
-        />
+        <div className="flex w-full flex-col gap-1.5">
+          <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
+            {t("label", { date: formatCalendarDate(endDate, locale) })}
+          </label>
+          <p id={hintId} className="text-caption text-text-muted">
+            {t("hint")}
+          </p>
+          <input
+            id={inputId}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            onChange={(event) => setText(event.currentTarget.value)}
+            aria-invalid={isError}
+            aria-describedby={isError ? `${hintId} ${resultId}` : hintId}
+            className={`${AMOUNT_CONTROL_CLASS} max-w-xs`}
+          />
+        </div>
         <BalanceSideField name={SIDE_FIELD} value="credit" />
-        <Button type="submit" variant="secondary" pending={isPending}>
-          {t("submit")}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={text.trim() === ""}
-          pending={isPending}
-          onClick={(event) =>
-            run(
-              recordBatchBalanceAssertionAction,
-              event.currentTarget.form,
-              "recording",
-              "recordFailed",
-            )
-          }
-        >
-          {t("record")}
-        </Button>
+        <div className="flex flex-col items-start gap-2">
+          <Button type="submit" variant="secondary" pending={isPending}>
+            {t("submit")}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={text.trim() === ""}
+            pending={isPending}
+            onClick={(event) =>
+              run(
+                recordBatchBalanceAssertionAction,
+                event.currentTarget.form,
+                "recording",
+                "recordFailed",
+              )
+            }
+          >
+            {t("record")}
+          </Button>
+        </div>
       </form>
       <div role="status">
         {isPending ? <p>{t(pendingKey)}</p> : null}
         {result === null || isPending ? null : (
-          <p id={resultId} className="font-medium">
-            {result.message}
+          <p id={resultId} className={isError ? FIELD_ERROR_CLASS : "font-medium"}>
+            {isError ? <FieldErrorContent message={result.message} /> : result.message}
           </p>
         )}
       </div>
