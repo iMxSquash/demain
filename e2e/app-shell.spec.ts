@@ -1,4 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+import { requireBox } from "./layout";
 
 const WIDTHS = [375, 768, 961, 1024, 1280, 1440] as const;
 const WIDE_ITEMS = [
@@ -20,12 +22,6 @@ const amountsButton = (page: Page) => banner(page).getByRole("button", { name: "
 const themeButton = (page: Page) => banner(page).getByRole("button", { name: "Dark theme" });
 const bannerSettings = (page: Page) => banner(page).getByRole("link", { name: "Settings" });
 const addLink = (page: Page) => banner(page).getByRole("link", { name: "Add transaction" });
-
-async function requireBox(locator: Locator) {
-  const box = await locator.boundingBox();
-  expect(box).not.toBeNull();
-  return box!;
-}
 
 async function pageFadeStyle(page: Page) {
   // Template renders one wrapper div directly inside #content, wrapping <main>.
