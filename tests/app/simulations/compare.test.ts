@@ -2,14 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import Link from "next/link";
-import {
-  createElement,
-  isValidElement,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,7 +27,6 @@ import {
   unplacedByAccount,
 } from "../../../src/app/simulations/compare/view";
 import { BarChart } from "../../../src/charts/bar-chart";
-import { Amount } from "../../../src/components/amount";
 import { SimulationChart } from "../../../src/charts/simulation-chart";
 import { lastCompleteMonth } from "../../../src/domain/synthesis";
 import { loadMessages } from "../../../src/i18n/message-files";
@@ -44,6 +36,7 @@ import { addModification, createScenario } from "../../../src/ledger/scenarios";
 import { getComparison } from "../../../src/ledger/simulation";
 import { getMonthlySynthesis } from "../../../src/ledger/synthesis";
 import { migrateDatabase, openDatabase, type AppDatabase } from "../../../src/storage/database";
+import { renderPage } from "../render-page";
 
 const TODAY = "2026-12-07";
 
@@ -532,36 +525,6 @@ describe("the diagrams 2 and 3 of the comparison", () => {
   });
 });
 
-type AnyComponent = (props: Record<string, unknown>) => ReactNode | Promise<ReactNode>;
-
-// A client component with hooks cannot be called as a function by `resolve`: React renders it.
-const RENDERED_BY_REACT: readonly unknown[] = [
-  CompareForm,
-  SimulationChart,
-  BarChart,
-  Link,
-  Amount,
-];
-
-/** Server components are async: resolve them down to plain elements before rendering to a string. */
-async function resolve(node: ReactNode): Promise<ReactNode> {
-  if (Array.isArray(node)) return Promise.all(node.map(resolve));
-  if (!isValidElement(node)) return node;
-  const element = node as ReactElement<{ children?: ReactNode }>;
-  if (typeof element.type === "function" && !RENDERED_BY_REACT.includes(element.type)) {
-    return resolve(await (element.type as AnyComponent)(element.props));
-  }
-  const children = element.props.children;
-  if (children === undefined) return element;
-  const resolved = await resolve(children);
-  // Spread, so React reads the children as written and asks no key of them.
-  return createElement(
-    element.type,
-    { ...element.props, key: element.key },
-    ...(Array.isArray(resolved) ? resolved : [resolved]),
-  );
-}
-
 describe("the comparison page", () => {
   let dataDir: string;
   let ids: { sofa: number; nothing: number };
@@ -583,17 +546,12 @@ describe("the comparison page", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
-  async function renderPage(query: Record<string, string | string[]>): Promise<string> {
-    const page = await resolve(await ComparePage({ searchParams: Promise.resolve(query) }));
-    return renderToStaticMarkup(
-      createElement(
-        NextIntlClientProvider,
-        { locale: "en", timeZone: "UTC", messages: loadMessages("en") } as ComponentProps<
-          typeof NextIntlClientProvider
-        >,
-        page,
-      ),
-    );
+  async function renderCompare(query: Record<string, string | string[]>): Promise<string> {
+    return renderPage(await ComparePage({ searchParams: Promise.resolve(query) }), [
+      CompareForm,
+      SimulationChart,
+      BarChart,
+    ]);
   }
 
   /** The markup of the table region with this name. */
@@ -606,7 +564,7 @@ describe("the comparison page", () => {
   const query = () => ({ s: [String(ids.sofa), String(ids.nothing)], h: "12" });
 
   it("the comparison shows the four diagrams, each with its table", async () => {
-    const html = await renderPage(query());
+    const html = await renderCompare(query());
 
     const headings = [
       "Month-end balances",
@@ -635,7 +593,7 @@ describe("the comparison page", () => {
   });
 
   it("the tables list every simulation of the comparison", async () => {
-    const html = await renderPage({ ...query(), bars: String(ids.sofa) });
+    const html = await renderCompare({ ...query(), bars: String(ids.sofa) });
 
     for (const label of [
       "Income and expenses per month in EUR, one column group per simulation",
@@ -649,7 +607,7 @@ describe("the comparison page", () => {
   });
 
   it("shows the simulation chosen in the selector alone, keeping the comparison", async () => {
-    const html = await renderPage({ ...query(), bars: String(ids.sofa) });
+    const html = await renderCompare({ ...query(), bars: String(ids.sofa) });
 
     expect(html).toContain(
       "Income above zero, filled. Expenses below zero, hatched. A tick: the same month in the constant pace.",
@@ -662,7 +620,7 @@ describe("the comparison page", () => {
   });
 
   it("shows every simulation for a bars value that is not compared", async () => {
-    const html = await renderPage({ ...query(), bars: "999" });
+    const html = await renderCompare({ ...query(), bars: "999" });
 
     expect(html).toContain("Income above zero, expenses below.");
     expect(html).toMatch(/<a aria-current="true"[^>]*href="[^"]*h=12#compare-income-expenses"/);

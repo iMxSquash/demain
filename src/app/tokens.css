@@ -157,6 +157,8 @@
   --mist-rose: light-dark(oklch(0.82 0.08 345), #f2cee1);
   --mist-peach: light-dark(oklch(0.8 0.11 52), #f1b28d);
   --mist-opacity: 0.75;
+  /* From 761 to 960 px the mist sits under the balance: text over it keeps its contrast (DESIGN.md section 22) */
+  --mist-medium-opacity: 0.4;
   --mist-mobile-opacity: 0.6;
   /* Category marks (DESIGN section 22): the colour key a category carries, drawn as a swatch
      next to its name, never alone. */
@@ -198,6 +200,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --mist-opacity: 0.8;
+    --mist-medium-opacity: 0.18;
     --mist-mobile-opacity: 0.45;
   }
 }
@@ -205,6 +208,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --mist-opacity: 0.8;
+  --mist-medium-opacity: 0.18;
   --mist-mobile-opacity: 0.45;
 }
 

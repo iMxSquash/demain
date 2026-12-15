@@ -29,7 +29,7 @@ function valuesOf(text: string): string[] {
 }
 
 function pluralsOf(text: string): string[] {
-  return [...text.matchAll(/\{(\w+),\s*plural,/g)].map((m) => m[1] ?? "");
+  return [...text.matchAll(/\{(\w+),\s*(?:plural|selectordinal),/g)].map((m) => m[1] ?? "");
 }
 
 // A plural argument needs a number; any other value is shown as `[name]`.
