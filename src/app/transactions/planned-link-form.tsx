@@ -31,7 +31,7 @@ export function PlannedLinkForm({ action, options }: PlannedLinkFormProps) {
   }, null);
 
   return (
-    <form action={formAction} className="flex max-w-md flex-col gap-4">
+    <form action={formAction} className="flex max-w-md flex-col gap-5">
       <FormField id="planned-link-occurrence" label={t("selectLabel")} hint={t("selectHint")}>
         <Select id="planned-link-occurrence" name={OCCURRENCE_FIELD} defaultValue={options[0]?.key}>
           {options.map((option) => (

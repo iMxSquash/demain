@@ -76,6 +76,8 @@
   --radius-capsule: 16px; /* the floating capsule */
   --radius-tile: 20%; /* app-icon tile, 12:59, 13:19 */
   --radius-pill: 999px; /* pills, chips, segmented controls, 01, 07:32, 13:19 */
+  --radius-option: 10px; /* an option of a list (DESIGN.md section 25) */
+  --radius-checkbox: 6px;
 
   /* ---- Size ---- */
   --target-min: 44px; /* touch target */

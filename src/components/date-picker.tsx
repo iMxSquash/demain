@@ -17,7 +17,13 @@ import {
 } from "react";
 
 import { CONTROL_CLASS } from "../app/form-field";
-import { CHIP_CHOSEN_CLASS, CHIP_FILL_CLASS, CHIP_HOVER_CLASS, CHIP_PILL_SHAPE } from "./chip";
+import {
+  CHIP_CHOSEN_CLASS,
+  CHIP_FILL_CLASS,
+  CHIP_HOVER_CLASS,
+  CHIP_PILL_SHAPE,
+  TODAY_MARK_CLASS,
+} from "./chip";
 import { useMotion } from "../app/motion-provider";
 import { isCalendarDate } from "../domain/account";
 import {
@@ -48,12 +54,14 @@ import { useIsHydrated } from "./use-is-hydrated";
 // so the forms behave the same with and without JavaScript (the same approach as Select, ADR-024).
 
 const DIALOG_WIDTH = 332;
-// Header 44, weekday row 36, six weeks of 44, footer 44, padding 2 x 12 and the borders.
-const DIALOG_HEIGHT = 44 + 36 + 6 * 44 + 44 + 24 + 2;
+// Header 44 and its 4 margin, weekday row 32, six weeks of 44, footer 44 with its rule and 2 x 4
+// around it, padding 2 x 12 and the borders.
+const DIALOG_HEIGHT = 44 + 4 + 32 + 6 * 44 + 44 + 9 + 24 + 2;
 const POPOVER_GAP = 6;
 const VIEWPORT_MARGIN = 16;
 const FOCUSABLE = "button:not([disabled]):not([tabindex='-1'])";
-const DAY_BASE_CLASS = "inline-flex size-11 items-center justify-center rounded-pill tabular-nums";
+const DAY_BASE_CLASS =
+  "relative inline-flex size-11 items-center justify-center rounded-pill text-body tabular-nums";
 
 export interface DatePickerHandle {
   focus: () => void;
@@ -362,7 +370,7 @@ export function DatePicker({
             className={
               chip
                 ? `${CHIP_PILL_SHAPE} ${chip.isChosen ? CHIP_CHOSEN_CLASS : `${CHIP_FILL_CLASS} ${CHIP_HOVER_CLASS}`}`
-                : `${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-2 text-left`
+                : `${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-3 text-left`
             }
           >
             {chip ? (
@@ -373,7 +381,7 @@ export function DatePicker({
             ) : (
               <>
                 <span className="truncate">{shownDate}</span>
-                <span className="inline-flex shrink-0">
+                <span className="inline-flex shrink-0 text-text-muted">
                   <Icon icon={CalendarBlank} />
                 </span>
               </>
@@ -407,9 +415,9 @@ export function DatePicker({
                   transition: { duration: motion.duration.exit, ease: motion.ease.exit },
                 }}
                 onKeyDown={handleDialogKeyDown}
-                className="m-0 inset-auto overflow-visible rounded-control border border-divider bg-surface p-3 text-text shadow-overlay"
+                className="m-0 inset-auto overflow-visible rounded-control border border-border-glass bg-surface-float p-3 text-text"
               >
-                <div className="flex items-center justify-between">
+                <div className="mb-1 flex items-center justify-between">
                   <button
                     type="button"
                     aria-label={t("previousMonth")}
@@ -418,7 +426,7 @@ export function DatePicker({
                   >
                     <Icon icon={CaretLeft} />
                   </button>
-                  <h2 id={titleId} aria-live="polite" className="text-body font-medium">
+                  <h2 id={titleId} aria-live="polite" className="text-body">
                     {formatMonth(viewMonth, locale)}
                   </h2>
                   <button
@@ -438,7 +446,7 @@ export function DatePicker({
                         <div
                           key={weekday}
                           role="columnheader"
-                          className="flex h-9 items-center justify-center text-caption text-text-muted"
+                          className="flex h-8 items-center justify-center text-caption text-text-muted"
                         >
                           <span aria-hidden="true">{formatWeekday(weekday, locale, "short")}</span>
                           <span className="sr-only">{formatWeekday(weekday, locale, "long")}</span>
@@ -468,14 +476,12 @@ export function DatePicker({
                               aria-disabled={isOutside ? true : undefined}
                               aria-label={formatFullCalendarDate(date, locale)}
                               onClick={() => choose(date)}
-                              className={`${DAY_BASE_CLASS} ${
+                              className={`${DAY_BASE_CLASS} ${isToday ? TODAY_MARK_CLASS : ""} ${
                                 isChosen
-                                  ? `bg-primary font-medium text-on-primary ${isOutside ? "line-through" : ""}`
+                                  ? `bg-primary text-on-primary ${isOutside ? "line-through" : ""}`
                                   : isOutside
                                     ? "cursor-not-allowed text-text-muted line-through"
-                                    : isToday
-                                      ? "text-accent ring-[1.5px] ring-inset ring-accent hover:bg-control"
-                                      : "text-text hover:bg-control"
+                                    : "text-text hover-fine:bg-control-fill-hover"
                               }`}
                             >
                               {Number(date.slice(8))}
@@ -487,7 +493,7 @@ export function DatePicker({
                   ))}
                 </div>
                 {isWithinBounds(today, bounds) ? (
-                  <div className="flex justify-center pt-2">
+                  <div className="mt-1 flex justify-center border-t border-divider pt-1">
                     <button
                       type="button"
                       onClick={() => choose(today)}

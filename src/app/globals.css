@@ -57,6 +57,7 @@
   --color-surface: var(--color-surface);
   --color-surface-sunken: var(--color-surface-sunken);
   --color-surface-glass: var(--color-surface-glass);
+  --color-surface-float: var(--color-surface-float);
   --color-glass-hover: var(--color-glass-hover);
   --color-border-glass: var(--color-border-glass);
   --color-control: var(--color-control);
@@ -126,6 +127,8 @@
   --radius-capsule: var(--radius-capsule);
   --radius-tile: var(--radius-tile);
   --radius-pill: var(--radius-pill);
+  --radius-option: var(--radius-option);
+  --radius-checkbox: var(--radius-checkbox);
 
   --shadow-overlay: var(--shadow-overlay);
   --shadow-raised: var(--shadow-raised);

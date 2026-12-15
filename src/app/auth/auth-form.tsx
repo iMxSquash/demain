@@ -34,7 +34,7 @@ export function AuthForm({ action, fields, submitLabel, hidden = {} }: AuthFormP
   const [, formAction, isPending] = useActionState(action, null);
 
   return (
-    <form action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

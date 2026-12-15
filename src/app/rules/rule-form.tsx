@@ -25,7 +25,7 @@ export function RuleForm({ action, accounts, categories }: RuleFormProps) {
   const errorOf = (field: RuleFormField) => (state?.field === field ? state.message : undefined);
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField id="operator" label={t("operator")} error={errorOf("operator")}>
         <Select id="operator" name="operator" defaultValue={values?.operator ?? "contains"}>
           {RULE_OPERATORS.map((operator) => (

@@ -191,7 +191,7 @@ async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
         action={LINK_ROUTE}
         role="search"
         aria-label={t("filtersLabel")}
-        className="mt-6 grid grid-cols-1 items-end gap-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_176px_auto]"
+        className="mt-6 grid grid-cols-1 items-end gap-5 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_176px_auto]"
       >
         <input type="hidden" name="item" value={page.ref.plannedItemId} />
         <input type="hidden" name="date" value={page.ref.nominalDate} />

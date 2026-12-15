@@ -38,7 +38,7 @@ export function EnrollTotpForm({ secret, children }: EnrollTotpFormProps) {
   return (
     <>
       {children}
-      <form action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+      <form action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
         <input type="hidden" name="secret" value={secret} />
         <FormField id="password" label={t("password")}>
           <PasswordInput id="password" name="password" required autoComplete="current-password" />

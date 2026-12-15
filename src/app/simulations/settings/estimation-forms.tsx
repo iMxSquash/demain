@@ -1,6 +1,5 @@
 "use client";
 
-import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -9,11 +8,10 @@ import chartStyles from "../../../charts/simulation-chart.module.css";
 import { Button } from "../../../components/button";
 import { ChoiceChips, type ChipOption } from "../../../components/choice-chips";
 import { EmptyState, Pill } from "../../../components/data-display";
-import { Icon } from "../../../components/icon";
 import { currencySymbol } from "../../../domain/money";
 import { ESTIMATION_WINDOWS, type EstimationWindow } from "../../../domain/variable-estimate";
 import { AmountInput } from "../../amount-input";
-import { CONTROL_CLASS } from "../../form-field";
+import { CONTROL_BOX_CLASS, FIELD_LABEL_CLASS, FieldError } from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import {
   removeEstimateOverrideAction,
@@ -236,7 +234,10 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                     .join(" ");
                   const estimateMuted = row.notEnoughHistory && !row.overridden;
                   const symbol = currencySymbol(row.currency, locale);
-                  const paddingRight = symbol.length > 2 ? "pr-14" : "pr-9";
+                  const paddingRight =
+                    symbol.length > 2
+                      ? "pr-14 aria-[invalid=true]:pr-13.75"
+                      : "pr-11 aria-[invalid=true]:pr-10.75";
 
                   return (
                     <tr
@@ -292,10 +293,10 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                       </td>
 
                       <td className={`block ${TD_CLASS} @min-[640px]:py-2`}>
-                        <div className="flex flex-col gap-1 @min-[640px]:w-34">
+                        <div className="flex flex-col gap-1.5 @min-[640px]:w-34">
                           <label
                             htmlFor={inputId}
-                            className="text-caption font-medium text-text @min-[640px]:sr-only"
+                            className={`${FIELD_LABEL_CLASS} @min-[640px]:sr-only`}
                           >
                             <span className="hidden @min-[640px]:inline">
                               {t("overrideFieldLabel", {
@@ -305,9 +306,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                             </span>
                             <span className="@min-[640px]:hidden">
                               {t("overrideFieldPhoneLabel")}{" "}
-                              <span className="font-regular text-text-muted">
-                                {common("optional")}
-                              </span>
+                              <span className="text-text-muted">{common("optional")}</span>
                               <span className="sr-only">
                                 , {row.account}, {row.category}
                               </span>
@@ -326,25 +325,16 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                               defaultValue={value}
                               aria-describedby={describedBy}
                               aria-invalid={error ? true : undefined}
-                              className={`${CONTROL_CLASS} ${paddingRight} text-right tabular-nums`}
+                              className={`${CONTROL_BOX_CLASS} pl-4 aria-[invalid=true]:pl-3.75 ${paddingRight} text-right tabular-nums`}
                             />
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute top-0 right-3.5 flex h-12 items-center text-text-muted"
+                              className="pointer-events-none absolute top-0 right-4 flex h-12 items-center text-text-muted"
                             >
                               {symbol}
                             </span>
                           </div>
-                          {error ? (
-                            <p
-                              id={errorId}
-                              role="alert"
-                              className="flex items-start gap-2 text-caption font-medium text-negative"
-                            >
-                              <Icon icon={WarningCircle} />
-                              <span>{common("error", { message: error })}</span>
-                            </p>
-                          ) : null}
+                          {error ? <FieldError id={errorId} message={error} /> : null}
                         </div>
                       </td>
 

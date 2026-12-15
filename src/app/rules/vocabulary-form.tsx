@@ -26,7 +26,7 @@ export function VocabularyForm({ action }: VocabularyFormProps) {
   const errorOf = (field: VocabularyField) => (state?.field === field ? state.message : undefined);
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField
         id="vocabulary-word"
         label={t("word")}

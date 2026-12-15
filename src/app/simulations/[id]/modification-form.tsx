@@ -1,6 +1,5 @@
 "use client";
 
-import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import {
@@ -18,7 +17,6 @@ import {
 import chartStyles from "../../../charts/simulation-chart.module.css";
 import { Button, buttonClass } from "../../../components/button";
 import { Checkbox } from "../../../components/checkbox";
-import { Icon } from "../../../components/icon";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { DatePicker } from "../../../components/date-picker";
 import { Select } from "../../../components/select";
@@ -32,7 +30,13 @@ import { formatCalendarDate, formatMonth } from "../../../i18n/dates";
 import { versionScheduleText } from "../../planned/planned-item-view";
 import { AmountInput } from "../../amount-input";
 import { DraftTextInput } from "../../draft-text-input";
-import { CONTROL_CLASS, FormField } from "../../form-field";
+import {
+  AMOUNT_CONTROL_CLASS,
+  CONTROL_CLASS,
+  FIELD_LABEL_CLASS,
+  FieldError,
+  FormField,
+} from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import { formatSpending } from "../settings/estimate-rows";
 import {
@@ -371,7 +375,7 @@ function AmountField({
   const amount = useField(name);
   return (
     <FormField id={name} label={label} hint={hint} error={amount.error}>
-      <AmountInput key={amount.key} {...amount.control} className={CONTROL_CLASS} required />
+      <AmountInput key={amount.key} {...amount.control} className={AMOUNT_CONTROL_CLASS} required />
     </FormField>
   );
 }
@@ -733,15 +737,14 @@ function CurrentEstimate({
 /** Lower or Raise next to the percent: native radios drawn as segments (DESIGN section 8). */
 function DirectionField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
   const t = useTranslations("simulations.editor.form");
-  const common = useTranslations("common");
   const field = useField("direction");
   const errorId = "direction-error";
   // Only a tampered form is refused here: the error goes on the radio the focus moves to.
   const invalidValue = value === "raise" ? "raise" : "lower";
 
   return (
-    <fieldset key={field.key} className="flex flex-col gap-1">
-      <legend className="mb-1 text-caption font-medium text-text">{t("direction")}</legend>
+    <fieldset key={field.key} className="flex flex-col gap-1.5">
+      <legend className={`mb-1.5 ${FIELD_LABEL_CLASS}`}>{t("direction")}</legend>
       <div className="segmented self-start [--n:2]">
         {BUDGET_DIRECTIONS.map((direction) => (
           <label key={direction}>
@@ -758,16 +761,7 @@ function DirectionField({ value, onChange }: { value: string; onChange: (next: s
           </label>
         ))}
       </div>
-      {field.error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="flex items-start gap-2 text-caption font-medium text-negative"
-        >
-          <Icon icon={WarningCircle} />
-          <span>{common("error", { message: field.error })}</span>
-        </p>
-      ) : null}
+      {field.error ? <FieldError id={errorId} message={field.error} /> : null}
     </fieldset>
   );
 }

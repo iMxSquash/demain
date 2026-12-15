@@ -15,7 +15,7 @@ export function RestoreForm() {
   const formId = useId();
 
   return (
-    <form id={formId} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form id={formId} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField id="snapshot" label={t("snapshotFile")} hint={t("snapshotFileHint")}>
         <FileInput id="snapshot" name="snapshot" required />
       </FormField>

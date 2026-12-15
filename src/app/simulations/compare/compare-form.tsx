@@ -13,7 +13,7 @@ import { useIsHydrated } from "../../../components/use-is-hydrated";
 import { customEndBounds, horizonRange, parseHorizon } from "../../../domain/horizon";
 import { MAX_COMPARED_SCENARIOS } from "../../../domain/simulation-comparison";
 import { formatCalendarDate } from "../../../i18n/dates";
-import { FieldError, FormField } from "../../form-field";
+import { FIELD_LABEL_CLASS, FieldError, FormField } from "../../form-field";
 import type { CompareErrorField, CompareFormValues } from "./query";
 
 export const COMPARE_PATH = "/simulations/compare";
@@ -64,14 +64,14 @@ export function CompareForm({ today, drafts, values, errors }: CompareFormProps)
       action={COMPARE_PATH}
       noValidate
       aria-labelledby="compare-form-heading"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
       <h2 id="compare-form-heading" className="text-title font-medium">
         {t("heading")}
       </h2>
       <div className="grid gap-6 @min-[640px]:grid-cols-2 @min-[640px]:gap-4">
         <fieldset className="flex min-w-0 flex-col">
-          <legend className="mb-1 text-caption font-medium text-text">{t("drafts")}</legend>
+          <legend className={`mb-1.5 ${FIELD_LABEL_CLASS}`}>{t("drafts")}</legend>
           <p id={DRAFTS_HINT_ID} className="text-caption text-text-muted">
             {isEnhanced && isFull ? t("draftsFull") : t("draftsHint")}
           </p>

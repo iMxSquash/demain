@@ -6,7 +6,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
 import { AmountInput } from "../amount-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { AMOUNT_CONTROL_CLASS, FormField } from "../form-field";
 import { Modal } from "../modal";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { deleteOccurrenceOverrideAction, saveOccurrenceOverrideAction } from "./actions";
@@ -131,7 +131,7 @@ function OccurrenceChangeForms({
       <p>{t("onlyThis")}</p>
       {isSkipped ? <p className="text-text-muted">{t("skipped")}</p> : null}
 
-      <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-4">
+      <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-5">
         {target}
         <FormField
           id={idOf("overrideDate")}
@@ -157,7 +157,7 @@ function OccurrenceChangeForms({
             id={idOf("overrideAmount")}
             name="overrideAmount"
             defaultValue={values.overrideAmount}
-            className={CONTROL_CLASS}
+            className={AMOUNT_CONTROL_CLASS}
           />
         </FormField>
 

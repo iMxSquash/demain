@@ -8,12 +8,21 @@ import { Icon } from "../components/icon";
 // the invalid one and would otherwise turn the red border ink while the pointer is on it.
 // Read-only uses the attribute, not `read-only:`, which also matches every select, file input
 // and disabled input.
-export const CONTROL_CLASS =
-  "min-h-12 w-full rounded-control border border-border-control bg-control px-3 text-text transition-colors " +
-  "not-aria-[invalid=true]:enabled:hover:border-text not-aria-[invalid=true]:focus-visible:border-text " +
+// The box has no padding: a field with something inside it (the password button, a currency) sets
+// its own, and the invalid border, 1 px thicker, takes that pixel from the padding.
+export const CONTROL_BOX_CLASS =
+  "min-h-12 w-full rounded-control border border-border-control bg-control text-body text-text placeholder:text-text-muted " +
+  "not-aria-[invalid=true]:enabled:hover-fine:border-text not-aria-[invalid=true]:focus-visible:border-text " +
   "aria-[invalid=true]:border-2 aria-[invalid=true]:border-negative " +
   "[&[readonly]]:bg-transparent " +
-  "disabled:cursor-not-allowed disabled:border-divider disabled:bg-surface-sunken disabled:text-text-muted";
+  "disabled:cursor-not-allowed disabled:border-border-glass disabled:bg-transparent disabled:text-text-muted";
+export const CONTROL_CLASS = `${CONTROL_BOX_CLASS} px-4 aria-[invalid=true]:px-3.75`;
+/** The field of an amount: its figures line up on the right. */
+export const AMOUNT_CONTROL_CLASS = `${CONTROL_CLASS} text-right`;
+
+/** The label of a field, or the legend of a group of radios. */
+export const FIELD_LABEL_CLASS = "text-label text-text";
+export const FIELD_ERROR_CLASS = "flex items-start gap-1.5 text-caption text-negative";
 
 interface ControlProps {
   "aria-describedby"?: string;
@@ -34,18 +43,26 @@ interface FormFieldProps {
   children: ReactElement<ControlProps>;
 }
 
-/** The error line of a field or a group, "Error: ...", linked to its control by `id`. */
-export function FieldError({ id, message }: { id: string; message: string }) {
+/** The icon and the words of a field error, for a live region that is already in the page. */
+export function FieldErrorContent({ message }: { message: string }) {
   const t = useTranslations("common");
 
   return (
-    <p
-      id={id}
-      role="alert"
-      className="flex items-start gap-2 text-caption font-medium text-negative"
-    >
-      <Icon icon={WarningCircle} />
+    <>
+      {/* 1 px down: 16 px centred on the 18 px line. */}
+      <span className="mt-px shrink-0">
+        <Icon icon={WarningCircle} size={16} />
+      </span>
       <span>{t("error", { message })}</span>
+    </>
+  );
+}
+
+/** The error line of a field or a group, "Error: ...", linked to its control by `id`. */
+export function FieldError({ id, message }: { id?: string; message: string }) {
+  return (
+    <p id={id} role="alert" className={FIELD_ERROR_CLASS}>
+      <FieldErrorContent message={message} />
     </p>
   );
 }
@@ -85,10 +102,10 @@ export function FormField({
   });
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-caption font-medium text-text"}>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : FIELD_LABEL_CLASS}>
         {label}
-        {optional ? <span className="font-regular text-text-muted"> {t("optional")}</span> : null}
+        {optional ? <span className="text-text-muted"> {t("optional")}</span> : null}
       </label>
       {hint ? (
         <p id={hintId} className="text-caption text-text-muted">

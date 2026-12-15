@@ -135,7 +135,7 @@ export function SummaryBalancesForm({ accounts }: { accounts: AccountOption[] })
       onSubmit={handleSubmit}
       // A preview describes one file and one account: any change makes it stale.
       onChange={() => setState(null)}
-      className="flex max-w-3xl flex-col gap-6"
+      className="flex max-w-3xl flex-col gap-5"
       noValidate
     >
       <FormField

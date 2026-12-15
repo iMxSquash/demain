@@ -1,12 +1,11 @@
 "use client";
 
-import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
 
-import { Icon } from "../components/icon";
 import { checkAmountSyntax, isAmountDraft, stripAmountSpaces } from "../domain/amount-syntax";
 import { type MessageRef, messageRef } from "../domain/message";
+import { FIELD_ERROR_CLASS, FieldErrorContent } from "./form-field";
 
 type AmountInputProps = Omit<
   ComponentPropsWithoutRef<"input">,
@@ -36,7 +35,6 @@ function refusedCharacter(value: string, incoming: string, start: number, end: n
  */
 export function AmountInput({ id, inputMode = "decimal", onBlur, ...rest }: AmountInputProps) {
   const t = useTranslations("feedback");
-  const common = useTranslations("common");
   const inputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const regionId = `${id}-syntax`;
@@ -104,16 +102,10 @@ export function AmountInput({ id, inputMode = "decimal", onBlur, ...rest }: Amou
       <p
         id={regionId}
         aria-live="polite"
-        className={
-          "text-caption not-empty:mt-1 " +
-          (isFlagged ? "flex items-start gap-2 font-medium text-negative" : "text-text-muted")
-        }
+        className={`not-empty:mt-1.5 ${isFlagged ? FIELD_ERROR_CLASS : "text-caption text-text-muted"}`}
       >
         {message === null ? null : isFlagged ? (
-          <>
-            <Icon icon={WarningCircle} />
-            <span>{common("error", { message: t(message.ref.key, message.ref.values) })}</span>
-          </>
+          <FieldErrorContent message={t(message.ref.key, message.ref.values)} />
         ) : (
           t(message.ref.key, message.ref.values)
         )}

@@ -10,7 +10,7 @@ import {
   type OverflowTarget,
 } from "../../domain/import-overflow";
 import { formatAmount } from "../../domain/money";
-import { CONTROL_CLASS } from "../form-field";
+import { CONTROL_CLASS, FieldError } from "../form-field";
 import type { ImportAccountOption } from "./import-form-data";
 import { Select, type SelectHandle } from "../../components/select";
 
@@ -28,19 +28,13 @@ interface DemandCardProps {
  * the error, and the error paragraph the screen reader announces.
  */
 function useFieldError(hintId: string, error: string | null) {
-  const common = useTranslations("common");
   const errorId = useId();
   return {
     fieldProps: {
       "aria-invalid": error === null ? undefined : true,
       "aria-describedby": error === null ? hintId : `${hintId} ${errorId}`,
     },
-    errorParagraph:
-      error === null ? null : (
-        <p id={errorId} role="alert" className="font-medium text-negative">
-          {common("error", { message: error })}
-        </p>
-      ),
+    errorParagraph: error === null ? null : <FieldError id={errorId} message={error} />,
   };
 }
 

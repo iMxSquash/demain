@@ -109,7 +109,7 @@ export function DraftTextInput({
       />
       {/* Present and empty from the first render: a polite region created with its text is
           often not announced. */}
-      <p aria-live="polite" id={regionId} className="text-caption text-text-muted not-empty:mt-1">
+      <p aria-live="polite" id={regionId} className="text-caption text-text-muted not-empty:mt-1.5">
         {refused === null ? null : t(refusalMessage, { character: refused })}
       </p>
     </div>

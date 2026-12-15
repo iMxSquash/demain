@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { Button } from "../../components/button";
 import { ENTERED_TRANSACTION_KINDS, PAYMENT_MODES } from "../../domain/transaction";
 import { AmountInput } from "../amount-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type {
   TransactionFormField,
@@ -65,7 +65,7 @@ export function TransactionForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       {state?.status === "notice" ? (
         <p role="status" className="font-medium">
           {state.message}
@@ -104,7 +104,7 @@ export function TransactionForm({
         hint={t("form.amountHint")}
         error={errorOf("amount")}
       >
-        <AmountInput {...controlProps("amount")} className={CONTROL_CLASS} required />
+        <AmountInput {...controlProps("amount")} className={AMOUNT_CONTROL_CLASS} required />
       </FormField>
 
       <FormField id="label" label={t("form.label")} error={errorOf("label")}>

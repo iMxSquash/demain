@@ -9,7 +9,7 @@ import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
 import { AmountInput } from "../amount-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../form-field";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { DraftTextInput } from "../draft-text-input";
 import { KindSegments } from "../transactions/kind-segments";
@@ -173,7 +173,7 @@ export function PlannedItemForm({
         ref={formRef}
         action={formAction}
         noValidate
-        className="grid gap-4 @min-[640px]:grid-cols-2"
+        className="grid gap-5 @min-[640px]:grid-cols-2"
       >
         <div className={FULL_WIDTH_CLASS}>
           <FormField {...fieldProps("name", t("name"))} hint={t("nameHint")}>
@@ -305,7 +305,7 @@ export function PlannedItemForm({
           {...fieldProps("amount", isRolling ? t("startingEstimate") : t("amount"))}
           hint={isRolling ? `${t("amountHint")} ${t("startingEstimateHint")}` : t("amountHint")}
         >
-          <AmountInput {...controlProps("amount")} className={CONTROL_CLASS} required />
+          <AmountInput {...controlProps("amount")} className={AMOUNT_CONTROL_CLASS} required />
         </FormField>
 
         {isProvisionOffered ? (

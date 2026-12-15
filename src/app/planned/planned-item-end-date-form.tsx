@@ -29,7 +29,7 @@ export function PlannedItemEndDateForm({ action, initialValues }: PlannedItemEnd
   const values = state?.values ?? initialValues;
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="flex max-w-md flex-col gap-4">
+    <form ref={formRef} action={formAction} noValidate className="flex max-w-md flex-col gap-5">
       <FormField
         id="endDate"
         label={t("endDate")}

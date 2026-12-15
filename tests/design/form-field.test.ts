@@ -3,7 +3,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { FormField } from "../../src/app/form-field";
+import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../../src/app/form-field";
 import messages from "../../messages/en.json";
 
 interface FieldOptions {
@@ -37,7 +37,70 @@ function attribute(markup: string, name: string): string | null {
   return markup.match(new RegExp(` ${name}="([^"]*)"`))?.[1] ?? null;
 }
 
+describe("CONTROL_CLASS (DESIGN.md section 25, Fields)", () => {
+  const classes = CONTROL_CLASS.split(" ");
+
+  it("is a 48 px control, radius 16 px, padding 0 16 px, 15 px, with a 3:1 border", () => {
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "min-h-12",
+        "rounded-control",
+        "border",
+        "border-border-control",
+        "bg-control",
+        "px-4",
+        "text-body",
+      ]),
+    );
+  });
+
+  it("turns its border to text on hover, with a precise pointer only, and on focus", () => {
+    expect(classes).toContain("not-aria-[invalid=true]:enabled:hover-fine:border-text");
+    expect(classes).toContain("not-aria-[invalid=true]:focus-visible:border-text");
+    expect(CONTROL_CLASS).not.toMatch(/:hover:/);
+  });
+
+  it("thickens the invalid border to 2 px without moving the text", () => {
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "aria-[invalid=true]:border-2",
+        "aria-[invalid=true]:border-negative",
+        "aria-[invalid=true]:px-3.75",
+      ]),
+    );
+  });
+
+  it("has no fill when disabled or read only, and a border-glass border when disabled", () => {
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "disabled:bg-transparent",
+        "disabled:border-border-glass",
+        "disabled:text-text-muted",
+        "[&[readonly]]:bg-transparent",
+      ]),
+    );
+  });
+
+  it("casts no shadow and fades no colour", () => {
+    expect(CONTROL_CLASS).not.toMatch(/shadow|transition/);
+  });
+
+  it("lines an amount up on the right", () => {
+    expect(AMOUNT_CONTROL_CLASS.split(" ")).toContain("text-right");
+  });
+});
+
 describe("FormField", () => {
+  it("has a 14 px text label, a 13 px hint and error, 6 px apart", () => {
+    const markup = render({ hint: "Without a sign.", error: "Invalid amount." });
+
+    expect(markup).toMatch(/^<div class="flex flex-col gap-1\.5">/);
+    expect(markup).toMatch(/<label[^>]*class="text-label text-text"/);
+    expect(markup).toMatch(/<p id="amount-hint" class="text-caption text-text-muted"/);
+    expect(markup).toMatch(/<p id="amount-error"[^>]*class="[^"]*text-caption text-negative"/);
+    expect(markup).toMatch(/<svg[^>]*width="16"/);
+  });
+
   it("links the hint and the error to the control with aria-describedby", () => {
     const markup = render({ hint: "Without a sign.", error: "Invalid amount." });
 
@@ -101,6 +164,6 @@ describe("FormField", () => {
   it("marks an optional field in the label, in muted text", () => {
     const markup = render({ optional: true });
 
-    expect(markup).toContain('<span class="font-regular text-text-muted"> (optional)</span>');
+    expect(markup).toContain('<span class="text-text-muted"> (optional)</span>');
   });
 });

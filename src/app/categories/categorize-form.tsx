@@ -7,7 +7,7 @@ import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { Disclosure } from "../../components/disclosure";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
-import { CONTROL_CLASS } from "../form-field";
+import { CONTROL_CLASS, FieldError } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { CategorizeState } from "./category-form-data";
 import { Select } from "../../components/select";
@@ -29,7 +29,6 @@ export function CategorizeForm({
 }: CategorizeFormProps) {
   const t = useTranslations("categories");
   const rules = useTranslations("rules");
-  const common = useTranslations("common");
   const [state, formAction, isPending] = useActionState(action, null);
   const formRef = useFocusFirstError(state);
   const selectId = `${idPrefix}-category`;
@@ -99,11 +98,7 @@ export function CategorizeForm({
           />
         </div>
       </Disclosure>
-      {state ? (
-        <p id={errorId} role="alert" className="font-medium text-negative">
-          {common("error", { message: state.message })}
-        </p>
-      ) : null}
+      {state ? <FieldError id={errorId} message={state.message} /> : null}
     </form>
   );
 }

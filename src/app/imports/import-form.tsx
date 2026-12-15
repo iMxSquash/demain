@@ -74,7 +74,7 @@ function MappingFieldset({ fields }: { fields: MappingFields }) {
   const t = useTranslations("imports");
 
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex flex-col gap-5">
       <legend className="text-title font-medium">{t("mappingHeading")}</legend>
       <p>{t("mappingHint")}</p>
       <input type="hidden" name="mappingPresent" value="1" />
@@ -222,7 +222,7 @@ export function ImportForm({
   const discardMapping = () => setState(null);
 
   return (
-    <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-6" noValidate>
+    <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-5" noValidate>
       <FormField id="accountId" label={t("accountLabel")}>
         <Select id="accountId" name="accountId" onChange={discardMapping}>
           <option value="">{t("chooseAccount")}</option>

@@ -1,14 +1,16 @@
 "use client";
 
+import { File as FileIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef } from "react";
 
 import { buttonClass } from "./button-class";
+import { Icon } from "./icon";
 import { useFormReset } from "./use-form-reset";
 
 // The button is the label of the input, so a click or a tap opens the native picker without
 // JavaScript. The input stays in the page, visually hidden, and the ring of its focus is drawn on
-// the button (DESIGN section 8, "File input").
+// the button (DESIGN.md section 25, "Fields").
 const BUTTON_CLASS =
   `${buttonClass("secondary")} cursor-pointer shrink-0 ` +
   "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus " +
@@ -41,7 +43,7 @@ export function FileInput({ onChange, "aria-describedby": describedBy, ...rest }
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 flex-wrap items-center gap-3">
       <input
         {...rest}
         ref={inputRef}
@@ -51,11 +53,12 @@ export function FileInput({ onChange, "aria-describedby": describedBy, ...rest }
         className="peer sr-only"
       />
       <label htmlFor={rest.id} className={BUTTON_CLASS}>
+        <Icon icon={FileIcon} />
         {t("chooseFile")}
       </label>
       <span
         id={nameId}
-        className={`min-w-0 truncate ${summary === null ? "text-text-muted" : "text-text"}`}
+        className={`max-w-full min-w-0 truncate text-caption ${summary === null ? "text-text-muted" : "text-text"}`}
       >
         {summary ?? t("noFileChosen")}
       </span>

@@ -36,6 +36,7 @@ const LIST_MAX_HEIGHT = 296;
 const LIST_PADDING = 12;
 const POPOVER_GAP = 6;
 const OPTION_HEIGHT = 44;
+const OPTION_GAP = 2;
 const VIEWPORT_MARGIN = 8;
 
 interface LabelledOption extends SelectOption {
@@ -243,7 +244,9 @@ export function Select({
     if (trigger !== null) {
       const rect = trigger.getBoundingClientRect();
       const listHeight =
-        Math.min(options.length * OPTION_HEIGHT, LIST_MAX_HEIGHT) + LIST_PADDING + POPOVER_GAP;
+        Math.min(options.length * (OPTION_HEIGHT + OPTION_GAP), LIST_MAX_HEIGHT) +
+        LIST_PADDING +
+        POPOVER_GAP;
       const spaceBelow = window.innerHeight - rect.bottom;
       const isAbove = spaceBelow < listHeight && rect.top > spaceBelow;
       const room = (isAbove ? rect.top : spaceBelow) - POPOVER_GAP - LIST_PADDING - VIEWPORT_MARGIN;
@@ -383,11 +386,11 @@ export function Select({
             }}
             onKeyDown={handleKeyDown}
             onBlur={closeList}
-            className={`${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-2 text-left`}
+            className={`${CONTROL_CLASS} flex cursor-pointer items-center justify-between gap-3 text-left`}
           >
             <span className="truncate">{selectedLabel === "" ? " " : selectedLabel}</span>
             <span
-              className={`inline-flex shrink-0 transition-transform ${isListShown ? "rotate-180" : ""}`}
+              className={`inline-flex shrink-0 text-text-muted transition-transform ${isListShown ? "rotate-180" : ""}`}
             >
               <Icon icon={CaretDown} />
             </span>
@@ -412,7 +415,7 @@ export function Select({
                   opacity: 0,
                   transition: { duration: motion.duration.exit, ease: motion.ease.exit },
                 }}
-                className="m-0 inset-auto overflow-visible rounded-control border border-divider bg-surface p-1.5 text-text shadow-overlay"
+                className="m-0 inset-auto overflow-visible rounded-control border border-border-glass bg-surface-float p-1.5 text-text"
               >
                 <ul
                   ref={listRef}
@@ -424,7 +427,7 @@ export function Select({
                   // Keeps the focus on the combobox while the pointer picks an option.
                   onMouseDown={(event) => event.preventDefault()}
                   style={{ maxHeight: Math.min(LIST_MAX_HEIGHT, anchor.maxHeight) }}
-                  className="overflow-y-auto"
+                  className="grid gap-0.5 overflow-y-auto"
                 >
                   {options.map((option, index) => (
                     <li
@@ -446,16 +449,18 @@ export function Select({
                         if (option.disabled === true) return;
                         choose(index);
                       }}
-                      className={`flex min-h-11 items-center justify-between gap-3 rounded-[calc(var(--radius-control)-6px)] px-3 py-2 ${
+                      className={`flex min-h-11 items-center justify-between gap-3 rounded-option px-3 py-2 ${
                         option.disabled === true
                           ? "cursor-not-allowed text-text-muted"
                           : "cursor-pointer text-text"
                       } ${index === selectedIndex ? "font-medium" : ""} ${
-                        index === activeIndex && option.disabled !== true ? "bg-control" : ""
-                      } ${index === activeIndex && isKeyboardActive ? "ring-2 ring-inset ring-focus" : ""}`}
+                        index === activeIndex && option.disabled !== true
+                          ? "bg-control-fill-hover"
+                          : ""
+                      } ${index === activeIndex && isKeyboardActive ? "outline-2 -outline-offset-2 outline-focus" : ""}`}
                     >
                       <span>{option.label === "" ? " " : option.label}</span>
-                      {index === selectedIndex ? <Icon icon={Check} /> : null}
+                      {index === selectedIndex ? <Icon icon={Check} size={18} /> : null}
                     </li>
                   ))}
                 </ul>

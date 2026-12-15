@@ -7,7 +7,7 @@ import { Button } from "../../components/button";
 import { ACCOUNT_KINDS, type AccountField } from "../../domain/account";
 import { AmountInput } from "../amount-input";
 import { BalanceSideField } from "../balance-side-field";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { AMOUNT_CONTROL_CLASS, CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { AccountFormState, AccountFormValues } from "./account-form-data";
 import { DatePicker } from "../../components/date-picker";
@@ -56,7 +56,7 @@ export function AccountForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-4" noValidate>
+    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
       <FormField {...fieldProps("name", t("form.name"))}>
         <input
           {...controlProps("name")}
@@ -95,7 +95,11 @@ export function AccountForm({
       </FormField>
 
       <FormField {...fieldProps("openingBalance", t("form.openingBalance"))}>
-        <AmountInput {...controlProps("openingBalance")} className={CONTROL_CLASS} required />
+        <AmountInput
+          {...controlProps("openingBalance")}
+          className={AMOUNT_CONTROL_CLASS}
+          required
+        />
       </FormField>
 
       <BalanceSideField
@@ -109,7 +113,7 @@ export function AccountForm({
         optional
         hint={t("form.depositCeilingHint")}
       >
-        <AmountInput {...controlProps("depositCeiling")} className={CONTROL_CLASS} />
+        <AmountInput {...controlProps("depositCeiling")} className={AMOUNT_CONTROL_CLASS} />
       </FormField>
 
       <FormField {...fieldProps("overflowAccountId", t("form.overflowAccount"))} optional>
