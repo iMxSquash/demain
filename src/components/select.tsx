@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { CONTROL_CLASS } from "../app/form-field";
+import { overlayMotion } from "../app/motion";
 import { useMotion } from "../app/motion-provider";
 import { Icon } from "./icon";
 import { PICKER_PANEL_CLASS, PICKER_TRIGGER_CLASS } from "./picker-class";
@@ -407,15 +408,7 @@ export function Select({
                   opacity: 0,
                   y: "top" in anchor ? motion.offset.rise : -motion.offset.rise,
                 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  transition: { duration: motion.duration.enter, ease: motion.ease.enter },
-                }}
-                exit={{
-                  opacity: 0,
-                  transition: { duration: motion.duration.exit, ease: motion.ease.exit },
-                }}
+                {...overlayMotion(motion)}
                 className={`${PICKER_PANEL_CLASS} p-1.5`}
               >
                 <ul

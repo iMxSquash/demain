@@ -4,6 +4,7 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import styles from "./modal.module.css";
+import { overlayMotion } from "./motion";
 import { useMotion } from "./motion-provider";
 
 interface ModalProps {
@@ -50,15 +51,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
         {isOpen ? (
           <m.div
             initial={{ opacity: 0, y: motion.offset.rise }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              transition: { duration: motion.duration.enter, ease: motion.ease.enter },
-            }}
-            exit={{
-              opacity: 0,
-              transition: { duration: motion.duration.exit, ease: motion.ease.exit },
-            }}
+            {...overlayMotion(motion)}
             className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-card bg-surface p-6 shadow-overlay"
           >
             <div className="flex flex-col gap-4">

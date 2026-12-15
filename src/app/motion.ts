@@ -32,3 +32,11 @@ const REDUCED_MOTION: MotionValues = {
 export function resolveMotion(prefersReducedMotion: boolean): MotionValues {
   return prefersReducedMotion ? REDUCED_MOTION : MOTION;
 }
+
+/** How a layer above the page (list, calendar, dialog, toast) settles in and leaves. */
+export function overlayMotion({ duration, ease }: MotionValues) {
+  return {
+    animate: { opacity: 1, y: 0, transition: { duration: duration.enter, ease: ease.enter } },
+    exit: { opacity: 0, transition: { duration: duration.exit, ease: ease.exit } },
+  };
+}
