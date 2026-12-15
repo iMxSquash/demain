@@ -17,7 +17,7 @@ interface ModalProps {
 }
 
 /**
- * The modal of the app (DESIGN section 6, "Dialog"): a native dialog, which traps the focus and
+ * The modal of the app (DESIGN section 25, "Confirmation dialog"): a native dialog, which traps the focus and
  * gives it back to the control that opened it. It stays open until the exit motion ends, then
  * `close()` runs; its content is only mounted while open, so the page never carries a hidden
  * Motion state. The caller keeps `isOpen`; the dialog is closed on the server.
@@ -52,10 +52,10 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
           <m.div
             initial={{ opacity: 0, y: motion.offset.rise }}
             {...overlayMotion(motion)}
-            className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-card bg-surface p-6 shadow-overlay"
+            className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-card bg-surface p-7 max-[761px]:rounded-card-compact"
           >
-            <div className="flex flex-col gap-4">
-              <h2 id={titleId} className="text-title font-medium">
+            <div className="flex flex-col gap-3">
+              <h2 id={titleId} className="text-title">
                 {title}
               </h2>
               {children}
@@ -65,4 +65,24 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       </AnimatePresence>
     </dialog>
   );
+}
+
+/** What a confirmation says, then its buttons: the safe answer first, then the destructive one. */
+export function ConfirmationBody({ message, children }: { message: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-text-muted">{message}</p>
+      <div className="flex flex-wrap justify-end gap-3">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * The click handler of a button that submits and closes its dialog. It closes after the submit:
+ * under reduced motion the content leaves at once, and a form out of the page is never sent.
+ */
+export function afterSubmit(close: () => void): () => void {
+  return () => {
+    setTimeout(close);
+  };
 }

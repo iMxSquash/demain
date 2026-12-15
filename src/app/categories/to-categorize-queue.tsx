@@ -1,3 +1,4 @@
+import { Check } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -40,7 +41,7 @@ export function ToCategorizeHead() {
 export async function ToCategorizeQueue({ queue, accounts, categories }: ToCategorizeQueueProps) {
   const [t, locale] = await Promise.all([getTranslations("categories"), getLocale()]);
   if (queue.length === 0) {
-    return <EmptyState>{t("queueEmpty")}</EmptyState>;
+    return <EmptyState icon={Check}>{t("queueEmpty")}</EmptyState>;
   }
   const accountById = new Map(accounts.map((account) => [account.id, account]));
 

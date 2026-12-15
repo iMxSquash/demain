@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { buttonClass } from "./button-class";
 import { Icon } from "./icon";
 
-// The table, pill, count badge and empty state of DESIGN section 8 ("Data display" and
-// "Feedback"). No hooks and no client code: server and client components can both use it.
+// The table of DESIGN section 8 ("Data display"), and the pill, count badge and empty state of
+// section 25. No hooks and no client code: server and client components can both use it.
 
 // The cells are styled from the table so that a screen writes plain `th` and `td`. Alignment
 // stays on the cell (`text-right` for figures): a descendant selector here would win over it.
@@ -114,13 +114,21 @@ export function CountBadge({
 
 interface EmptyStateProps {
   children: ReactNode;
+  /** The icon of the page, in a circle above the text. */
+  icon?: PhosphorIcon;
   /** The one secondary action. Absent when there is nothing to do about it. */
   action?: { href: string; label: string };
 }
 
-export function EmptyState({ children, action }: EmptyStateProps) {
+/** Nothing to show (DESIGN section 25, "Empty state"): no fill of its own, it sits in a card. */
+export function EmptyState({ children, icon, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-control bg-surface-sunken px-4 py-8 text-center text-text-muted">
+    <div className="flex flex-col items-center gap-4 px-4 py-8 text-center text-text-muted">
+      {icon === undefined ? null : (
+        <span className="grid size-12 place-items-center rounded-full border border-border-glass">
+          <Icon icon={icon} size={22} />
+        </span>
+      )}
       <p className="max-w-[36ch]">{children}</p>
       {action === undefined ? null : (
         <Link href={action.href} className={buttonClass("secondary")}>

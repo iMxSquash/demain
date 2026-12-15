@@ -3,17 +3,19 @@ import type { ReactNode } from "react";
 import { DataTable } from "./data-display";
 import { LoadingStatus } from "./loading-status";
 
-// The loading skeleton of DESIGN section 8 ("Loading"): shapes only, for the data that is really
+// The loading skeleton of DESIGN sections 8 ("Loading") and 25 ("Skeletons"): shapes only, for the data that is really
 // loading, in its place and at its size, so nothing moves when it arrives. What does not depend on
 // the data (a title, a link, a column heading) is drawn as it is, never as a block. Everything here is
 // server code but the status message of a region.
 // Sizes and widths are written as whole class names so that Tailwind finds them, and never as a
 // style attribute, which the content security policy blocks.
 
+// A block is 12 px for a line of text and 20 px for an amount, whatever the
+// height of the line; only an h1 keeps a taller one.
 const LINE_SIZE = {
-  label: { text: "text-label", bar: "h-2.5" },
+  label: { text: "text-label", bar: "h-3" },
   caption: { text: "text-caption", bar: "h-3" },
-  body: { text: "text-body", bar: "h-3.5" },
+  body: { text: "text-body", bar: "h-3" },
   title: { text: "text-title", bar: "h-5" },
   heading: { text: "text-heading", bar: "h-7" },
 } as const;
@@ -60,7 +62,7 @@ interface SkeletonLineProps {
   className?: string;
 }
 
-/** A line of text, with the radius of a control. */
+/** A line of text, as a pill. */
 export function SkeletonLine({
   size = "body",
   width = "full",
@@ -74,7 +76,7 @@ export function SkeletonLine({
       aria-hidden="true"
       className={`flex h-lh items-center ${align === "end" ? "justify-end" : ""} ${text} ${className}`}
     >
-      <span className={`skeleton rounded-control ${bar} ${LINE_WIDTH[width]}`} />
+      <span className={`skeleton rounded-pill ${bar} ${LINE_WIDTH[width]}`} />
     </span>
   );
 }

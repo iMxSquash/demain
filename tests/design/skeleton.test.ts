@@ -54,8 +54,10 @@ describe("SkeletonLine", () => {
     expect(render(createElement(SkeletonLine, { size: "heading" }))).toContain("text-heading");
   });
 
-  it("draws the block with the radius of a line of text", () => {
-    expect(render(createElement(SkeletonLine))).toContain("skeleton rounded-control");
+  it("draws a pill of 12 px for a line of text and 20 px for an amount", () => {
+    expect(render(createElement(SkeletonLine))).toContain("skeleton rounded-pill h-3 ");
+    expect(render(createElement(SkeletonLine, { size: "label" }))).toContain("rounded-pill h-3 ");
+    expect(render(createElement(SkeletonLine, { size: "title" }))).toContain("rounded-pill h-5 ");
   });
 });
 
@@ -117,9 +119,7 @@ describe("SkeletonTable", () => {
     const header = columns;
     const caption = 1;
 
-    expect(countOf(markup, 'class="skeleton rounded-control')).toBe(
-      rows * columns + header + caption,
-    );
+    expect(countOf(markup, 'class="skeleton rounded-pill')).toBe(rows * columns + header + caption);
   });
 
   it("keeps 48 px rows with a hairline above them", () => {
@@ -150,7 +150,7 @@ describe("SkeletonRows", () => {
     );
 
     expect(countOf(markup, "border-b border-divider py-2")).toBe(2);
-    expect(countOf(markup, 'class="skeleton rounded-control')).toBe(6);
+    expect(countOf(markup, 'class="skeleton rounded-pill')).toBe(6);
   });
 });
 
@@ -165,7 +165,7 @@ describe("SkeletonTableBody", () => {
 
   it("draws one hidden block per cell", () => {
     expect(countOf(markup, "<tr")).toBe(3);
-    expect(countOf(markup, 'class="skeleton rounded-control')).toBe(6);
+    expect(countOf(markup, 'class="skeleton rounded-pill')).toBe(6);
     expect(markup).toContain('<tbody aria-hidden="true">');
   });
 
@@ -210,7 +210,7 @@ describe("SkeletonDataTable", () => {
 
   it("draws only the rows as blocks, on the tone of a card", () => {
     expect(markup).toContain('<tbody aria-hidden="true" class="skeleton-card">');
-    expect(countOf(markup, 'class="skeleton rounded-control')).toBe(4);
+    expect(countOf(markup, 'class="skeleton rounded-pill')).toBe(4);
     expect(textOf(markup)).toContain("Every recorded transaction");
   });
 
@@ -284,9 +284,9 @@ describe("the shimmer in the stylesheets", () => {
 
     expect(layer).toContain("&::after");
     expect([...new Set(colours)].sort()).toEqual([
-      "var(--color-control-hover)",
+      "var(--color-control)",
+      "var(--color-control-fill-hover)",
       "var(--color-surface)",
-      "var(--color-surface-sunken)",
     ]);
   });
 });

@@ -16,6 +16,7 @@
     "toastSuccess": "Success.",
     "toastError": "Error.",
     "warningLabel": "Warning:",
+    "errorLabel": "Error:",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
     "filesChosen": "{count} files",

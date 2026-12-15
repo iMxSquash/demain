@@ -208,8 +208,8 @@
   animation: motion-enter var(--motion-duration-enter) var(--motion-ease-enter) backwards;
 }
 
-/* Loading skeleton block (DESIGN section 8, "Loading"). The shimmer is the one motion allowed to
-   repeat (section 6): a soft band of `control-hover` sweeps over the block from left to right
+/* Loading skeleton block (DESIGN section 25, "Skeletons"). The shimmer is the one motion allowed to
+   repeat (section 6): a soft band of `control-fill-hover` sweeps over the block from left to right
    (the app has no right-to-left language). The band rests outside its block, so with reduced motion (the duration is 0 in
    tokens.css, and a zero active duration applies nothing) the block stays plain and static.
    Pure CSS from the first paint; the animation ends with the element, when the content replaces it. */
@@ -220,28 +220,28 @@
 }
 
 @layer components {
-  /* A block is `surface-sunken` on a card and `surface` on the page ground, where `surface-sunken`
-     would almost vanish in the light theme. The loading region sets the ground; a card inside it
+  /* A block is `control` on a card and `surface` on the page ground, where `control` would almost
+     vanish in the light theme. The loading region sets the ground; a card inside it
      sets the card. */
   .skeleton-ground {
     --skeleton-block: var(--color-surface);
   }
   .skeleton-card {
-    --skeleton-block: var(--color-surface-sunken);
+    --skeleton-block: var(--color-control);
   }
 
   .skeleton {
     position: relative;
     display: block;
     overflow: hidden;
-    background-color: var(--skeleton-block, var(--color-surface-sunken));
+    background-color: var(--skeleton-block, var(--color-control));
 
     &::after {
       content: "";
       position: absolute;
       inset: 0;
       translate: -100% 0;
-      background: linear-gradient(90deg, transparent, var(--color-control-hover), transparent);
+      background: linear-gradient(90deg, transparent, var(--color-control-fill-hover), transparent);
       animation: shimmer var(--motion-duration-shimmer) var(--motion-ease-move) infinite;
     }
   }

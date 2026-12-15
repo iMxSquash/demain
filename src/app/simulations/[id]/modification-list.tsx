@@ -9,7 +9,7 @@ import { Button, buttonClass } from "../../../components/button";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
 import { roundButtonClass } from "../../../components/round-button";
-import { Modal } from "../../modal";
+import { afterSubmit, ConfirmationBody, Modal } from "../../modal";
 import { IconButton, KeepItButton } from "../scenario-controls";
 import { deleteModificationAction, moveModificationAction } from "./modification-actions";
 import type { MenuItem, ModificationRow } from "./scenario-view";
@@ -100,21 +100,20 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
         />
       </span>
       <Modal isOpen={isDeleteOpen} onClose={close} title={t("deleteTitle", { label: row.label })}>
-        <form action={deleteModificationAction.bind(null, row.id)} className="flex flex-col gap-4">
-          <p>{row.deleteMessage}</p>
-          <div className="flex flex-wrap justify-end gap-2">
+        <form action={deleteModificationAction.bind(null, row.id)}>
+          <ConfirmationBody message={row.deleteMessage}>
             <KeepItButton onClick={close} />
             <Button
               type="submit"
               variant="destructive"
-              onClick={() => {
+              onClick={afterSubmit(() => {
                 onDelete(row.id);
                 close();
-              }}
+              })}
             >
               {simulations("delete")}
             </Button>
-          </div>
+          </ConfirmationBody>
         </form>
       </Modal>
     </div>

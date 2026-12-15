@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import messages from "../../messages/en.json";
 import { ConfirmActionButton } from "../../src/app/confirm-action-button";
+import { ConfirmationBody, Modal } from "../../src/app/modal";
 
 function render(): string {
   return renderToStaticMarkup(
@@ -45,5 +46,31 @@ describe("ConfirmActionButton rendered by the server", () => {
 
     expect(markup).toContain("max-w-105");
     expect(markup).toContain("backdrop:bg-backdrop");
+  });
+});
+
+describe("Modal with a confirmation", () => {
+  const markup = renderToStaticMarkup(
+    createElement(
+      Modal,
+      { isOpen: true, onClose: () => {}, title: "Archive Savings?" } as ComponentProps<
+        typeof Modal
+      >,
+      createElement(
+        ConfirmationBody,
+        { message: "It leaves the active list." } as ComponentProps<typeof ConfirmationBody>,
+        createElement("button", null, "Cancel"),
+      ),
+    ),
+  );
+
+  it("is a surface of radius 28, 24 under 761 px, with padding 28 and no shadow", () => {
+    expect(markup).toContain("rounded-card bg-surface p-7 max-[761px]:rounded-card-compact");
+    expect(markup).not.toContain("shadow");
+  });
+
+  it("writes its title in the title size at the regular weight, and its message muted", () => {
+    expect(markup).toMatch(/<h2[^>]* class="text-title">Archive Savings\?/);
+    expect(markup).toContain('<p class="text-text-muted">It leaves the active list.</p>');
   });
 });

@@ -135,11 +135,21 @@ describe("Disclosure", () => {
     expect(topOnly).not.toContain("border-y");
   });
 
-  it("has a 44 px medium summary with a chevron that turns when open", () => {
-    expect(markup).toContain("min-h-11");
-    expect(markup).toContain("font-medium");
-    expect(markup).toContain("group-open:rotate-180");
-    expect(markup).toContain('aria-hidden="true"');
+  it("has a 48 px regular summary in body size", () => {
+    expect(markup).toMatch(/<summary class="[^"]*min-h-12[^"]*text-body/);
+    expect(markup).not.toContain("font-medium");
+  });
+
+  it("has a muted 20 px chevron that takes the text colour on hover and turns in the enter duration", () => {
+    const chevron = /<span aria-hidden="true" class="([^"]*)"><svg[^>]*width="20"/.exec(
+      markup,
+    )?.[1];
+
+    expect(chevron).toContain("text-text-muted");
+    expect(chevron).toContain("group-open:rotate-180");
+    expect(chevron).toContain("[transition-duration:var(--motion-duration-enter)]");
+    // "&" and ">" are escaped in the markup.
+    expect(markup).toContain("hover-fine:[&amp;&gt;span:last-child]:text-text");
   });
 
   it("is closed by default and opens when asked", () => {
@@ -149,8 +159,8 @@ describe("Disclosure", () => {
     expect(open).toMatch(/<details[^>]* open/);
   });
 
-  it("fades its content in", () => {
-    expect(markup).toContain("motion-enter");
+  it("fades its content in without a rise", () => {
+    expect(markup).toContain("motion-enter [--motion-offset:0px]");
   });
 });
 
@@ -161,15 +171,39 @@ describe("Notice", () => {
 
   it("starts with the word Warning in the warning colour, so colour is never alone", () => {
     expect(markup).toContain("Warning:");
-    expect(markup).toMatch(/text-warning[^>]*>Warning:/);
+    expect(markup).toMatch(/<strong class="font-medium text-warning">Warning:/);
     expect(markup).toContain("Check this.");
   });
 
-  it("is a warning tint panel with the control radius", () => {
-    expect(markup).toContain("bg-warning-tint");
-    expect(markup).toContain("rounded-control");
-    expect(markup).toContain("text-text");
-    expect(markup).toContain('id="n1"');
+  it("is a control panel with the control radius, padding 14 16 and a 20 px icon in the state colour", () => {
+    expect(markup).toMatch(
+      /^<div id="n1" class="[^"]*rounded-control bg-control px-4 py-3\.5 text-text/,
+    );
+    expect(markup).toMatch(/<span class="[^"]*text-warning"><svg[^>]*width="20"/);
+  });
+
+  it("is static text when it warns", () => {
+    expect(markup).not.toContain("role=");
+  });
+
+  it("is an alert that starts with the word Error in the negative colour", () => {
+    const error = render(
+      createElement(Notice, { tone: "error" } as ComponentProps<typeof Notice>, "Not saved."),
+    );
+
+    expect(error).toContain('role="alert"');
+    expect(error).toMatch(/<strong class="font-medium text-negative">Error:/);
+    expect(error).toMatch(/<span class="[^"]*text-negative"><svg/);
+    expect(error).not.toContain("text-warning");
+  });
+
+  it("takes another opening word, such as the Problem of a simulation", () => {
+    const problem = render(
+      createElement(Notice, { label: "Problem:" } as ComponentProps<typeof Notice>, "No rate."),
+    );
+
+    expect(problem).toMatch(/text-warning">Problem:/);
+    expect(problem).not.toContain("Warning:");
   });
 });
 
