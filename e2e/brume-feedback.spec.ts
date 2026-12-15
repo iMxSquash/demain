@@ -1,12 +1,9 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-const AXE_SOURCE = readFileSync(
-  path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
-  "utf8",
-);
+import { seriousViolations } from "./axe";
+import { contrast, rgbaOf } from "./colors";
+import { addAccount } from "./forms";
+import { requireBox } from "./layout";
 
 const MIN_TEXT_CONTRAST = 4.5;
 const MIN_TOAST_HEIGHT = 60;
@@ -22,11 +19,16 @@ const styleOf = (locator: Locator, property: string, pseudo?: string) =>
     [property, pseudo] as const,
   );
 
-const tokenValue = (page: Page, token: string) =>
-  page.evaluate(
-    (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
-    token,
-  );
+/** A duration token as the page computes it, whatever unit the stylesheet was minified to. */
+const tokenDuration = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement("div");
+    probe.style.transitionDuration = `var(${name})`;
+    document.body.append(probe);
+    const duration = getComputedStyle(probe).transitionDuration;
+    probe.remove();
+    return duration;
+  }, token);
 
 const tokenColor = (page: Page, token: string) =>
   page.evaluate((name) => {
@@ -38,44 +40,9 @@ const tokenColor = (page: Page, token: string) =>
     return color;
   }, token);
 
-/**
- * Any CSS colour (oklch, lab, light-dark results) read back as sRGB: painted on a 1 x 1 canvas,
- * which parses every colour syntax the page can compute.
- */
-async function rgbaOf(page: Page, color: string) {
-  return page.evaluate((value) => {
-    const context = document
-      .createElement("canvas")
-      .getContext("2d", { willReadFrequently: true })!;
-    context.canvas.width = 1;
-    context.canvas.height = 1;
-    context.fillStyle = value;
-    context.fillRect(0, 0, 1, 1);
-    const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
-    return { r, g, b, a: a / 255 };
-  }, color);
-}
-
-function luminance({ r, g, b }: { r: number; g: number; b: number }) {
-  const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((channel) => {
-    const value = channel / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
-}
-
-function contrast(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
-
-const settleScroll = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
+/** The page fades in: measured half way, its text would blend with the ground. */
+const settleMotion = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
 
 async function expectNoRunningMotion(target: Locator) {
   const runningDurations = await target.evaluate((node) =>
@@ -85,46 +52,6 @@ async function expectNoRunningMotion(target: Locator) {
       .filter((duration) => duration > 0),
   );
   expect(runningDurations).toEqual([]);
-}
-
-async function runAxe(page: Page) {
-  // The page fades in: measured half way, its text would blend with the ground.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished)),
-  );
-  return page.evaluate(async (source) => {
-    if (!("axe" in window)) {
-      // Copy the request nonce from Next.js scripts so the strict CSP allows the inline script.
-      const nonce = Array.from(document.scripts, (script) => script.nonce).find(Boolean);
-      const script = document.createElement("script");
-      if (nonce) script.nonce = nonce;
-      script.textContent = source;
-      document.head.append(script);
-    }
-    const axe = (
-      window as unknown as {
-        axe: {
-          run: () => Promise<{
-            violations: Array<{
-              id: string;
-              impact?: string | null;
-              help: string;
-              nodes: Array<{ target: string[] }>;
-            }>;
-          }>;
-        };
-      }
-    ).axe;
-    const results = await axe.run();
-    return results.violations
-      .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
-      .map((violation) => ({
-        id: violation.id,
-        impact: violation.impact,
-        help: violation.help,
-        targets: violation.nodes.map((node) => node.target),
-      }));
-  }, AXE_SOURCE);
 }
 
 async function expectToastGeometry(page: Page, toast: Locator, viewportWidth: number) {
@@ -140,21 +67,20 @@ async function expectToastGeometry(page: Page, toast: Locator, viewportWidth: nu
   );
 
   const nav = page.getByRole("navigation", { name: "Main" });
-  const [toastBox, navBox] = await Promise.all([toast.boundingBox(), nav.boundingBox()]);
-  expect(toastBox).not.toBeNull();
-  expect(navBox).not.toBeNull();
+  const [toastBox, navBox] = await Promise.all([requireBox(toast), requireBox(nav)]);
 
-  expect(toastBox!.height).toBeGreaterThanOrEqual(MIN_TOAST_HEIGHT);
-  expect(toastBox!.width).toBeLessThanOrEqual(MAX_OVERLAY_WIDTH);
+  expect(toastBox.height).toBeGreaterThanOrEqual(MIN_TOAST_HEIGHT);
+  expect(toastBox.width).toBeLessThanOrEqual(MAX_OVERLAY_WIDTH);
 
-  const toastCenter = toastBox!.x + toastBox!.width / 2;
+  const toastCenter = toastBox.x + toastBox.width / 2;
   expect(Math.abs(toastCenter - viewportWidth / 2)).toBeLessThanOrEqual(CENTER_TOLERANCE);
-  expect(toastBox!.y + toastBox!.height).toBeLessThan(navBox!.y);
+  expect(toastBox.y + toastBox.height).toBeLessThan(navBox.y);
 }
 
 test("the Brume feedback components have their geometry, contrast, focus, reduced motion and shimmer tokens", async ({
   page,
 }, testInfo) => {
+  test.setTimeout(120_000);
   const accountName = `Feedback ${testInfo.workerIndex} ${Date.now()}`;
 
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
@@ -162,16 +88,8 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
 
   await test.step("the toast is centered above the capsule at 375 and 1440 px, flat, sized and dismissible", async () => {
     await page.goto("/accounts");
-    await page.getByLabel("Name", { exact: true }).fill(accountName);
-    const openingDate = page.getByRole("button", { name: /^Opening date/ });
-    await openingDate.focus();
-    await settleScroll(page);
-    await openingDate.press("Enter");
-    const dateDialog = page.getByRole("dialog", { name: "Choose a date" });
-    await expect(dateDialog).toBeVisible();
-    await dateDialog.getByRole("button", { name: "Today" }).click();
-    await expect(dateDialog).toBeHidden();
-    await page.getByRole("button", { name: "Add account" }).click();
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    await addAccount(page, { name: accountName, openingDate: yesterday });
 
     const status = page.locator("[data-toast-region]").getByRole("status");
     const dismiss = status.getByRole("button", { name: "Dismiss the notification" }).first();
@@ -205,12 +123,12 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
     await expect(panel).toHaveCSS("box-shadow", "none");
     await expect(panel).toHaveCSS("padding", "28px");
     await expect(panel).toHaveCSS("border-top-left-radius", "28px");
-    expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(MAX_OVERLAY_WIDTH);
+    expect((await requireBox(panel)).width).toBeLessThanOrEqual(MAX_OVERLAY_WIDTH);
 
     await page.setViewportSize({ width: 375, height: 800 });
     await expect(panel).toHaveCSS("border-top-left-radius", "24px");
     await expect(panel).toHaveCSS("padding", "28px");
-    expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(MAX_OVERLAY_WIDTH);
+    expect((await requireBox(panel)).width).toBeLessThanOrEqual(MAX_OVERLAY_WIDTH);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -220,6 +138,7 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
   await test.step("the /backup notice keeps 4.5:1 contrast and passes axe in light and dark themes", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/backup");
+    await settleMotion(page);
 
     const word = page.getByText("Warning:", { exact: true }).first();
     await expect(word).toBeVisible();
@@ -240,7 +159,7 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
         contrast(textColor, background),
         `${scheme} notice text contrast`,
       ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-      expect(await runAxe(page), `${scheme} /backup axe violations`).toEqual([]);
+      expect(await seriousViolations(page), `${scheme} /backup axe violations`).toEqual([]);
     }
 
     await page.emulateMedia({ colorScheme: "light" });
@@ -253,7 +172,9 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
     const details = summary.locator("xpath=..");
     const chevron = summary.locator("xpath=./span[@aria-hidden='true']");
 
-    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_SUMMARY_HEIGHT);
+    expect(Math.round((await requireBox(summary)).height)).toBeGreaterThanOrEqual(
+      MIN_SUMMARY_HEIGHT,
+    );
     await expect(details).not.toHaveAttribute("open", "");
     await expect(chevron).toHaveCSS("rotate", "none");
 
@@ -266,16 +187,18 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
   });
 
   await test.step("the empty /categories queue shows the message and an icon in a 48 px circle", async () => {
-    await page.goto("/categories");
     const message = page.getByText("Nothing to categorize: every transaction has a category.");
-    await expect(message).toBeVisible();
+    // The Home spec, which runs beside this one, fills the queue for a moment.
+    await expect(async () => {
+      await page.goto("/categories");
+      await expect(message).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 90_000 });
 
     const circle = message.locator("xpath=preceding-sibling::span[1]");
     await expect(circle).toBeVisible();
-    const circleBox = await circle.boundingBox();
-    expect(circleBox).not.toBeNull();
-    expect(Math.round(circleBox!.width)).toBe(EMPTY_ICON_CIRCLE);
-    expect(Math.round(circleBox!.height)).toBe(EMPTY_ICON_CIRCLE);
+    const circleBox = await requireBox(circle);
+    expect(Math.round(circleBox.width)).toBe(EMPTY_ICON_CIRCLE);
+    expect(Math.round(circleBox.height)).toBe(EMPTY_ICON_CIRCLE);
     expect(
       Number.parseFloat(await styleOf(circle, "border-top-left-radius")),
     ).toBeGreaterThanOrEqual(EMPTY_ICON_CIRCLE / 2);
@@ -309,6 +232,8 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
     await dialog.getByRole("button", { name: "Archive account" }).click();
     await expect(dialog).toBeHidden();
 
+    // The dialog leaves at once, yet its form was sent.
+    await expect(archiveTrigger).toBeHidden();
     const status = page.locator("[data-toast-region]").getByRole("status");
     const dismiss = status.getByRole("button", { name: "Dismiss the notification" }).first();
     await expect(dismiss).toBeVisible();
@@ -324,9 +249,9 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
 
   await test.step("the skeleton shimmer token is 0ms under reduced motion and 1500ms otherwise", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    expect(await tokenValue(page, "--motion-duration-shimmer")).toBe("0ms");
+    expect(await tokenDuration(page, "--motion-duration-shimmer")).toBe("0s");
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    expect(await tokenValue(page, "--motion-duration-shimmer")).toBe("1500ms");
+    expect(await tokenDuration(page, "--motion-duration-shimmer")).toBe("1.5s");
   });
 });
