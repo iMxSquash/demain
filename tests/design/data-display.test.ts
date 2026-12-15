@@ -124,8 +124,24 @@ describe("EmptyState", () => {
     const markup = renderToStaticMarkup(EmptyState({ children: "Nothing yet." }));
 
     expect(markup).toContain("max-w-[36ch]");
-    expect(markup).toContain("bg-surface-sunken");
-    expect(markup).toContain("rounded-control");
+  });
+
+  it("is centred muted text with no fill of its own", () => {
+    const markup = renderToStaticMarkup(EmptyState({ children: "Nothing yet." }));
+
+    expect(markup).toContain("items-center");
+    expect(markup).toContain("px-4 py-8 text-center text-text-muted");
+    expect(markup).not.toContain("bg-");
+  });
+
+  it("draws its icon in a 48 px bordered circle only when it is given one", () => {
+    const withIcon = renderToStaticMarkup(EmptyState({ icon: Tray, children: "Nothing yet." }));
+
+    expect(withIcon).toMatch(
+      /<span class="grid size-12 place-items-center rounded-full border border-border-glass"><svg/,
+    );
+    expect(withIcon).toContain('aria-hidden="true"');
+    expect(renderToStaticMarkup(EmptyState({ children: "Nothing yet." }))).not.toContain("<svg");
   });
 
   it("offers one secondary action as a link of at least 44 px", () => {

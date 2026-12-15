@@ -13,7 +13,7 @@ interface DisclosureProps {
 }
 
 /**
- * A native `details` between two divider hairlines (DESIGN section 8, "Disclosure"). It opens and
+ * A native `details` between two divider hairlines (DESIGN section 25, "Disclosure"). It opens and
  * closes without JavaScript. The chevron and the content take their motion from the stylesheet,
  * which is instant under reduced motion.
  */
@@ -23,13 +23,16 @@ export function Disclosure({ summary, open, edges = "both", children }: Disclosu
       open={open}
       className={`group ${edges === "both" ? "border-y" : "border-t"} border-divider`}
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-body hover-fine:[&>[aria-hidden]]:text-text [&::-webkit-details-marker]:hidden">
         {summary}
-        <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+        <span
+          aria-hidden="true"
+          className="text-text-muted transition-transform [transition-duration:var(--motion-duration-enter)] group-open:rotate-180"
+        >
           <Icon icon={CaretDown} />
         </span>
       </summary>
-      <div className="motion-enter pb-3">{children}</div>
+      <div className="motion-enter [--motion-offset:0px] pt-1 pb-5">{children}</div>
     </details>
   );
 }

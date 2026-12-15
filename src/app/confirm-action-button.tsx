@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, type ButtonVariant } from "../components/button";
-import { Modal } from "./modal";
+import { ConfirmationBody, Modal } from "./modal";
 
 type ConfirmTarget =
   | {
@@ -55,18 +55,15 @@ export function ConfirmActionButton({
   }
 
   const content = (
-    <>
-      <p>{message}</p>
-      <div className="flex justify-end gap-2">
-        {/* Cancel takes the initial focus: the safe answer comes first. */}
-        <Button type="button" variant="secondary" autoFocus onClick={requestClose}>
-          {t("cancel")}
-        </Button>
-        <Button type="submit" variant="destructive" form={formId} onClick={requestClose}>
-          {confirmLabel}
-        </Button>
-      </div>
-    </>
+    <ConfirmationBody message={message}>
+      {/* Cancel takes the initial focus: the safe answer comes first. */}
+      <Button type="button" variant="secondary" autoFocus onClick={requestClose}>
+        {t("cancel")}
+      </Button>
+      <Button type="submit" variant="destructive" form={formId} onClick={requestClose}>
+        {confirmLabel}
+      </Button>
+    </ConfirmationBody>
   );
 
   return (
@@ -76,13 +73,7 @@ export function ConfirmActionButton({
         <span className="sr-only"> {subject}</span>
       </Button>
       <Modal isOpen={isOpen} onClose={requestClose} title={title}>
-        {formId ? (
-          <div className="flex flex-col gap-4">{content}</div>
-        ) : (
-          <form action={action} className="flex flex-col gap-4">
-            {content}
-          </form>
-        )}
+        {formId ? content : <form action={action}>{content}</form>}
       </Modal>
     </>
   );

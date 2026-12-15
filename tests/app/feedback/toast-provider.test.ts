@@ -31,7 +31,7 @@ describe("ToastProvider rendered by the server", () => {
     expect(markup).not.toContain("Success.");
   });
 
-  it("puts a success in the status region with its kind word and a check icon", () => {
+  it("puts a success in the status region with its kind word and an uncoloured check", () => {
     const markup = render({ id: "a", kind: "success", message: "Account archived." });
     const statusRegion = markup.slice(
       markup.indexOf('role="status"'),
@@ -40,18 +40,37 @@ describe("ToastProvider rendered by the server", () => {
 
     expect(statusRegion).toContain("Success.");
     expect(statusRegion).toContain("Account archived.");
-    expect(statusRegion).toContain("bg-positive-tint");
-    expect(statusRegion).toContain("<svg");
+    expect(statusRegion).toMatch(/<svg[^>]*width="20"/);
+    expect(statusRegion).toContain('<strong class="font-medium">Success.');
+    expect(statusRegion).not.toContain("positive");
   });
 
-  it("puts an error in the alert region with its kind word and the negative tint", () => {
+  it("puts an error in the alert region with its kind word and icon in the negative colour", () => {
     const markup = render({ id: "b", kind: "error", message: "Nothing was saved." });
     const alertRegion = markup.slice(markup.indexOf('role="alert"'));
 
     expect(alertRegion).toContain("Error.");
     expect(alertRegion).toContain("Nothing was saved.");
-    expect(alertRegion).toContain("bg-negative-tint");
+    expect(alertRegion).toMatch(/<span class="text-negative"><svg[^>]*width="20"/);
+    expect(alertRegion).toContain('<strong class="font-medium text-negative">Error.');
     expect(markup.slice(0, markup.indexOf('role="alert"'))).not.toContain("Nothing was saved.");
+  });
+
+  it("is a bordered floating surface on three columns, without a disc or a shadow", () => {
+    const markup = render({ id: "a", kind: "success", message: "Done." });
+
+    expect(markup).toContain("grid-cols-[20px_minmax(0,1fr)_44px]");
+    expect(markup).toContain("min-h-15");
+    expect(markup).toContain("rounded-control border border-border-glass bg-surface-float");
+    expect(markup).toContain("py-2 pr-2 pl-4");
+    expect(markup).not.toContain("shadow");
+    expect(markup).not.toContain("rounded-full");
+  });
+
+  it("centres its region, 420 px wide at most", () => {
+    expect(render(null)).toMatch(
+      /data-toast-region="true" class="[^"]*inset-x-4[^"]*mx-auto max-w-105/,
+    );
   });
 
   it("enters through the stylesheet, never through a state written in the HTML", () => {
