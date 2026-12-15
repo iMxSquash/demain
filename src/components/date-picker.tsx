@@ -121,9 +121,11 @@ function placeDialog(trigger: HTMLElement): Anchor {
   );
   const spaceBelow = window.innerHeight - rect.bottom;
   const isAbove = spaceBelow < DIALOG_HEIGHT + POPOVER_GAP && rect.top > spaceBelow;
+  // On a short window neither side holds the dialog: it covers part of its field instead of leaving the screen.
+  const furthest = Math.max(0, window.innerHeight - DIALOG_HEIGHT - VIEWPORT_MARGIN);
   return isAbove
-    ? { left, width, bottom: window.innerHeight - rect.top + POPOVER_GAP }
-    : { left, width, top: rect.bottom + POPOVER_GAP };
+    ? { left, width, bottom: Math.min(window.innerHeight - rect.top + POPOVER_GAP, furthest) }
+    : { left, width, top: Math.min(rect.bottom + POPOVER_GAP, furthest) };
 }
 
 // The top layer lifts the dialog above any ancestor that clips or scrolls, and above an open dialog.
