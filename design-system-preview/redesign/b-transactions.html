@@ -512,10 +512,10 @@ const state={emptyList:false,emptyQueue:false,linked:true,rules:{},forceLoading:
 
 // Formatting: Intl, then U+00A0 for the thousands (section 22) and U+2212 for minus.
 const nf=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
-const plain=m=>nf.format(Math.abs(m)/100).replace(/[  ]/g,' ');
+const plain=m=>nf.format(Math.abs(m)/100).replace(/[\u202f\u00a0]/g,' ');
 const signed=t=>t.kind==='transfer'?plain(t.amount):(t.kind==='expense'?'−':'+')+plain(t.amount);
 const d=iso=>new Date(iso+'T12:00:00');
-const fmt=(iso,o)=>new Intl.DateTimeFormat('fr-FR',o).format(d(iso)).replace(/ /g,' ');
+const fmt=(iso,o)=>new Intl.DateTimeFormat('fr-FR',o).format(d(iso)).replace(/[\u202f\u00a0]/g,' ');
 const short=iso=>fmt(iso,{day:'numeric',month:'short'});
 const longDay=iso=>{const s=fmt(iso,{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)};
 const cat=id=>CATS.find(c=>c.id===id)||ARCHIVED.find(c=>c.id===id);
