@@ -138,8 +138,12 @@ function MonthEndPlot({ variant, shown, horizon, animatePlanned, text }: MonthEn
         onPointerMove={(event) => setCursor(pointerMonth(event))}
         onPointerDown={(event) => setCursor(pointerMonth(event))}
         onPointerLeave={(event) => {
-          if (!event.currentTarget.matches(":focus")) setCursor(null);
+          // Lifting a finger also leaves: the month just tapped must stay read.
+          if (event.pointerType !== "touch" && !event.currentTarget.matches(":focus")) {
+            setCursor(null);
+          }
         }}
+        onPointerCancel={() => setCursor(null)}
       >
         {LANE_ORDER.map((id) => (
           <line
