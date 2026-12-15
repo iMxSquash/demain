@@ -2,6 +2,29 @@
 
 import { useLayoutEffect, useState, type RefObject } from "react";
 
+type Dimension = "clientWidth" | "clientHeight";
+
+function useElementDimension(
+  ref: RefObject<HTMLElement | null>,
+  dimension: Dimension,
+  fallback: number,
+): number {
+  const [size, setSize] = useState(fallback);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null) return;
+    // One source of truth for the first read and every resize.
+    const read = () => setSize(element[dimension]);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, dimension]);
+
+  return size;
+}
+
 /**
  * Width in pixels of an element, followed as it resizes. Charts draw at this
  * width instead of scaling a fixed viewBox, so their text keeps its size and a
@@ -9,18 +32,10 @@ import { useLayoutEffect, useState, type RefObject } from "react";
  * render and the first client render, so both produce the same markup.
  */
 export function useElementWidth(ref: RefObject<HTMLElement | null>, fallback: number): number {
-  const [width, setWidth] = useState(fallback);
+  return useElementDimension(ref, "clientWidth", fallback);
+}
 
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return;
-    // One source of truth for the first read and every resize.
-    const read = () => setWidth(element.clientWidth);
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
-
-  return width;
+/** The same for the height, when the stylesheet sets it from a container query. */
+export function useElementHeight(ref: RefObject<HTMLElement | null>, fallback: number): number {
+  return useElementDimension(ref, "clientHeight", fallback);
 }

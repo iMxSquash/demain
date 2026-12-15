@@ -184,7 +184,7 @@ export function buildTrajectoryGeometry(input: TrajectoryGeometryInput): Traject
 }
 
 /** The month nearest to a horizontal position in the plot, for the pointer. */
-export function monthAt(geometry: TrajectoryGeometry, x: number): number {
+export function monthAt(geometry: Pick<TrajectoryGeometry, "xs" | "step">, x: number): number {
   const lastIndex = geometry.xs.length - 1;
   if (geometry.step === 0) return 0;
   const index = Math.round((x - (geometry.xs[0] ?? 0)) / geometry.step);
@@ -250,7 +250,7 @@ const toCurve = line<ChartPoint>()
 // of the whole line is the same whatever is drawn around it: the real line and each simulation
 // are cut from one curve at today and join there with one tangent. The simulation restarts with
 // a move on today, so its dashes start there.
-function commandsOf(points: readonly ChartPoint[]): string[] {
+export function commandsOf(points: readonly ChartPoint[]): string[] {
   if (points.length < 2) return [];
   return toCurve(points as ChartPoint[])?.match(/[MLC][^MLC]*/g) ?? [];
 }
