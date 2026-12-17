@@ -2,7 +2,7 @@
 
 Demain is built in four milestones. Each one delivers something usable and ends with an explicit definition of done. There are no dates: milestones are ordered by value, and the order matters more than the pace. The product context is in [PRODUCT.md](PRODUCT.md), the model in [DOMAIN.md](DOMAIN.md), the technical decisions in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Current status: M1 (Ledger) closed, M2 (Planning) in progress.**
+**Current status: M1 (Ledger), M2 (Planning) and M3 (Simulations) closed on GitHub, the "Brume redesign" milestone in progress.** An unchecked item in a definition of done below is still to be verified.
 
 | Milestone | Theme | Outcome |
 | --- | --- | --- |

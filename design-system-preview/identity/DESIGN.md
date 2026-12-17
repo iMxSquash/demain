@@ -4,7 +4,7 @@ This is the specification to follow when the visual identity is applied to the a
 
 The repository documents still win over this file: `docs/DOMAIN.md`, the ADRs in `docs/ARCHITECTURE.md` and the invariants in `CLAUDE.md`. Report any conflict to the owner rather than resolving it here.
 
-**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) is proposed, the transaction and import screens (sections 27 and 28) and the simulation screens (section 29) were approved on 12 Dec 2026. It is not built yet, so the app follows sections 1 to 16 until its integration lands. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
+**Redesign Brume.** On 10 Dec 2026 the owner approved a new identity for the whole app, Brume, on two rendered pages: Home and Overview (sections 22 to 24). Its components and inner pages are drawn in section 25, approved on 11 Dec 2026; the calendar (section 26) is proposed, the transaction and import screens (sections 27 and 28) and the simulation screens (section 29) were approved on 12 Dec 2026. It is being built screen by screen (milestone "Brume redesign", epic #337); the "As built" notes say what is in place, and a screen not migrated yet keeps the layout of its current section. For new work, section 22 wins where the two disagree, and each rule it replaces carries a pointer to it.
 
 ## Contents
 
@@ -1616,7 +1616,7 @@ These need action before the related work lands in `src/` (details in DECISIONS.
 
 **Status.** Approved by the owner on 10 Dec 2026 on two rendered mockups, in both themes: [`../redesign/b-brume.html`](../redesign/b-brume.html) (Home, section 23) and [`../redesign/b-dashboard.html`](../redesign/b-dashboard.html) (Overview, section 24), which share [`../redesign/brume.css`](../redesign/brume.css). The record of the choice is in DECISIONS.md, "Redesign Brume".
 
-**How it applies.** Nothing of Brume is built yet: until its integration lands, the app follows sections 1 to 16. For new work, this section wins where it disagrees with sections 1 to 16, and each rule it replaces carries a pointer here. Sections 17 to 20 keep their layouts, behaviour, copy and measures; their tokens map as in "Sections 17 to 20" below. What the two mockups do not draw is listed under "Open" at the end of this section, never guessed. Exact values not repeated here are those of `brume.css` and of the `<style>` of `b-dashboard.html`; the mockups load Outfit from Google Fonts and Phosphor from unpkg for preview only.
+**How it applies.** Brume is being built screen by screen (milestone "Brume redesign", epic #337); the "As built" notes say what is in place, and a screen not migrated yet keeps the layout of its current section. For new work, this section wins where it disagrees with sections 1 to 16, and each rule it replaces carries a pointer here. Sections 17 to 20 keep their layouts, behaviour, copy and measures; their tokens map as in "Sections 17 to 20" below. What the two mockups do not draw is listed under "Open" at the end of this section, never guessed. Exact values not repeated here are those of `brume.css` and of the `<style>` of `b-dashboard.html`; the mockups load Outfit from Google Fonts and Phosphor from unpkg for preview only.
 
 ### Idea
 
