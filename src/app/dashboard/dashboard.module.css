@@ -784,10 +784,6 @@
     }
   }
 
-  .statLabel {
-    margin-block-end: 6px;
-  }
-
   .balanceSkeleton {
     inline-size: min(240px, 80%);
     block-size: 42px;
