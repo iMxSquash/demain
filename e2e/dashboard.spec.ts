@@ -1,8 +1,15 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
 import { addAccount, addOutflow, chooseOption, deleteTransaction, setDate } from "./forms";
-import { atLeast, expectNoHorizontalScroll, near, requireBox, tabThroughMain } from "./layout";
+import {
+  atLeast,
+  expectNoHorizontalScroll,
+  near,
+  requireBox,
+  expectTabOrder,
+  stylesOf,
+} from "./layout";
 
 const WIDTHS = [1440, 1100, 1024, 850, 768, 375] as const;
 const THEMES = ["light", "dark"] as const;
@@ -23,12 +30,6 @@ async function openOverview(page: Page, width: number, height = 900) {
   await expect(main(page).getByRole("img", { name: CHART_NAME })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
-
-const cssOf = (locator: Locator, properties: string[]) =>
-  locator.evaluate((node, names) => {
-    const style = getComputedStyle(node);
-    return names.map((name) => style.getPropertyValue(name));
-  }, properties);
 
 test("Overview renders the Brume grid, links, privacy, keyboard and accessibility", async ({
   page,
@@ -102,6 +103,7 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
         ];
         const boxes = await Promise.all(cards.map(requireBox));
         const expectedGap = width < 761 ? 16 : 24;
+        near(boxes[0]!.x, width >= 1101 ? 32 : expectedGap, `${width}: page edge`);
 
         if (width >= 851) {
           const ratios =
@@ -166,7 +168,7 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
           region(page, "Recent transactions"),
         ];
         for (const card of cards) {
-          const [top, right, bottom, left, borderRadius] = await cssOf(card, [
+          const [top, right, bottom, left, borderRadius] = await stylesOf(card, [
             "padding-top",
             "padding-right",
             "padding-bottom",
@@ -182,7 +184,7 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
         const balanceBox = await requireBox(balanceCard(page));
         if (!phone) atLeast(balanceBox.height, 292, `${width}: balance card height`);
 
-        const [balanceFont] = await cssOf(balanceAmount(page), ["font-size"]);
+        const [balanceFont] = await stylesOf(balanceAmount(page), ["font-size"]);
         expect
           .soft(balanceFont, `${width}: balance font size`)
           .toBe(width >= 1101 ? "72px" : phone ? "44px" : "64px");
@@ -216,6 +218,15 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
           region(page, "Month-end balances").getByRole("img", { name: CHART_NAME }),
         );
         near(plot.height, phone ? 220 : 200, `${width}: chart plot height`);
+        if (width === 1440) {
+          // With three accounts row 2 starts at 440 px and must end at 812: the closed table and the
+          // 8 px left under it fit in 372 px. The other specs add accounts, so the page is not measured.
+          const chart = await requireBox(region(page, "Month-end balances"));
+          const table = await requireBox(
+            region(page, "Month-end balances").getByRole("group").last(),
+          );
+          expect.soft(table.y + table.height + 8 - chart.y).toBeLessThanOrEqual(372);
+        }
 
         const accountRows = region(page, "Accounts").getByRole("listitem");
         if (!phone) {
@@ -329,20 +340,7 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
     await test.step("keyboard Tab follows visual order with a visible 2 px focus ring", async () => {
       for (const width of [1440, 375] as const) {
         await openOverview(page, width);
-        const { expected, stops } = await tabThroughMain(page);
-
-        expect(stops.map((stop) => stop.index)).toEqual([...Array(expected).keys()]);
-        for (const [index, stop] of stops.entries()) {
-          expect.soft(stop.outline, `${width}: ring of ${stop.name}`).toBeGreaterThanOrEqual(2);
-          const previous = stops[index - 1];
-          if (previous) {
-            const below = stop.top >= previous.bottom - 1;
-            const beside = stop.top < previous.bottom && stop.left > previous.left;
-            expect
-              .soft(below || beside, `${width}: ${stop.name} after ${previous.name}`)
-              .toBe(true);
-          }
-        }
+        await expectTabOrder(page, width);
       }
     });
 
@@ -358,7 +356,7 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
         const link = balanceCard(page).getByRole("link", { name: PAYMENTS_DUE });
         await link.hover();
         await page.mouse.down();
-        expect(await cssOf(link, ["transform", "scale", "translate"])).toEqual([
+        expect(await stylesOf(link, ["transform", "scale", "translate"])).toEqual([
           "none",
           "none",
           "none",

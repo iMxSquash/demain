@@ -26,7 +26,7 @@ export async function UpcomingList({ variant }: { variant: HomeVariant }) {
 
   return (
     <>
-      <ul className={styles.eventList}>
+      <ul className={home.eventList}>
         {rows.map((row) => (
           <EventRow
             key={`${row.plannedItemId}-${row.nominalDate}`}

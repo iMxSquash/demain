@@ -1,9 +1,16 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { addAccount, addOutflow, chooseOption, deleteTransaction, setDate } from "./forms";
 import { seriousViolations } from "./axe";
 import { contrast, rgbaOf, type Rgb } from "./colors";
-import { atLeast, expectNoHorizontalScroll, near, requireBox, tabThroughMain } from "./layout";
+import {
+  atLeast,
+  expectNoHorizontalScroll,
+  near,
+  requireBox,
+  expectTabOrder,
+  stylesOf,
+} from "./layout";
 
 const WIDTHS = [1440, 1280, 1024, 768, 375] as const;
 // 961 px is the narrowest screen with the mist at full opacity: the closest to the balance.
@@ -32,12 +39,6 @@ async function openHome(page: Page, width: number, height = 900) {
   await expect(main(page).getByRole("img", { name: CHART_NAME })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
-
-const stylesOf = (locator: Locator, properties: string[]) =>
-  locator.evaluate((node, names) => {
-    const style = getComputedStyle(node);
-    return names.map((name) => style.getPropertyValue(name));
-  }, properties);
 
 async function expectShortcutsMatchTheirCount(page: Page) {
   for (const [text, zero, href] of [
@@ -465,19 +466,7 @@ test("Home shows the figures of the accounts in the Brume layout", async ({ page
     await test.step("Tab reaches every link and control in visual order with a focus ring", async () => {
       for (const width of [1440, 375]) {
         await openHome(page, width);
-        const { expected, stops } = await tabThroughMain(page);
-        expect(stops.map((stop) => stop.index)).toEqual([...Array(expected).keys()]);
-        for (const [index, stop] of stops.entries()) {
-          expect.soft(stop.outline, `${width}: ring of ${stop.name}`).toBeGreaterThanOrEqual(2);
-          const previous = stops[index - 1];
-          if (previous) {
-            const below = stop.top >= previous.bottom - 1;
-            const beside = stop.top < previous.bottom && stop.left > previous.left;
-            expect
-              .soft(below || beside, `${width}: ${stop.name} after ${previous.name}`)
-              .toBe(true);
-          }
-        }
+        await expectTabOrder(page, width);
       }
     });
 

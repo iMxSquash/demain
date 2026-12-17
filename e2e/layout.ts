@@ -27,8 +27,8 @@ export async function expectNoHorizontalScroll(page: Page, width: number) {
   expect.soft(sizes[0]!, `${width}: horizontal scroll`).toBeLessThanOrEqual(sizes[1]!);
 }
 
-/** Tabs from the top bar through the page and reports each stop, until the focus leaves `main`. */
-export async function tabThroughMain(page: Page) {
+/** Tabs from the top bar through `main`: every stop in visual order, each with a 2 px ring. */
+export async function expectTabOrder(page: Page, width: number) {
   const expected = await page.getByRole("main").evaluate((root) => {
     const stops = [
       ...root.querySelectorAll<HTMLElement>("a[href], button, input, summary, select, [tabindex]"),
@@ -64,5 +64,20 @@ export async function tabThroughMain(page: Page) {
     if (stop === null) break;
     stops.push(stop);
   }
-  return { expected, stops };
+  expect(stops.map((stop) => stop.index)).toEqual([...Array(expected).keys()]);
+  for (const [index, stop] of stops.entries()) {
+    expect.soft(stop.outline, `${width}: ring of ${stop.name}`).toBeGreaterThanOrEqual(2);
+    const previous = stops[index - 1];
+    if (previous) {
+      const below = stop.top >= previous.bottom - 1;
+      const beside = stop.top < previous.bottom && stop.left > previous.left;
+      expect.soft(below || beside, `${width}: ${stop.name} after ${previous.name}`).toBe(true);
+    }
+  }
 }
+
+export const stylesOf = (locator: Locator, properties: string[]) =>
+  locator.evaluate((node, names) => {
+    const style = getComputedStyle(node);
+    return names.map((name) => style.getPropertyValue(name));
+  }, properties);

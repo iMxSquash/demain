@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PillLink } from "../components/pill-link";
-import { SkeletonLine } from "../components/skeleton";
 import { AccountList, AccountListSkeleton } from "./home/account-list";
 import {
   BalanceSkeleton,
@@ -105,14 +104,7 @@ export default async function HomePage() {
         </section>
 
         <section className={styles.section} aria-labelledby="month-title">
-          <Suspense
-            fallback={
-              <>
-                <SkeletonLine size="heading" width="1/2" className={styles.sectionTitle} />
-                <MonthFiguresSkeleton variant="home" label={tLoading("figures")} />
-              </>
-            }
-          >
+          <Suspense fallback={<MonthFiguresSkeleton variant="home" label={tLoading("figures")} />}>
             <h2 id="month-title" className={`section-title ${styles.sectionTitle}`}>
               <MonthTitle />
             </h2>

@@ -23,12 +23,18 @@ function OutflowBar({ rows, label }: { rows: readonly OutflowRow[]; label: strin
 
   return (
     <svg role="img" aria-label={label} className={styles.bar}>
-      {segments.map(({ x, width, colorKey }) => (
-        <rect key={x} x={x} width={width} height="100%" className={CATEGORY_FILL_CLASS[colorKey]} />
+      {segments.map(({ x, width, colorKey }, index) => (
+        <rect
+          key={index}
+          x={x}
+          width={width}
+          height="100%"
+          className={CATEGORY_FILL_CLASS[colorKey]}
+        />
       ))}
       {/* The 2 px gaps: a percentage width cannot leave them out without a style attribute. */}
-      {segments.slice(1).map(({ x }) => (
-        <line key={x} x1={x} x2={x} y1="0" y2="100%" className={styles.barGap} />
+      {segments.slice(1).map(({ x }, index) => (
+        <line key={index} x1={x} x2={x} y1="0" y2="100%" className={styles.barGap} />
       ))}
     </svg>
   );
@@ -97,11 +103,18 @@ export async function MonthCard() {
 
   return (
     <section className={`${styles.card} ${styles.monthCard}`} aria-labelledby="month-title">
-      <CardHeading titleId="month-title" link={{ href: "/synthesis", label: t("seeSynthesis") }}>
-        <Suspense fallback={<SkeletonLine size="title" className={styles.monthTitleSkeleton} />}>
+      {/* The heading waits for its month: an h2 around a skeleton would have no name. */}
+      <Suspense
+        fallback={
+          <SkeletonRegion label={tLoading("figures")} className={styles.cardHeading}>
+            <SkeletonLine size="title" className={styles.monthTitleSkeleton} />
+          </SkeletonRegion>
+        }
+      >
+        <CardHeading titleId="month-title" link={{ href: "/synthesis", label: t("seeSynthesis") }}>
           <MonthTitle />
-        </Suspense>
-      </CardHeading>
+        </CardHeading>
+      </Suspense>
       <div className={styles.monthHalves}>
         <div className={styles.monthHalf}>
           <Suspense

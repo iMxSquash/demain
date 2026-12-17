@@ -1,7 +1,7 @@
 import type { CategoryColor } from "../../domain/category";
 import type { OutflowRow, RecentTransaction } from "../../domain/month-figures";
 
-export interface BarSegment {
+interface BarSegment {
   /** Percentages of the bar, as SVG lengths. */
   x: string;
   width: string;

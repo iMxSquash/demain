@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { HeroDate, HeroDateSkeleton } from "../home/balance";
 import { EventListSkeleton } from "../home/event-row";
+import home from "../home/home.module.css";
 import { HomeChart, HomeChartSkeleton } from "../home/home-chart";
 import { UpcomingList } from "../home/upcoming-list";
 import { AccountsCard } from "./accounts-card";
@@ -32,7 +33,7 @@ export default async function OverviewPage() {
         <Suspense fallback={<HeroDateSkeleton label={tLoading("figures")} />}>
           <HeroDate />
         </Suspense>
-        <span className={styles.dot} aria-hidden="true">
+        <span className={home.dot} aria-hidden="true">
           ·
         </span>
         <h1>{t("title")}</h1>

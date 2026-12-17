@@ -23,7 +23,7 @@ async function RecentList() {
   }
 
   return (
-    <ul className={styles.eventList}>
+    <ul className={home.eventList}>
       {overview.recentTransactions.map((row) => (
         <EventRow
           key={row.id}

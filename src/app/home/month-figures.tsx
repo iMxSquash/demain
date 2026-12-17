@@ -79,6 +79,9 @@ export function MonthFiguresSkeleton({ variant, label }: { variant: HomeVariant;
   const styles = VARIANT_STYLES[variant];
   return (
     <SkeletonRegion label={label}>
+      {variant === "home" ? (
+        <SkeletonLine size="heading" width="1/2" className={home.sectionTitle} />
+      ) : null}
       <div className={styles.monthGrid}>
         {SKELETON_STATS.map((index) => (
           <div key={index} className={styles.stat}>

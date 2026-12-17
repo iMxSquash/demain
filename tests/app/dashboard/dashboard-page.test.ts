@@ -10,6 +10,7 @@ import OverviewPage, { generateMetadata } from "../../../src/app/dashboard/page"
 import { MonthEndChart } from "../../../src/charts/month-end-chart";
 import { AmountsProvider } from "../../../src/components/amount";
 import { loadMessages } from "../../../src/i18n/message-files";
+import { createCategory } from "../../../src/ledger/categories";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { createTransaction, createTransfer } from "../../../src/ledger/transactions";
 import { migrateDatabase, openDatabase, type AppDatabase } from "../../../src/storage/database";
@@ -121,11 +122,35 @@ describe("the Overview page", () => {
       "60%",
       "40%",
     ]);
+    // One 2 px gap between the two segments.
+    expect([...bar.matchAll(/<line[^>]*x1="([^"]*)"/g)].map((match) => match[1])).toEqual(["60%"]);
     expect(bar).toContain("fill-cat-peach");
     expect(bar).toContain("fill-cat-neutral");
     const legend = [...month.matchAll(/<li.*?<\/li>/g)].map(([row]) => row);
     expect(legend.map(flat)).toEqual(["Housing−€600.0060 %", "To categorize−€400.0040 %"]);
     for (const row of legend) expect(row).toContain("data-amount");
+  });
+
+  it("groups what follows the four largest lines under Other, in neutral", async () => {
+    migrate((db) => {
+      const { checking } = seedAccounts(db);
+      for (const [index, color] of (["peach", "blue", "aqua", "rose", "sand"] as const).entries()) {
+        createTransaction(db, {
+          accountId: checking,
+          date: "2026-12-03",
+          amount: -(50_000 - index * 10_000),
+          kind: "expense",
+          label: "SHOP",
+          categoryId: createCategory(db, { name: `Category ${index + 1}`, color }).id,
+        });
+      }
+    });
+    const month = block(await render(), "December, to the 10th");
+
+    expect(month.match(/<rect/g)).toHaveLength(5);
+    const last = [...month.matchAll(/<li.*?<\/li>/g)].at(-1)![0];
+    expect(flat(last)).toBe("Other−€100.007 %");
+    expect(last).toContain("bg-cat-neutral");
   });
 
   it.each([

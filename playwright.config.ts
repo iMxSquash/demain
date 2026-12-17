@@ -17,6 +17,8 @@ const FRESH_SPECS = /(setup|font)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "e2e",
+  // The specs share one instance: an outflow added by one changes the balance another measures.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",

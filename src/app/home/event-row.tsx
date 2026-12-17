@@ -67,7 +67,7 @@ export function EventListSkeleton({
   const styles = VARIANT_STYLES[variant];
 
   return (
-    <SkeletonRegion label={label} className={styles.eventList}>
+    <SkeletonRegion label={label} className={home.eventList}>
       {Array.from({ length: rows }, (_, row) => (
         <div key={row} className={styles.event}>
           <SkeletonLine size="caption" width="3/4" />

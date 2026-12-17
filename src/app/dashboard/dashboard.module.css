@@ -30,10 +30,6 @@
   }
 }
 
-.dot {
-  color: var(--color-text-dim);
-}
-
 /* ---- Grid and cards ---- */
 
 .grid {
@@ -259,13 +255,6 @@
   overflow-wrap: break-word;
 }
 
-.accountDetail {
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-  color: var(--color-text-muted);
-  overflow-wrap: break-word;
-}
-
 .meterWrap {
   grid-column: 1;
   grid-row: 2;
@@ -294,10 +283,6 @@
 }
 
 /* ---- Upcoming and recent ---- */
-
-.eventList {
-  border-block-start: 1px solid var(--color-divider);
-}
 
 .event {
   display: grid;
@@ -728,11 +713,10 @@
   .shortcutsSkeleton {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
-    margin-block-start: 20px;
   }
 
-  .shortcutsSkeleton {
-    margin-block-start: 0;
+  .shortcuts {
+    margin-block-start: 20px;
   }
 
   .shortcut {

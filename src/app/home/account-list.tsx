@@ -67,7 +67,7 @@ export async function AccountList({ variant }: { variant: HomeVariant }) {
         <li key={account.id} className={styles.account}>
           <div className={styles.accountInfo}>
             <p className={styles.accountName}>{account.name}</p>
-            <p className={styles.accountDetail}>
+            <p className={home.accountDetail}>
               {formatAccountDetail(detail, account.currency, locale, t)}
             </p>
           </div>
