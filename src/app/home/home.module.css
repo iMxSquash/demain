@@ -63,11 +63,7 @@
   inline-size: 760px;
   block-size: 608px;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 78% 19%, var(--mist-sky) 0%, transparent 30%),
-    radial-gradient(ellipse at 67% 37%, var(--mist-aqua) 0%, transparent 32%),
-    radial-gradient(ellipse at 56% 55%, var(--mist-rose) 0%, transparent 31%),
-    radial-gradient(ellipse at 46% 72%, var(--mist-peach) 0%, transparent 29%);
+  background: var(--mist-image);
   filter: blur(40px);
   opacity: var(--mist-opacity);
   mask-image: linear-gradient(

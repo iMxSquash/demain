@@ -108,11 +108,7 @@
   inline-size: 560px;
   block-size: 420px;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 78% 19%, var(--mist-sky) 0%, transparent 30%),
-    radial-gradient(ellipse at 67% 37%, var(--mist-aqua) 0%, transparent 32%),
-    radial-gradient(ellipse at 56% 55%, var(--mist-rose) 0%, transparent 31%),
-    radial-gradient(ellipse at 46% 72%, var(--mist-peach) 0%, transparent 29%);
+  background: var(--mist-image);
   filter: blur(40px);
   opacity: var(--mist-opacity);
   /* Fades before the balance and the shortcuts, which keep their contrast on it. */
@@ -439,13 +435,6 @@
     padding-block: var(--space-4) 0;
     border-block-end: 0;
   }
-}
-
-.statLabel {
-  margin-block-end: var(--space-2);
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-  color: var(--color-text-muted);
 }
 
 .statValue {

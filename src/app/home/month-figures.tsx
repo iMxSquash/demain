@@ -45,7 +45,7 @@ export async function MonthFigures({ variant }: { variant: HomeVariant }) {
       <dl className={isLong ? `${styles.monthGrid} ${styles.monthGridLong}` : styles.monthGrid}>
         {stats.map((stat) => (
           <div key={stat.key} className={styles.stat}>
-            <dt className={styles.statLabel}>{stat.label}</dt>
+            <dt className={home.statLabel}>{stat.label}</dt>
             <dd className={styles.statValue}>
               <Amount>{stat.text}</Amount>
             </dd>
@@ -82,7 +82,7 @@ export function MonthFiguresSkeleton({ variant, label }: { variant: HomeVariant;
       <div className={styles.monthGrid}>
         {SKELETON_STATS.map((index) => (
           <div key={index} className={styles.stat}>
-            <SkeletonLine size="caption" width="1/3" className={styles.statLabel} />
+            <SkeletonLine size="caption" width="1/3" className={home.statLabel} />
             <SkeletonBlock className={`rounded-control ${styles.statValueSkeleton}`} />
           </div>
         ))}
