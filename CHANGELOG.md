@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Overview in the Brume look (#317), Brume B16, on `/dashboard`: the figures of Home in a dense grid (balance and shortcuts, accounts, month-end chart, the next five upcoming items), then the current month with a bar and a legend of the outflows by category, and the six most recent transactions, with a "To categorize" tag on those without a category. Each card links to its page; the current month leads to `/synthesis`, which had no link since the new Home.
+
 - Home in the Brume look (#316), Brume B15, on `/`: the balance available today over the mist, the planned month end and the lowest point of the checking account, two shortcuts with their counts (to categorize, to pay; words of done and no link at zero), the open accounts with the fill of their deposit ceiling, the month-end chart, what is planned up to month end, and the In, Out, Net and Saved of the current month with its largest outflow. Real transactions and dated planned items only. Every amount follows Hide amounts. The former Home links to the sections of the app are gone (the navigation capsule and the More list of `/settings` lead to them); `/synthesis` has no link until Overview (#317). `/dashboard` shows the same page until then. Token `--mist-medium-opacity`, which softens the mist from 761 to 960 px, where the balance sits over it; utility `section-title`; `splitAmount` and `formatDisplayAmount` in `src/domain/money.ts`. The `home` translation keys are rewritten.
 
 - Month-end chart component (#315), Brume B14: `MonthEndChart` draws the month-end balances in two lanes that share the month axis, Savings over Checking, each on a scale fitted to its values. Real months are solid, dated planned ones dashed after a Today rule. A "Months ahead" control shows 3, 6 or 12 months; the pointer or the Left and Right arrows read a month in a glass tooltip, Escape hides it; a closed "See the values" disclosure holds the same months in a table. Amounts follow Hide amounts.
@@ -240,6 +242,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Removed
 
+- The old real chart (#317): `RealChart`, its view, its skeleton, `TrajectoryChart` and their messages. Home and Overview draw the month-end chart instead.
 - The one-time sheet migration: the `/migration` screen, its link on the home page, its messages and its code. The monthly tabs go through the file import and the Summary tab through `/balances/summary`. No data is deleted and no database migration is needed (ADR-018).
 
 ### Fixed

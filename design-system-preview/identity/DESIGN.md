@@ -81,7 +81,7 @@ Everything below lives in `design-system-preview/identity/`. Steps 1 and 2 of th
 3. Add the theme setting (section 3) and render `data-theme` from the root layout.
 4. Restyle the shared components (`FormField`, `ConfirmActionButton`, the toast provider, the locale switcher) to section 8.
 5. Add the icons, the manifest and the favicon (section 13).
-6. Replace `src/app/real-chart.tsx` with the trajectory chart (section 11). It needs `d3-scale` and `d3-shape`, already anticipated by ADR-012 and already in `package.json`.
+6. Replace `src/app/real-chart.tsx` with the trajectory chart (section 11); done, then both were removed for the month-end chart of section 22 (#317). It needs `d3-scale` and `d3-shape`, already anticipated by ADR-012 and already in `package.json`.
 7. Rebuild the add-transaction form as the flow of section 10.
 
 Motion (section 6) lands with each component:
@@ -554,7 +554,7 @@ On Home and Overview, Brume replaces the trajectory chart with the month-end cha
 
 ### The trajectory chart
 
-The reference implementation is in `react/`:
+Removed from the app with the Brume Overview (#317): Home and Overview draw the month-end chart of section 22. The geometry module and the tables stay in `src/charts/` for the comparison. The rules below describe the reference implementation, in `react/`:
 - `trajectory-geometry.ts`: pure geometry, tested;
 - `trajectory-chart.tsx` and `trajectory-chart.module.css`;
 - `trajectory-table.tsx`;
@@ -584,7 +584,7 @@ The reference implementation is in `react/`:
 
 Under Brume, the series colours, patterns and estimate band are those of [section 29](#29-brume-simulations-and-comparison).
 
-Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/simulation-chart.tsx`, its table `SimulationTable` in `trajectory-table.tsx`, and the pure parts in `trajectory-geometry.ts` (`buildSimulationGeometry`, `restMarkerMonths`, `placeEndLabels`) and `month-window.ts` (zoom and pan). The real chart of the app is a separate component on the same geometry module and keeps its own rules above. The measures are those of section 20.
+Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/simulation-chart.tsx`, its table `SimulationTable` in `trajectory-table.tsx`, and the pure parts in `trajectory-geometry.ts` (`buildSimulationGeometry`, `restMarkerMonths`, `placeEndLabels`) and `month-window.ts` (zoom and pan). The month-end chart of Home and Overview (section 22) is a separate component. The measures are those of section 20.
 
 | Rule | As built |
 | --- | --- |
@@ -1906,7 +1906,7 @@ Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open p
 
 **Accessibility.** One h1, an h2 per block, `header`, `nav` and `main`, a skip link, `aria-pressed` on the two toggles, a name on every icon button, the chart label and table of section 22. A meter is `role="img"` with its words ("Ceiling 37 % full", "Full"); the words are also written next to it. The two-tone sentence has no accessible name of its own: a paragraph cannot be named, and its visible words read well.
 
-**As built** (#316, 15 Dec 2026): `src/app/page.tsx` and `src/app/home/`. Each block reads its own cached figures behind its own `Suspense`, so the titles paint first. `splitAmount` (`src/domain/money.ts`) cuts the balance into its whole and minor parts from `Intl.NumberFormat.formatToParts`. The h2 share the `section-title` utility with the Home variant of the month-end chart. The currencies without a rate are named under the month-end sentence (rate of today) and under the month figures (rate of the date of each flow), only when there are any: the two lists can differ, so they are not merged. An amount never wraps and is never cut: from 12 characters the balance goes down to 5.5 % of the width (10 % under 761 px), which also keeps its last figures out of the mist, and the four month figures share one fluid size, 40 px at most, smaller when one of them is that long. Without an open account, the list gives way to one sentence and a link to `/accounts`. The same page still answers on `/dashboard` until section 24 is built.
+**As built** (#316, 15 Dec 2026): `src/app/page.tsx` and `src/app/home/`. Each block reads its own cached figures behind its own `Suspense`, so the titles paint first. `splitAmount` (`src/domain/money.ts`) cuts the balance into its whole and minor parts from `Intl.NumberFormat.formatToParts`. The h2 share the `section-title` utility with the Home variant of the month-end chart. The currencies without a rate are named under the month-end sentence (rate of today) and under the month figures (rate of the date of each flow), only when there are any: the two lists can differ, so they are not merged. An amount never wraps and is never cut: from 12 characters the balance goes down to 5.5 % of the width (10 % under 761 px), which also keeps its last figures out of the mist, and the four month figures share one fluid size, 40 px at most, smaller when one of them is that long. Without an open account, the list gives way to one sentence and a link to `/accounts`. Overview reuses these blocks with the `overview` variant (section 24).
 
 ## 24. Overview (`/dashboard`)
 
@@ -1939,12 +1939,17 @@ From 851 to 1100 px: 24 px edges, spans of 7 and 5, 7 and 5, then 6 and 6; the b
 | Element | French | English |
 | --- | --- | --- |
 | Page title | Aperçu | Overview |
-| Card links | Voir les comptes ; Voir le calendrier ; Voir les transactions ; Voir la synthèse (proposed, #301 answer 8) | See accounts; See the calendar; See transactions; See the synthesis (proposed) |
+| Card links | Voir les comptes ; Voir le calendrier ; Voir les transactions ; Voir la synthèse | See accounts; See the calendar; See transactions; See the synthesis |
 | Subtitle and bar label | Sorties par catégorie ; Répartition des sorties de décembre par catégorie | Outflows by category; Breakdown of December outflows by category |
 | Card title | Transactions récentes | Recent transactions |
 | Tag | À catégoriser | To categorize |
+| Others | Autres | Other |
+| More upcoming items | 2 autres d'ici la fin du mois | 2 more before month end |
+| Empty | Aucune sortie ce mois-ci. ; Aucune transaction pour l'instant. | No outflow this month. ; No transaction yet. |
 
 **Accessibility.** As Home: one h1, an h2 per card and an h3 for the breakdown, `aria-current="page"` on the Overview item, a name on every round link, the chart label and table, no information by colour alone (every category is named, every share written).
+
+**As built** (#317, 17 Dec 2026): `src/app/dashboard/`, on the blocks of `src/app/home/`. `src/app/home/variant.ts` gives each block the stylesheet of its page: both define the same sized classes. The balance card has an h2 "Balance" for screen readers only: the mockup starts on the Today marker and shows no title. Upcoming shows five rows, then how many are left until the month end, in words and without a link. The bar takes its widths from the amounts, not from the rounded shares, and its 2 px gaps are lines of the `surface` colour over the boundaries, because the content security policy refuses a style attribute. "To categorize" follows the rule of the queue: a transfer has no category and never waits for one. Its amounts stay uncoloured (#301 answer 7) and the page has no entrance fade (answer 5).
 
 ## 25. Brume: components and inner pages
 
