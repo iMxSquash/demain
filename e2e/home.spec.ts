@@ -1,9 +1,16 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { addAccount, chooseOption, setDate } from "./forms";
+import { addAccount, addOutflow, chooseOption, deleteTransaction, setDate } from "./forms";
 import { seriousViolations } from "./axe";
 import { contrast, rgbaOf, type Rgb } from "./colors";
-import { requireBox } from "./layout";
+import {
+  atLeast,
+  expectNoHorizontalScroll,
+  near,
+  requireBox,
+  expectTabOrder,
+  stylesOf,
+} from "./layout";
 
 const WIDTHS = [1440, 1280, 1024, 768, 375] as const;
 // 961 px is the narrowest screen with the mist at full opacity: the closest to the balance.
@@ -31,33 +38,6 @@ async function openHome(page: Page, width: number, height = 900) {
   await expect(capsule(page, PAYMENTS_DUE)).toBeVisible();
   await expect(main(page).getByRole("img", { name: CHART_NAME })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-}
-
-/** Soft, so one run reports every measure that is off. */
-function near(actual: number, expected: number, label: string) {
-  expect
-    .soft(Math.abs(actual - expected), `${label}: ${actual} instead of ${expected}`)
-    .toBeLessThanOrEqual(1);
-}
-
-function atLeast(actual: number, expected: number, label: string) {
-  expect
-    .soft(actual, `${label}: ${actual} instead of ${expected} or more`)
-    .toBeGreaterThanOrEqual(expected - 1);
-}
-
-const stylesOf = (locator: Locator, properties: string[]) =>
-  locator.evaluate((node, names) => {
-    const style = getComputedStyle(node);
-    return names.map((name) => style.getPropertyValue(name));
-  }, properties);
-
-async function expectNoHorizontalScroll(page: Page, width: number) {
-  const sizes = await page.evaluate(() => [
-    document.documentElement.scrollWidth,
-    document.documentElement.clientWidth,
-  ]);
-  expect.soft(sizes[0]!, `${width}: horizontal scroll`).toBeLessThanOrEqual(sizes[1]!);
 }
 
 async function expectShortcutsMatchTheirCount(page: Page) {
@@ -220,65 +200,6 @@ async function expectHeroContrasts(page: Page, testInfo: TestInfo, name: string)
   }
   await testInfo.attach(name, { body: JSON.stringify(table), contentType: "application/json" });
   expect.soft(table.filter((entry) => entry.min < entry.threshold)).toEqual([]);
-}
-
-/** Tabs from the top bar through the page and reports each stop, until the focus leaves `main`. */
-async function tabThroughMain(page: Page) {
-  const expected = await main(page).evaluate((root) => {
-    const stops = [
-      ...root.querySelectorAll<HTMLElement>("a[href], button, input, summary, select, [tabindex]"),
-    ].filter(
-      (node) =>
-        node.tabIndex >= 0 &&
-        node.checkVisibility() &&
-        !(node instanceof HTMLInputElement && node.type === "radio" && !node.checked),
-    );
-    stops.forEach((node, index) => (node.dataset.stop = String(index)));
-    return stops.length;
-  });
-  const stops = [];
-  await page.getByRole("banner").getByRole("link", { name: "Add transaction" }).focus();
-  for (let step = 0; step <= expected; step++) {
-    await page.keyboard.press("Tab");
-    const stop = await page.evaluate(() => {
-      const node = document.activeElement as HTMLElement;
-      if (node.closest("main") === null) return null;
-      // A radio is visually hidden: its label is what is seen and ringed.
-      const seen = node.matches('input[type="radio"]') ? node.closest("label")! : node;
-      const style = getComputedStyle(seen);
-      const rect = seen.getBoundingClientRect();
-      return {
-        index: Number(node.dataset.stop),
-        name: (seen.textContent || seen.getAttribute("aria-label") || seen.tagName).trim(),
-        outline: style.outlineStyle === "none" ? 0 : Number.parseFloat(style.outlineWidth),
-        left: rect.left + window.scrollX,
-        top: rect.top + window.scrollY,
-        bottom: rect.bottom + window.scrollY,
-      };
-    });
-    if (stop === null) break;
-    stops.push(stop);
-  }
-  return { expected, stops };
-}
-
-async function addOutflow(page: Page, account: string, label: string, amount: string) {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/transactions");
-  const form = region(page, "New transaction");
-  await form.getByRole("textbox", { name: "Amount" }).fill(amount);
-  await form.getByRole("textbox", { name: "What was it?" }).fill(label);
-  await form.getByRole("group", { name: "Account" }).getByText(account).click();
-  await form.getByRole("button", { name: /^Add expense/ }).click();
-  await expect(page.getByRole("row").filter({ hasText: label })).toBeVisible();
-}
-
-async function deleteTransaction(page: Page, label: string) {
-  await page.goto("/transactions");
-  const row = page.getByRole("row").filter({ hasText: label });
-  await row.getByRole("button", { name: /^Delete/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(row).toHaveCount(0);
 }
 
 /** The balance and the four month figures stay inside their block, down to 320 px. */
@@ -545,19 +466,7 @@ test("Home shows the figures of the accounts in the Brume layout", async ({ page
     await test.step("Tab reaches every link and control in visual order with a focus ring", async () => {
       for (const width of [1440, 375]) {
         await openHome(page, width);
-        const { expected, stops } = await tabThroughMain(page);
-        expect(stops.map((stop) => stop.index)).toEqual([...Array(expected).keys()]);
-        for (const [index, stop] of stops.entries()) {
-          expect.soft(stop.outline, `${width}: ring of ${stop.name}`).toBeGreaterThanOrEqual(2);
-          const previous = stops[index - 1];
-          if (previous) {
-            const below = stop.top >= previous.bottom - 1;
-            const beside = stop.top < previous.bottom && stop.left > previous.left;
-            expect
-              .soft(below || beside, `${width}: ${stop.name} after ${previous.name}`)
-              .toBe(true);
-          }
-        }
+        await expectTabOrder(page, width);
       }
     });
 

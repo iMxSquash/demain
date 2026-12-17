@@ -156,6 +156,11 @@
   --mist-aqua: light-dark(oklch(0.84 0.08 213), #bbebf6);
   --mist-rose: light-dark(oklch(0.82 0.08 345), #f2cee1);
   --mist-peach: light-dark(oklch(0.8 0.11 52), #f1b28d);
+  --mist-image:
+    radial-gradient(ellipse at 78% 19%, var(--mist-sky) 0%, transparent 30%),
+    radial-gradient(ellipse at 67% 37%, var(--mist-aqua) 0%, transparent 32%),
+    radial-gradient(ellipse at 56% 55%, var(--mist-rose) 0%, transparent 31%),
+    radial-gradient(ellipse at 46% 72%, var(--mist-peach) 0%, transparent 29%);
   --mist-opacity: 0.75;
   /* From 761 to 960 px the mist sits under the balance: text over it keeps its contrast (DESIGN.md section 22) */
   --mist-medium-opacity: 0.4;

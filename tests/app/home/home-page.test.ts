@@ -9,16 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage, { generateMetadata } from "../../../src/app/page";
 import { MonthEndChart } from "../../../src/charts/month-end-chart";
 import { AmountsProvider } from "../../../src/components/amount";
-import type { PlannedItemInput } from "../../../src/domain/planned-item";
 import { loadMessages } from "../../../src/i18n/message-files";
-import { archiveAccount, createAccount } from "../../../src/ledger/accounts";
-import { createCategory } from "../../../src/ledger/categories";
-import { createPlannedItem } from "../../../src/ledger/planned-items";
+import { createAccount } from "../../../src/ledger/accounts";
 import { createTransaction } from "../../../src/ledger/transactions";
 import { migrateDatabase, openDatabase, type AppDatabase } from "../../../src/storage/database";
 import { renderPage } from "../render-page";
+import { block, flat, headings, withoutHiddenAmounts } from "../page-text";
+import { seedAccounts, seedMonth, TODAY } from "./seed-month";
 
-const TODAY = "2026-12-10";
 const request = vi.hoisted(() => ({ locale: "en" as "en" | "fr" }));
 
 vi.mock("next/cache", () => ({
@@ -41,73 +39,6 @@ vi.mock("next-intl/server", () => ({
     }),
 }));
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
-
-function seedAccounts(db: AppDatabase) {
-  const open = { currency: "EUR", openingDate: "2026-09-01" };
-  const checking = createAccount(db, {
-    ...open,
-    name: "Current account",
-    kind: "checking",
-    openingBalance: 300_000,
-  });
-  const savings = createAccount(db, {
-    ...open,
-    name: "Savings A",
-    kind: "savings",
-    openingBalance: 856_394,
-    depositCeiling: 2_295_000,
-  });
-  createAccount(db, {
-    ...open,
-    name: "Savings Full",
-    kind: "savings",
-    openingBalance: 160_000,
-    depositCeiling: 160_000,
-    overflowAccountId: savings.id,
-  });
-  createAccount(db, { ...open, name: "Savings Open", kind: "savings", openingBalance: 5_000 });
-  const old = createAccount(db, { ...open, name: "Old", kind: "savings", openingBalance: 0 });
-  archiveAccount(db, old.id, TODAY);
-  return { checking: checking.id, savings: savings.id };
-}
-
-function seedMonth(db: AppDatabase) {
-  const { checking, savings } = seedAccounts(db);
-  const housing = createCategory(db, { name: "Housing", color: "peach" }).id;
-  const car = createCategory(db, { name: "Car" }).id;
-  const move = (date: string, amount: number, label: string, categoryId?: number) =>
-    createTransaction(db, {
-      accountId: checking,
-      date,
-      amount,
-      kind: amount > 0 ? "income" : "expense",
-      label,
-      ...(categoryId === undefined ? {} : { categoryId }),
-    });
-  move("2026-12-02", 214_000, "SALARY", car);
-  move("2026-12-03", -60_000, "PLUMBER", housing);
-  move("2026-12-04", -20_000, "SHOP");
-  move("2026-12-05", -20_000, "BAKERY");
-
-  const plan = (name: string, date: string, amount: number, over: Partial<PlannedItemInput> = {}) =>
-    createPlannedItem(db, {
-      name,
-      kind: "expense",
-      accountId: checking,
-      startDate: date,
-      repetition: null,
-      amount,
-      ...over,
-    });
-  plan("Phone", "2026-12-06", -2_000);
-  plan("Rent", "2026-12-12", -72_000, { categoryId: housing });
-  plan("Fuel", "2026-12-15", -9_000, {
-    categoryId: car,
-    acceptsMultipleTransactions: true,
-    repetition: { kind: "monthly_on_day", day: 15 },
-  });
-  plan("To savings", "2026-12-28", -20_000, { kind: "transfer", destinationAccountId: savings });
-}
 
 describe("the Home page", () => {
   let dataDir: string;
@@ -135,25 +66,6 @@ describe("the Home page", () => {
   }
 
   const render = async () => renderPage(await HomePage(), [MonthEndChart], request.locale);
-
-  /** What is read on screen: no tag, and the no-break spaces as plain ones. */
-  const textOf = (html: string) =>
-    html
-      .replace(/<[^>]+>/g, "|")
-      .replace(/&#x27;/g, "'")
-      .replace(/[  ]/g, " ")
-      .replace(/\|+/g, "|");
-  const flat = (html: string) => textOf(html).replace(/\|/g, "");
-  const headings = (html: string, level: 1 | 2) =>
-    [...html.matchAll(new RegExp(`<h${level}[^>]*>(.*?)</h${level}>`, "g"))].map((match) =>
-      flat(match[1]!),
-    );
-  /** From the title of a block to the end of its section. */
-  const block = (html: string, title: string) => {
-    const start = html.indexOf(`>${title}</h2>`);
-    expect(start).toBeGreaterThan(-1);
-    return html.slice(start, html.indexOf("</section>", start));
-  };
 
   it("is titled Home, with one h1 and one h2 per block", async () => {
     migrate(seedMonth);
@@ -342,12 +254,8 @@ describe("the Home page", () => {
       [MonthEndChart, AmountsProvider],
     );
 
-    // Amount holds no tag but the runs of the balance, so its spans are removed innermost first.
-    const withoutAmounts = html
-      .replace(/<span class="[^"]*minor[^"]*">([^<]*)<\/span>/gi, "$1")
-      .replace(/<span data-amount=""[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "");
     expect(html).toContain('data-amount=""');
-    expect(withoutAmounts).not.toContain("€");
+    expect(withoutHiddenAmounts(html)).not.toContain("€");
   });
 
   it("carries no style attribute, which the content security policy blocks", async () => {

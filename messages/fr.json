@@ -120,6 +120,7 @@
     "meterCeiling": "Plafond rempli à {percent} %",
     "upcoming": "À venir d'ici la fin du mois",
     "upcomingEmpty": "Rien de prévu d'ici la fin du mois.",
+    "upcomingMore": "{count, plural, one {# autre} other {# autres}} d'ici la fin du mois",
     "provision": "Provision · reste <money>{remaining}</money> sur <money>{planned}</money>",
     "provisionLeft": "{percent} % restant",
     "transfer": "Virement interne",
@@ -132,33 +133,21 @@
     "largestOutflow": "La plus grosse sortie vient de <name>{category}</name> : {share} % des sorties.",
     "monthUnconverted": "Les flux en {currencies} n'ont pas de taux de change à leur date : ils sont laissés de côté dans ces chiffres. Saisissez un taux sur la page des devises."
   },
-  "realChart": {
-    "heading": "Soldes de fin de mois",
-    "intro": "Totaux des comptes courants et de l'épargne à la fin de chaque mois, en {currency} : valeurs réelles jusqu'au dernier mois révolu, puis éléments planifiés datés (en pointillés). Rien d'autre n'est estimé.",
-    "chartLabel": "Soldes de fin de mois des comptes courants et de l'épargne",
-    "hint": "Donnez le focus au graphique, puis utilisez les flèches gauche et droite pour lire un mois, Début et Fin pour aller au premier ou au dernier, Échap pour masquer la lecture.",
-    "empty": "Aucun mois révolu à afficher pour l'instant. Le graphique apparaît dès qu'un compte a un historique jusqu'à la fin d'un mois.",
-    "unconverted": "Les comptes en {currencies} n'ont pas de taux de change pour leur date : ils sont laissés de côté dans les courbes. Saisissez un taux sur la page des devises.",
-    "tableHeading": "Tableau de données",
-    "tableCaption": "Totaux des comptes courants et de l'épargne à la fin de chaque mois, en {currency}.",
-    "columns": {
-      "month": "Mois",
-      "kind": "Nature"
-    },
-    "horizon": {
-      "legend": "Mois à venir",
-      "months3": "3 mois",
-      "months6": "6 mois",
-      "months12": "12 mois"
-    },
-    "upToToday": "Jusqu'à aujourd'hui",
-    "plannedAhead": "Prévu",
-    "today": "Aujourd'hui",
-    "kinds": {
-      "real": "Réel",
-      "realToday": "Réel, aujourd'hui",
-      "planned": "Prévu, daté"
-    }
+  "dashboard": {
+    "metaTitle": "Aperçu | Demain",
+    "title": "Aperçu",
+    "balance": "Solde",
+    "seeAccounts": "Voir les comptes",
+    "seeTransactions": "Voir les transactions",
+    "seeSynthesis": "Voir la synthèse",
+    "outflows": "Sorties par catégorie",
+    "outflowsLabel": "Répartition des sorties {month, select, avril {d'avril} août {d'août} octobre {d'octobre} other {de {month}}} par catégorie",
+    "outflowsEmpty": "Aucune sortie ce mois-ci.",
+    "share": "{percent} %",
+    "other": "Autres",
+    "toCategorize": "À catégoriser",
+    "recent": "Transactions récentes",
+    "recentEmpty": "Aucune transaction pour l'instant."
   },
   "monthEndChart": {
     "title": "Soldes de fin de mois",
@@ -173,7 +162,9 @@
     "label": "Soldes de fin de mois des comptes courants et de l'épargne",
     "tableToggle": "Voir les valeurs",
     "month": "Mois",
-    "kind": "Nature"
+    "kind": "Nature",
+    "empty": "Aucun mois révolu à afficher pour l'instant. Le graphique apparaît dès qu'un compte a un historique jusqu'à la fin d'un mois.",
+    "unconverted": "Les comptes en {currencies} n'ont pas de taux de change pour leur date : ils sont laissés de côté dans les courbes. Saisissez un taux sur la page des devises."
   },
   "comparisonChart": {
     "hint": "Les flèches avancent d'un mois, Début et Fin vont aux extrémités, plus et moins zooment sur les mois, Maj avec une flèche déplace la vue, 0 montre tous les mois, Échap masque la lecture. Le tableau de données ci-dessous contient les mêmes valeurs.",

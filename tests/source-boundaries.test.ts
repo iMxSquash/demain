@@ -9,9 +9,9 @@ const SIMULATION_MODULE = /variable-estimate|simulation|modification|scenario/;
 // line of an import that Prettier splits.
 const IMPORT_SPECIFIER = /(?:^import|\bfrom|\bimport\s*\()\s*["']([^"']+)["']/;
 
-// The data loader of the real chart is included with its components.
+// Home, Overview and the loader of their chart are real views too.
 const REAL_VIEW_FILE =
-  /^src\/(?:ledger\/(?:projection|calendar|synthesis)\.ts|app\/(?:real-chart[^/]*|calendar\/.*|synthesis\/.*))$/;
+  /^src\/(?:ledger\/(?:projection|calendar|synthesis)\.ts|app\/(?:real-chart-data\.ts|home\/.*|dashboard\/.*|calendar\/.*|synthesis\/.*))$/;
 const REAL_VIEW_FILES = readSourceFiles("src").filter(({ relative }) =>
   REAL_VIEW_FILE.test(relative),
 );
@@ -23,7 +23,8 @@ describe("source boundaries", () => {
         "src/ledger/projection.ts",
         "src/ledger/calendar.ts",
         "src/ledger/synthesis.ts",
-        "src/app/real-chart.tsx",
+        "src/app/home/home-chart.tsx",
+        "src/app/dashboard/page.tsx",
         "src/app/real-chart-data.ts",
         "src/app/calendar/page.tsx",
         "src/app/synthesis/page.tsx",

@@ -6,9 +6,10 @@ import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/sk
 import { formatDisplayAmount } from "../../domain/money";
 import { readHomeFigures } from "../home-figures-data";
 import { readMonthOverview } from "../month-figures-data";
-import styles from "./home.module.css";
+import home from "./home.module.css";
 import { Meter } from "./meter";
 import { readRequestDay } from "./request-day";
+import { VARIANT_STYLES, type HomeVariant } from "./variant";
 import { accountRows, type AccountDetail } from "./view";
 
 type HomeTranslator = Awaited<ReturnType<typeof getTranslations<"home">>>;
@@ -40,7 +41,8 @@ function formatAccountDetail(
   }
 }
 
-export async function AccountList() {
+export async function AccountList({ variant }: { variant: HomeVariant }) {
+  const styles = VARIANT_STYLES[variant];
   const { locale, today } = await readRequestDay();
   const [t, tAccounts, figures, overview] = await Promise.all([
     getTranslations("home"),
@@ -52,8 +54,8 @@ export async function AccountList() {
 
   if (rows.length === 0) {
     return (
-      <div className={styles.emptyBlock}>
-        <p className={styles.emptyText}>{t("noAccount")}</p>
+      <div className={home.emptyBlock}>
+        <p className={home.emptyText}>{t("noAccount")}</p>
         <PillLink href="/accounts">{tAccounts("emptyAction")}</PillLink>
       </div>
     );
@@ -65,7 +67,7 @@ export async function AccountList() {
         <li key={account.id} className={styles.account}>
           <div className={styles.accountInfo}>
             <p className={styles.accountName}>{account.name}</p>
-            <p className={styles.accountDetail}>
+            <p className={home.accountDetail}>
               {formatAccountDetail(detail, account.currency, locale, t)}
             </p>
           </div>
@@ -78,7 +80,10 @@ export async function AccountList() {
                 }
                 className={styles.accountMeter}
               />
-              {fill.isFull ? <span className={styles.meterWord}>{t("accountFull")}</span> : null}
+              {/* Overview already says it in the detail, right above. */}
+              {variant === "home" && fill.isFull ? (
+                <span className={home.meterWord}>{t("accountFull")}</span>
+              ) : null}
             </div>
           ) : null}
           <p className={styles.accountAmount}>
@@ -92,7 +97,8 @@ export async function AccountList() {
 
 const SKELETON_ROWS = [0, 1, 2];
 
-export function AccountListSkeleton({ label }: { label: string }) {
+export function AccountListSkeleton({ variant, label }: { variant: HomeVariant; label: string }) {
+  const styles = VARIANT_STYLES[variant];
   return (
     <SkeletonRegion label={label} className={styles.accountList}>
       {SKELETON_ROWS.map((row) => (

@@ -1,35 +1,40 @@
-import { ArrowsLeftRight } from "@phosphor-icons/react/ssr";
 import { getTranslations } from "next-intl/server";
 
 import { Amount } from "../../components/amount";
 import { CategoryDot } from "../../components/category-dot";
-import { Icon } from "../../components/icon";
-import { SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { formatDisplayAmount } from "../../domain/money";
-import { formatDayMonth } from "../../i18n/dates";
 import { readMonthOverview } from "../month-figures-data";
-import styles from "./home.module.css";
+import { EventRow } from "./event-row";
+import home from "./home.module.css";
 import { Meter } from "./meter";
 import { readRequestDay } from "./request-day";
+import { VARIANT_STYLES, type HomeVariant } from "./variant";
+import { upcomingPreview } from "./view";
 
-export async function UpcomingList({ variant }: { variant: "home" }) {
+export async function UpcomingList({ variant }: { variant: HomeVariant }) {
+  const styles = VARIANT_STYLES[variant];
   const { locale, today } = await readRequestDay();
   const [t, overview] = await Promise.all([getTranslations("home"), readMonthOverview(today)]);
 
   if (overview.upcomingToMonthEnd.length === 0) {
-    return <p className={styles.emptyText}>{t("upcomingEmpty")}</p>;
+    return <p className={home.emptyText}>{t("upcomingEmpty")}</p>;
   }
+  const { rows, more } =
+    variant === "overview"
+      ? upcomingPreview(overview.upcomingToMonthEnd)
+      : { rows: overview.upcomingToMonthEnd, more: 0 };
 
   return (
-    <ul className={variant === "home" ? styles.upcomingList : undefined}>
-      {overview.upcomingToMonthEnd.map((row) => (
-        <li key={`${row.plannedItemId}-${row.nominalDate}`} className={styles.event}>
-          <time dateTime={row.date} className={styles.eventDate}>
-            {formatDayMonth(row.date, locale)}
-          </time>
-          <CategoryDot colorKey={row.category?.colorKey ?? "neutral"} />
-          <div className={styles.eventInfo}>
-            <p className={styles.eventLabel}>{row.label}</p>
+    <>
+      <ul className={home.eventList}>
+        {rows.map((row) => (
+          <EventRow
+            key={`${row.plannedItemId}-${row.nominalDate}`}
+            variant={variant}
+            event={row}
+            locale={locale}
+            dot={<CategoryDot colorKey={row.category?.colorKey ?? "neutral"} />}
+          >
             {row.isTransfer ? (
               <p className={styles.eventDetail}>{t("transfer")}</p>
             ) : row.provision !== null ? (
@@ -61,44 +66,10 @@ export async function UpcomingList({ variant }: { variant: "home" }) {
             ) : row.category !== null ? (
               <p className={styles.eventDetail}>{row.category.name}</p>
             ) : null}
-          </div>
-          <span className={styles.eventAmount}>
-            {row.isTransfer ? (
-              <span className={styles.transferIcon} aria-hidden="true">
-                <Icon icon={ArrowsLeftRight} size={19} />
-              </span>
-            ) : null}
-            <Amount>
-              {formatDisplayAmount(
-                row.isTransfer ? Math.abs(row.amount) : row.amount,
-                row.currency,
-                locale,
-                row.isTransfer ? "auto" : "exceptZero",
-              )}
-            </Amount>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const SKELETON_ROWS = [0, 1, 2, 3];
-
-export function UpcomingListSkeleton({ label }: { label: string }) {
-  return (
-    <SkeletonRegion label={label} className={styles.upcomingList}>
-      {SKELETON_ROWS.map((row) => (
-        <div key={row} className={styles.event}>
-          <SkeletonLine size="caption" width="3/4" />
-          <span aria-hidden="true" />
-          <div className={styles.eventInfo}>
-            <SkeletonLine size="body" width="1/2" />
-            <SkeletonLine size="caption" width="1/3" />
-          </div>
-          <SkeletonLine size="body" width="full" align="end" />
-        </div>
-      ))}
-    </SkeletonRegion>
+          </EventRow>
+        ))}
+      </ul>
+      {more > 0 ? <p className={styles.eventsMore}>{t("upcomingMore", { count: more })}</p> : null}
+    </>
   );
 }

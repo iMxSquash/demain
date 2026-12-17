@@ -16,3 +16,13 @@ export function CategoryDot({
     />
   );
 }
+
+/** The ring of what still has no category. Decorative too: the words "To categorize" go with it. */
+export function HollowDot() {
+  return (
+    <span
+      className="block size-2 flex-none rounded-pill border border-text-muted"
+      aria-hidden="true"
+    />
+  );
+}

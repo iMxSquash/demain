@@ -21,6 +21,11 @@
   margin: 0 0 var(--space-3);
 }
 
+/* The closed disclosure takes part of the card padding: row 2 of Overview ends above the fold (section 24). */
+.valuesOverview {
+  margin-block: var(--space-2) -20px;
+}
+
 .plot {
   position: relative;
   touch-action: pan-y;
@@ -189,6 +194,10 @@
     display: grid;
     width: 100%;
     --segment-height: var(--target-min);
+
+    & label {
+      padding-inline: 6px;
+    }
   }
 
   .hintOverview {

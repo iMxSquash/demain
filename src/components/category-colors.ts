@@ -11,3 +11,14 @@ export const CATEGORY_COLOR_CLASS: Record<CategoryColor, string> = {
   sky: "bg-cat-sky",
   neutral: "bg-cat-neutral",
 };
+
+/** The same colours for an SVG shape. */
+export const CATEGORY_FILL_CLASS: Record<CategoryColor, string> = {
+  peach: "fill-cat-peach",
+  blue: "fill-cat-blue",
+  aqua: "fill-cat-aqua",
+  rose: "fill-cat-rose",
+  sand: "fill-cat-sand",
+  sky: "fill-cat-sky",
+  neutral: "fill-cat-neutral",
+};

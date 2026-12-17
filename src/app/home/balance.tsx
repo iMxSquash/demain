@@ -12,9 +12,10 @@ import {
   formatMonthName,
 } from "../../i18n/dates";
 import { readHomeFigures } from "../home-figures-data";
-import styles from "./home.module.css";
+import home from "./home.module.css";
 import { readRequestDay } from "./request-day";
 import { UnconvertedNote } from "./unconverted-note";
+import { VARIANT_STYLES, type HomeVariant } from "./variant";
 import { isLongAmount } from "./view";
 
 export async function HeroDate() {
@@ -28,12 +29,13 @@ export async function HeroDate() {
 export function HeroDateSkeleton({ label }: { label: string }) {
   return (
     <SkeletonRegion label={label}>
-      <SkeletonLine size="body" className={styles.dateSkeleton} />
+      <SkeletonLine size="body" className={home.dateSkeleton} />
     </SkeletonRegion>
   );
 }
 
-export async function HeroBalance() {
+export async function HeroBalance({ variant }: { variant: HomeVariant }) {
+  const styles = VARIANT_STYLES[variant];
   const { locale, today } = await readRequestDay();
   const figures = await readHomeFigures(today);
   const parts = splitAmount(figures.availableToday, figures.referenceCurrency, locale);
@@ -45,7 +47,7 @@ export async function HeroBalance() {
       <Amount>
         {parts.map((part, index) =>
           part.isMinor ? (
-            <span key={index} className={styles.minor}>
+            <span key={index} className={home.minor}>
               {part.text}
             </span>
           ) : (
@@ -57,7 +59,8 @@ export async function HeroBalance() {
   );
 }
 
-export function BalanceSkeleton({ label }: { label: string }) {
+export function BalanceSkeleton({ variant, label }: { variant: HomeVariant; label: string }) {
+  const styles = VARIANT_STYLES[variant];
   return (
     <SkeletonRegion label={label}>
       <SkeletonBlock className={`rounded-control ${styles.balanceSkeleton}`} />
@@ -65,7 +68,8 @@ export function BalanceSkeleton({ label }: { label: string }) {
   );
 }
 
-export async function HeroOutlook() {
+export async function HeroOutlook({ variant }: { variant: HomeVariant }) {
+  const styles = VARIANT_STYLES[variant];
   const { locale, today } = await readRequestDay();
   const [t, figures] = await Promise.all([getTranslations("home"), readHomeFigures(today)]);
 
@@ -75,7 +79,7 @@ export async function HeroOutlook() {
         {t.rich("outlook", {
           month: formatMonthName(monthOf(today), locale),
           amount: formatDisplayAmount(figures.plannedMonthEnd, figures.referenceCurrency, locale),
-          dim: (chunks) => <span className={styles.dim}>{chunks}</span>,
+          dim: (chunks) => <span className={home.dim}>{chunks}</span>,
           money: (chunks) => <Amount>{chunks}</Amount>,
         })}
       </p>
@@ -89,7 +93,7 @@ export async function HeroOutlook() {
             ),
             date: formatDayMonth(figures.lowestCheckingPoint.date, locale),
             money: (chunks) => <Amount>{chunks}</Amount>,
-            when: (chunks) => <span className={styles.nowrap}>{chunks}</span>,
+            when: (chunks) => <span className={home.nowrap}>{chunks}</span>,
           })}
         </p>
       ) : null}
@@ -101,7 +105,8 @@ export async function HeroOutlook() {
   );
 }
 
-export function OutlookSkeleton({ label }: { label: string }) {
+export function OutlookSkeleton({ variant, label }: { variant: HomeVariant; label: string }) {
+  const styles = VARIANT_STYLES[variant];
   return (
     <SkeletonRegion label={label} className={styles.outlookSkeleton}>
       <SkeletonLine size="heading" width="3/4" />
