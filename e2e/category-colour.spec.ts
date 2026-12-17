@@ -26,8 +26,9 @@ test("a category colour is chosen in the form, kept on edit and on a refused for
       const radio = colourRadio(page, colour);
       await expect(radio).toHaveAttribute("name", "color");
       const box = await colourLabel(page, colour).boundingBox();
-      expect(box!.width).toBeGreaterThanOrEqual(TARGET_MIN_PX);
-      expect(box!.height).toBeGreaterThanOrEqual(TARGET_MIN_PX);
+      // The page still moves in: its transform leaves a float error on the box (43.99994).
+      expect(Number(box!.width.toFixed(2))).toBeGreaterThanOrEqual(TARGET_MIN_PX);
+      expect(Number(box!.height.toFixed(2))).toBeGreaterThanOrEqual(TARGET_MIN_PX);
     }
     await expect(colourRadio(page, "Neutral")).toBeChecked();
   });
