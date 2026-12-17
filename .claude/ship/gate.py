@@ -21,6 +21,11 @@ from pathlib import Path
 TAIL_LINES = 40
 STAMP = "ship-gate-ok"
 CONFIG = ".claude/ship/config.json"
+LOCKFILES = {
+    "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "requirements.txt",
+    "poetry.lock", "uv.lock", "Pipfile.lock", "pdm.lock", "Cargo.lock", "go.mod", "Gemfile.lock", "composer.lock",
+    "mix.lock", "pubspec.lock", "gradle.lockfile", "pom.xml",
+}
 
 
 def git(*args):
@@ -70,7 +75,8 @@ def load_config(branch_cfg, merge_base):
         return branch_cfg  # first setup: the base has no gate yet
     known = {check["name"] for check in base_cfg.get("checks", [])}
     added = [check for check in branch_cfg.get("checks", []) if check["name"] not in known]
-    return {**branch_cfg, **base_cfg, "checks": base_cfg.get("checks", []) + added}
+    return {**branch_cfg, **base_cfg, "checks": base_cfg.get("checks", []) + added,
+            "dependencies": base_cfg.get("dependencies", {})}  # a branch cannot ignore its own vulnerabilities
 
 
 def check_secrets(merge_base, logdir):
@@ -87,6 +93,49 @@ def check_semgrep(cfg, merge_base, logdir):
     for config in cfg.get("configs", ["p/default"]):
         cmd += ["--config", config]
     return run(cmd, logdir / "semgrep.log")
+
+
+def vulnerabilities(report):
+    """Map (package, advisory id) to the affected version in an osv-scanner JSON report."""
+    return {(pkg["package"]["name"], vuln["id"]): pkg["package"].get("version", "?")
+            for result in report.get("results") or [] for pkg in result.get("packages") or []
+            for vuln in pkg.get("vulnerabilities") or []}
+
+
+def scan_lockfile(ref, path, folder):
+    """Scan a copy of the lockfile at `ref`: next to the original, an osv-scanner.toml could mute findings."""
+    copy = folder / path
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    copy.write_text(git("show", f"{ref}:{path}") + "\n")
+    proc = subprocess.run(["osv-scanner", "scan", "source", "--format", "json", "--lockfile", str(copy)],
+                          capture_output=True, text=True)
+    if proc.returncode == 128:  # no package in the file
+        return {}
+    if proc.returncode not in (0, 1):  # 1 = vulnerabilities found; anything else is a failed scan
+        raise RuntimeError(proc.stderr.strip()[-1000:])
+    return vulnerabilities(json.loads(proc.stdout))
+
+
+def check_dependencies(cfg, ranges, merge_base, logdir):
+    """Known vulnerabilities the branch adds. Those already on the base are Dependabot's job, not this PR's."""
+    changed = [path for path in ranges if Path(path).name in LOCKFILES]
+    if not changed:
+        return True, ""
+    if not shutil.which("osv-scanner"):
+        return False, "osv-scanner introuvable : brew install osv-scanner"
+    out = logdir / "osv"
+    shutil.rmtree(out, ignore_errors=True)
+    found = []
+    for path in changed:
+        try:
+            before = scan_lockfile(merge_base, path, out / "base") if git("ls-tree", merge_base, "--", path) else {}
+            after = scan_lockfile("HEAD", path, out / "head")
+        except (RuntimeError, ValueError) as error:
+            return False, f"osv-scanner a échoué sur {path}\n{error}"
+        found += [f"{path} : {name}@{version} {vuln} (https://osv.dev/{vuln})"
+                  for (name, vuln), version in sorted(after.items())
+                  if (name, vuln) not in before and vuln not in cfg.get("ignore", [])]
+    return not found, "\n".join(found)
 
 
 def check_duplication(cfg, ranges, logdir):
@@ -133,6 +182,7 @@ def plan(cfg, base, merge_base, ranges, logdir):
     steps = [
         ("secrets", check_secrets, (merge_base, logdir)),
         ("semgrep", check_semgrep, (cfg.get("semgrep", {}), merge_base, logdir)),
+        ("dependencies", check_dependencies, (cfg.get("dependencies", {}), ranges, merge_base, logdir)),
         ("duplication", check_duplication, (cfg.get("duplication", {}), ranges, logdir)),
     ]
     steps += [(check["name"], run, (check["run"], logdir / f'{check["name"]}.log')) for check in cfg.get("checks", [])]
@@ -156,6 +206,10 @@ def self_test():
     assert touches(ranges, "x.ts", 4, 8)
     assert not touches(ranges, "x.ts", 5, 11)
     assert not touches(ranges, "y.ts", 1, 99)
+    report = {"results": [{"packages": [{"package": {"name": "a", "version": "1.0"}, "vulnerabilities": [{"id": "GHSA-1"}]},
+                                        {"package": {"name": "b", "version": "2.0"}}]}]}
+    assert vulnerabilities(report) == {("a", "GHSA-1"): "1.0"}
+    assert vulnerabilities({"results": None}) == {}
     print("self-test OK")
     return 0
 

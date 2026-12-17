@@ -13,5 +13,6 @@
     "minTokens": 50,
     "ignore": ["**/*.test.*", "**/*.spec.*"]
   },
-  "semgrep": { "configs": ["p/default"] }
+  "semgrep": { "configs": ["p/default"] },
+  "dependencies": { "ignore": [] }
 }
