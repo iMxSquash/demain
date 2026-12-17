@@ -337,8 +337,8 @@ export function MonthEndChart({ variant, titleId, data, text }: MonthEndChartPro
             animatePlanned={hasChangedHorizon}
             text={text}
           />
-          <div className="mt-4">
-            <Disclosure summary={text.tableToggle}>
+          <div className={variant === "home" ? "mt-4" : styles.valuesOverview}>
+            <Disclosure summary={text.tableToggle} edges={variant === "home" ? "both" : "top"}>
               {/* Not a region: the section of the page already is one, with this name. */}
               <div role="group" aria-label={text.title} tabIndex={0} className="overflow-x-auto">
                 <MonthEndTable data={shown} text={text} />

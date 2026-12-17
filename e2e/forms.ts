@@ -41,3 +41,22 @@ export async function addAccount(page: Page, account: NewAccount) {
   await form.getByRole("button", { name: "Add account" }).click();
   await expect(page.getByText(account.name).first()).toBeVisible();
 }
+
+export async function addOutflow(page: Page, account: string, label: string, amount: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/transactions");
+  const form = page.getByRole("region", { name: "New transaction" });
+  await form.getByRole("textbox", { name: "Amount" }).fill(amount);
+  await form.getByRole("textbox", { name: "What was it?" }).fill(label);
+  await form.getByRole("group", { name: "Account" }).getByText(account).click();
+  await form.getByRole("button", { name: /^Add expense/ }).click();
+  await expect(page.getByRole("row").filter({ hasText: label })).toBeVisible();
+}
+
+export async function deleteTransaction(page: Page, label: string) {
+  await page.goto("/transactions");
+  const row = page.getByRole("row").filter({ hasText: label });
+  await row.getByRole("button", { name: /^Delete/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(row).toHaveCount(0);
+}
