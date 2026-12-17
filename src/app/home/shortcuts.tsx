@@ -6,10 +6,11 @@ import { Icon } from "../../components/icon";
 import { SkeletonBlock, SkeletonRegion } from "../../components/skeleton";
 import { readUncategorizedCount } from "../categories/uncategorized-count";
 import { readDueCount } from "../planned/due-count";
-import styles from "./home.module.css";
 import { readRequestDay } from "./request-day";
+import { VARIANT_STYLES, type HomeVariant } from "./variant";
 
-export async function HomeShortcuts() {
+export async function HomeShortcuts({ variant }: { variant: HomeVariant }) {
+  const styles = VARIANT_STYLES[variant];
   const { today } = await readRequestDay();
   const [t, uncategorized, due] = await Promise.all([
     getTranslations("home"),
@@ -49,7 +50,8 @@ export async function HomeShortcuts() {
   );
 }
 
-export function ShortcutsSkeleton({ label }: { label: string }) {
+export function ShortcutsSkeleton({ variant, label }: { variant: HomeVariant; label: string }) {
+  const styles = VARIANT_STYLES[variant];
   return (
     <SkeletonRegion label={label} className={styles.shortcutsSkeleton}>
       <SkeletonBlock className={`rounded-capsule ${styles.shortcutSkeleton}`} />

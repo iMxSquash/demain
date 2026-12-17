@@ -6,14 +6,13 @@ import { lastCompleteMonth } from "../../domain/synthesis";
 import { formatMonthName, formatShortMonthName } from "../../i18n/dates";
 import { monthEndSeries } from "../month-end-series";
 import { readChartMonths } from "../real-chart-data";
-import styles from "./home.module.css";
 import { readRequestDay } from "./request-day";
+import { VARIANT_STYLES, type HomeVariant } from "./variant";
 
-export async function HomeChart({ titleId }: { titleId: string }) {
+export async function HomeChart({ variant, titleId }: { variant: HomeVariant; titleId: string }) {
   const { locale, today } = await readRequestDay();
-  const [t, tReal, chartMonths] = await Promise.all([
+  const [t, chartMonths] = await Promise.all([
     getTranslations("monthEndChart"),
-    getTranslations("realChart"),
     readChartMonths(today),
   ]);
   const data = monthEndSeries(chartMonths, {
@@ -37,25 +36,29 @@ export async function HomeChart({ titleId }: { titleId: string }) {
     tableToggle: t("tableToggle"),
     month: t("month"),
     kind: t("kind"),
-    empty: tReal("empty"),
-    unconverted: tReal("unconverted", { currencies: data.unconverted.join(", ") }),
+    empty: t("empty"),
+    unconverted: t("unconverted", { currencies: data.unconverted.join(", ") }),
   };
 
-  return <MonthEndChart variant="home" titleId={titleId} data={data} text={text} />;
+  return <MonthEndChart variant={variant} titleId={titleId} data={data} text={text} />;
 }
 
 export function HomeChartSkeleton({
+  variant,
   title,
   titleId,
   label,
 }: {
+  variant: HomeVariant;
   title: string;
   titleId: string;
   label: string;
 }) {
+  const styles = VARIANT_STYLES[variant];
+
   return (
     <SkeletonRegion label={label} className="skeleton-card">
-      <h2 id={titleId} className="section-title">
+      <h2 id={titleId} className={variant === "home" ? "section-title" : "text-title font-regular"}>
         {title}
       </h2>
       <SkeletonLine width="1/2" className={styles.chartHintSkeleton} />

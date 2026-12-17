@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accountRows, isLongAmount } from "../../../src/app/home/view";
+import { accountRows, isLongAmount, upcomingPreview } from "../../../src/app/home/view";
 import type { HomeAccountFigures } from "../../../src/domain/home-figures";
 
 const account = (id: number, over: Partial<HomeAccountFigures> = {}): HomeAccountFigures => ({
@@ -66,5 +66,13 @@ describe("isLongAmount", () => {
     expect(isLongAmount("17 743,67 €")).toBe(false);
     expect(isLongAmount("114 353,94 €")).toBe(true);
     expect(isLongAmount("CHF 114,353.94")).toBe(true);
+  });
+});
+
+describe("the upcoming rows of Overview", () => {
+  it("keeps five rows at most and counts the rest", () => {
+    expect(upcomingPreview([1, 2, 3, 4, 5])).toEqual({ rows: [1, 2, 3, 4, 5], more: 0 });
+    expect(upcomingPreview([1, 2, 3, 4, 5, 6, 7])).toEqual({ rows: [1, 2, 3, 4, 5], more: 2 });
+    expect(upcomingPreview([])).toEqual({ rows: [], more: 0 });
   });
 });

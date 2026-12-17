@@ -41,3 +41,13 @@ function accountDetail(account: HomeAccountFigures, fill: SavingsFill | null): A
 export function isLongAmount(text: string): boolean {
   return text.length > 11;
 }
+
+const UPCOMING_PREVIEW = 5;
+
+/** The first rows of Upcoming on Overview, and how many it leaves to the calendar. */
+export function upcomingPreview<Row>(rows: readonly Row[]): { rows: Row[]; more: number } {
+  return {
+    rows: rows.slice(0, UPCOMING_PREVIEW),
+    more: Math.max(0, rows.length - UPCOMING_PREVIEW),
+  };
+}

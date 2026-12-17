@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PillLink } from "../components/pill-link";
+import { SkeletonLine } from "../components/skeleton";
 import { AccountList, AccountListSkeleton } from "./home/account-list";
 import {
   BalanceSkeleton,
@@ -12,12 +13,13 @@ import {
   HeroOutlook,
   OutlookSkeleton,
 } from "./home/balance";
+import { EventListSkeleton } from "./home/event-row";
 import { HomeChart, HomeChartSkeleton } from "./home/home-chart";
 import styles from "./home/home.module.css";
-import { MonthFigures, MonthFiguresSkeleton } from "./home/month-figures";
+import { MonthFigures, MonthFiguresSkeleton, MonthTitle } from "./home/month-figures";
 import { HomeShortcuts, ShortcutsSkeleton } from "./home/shortcuts";
 import { TimeMark } from "./home/time-mark";
-import { UpcomingList, UpcomingListSkeleton } from "./home/upcoming-list";
+import { UpcomingList } from "./home/upcoming-list";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("home");
@@ -45,20 +47,20 @@ export default async function HomePage() {
           <h1 id="home-title">{t("title")}</h1>
         </div>
         <div className={styles.heroMain}>
-          <TimeMark today={tChart("today")} monthEnd={t("monthEnd")} />
+          <TimeMark variant="home" today={tChart("today")} monthEnd={t("monthEnd")} />
           <p className={styles.eyebrow}>{t("available")}</p>
-          <Suspense fallback={<BalanceSkeleton label={tLoading("figures")} />}>
-            <HeroBalance />
+          <Suspense fallback={<BalanceSkeleton variant="home" label={tLoading("figures")} />}>
+            <HeroBalance variant="home" />
           </Suspense>
         </div>
         <div className={styles.heroBottom}>
-          <Suspense fallback={<OutlookSkeleton label={tLoading("figures")} />}>
-            <HeroOutlook />
+          <Suspense fallback={<OutlookSkeleton variant="home" label={tLoading("figures")} />}>
+            <HeroOutlook variant="home" />
           </Suspense>
         </div>
         <div className={styles.shortcuts}>
-          <Suspense fallback={<ShortcutsSkeleton label={tLoading("figures")} />}>
-            <HomeShortcuts />
+          <Suspense fallback={<ShortcutsSkeleton variant="home" label={tLoading("figures")} />}>
+            <HomeShortcuts variant="home" />
           </Suspense>
         </div>
       </section>
@@ -67,8 +69,8 @@ export default async function HomePage() {
         <h2 id="accounts-title" className={`section-title ${styles.sectionTitle}`}>
           {t("accounts")}
         </h2>
-        <Suspense fallback={<AccountListSkeleton label={tLoading("list")} />}>
-          <AccountList />
+        <Suspense fallback={<AccountListSkeleton variant="home" label={tLoading("list")} />}>
+          <AccountList variant="home" />
         </Suspense>
       </section>
 
@@ -76,13 +78,14 @@ export default async function HomePage() {
         <Suspense
           fallback={
             <HomeChartSkeleton
+              variant="home"
               title={tChart("title")}
               titleId="chart-title"
               label={tLoading("chart")}
             />
           }
         >
-          <HomeChart titleId="chart-title" />
+          <HomeChart variant="home" titleId="chart-title" />
         </Suspense>
       </section>
 
@@ -91,7 +94,9 @@ export default async function HomePage() {
           <h2 id="upcoming-title" className={`section-title ${styles.sectionTitle}`}>
             {t("upcoming")}
           </h2>
-          <Suspense fallback={<UpcomingListSkeleton label={tLoading("list")} />}>
+          <Suspense
+            fallback={<EventListSkeleton variant="home" rows={4} label={tLoading("list")} />}
+          >
             <UpcomingList variant="home" />
           </Suspense>
           <div className={styles.calendarLink}>
@@ -100,8 +105,18 @@ export default async function HomePage() {
         </section>
 
         <section className={styles.section} aria-labelledby="month-title">
-          <Suspense fallback={<MonthFiguresSkeleton label={tLoading("figures")} />}>
-            <MonthFigures titleId="month-title" />
+          <Suspense
+            fallback={
+              <>
+                <SkeletonLine size="heading" width="1/2" className={styles.sectionTitle} />
+                <MonthFiguresSkeleton variant="home" label={tLoading("figures")} />
+              </>
+            }
+          >
+            <h2 id="month-title" className={`section-title ${styles.sectionTitle}`}>
+              <MonthTitle />
+            </h2>
+            <MonthFigures variant="home" />
           </Suspense>
         </section>
       </div>
