@@ -8,14 +8,14 @@ The owner's general conventions (language, commits, security, accessibility, tes
 
 1. [docs/ROADMAP.md](docs/ROADMAP.md): milestones, scope and definition of done. Find the current milestone there.
 2. [docs/DOMAIN.md](docs/DOMAIN.md): vocabulary, entity model and the invariants that must always hold.
-3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): module boundaries and decision records (ADR-001 to ADR-020). Each ADR lists the alternatives already rejected: read it before proposing a different approach.
+3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): module boundaries and decision records. Each ADR lists the alternatives already rejected: read it before proposing a different approach.
 4. [docs/PRODUCT.md](docs/PRODUCT.md): why the product exists and the user journeys.
 
 ## Current state
 
-- M1 (Ledger) is closed. M2 (Planning) is in progress: occurrence generation, planned items with versions and overrides, occurrence statuses, rolling-average amounts, provisions, and the matching of planned items against imported transactions are in place. The milestone on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
-- Next step: take the next open issue of the milestone whose dependencies are closed.
-- Redesign: the Brume identity (`design-system-preview/identity/DESIGN.md` sections 22 to 24, mockups in `design-system-preview/redesign/`) is approved but not built. Screens keep following sections 1 to 16 until the owner schedules its integration.
+- The milestones M1 (Ledger), M2 (Planning) and M3 (Simulations) are closed on GitHub. The current milestone is "Brume redesign". The milestones on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
+- Next step: take the next open issue of the current milestone whose dependencies are closed.
+- Redesign: the Brume identity (`design-system-preview/identity/DESIGN.md` sections 22 to 29, mockups in `design-system-preview/redesign/`) is being built screen by screen, in the order of the epic #337. Its tokens and shell are in place. A screen whose Brume issue is still open keeps the layout of its current section until that issue is done.
 - Small items still open: the Discussions link in `.github/ISSUE_TEMPLATE/config.yml` points to a feature that is not enabled, and secret scanning and private vulnerability reporting must be enabled when the repository becomes public.
 - Undecided points are listed in the open questions of the roadmap. Do not invent an answer for them: ask.
 
@@ -39,4 +39,4 @@ The owner's general conventions (language, commits, security, accessibility, tes
 
 ## Where tasks are tracked
 
-Tasks are GitHub issues grouped by milestone (M1 to M4). The definition of done of each milestone is the checklist in [docs/ROADMAP.md](docs/ROADMAP.md).
+Tasks are GitHub issues grouped by milestone (M1 to M4, then "Brume redesign"). The definition of done of each milestone is the checklist in [docs/ROADMAP.md](docs/ROADMAP.md).

@@ -4,7 +4,7 @@ Read by every thread of the pipeline. It keeps what the code does not say by its
 
 ## Stack
 
-Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript 6 strict with `noUncheckedIndexedAccess`, SQLite through better-sqlite3 and Drizzle, Zod 4, next-intl 4 (fr, en), Tailwind v4, `motion` behind LazyMotion, Vitest 5, Playwright, npm. One Docker image (Node 24).
+Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript 6 strict with `noUncheckedIndexedAccess`, SQLite through better-sqlite3 and Drizzle, Zod 4, next-intl 4 (fr, en), Tailwind v4, `motion` behind LazyMotion, Vitest 5, Playwright, npm. One Docker image (Node 26).
 
 ## Architecture
 
@@ -20,7 +20,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 ## Shared homes (single source)
 
 - Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`, and for views `formatDisplayAmount`, `splitAmount`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
-- UI components: `src/components/` (button, select, date-picker, checkbox, icon, notice, skeleton, page-section, data-display), plus `src/app/form-field.tsx`, `modal.tsx`, `confirm-action-button.tsx`, `feedback/toast-provider.tsx`. Design system: `design-system-preview/identity/DESIGN.md` sections 1 to 16 (Brume, sections 22 to 24, is approved but not built: do not use it unless the issue says so). Build from the rendered `components.html`, not only the text.
+- UI components: `src/components/` (button, select, date-picker, checkbox, icon, notice, skeleton, page-section, data-display), plus `src/app/form-field.tsx`, `modal.tsx`, `confirm-action-button.tsx`, `feedback/toast-provider.tsx`. Design system: `design-system-preview/identity/DESIGN.md` (Brume, sections 22 to 29, is being built in the milestone "Brume redesign": it wins over sections 1 to 16 for new work; leave a screen whose Brume issue is still open on its current layout unless your issue covers it). Build from the rendered `components.html`, not only the text.
 - Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.
 - Constants and config: `src/cache-lifetime.ts`, `src/security-headers.ts`, `src/auth/owner.ts`, `src/storage/env.ts`, `next.config.ts`.
 - Text and i18n: `messages/en.json` and `messages/fr.json` (same keys; `npm test` checks keys, placeholders and formatting).
