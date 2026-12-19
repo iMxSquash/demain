@@ -28,7 +28,8 @@ export function SystemPage({
           back={<p className="mt-10 mb-2 flex items-center gap-1.5 text-caption">{kind}</p>}
         >
           <div className="mt-2 flex flex-col items-start gap-4">
-            <p className="max-w-[60ch] text-text-muted">{body}</p>
+            {/* 60 characters a line at most: in Outfit the average letter is much narrower than `ch`. */}
+            <p className="max-w-[40ch] text-text-muted">{body}</p>
             {children}
           </div>
         </PageHeader>

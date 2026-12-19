@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { buttonClass } from "./button-class";
-import { CARD_CLASS } from "./card-class";
+import { SURFACE_CARD_CLASS } from "./card-class";
 import styles from "./data-table.module.css";
 import { Icon } from "./icon";
 
@@ -15,7 +15,7 @@ import { Icon } from "./icon";
 const TABLE_CLASS = [
   "w-full border-collapse text-left",
   "[&_caption]:pb-3 [&_caption]:text-left [&_caption]:text-caption [&_caption]:text-text-muted",
-  "[&_thead_th]:h-10 [&_thead_th]:px-3 [&_thead_th]:text-caption [&_thead_th]:font-regular [&_thead_th]:whitespace-nowrap [&_thead_th]:text-text-muted",
+  "[&_thead_th]:h-10 [&_thead_th]:px-3 [&_thead_th]:align-middle [&_thead_th]:text-caption [&_thead_th]:font-regular [&_thead_th]:whitespace-nowrap [&_thead_th]:text-text-muted",
   "[&_tbody_tr]:border-t [&_tbody_tr]:border-divider [&_tbody_tr]:hover-fine:bg-control-hover",
   "[&_tbody_td]:h-14 [&_tbody_td]:px-3 [&_tbody_td]:whitespace-nowrap",
   "[&_tbody_th]:h-14 [&_tbody_th]:px-3 [&_tbody_th]:font-regular [&_tbody_th]:whitespace-nowrap",
@@ -54,9 +54,15 @@ export function DataTable({
   after,
 }: DataTableProps) {
   return (
-    <div className={`${CARD_CLASS} ${styles.card} ${stacks ? styles.stackable : ""}`}>
+    <div className={`${SURFACE_CARD_CLASS} ${styles.card} ${stacks ? styles.stackable : ""}`}>
       {/* `relative`: the sr-only text of the cells is absolutely positioned and must be clipped here. */}
-      <div role="region" aria-label={regionLabel} tabIndex={0} className="relative overflow-x-auto">
+      {/* The 4 px on each side leave room for the focus ring of the first and last cells. */}
+      <div
+        role="region"
+        aria-label={regionLabel}
+        tabIndex={0}
+        className={`relative -mx-1 overflow-x-auto px-1 ${styles.region}`}
+      >
         <table
           role={stacks ? "table" : undefined}
           className={`${TABLE_CLASS} ${stacks ? styles.stacks : ""}`}

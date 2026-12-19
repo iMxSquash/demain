@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { CARD_CLASS } from "./card-class";
+import { SURFACE_CARD_CLASS } from "./card-class";
 
 /**
  * A titled section of a page. The heading never depends on the data, so a page can show it at once
@@ -27,7 +27,7 @@ export function PageSection({
     <section
       aria-labelledby={id}
       data-card={card ? "" : undefined}
-      className={`flex min-w-0 flex-col gap-5 ${card ? `skeleton-card ${CARD_CLASS}` : ""}`}
+      className={`flex min-w-0 flex-col gap-5 ${card ? `skeleton-card ${SURFACE_CARD_CLASS}` : ""}`}
     >
       <h2 id={id} className="text-title">
         {heading}

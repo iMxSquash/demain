@@ -12,6 +12,11 @@
 }
 
 @container (width <= 560px) {
+  /* Nothing left to scroll, and the first action button sticks out of its row. */
+  .stackable .region {
+    overflow: visible;
+  }
+
   .stacks,
   .stacks caption,
   .stacks tbody {

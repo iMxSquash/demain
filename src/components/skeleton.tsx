@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
-import { CARD_CLASS } from "./card-class";
+import { SURFACE_CARD_CLASS } from "./card-class";
 import { DataTable } from "./data-display";
+import tableStyles from "./data-table.module.css";
 import { LoadingStatus } from "./loading-status";
 
 // The loading skeleton of DESIGN sections 8 ("Loading") and 25 ("Skeletons"): shapes only, for the data that is really
@@ -122,7 +123,7 @@ export function SkeletonRows({ columns, rows, rowClassName }: SkeletonRowsProps)
  */
 export function SkeletonTable({ columns, rows }: { columns: number; rows: number }) {
   return (
-    <div className={`skeleton-card ${CARD_CLASS}`}>
+    <div className={`skeleton-card ${SURFACE_CARD_CLASS} ${tableStyles.card}`}>
       <div className="pb-3">
         <SkeletonLine size="caption" width="1/3" />
       </div>

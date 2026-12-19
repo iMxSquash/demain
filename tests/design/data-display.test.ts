@@ -35,7 +35,7 @@ describe("DataTable", () => {
   it("scrolls inside a focusable region, never the page", () => {
     expect(markup).toContain('role="region"');
     expect(markup).toContain('tabindex="0"');
-    expect(markup).toContain("relative overflow-x-auto");
+    expect(markup).toMatch(/relative[^"]* overflow-x-auto/);
   });
 
   it("sits in a card with a padding of 28 px, 20 px under 761 px", () => {
