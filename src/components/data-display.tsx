@@ -4,50 +4,69 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { buttonClass } from "./button-class";
+import { SURFACE_CARD_CLASS } from "./card-class";
+import styles from "./data-table.module.css";
 import { Icon } from "./icon";
 
-// The table of DESIGN section 8 ("Data display"), and the pill, count badge and empty state of
-// section 25. No hooks and no client code: server and client components can both use it.
+// The wide table, the pill, the count badge and the empty state of DESIGN.md section 25. No hooks and no client code: server and client components can both use it.
 
 // The cells are styled from the table so that a screen writes plain `th` and `td`. Alignment
 // stays on the cell (`text-right` for figures): a descendant selector here would win over it.
 const TABLE_CLASS = [
   "w-full border-collapse text-left",
-  "[&_caption]:pb-3 [&_caption]:text-left [&_caption]:font-medium",
-  "[&_thead_th]:px-3 [&_thead_th]:pb-2 [&_thead_th]:text-label [&_thead_th]:font-medium [&_thead_th]:uppercase [&_thead_th]:text-text-muted",
-  "[&_tbody_tr]:border-t [&_tbody_tr]:border-divider [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-surface-sunken",
-  "[&_tbody_td]:h-12 [&_tbody_td]:px-3 [&_tbody_td]:whitespace-nowrap",
-  "[&_tbody_th]:h-12 [&_tbody_th]:px-3 [&_tbody_th]:whitespace-nowrap [&_tbody_th]:font-medium",
+  "[&_caption]:pb-3 [&_caption]:text-left [&_caption]:text-caption [&_caption]:text-text-muted",
+  "[&_thead_th]:h-10 [&_thead_th]:px-3 [&_thead_th]:align-middle [&_thead_th]:text-caption [&_thead_th]:font-regular [&_thead_th]:whitespace-nowrap [&_thead_th]:text-text-muted",
+  "[&_tbody_tr]:border-t [&_tbody_tr]:border-divider [&_tbody_tr]:hover-fine:bg-control-hover",
+  "[&_tbody_td]:h-14 [&_tbody_td]:px-3 [&_tbody_td]:whitespace-nowrap",
+  "[&_tbody_th]:h-14 [&_tbody_th]:px-3 [&_tbody_th]:font-regular [&_tbody_th]:whitespace-nowrap",
+  "[&_tr>:first-child]:pl-0 [&_tr>:last-child]:pr-0",
 ].join(" ");
 
 interface DataTableProps {
-  /** Visible, medium weight. It also names the scroll region unless `regionLabel` says otherwise. */
+  /** Visible, in 13 px above the table. It also names the scroll region unless `regionLabel` says otherwise. */
   caption: string;
   /** A shorter name for the scroll region, for a caption that reads as a full sentence. */
   regionLabel?: string;
   /** Keeps the caption for assistive technology only, when a heading above already says it. */
   hideCaption?: boolean;
+  /**
+   * Stacks each row when the table has 560 px or less: the first cell and the one marked
+   * `data-cell="figure"` on top, then a label and value line per cell with a `data-label` (its column
+   * heading), then `data-cell="actions"`. `display: block` removes the roles of a table, so the page
+   * writes `role="row"`, `"columnheader"`, `"rowheader"` and `"cell"` on its rows and cells.
+   */
+  stacks?: boolean;
   children: ReactNode;
   /** Shown in the card under the table, such as the empty state of a list that keeps a fixed row. */
   after?: ReactNode;
 }
 
 /**
- * A table in its card. The card scrolls sideways when the table is wider than a phone, so
- * the page never does. The region is focusable and named: keyboard users must reach it.
+ * A table in its card, or straight in the card of a `PageSection`. It scrolls sideways inside its
+ * card, so the page never does. The region is focusable and named: keyboard users must reach it.
  */
 export function DataTable({
   caption,
   regionLabel = caption,
   hideCaption = false,
+  stacks = false,
   children,
   after,
 }: DataTableProps) {
   return (
-    <div className="rounded-card bg-surface p-4 @3xl:p-6">
+    <div className={`${SURFACE_CARD_CLASS} ${styles.card} ${stacks ? styles.stackable : ""}`}>
       {/* `relative`: the sr-only text of the cells is absolutely positioned and must be clipped here. */}
-      <div role="region" aria-label={regionLabel} tabIndex={0} className="relative overflow-x-auto">
-        <table className={TABLE_CLASS}>
+      {/* The 4 px on each side leave room for the focus ring of the first and last cells. */}
+      <div
+        role="region"
+        aria-label={regionLabel}
+        tabIndex={0}
+        className={`relative -mx-1 overflow-x-auto px-1 ${styles.region}`}
+      >
+        <table
+          role={stacks ? "table" : undefined}
+          className={`${TABLE_CLASS} ${stacks ? styles.stacks : ""}`}
+        >
           <caption className={hideCaption ? "sr-only" : undefined}>{caption}</caption>
           {children}
         </table>

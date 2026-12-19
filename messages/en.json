@@ -42,9 +42,11 @@
     "figures": "Loading the figures"
   },
   "errors": {
+    "errorKind": "Error",
     "errorTitle": "Something went wrong",
     "errorBody": "The request could not be completed. Try again, and if the problem persists, check the server logs.",
     "errorRetry": "Try again",
+    "notFoundKind": "404",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This page does not exist, or the item it showed is gone."
   },

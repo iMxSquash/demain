@@ -1,22 +1,35 @@
 import type { ReactNode } from "react";
 
+import { SURFACE_CARD_CLASS } from "./card-class";
+
 /**
  * A titled section of a page. The heading never depends on the data, so a page can show it at once
  * and let `Suspense` hold only what is loading; the loading fallback and the loaded content both
  * sit in this same section, so the layout is the same before and after.
+ * The space between sections is the gap of `Page`.
  */
 export function PageSection({
   id,
   heading,
+  card = false,
   children,
 }: {
   id: string;
   heading: string;
+  /**
+   * The `surface` card of DESIGN.md section 25. A page turns it on when it moves to the inner page
+   * template: the others still put their own cards in the section. A `DataTable` inside drops its card.
+   */
+  card?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-title font-medium">
+    <section
+      aria-labelledby={id}
+      data-card={card ? "" : undefined}
+      className={`flex min-w-0 flex-col gap-5 ${card ? `skeleton-card ${SURFACE_CARD_CLASS}` : ""}`}
+    >
+      <h2 id={id} className="text-title">
         {heading}
       </h2>
       {children}

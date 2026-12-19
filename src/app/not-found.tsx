@@ -1,16 +1,21 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
+import { buttonClass } from "../components/button-class";
+import { SystemPage } from "./system-page";
+
 export default async function NotFoundPage() {
   const [t, common] = await Promise.all([getTranslations("errors"), getTranslations("common")]);
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-8">
-      <h1 className="text-heading font-medium">{t("notFoundTitle")}</h1>
-      <p className="max-w-prose">{t("notFoundBody")}</p>
-      <Link href="/" className="self-start underline">
+    <SystemPage
+      kind={<span className="text-text-muted">{t("notFoundKind")}</span>}
+      title={t("notFoundTitle")}
+      body={t("notFoundBody")}
+    >
+      <Link href="/" className={buttonClass("secondary")}>
         {common("backToHome")}
       </Link>
-    </main>
+    </SystemPage>
   );
 }

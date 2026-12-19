@@ -1,8 +1,11 @@
 "use client";
 
+import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 
 import { Button } from "../components/button";
+import { Icon } from "../components/icon";
+import { SystemPage } from "./system-page";
 
 /**
  * Fallback for an unexpected failure while rendering a page. It never shows
@@ -13,12 +16,21 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
   const t = useTranslations("errors");
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-8">
-      <h1 className="text-heading font-medium">{t("errorTitle")}</h1>
-      <p className="max-w-prose">{t("errorBody")}</p>
-      <Button type="button" onClick={() => retry()} className="self-start">
+    <SystemPage
+      kind={
+        <>
+          <span className="text-negative">
+            <Icon icon={WarningCircle} />
+          </span>
+          {t("errorKind")}
+        </>
+      }
+      title={t("errorTitle")}
+      body={t("errorBody")}
+    >
+      <Button type="button" onClick={() => retry()}>
         {t("errorRetry")}
       </Button>
-    </main>
+    </SystemPage>
   );
 }

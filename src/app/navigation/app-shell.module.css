@@ -218,3 +218,16 @@
     }
   }
 }
+
+/* The error and not-found pages have no place in the navigation (DESIGN.md section 25, "System
+   pages"): no capsule, and no room kept for it. Last, so it wins at every width. Next.js keeps the
+   previous pages in the document, hidden by an inline `display: none`: their marker must not count. */
+.frame:has([data-system-page]:not([style*="display: none"], [style*="display: none"] *)) {
+  & .nav {
+    display: none;
+  }
+
+  & .content {
+    padding-bottom: 0;
+  }
+}
