@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Inner page template in the Brume look (#321), Brume B20: shared `Page`, `PageHeader` and `BackLink` components, used so far by the error and not-found pages, which no longer show the navigation capsule. Data tables take the Brume sizes everywhere: 13 px captions and headings in sentence case, 56 px rows, 28 px of padding around them (20 px on a phone). Section titles are lighter. The other pages move to the template one by one.
+
 - Dependency check in the `ship-gate` workflow: when a pull request changes a lockfile, osv-scanner fails it if the change adds a known vulnerability. Vulnerabilities already on `main` do not fail it. Accepted advisories go in `dependencies.ignore` of `.claude/ship/config.json`, read from `main`.
 
 - Overview in the Brume look (#317), Brume B16, on `/dashboard`: the figures of Home in a dense grid (balance and shortcuts, accounts, month-end chart, the next five upcoming items), then the current month with a bar and a legend of the outflows by category, and the six most recent transactions, with a "To categorize" tag on those without a category. Each card links to its page; the current month leads to `/synthesis`, which had no link since the new Home.

@@ -54,6 +54,10 @@ Tests live in `tests/` and match `*.test.ts`. The testing approach is described 
 
 Every bug fix comes with a regression test that fails before the fix.
 
+### Inner pages
+
+Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25). Pages that still write their own move to them with their issue of the "Brume redesign" milestone.
+
 ### Accessibility check
 
 Axe is not part of the CI: it needs a browser on real pages with a session. Before closing a milestone, and after any change to a screen, run it by hand on every screen linked from the home page, with data in the database so that tables and the chart are rendered:
