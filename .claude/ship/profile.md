@@ -46,6 +46,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 
 ## Pitfalls
 
+- Next.js keeps the previous pages in the document after a client navigation (`cacheComponents`), hidden by an inline `display: none`: a `:has()` rule that looks for a page marker must ignore the hidden ones (see the end of `app-shell.module.css`).
 - Migrations: change `src/storage/schema.ts`, run `npm run db:generate`, commit the SQL and `drizzle/meta/`. Never edit a published migration. They run at startup (`src/instrumentation-node.ts`) from `process.cwd()`.
 - Required env: `DEMAIN_DATA_DIR`, and `DEMAIN_SETUP_TOKEN` (32 characters or more, or empty to close `/setup`). An invalid value stops the startup. A new variable goes into `.env.example` in the same change.
 - Every write calls `refreshData()`, every cached read `tagDataRead()`, or figures go stale.
