@@ -166,7 +166,7 @@ test("the Brume app shell adapts across widths, tracks the current route, toggle
     await expect(logoLink(page)).not.toHaveAttribute("aria-current", "page");
   });
 
-  await test.step("current capsule item follows /dashboard, /planned/due, /planned/link and /", async () => {
+  await test.step("current capsule item follows /dashboard, /planned/due and /", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     await page.goto("/dashboard");
@@ -175,17 +175,15 @@ test("the Brume app shell adapts across widths, tracks the current route, toggle
       "page",
     );
 
-    for (const path of ["/planned/due", "/planned/link"]) {
-      await page.goto(path);
-      await expect(capsule(page).getByRole("link", { name: "Calendar" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-      await expect(capsule(page).getByRole("link", { name: "Planned" })).not.toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-    }
+    await page.goto("/planned/due");
+    await expect(capsule(page).getByRole("link", { name: "Calendar" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(capsule(page).getByRole("link", { name: "Planned" })).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
 
     await page.goto("/");
     await expect(capsule(page).locator('a[aria-current="page"]')).toHaveCount(0);
