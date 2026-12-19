@@ -122,12 +122,12 @@ describe("SkeletonTable", () => {
     expect(countOf(markup, 'class="skeleton rounded-pill')).toBe(rows * columns + header + caption);
   });
 
-  it("keeps 48 px rows with a hairline above them", () => {
-    expect(countOf(markup, "h-12 border-t border-divider")).toBe(3);
+  it("keeps 56 px rows with a hairline above them", () => {
+    expect(countOf(markup, "h-14 border-t border-divider")).toBe(3);
   });
 
-  it("sits in a card with narrow padding of 16 and wide padding of 24, like a data table", () => {
-    expect(markup).toContain("rounded-card bg-surface p-4 @3xl:p-6");
+  it("sits in a card with padding of 28, like a data table", () => {
+    expect(markup).toContain("rounded-card bg-surface p-7");
   });
 
   it("draws its blocks for a card, not for the page ground", () => {
@@ -216,7 +216,7 @@ describe("SkeletonDataTable", () => {
 
   it("is a data table: a named scroll region in its card, so a swap moves nothing", () => {
     expect(markup).toContain('aria-label="Transactions"');
-    expect(markup).toContain("rounded-card bg-surface p-4 @3xl:p-6");
+    expect(markup).toContain("rounded-card bg-surface p-7");
   });
 });
 

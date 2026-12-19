@@ -38,13 +38,44 @@ describe("DataTable", () => {
     expect(markup).toContain("relative overflow-x-auto");
   });
 
-  it("sits in a card with narrow padding of 16 and wide padding of 24", () => {
-    expect(markup).toContain("rounded-card bg-surface p-4 @3xl:p-6");
+  it("sits in a card with a padding of 28 px, 20 px under 761 px", () => {
+    expect(markup).toContain("rounded-card bg-surface p-7");
+    expect(markup).toContain("max-[761px]:rounded-card-compact max-[761px]:p-5");
   });
 
-  it("gives rows 48 px and a hairline above them", () => {
-    expect(markup).toContain("[&amp;_tbody_td]:h-12");
+  it("gives rows 56 px between hairlines, and a control-hover tone under a precise pointer", () => {
+    expect(markup).toContain("[&amp;_tbody_td]:h-14");
+    expect(markup).toContain("[&amp;_tbody_th]:h-14");
     expect(markup).toContain("[&amp;_tbody_tr]:border-divider");
+    expect(markup).toContain("[&amp;_tbody_tr]:hover-fine:bg-control-hover");
+  });
+
+  it("writes its caption and its 40 px headings in 13 px text-muted, in sentence case", () => {
+    for (const part of ["caption", "thead_th"]) {
+      expect(markup).toContain(`[&amp;_${part}]:text-caption`);
+      expect(markup).toContain(`[&amp;_${part}]:text-text-muted`);
+    }
+    expect(markup).toContain("[&amp;_thead_th]:h-10");
+    expect(markup).not.toContain("uppercase");
+  });
+
+  it("keeps a hidden caption for assistive technology", () => {
+    const hidden = renderToStaticMarkup(
+      DataTable({ caption: "Scenarios", hideCaption: true, children: createElement("tbody") }),
+    );
+
+    expect(hidden).toContain('<caption class="sr-only">Scenarios</caption>');
+  });
+
+  it("stacks its rows only when asked, and then keeps the role of a table", () => {
+    const stacked = renderToStaticMarkup(
+      DataTable({ caption: "Accounts", stacks: true, children: createElement("tbody") }),
+    );
+
+    expect(stacked).toContain('<table role="table"');
+    expect(stacked).toContain("stacks");
+    expect(markup).not.toContain('role="table"');
+    expect(markup).not.toContain("stacks");
   });
 });
 

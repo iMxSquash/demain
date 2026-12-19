@@ -226,7 +226,8 @@
   .skeleton-ground {
     --skeleton-block: var(--color-surface);
   }
-  .skeleton-card {
+  .skeleton-card,
+  .skeleton-card .skeleton-ground {
     --skeleton-block: var(--color-control);
   }
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { CARD_CLASS } from "./card-class";
 import { DataTable } from "./data-display";
 import { LoadingStatus } from "./loading-status";
 
@@ -117,26 +118,22 @@ export function SkeletonRows({ columns, rows, rowClassName }: SkeletonRowsProps)
 
 /**
  * A data table that is all data, caption and column headings included (a caption that names the
- * account, columns that are accounts): drawn as blocks, in a card, with 48 px rows.
+ * account, columns that are accounts): drawn as blocks, in a card, with 56 px rows.
  */
 export function SkeletonTable({ columns, rows }: { columns: number; rows: number }) {
   return (
-    <div className="skeleton-card rounded-card bg-surface p-4 @3xl:p-6">
+    <div className={`skeleton-card ${CARD_CLASS}`}>
       <div className="pb-3">
-        <SkeletonLine width="1/3" />
+        <SkeletonLine size="caption" width="1/3" />
       </div>
-      <div className="flex gap-3 px-3 pb-2">
+      <div className="flex h-10 items-center gap-3">
         {placeholders(columns).map((column) => (
           <div key={column} className="min-w-0 flex-1">
-            <SkeletonLine size="label" width="1/2" />
+            <SkeletonLine size="caption" width="1/2" />
           </div>
         ))}
       </div>
-      <SkeletonRows
-        columns={columns}
-        rows={rows}
-        rowClassName="h-12 border-t border-divider px-3"
-      />
+      <SkeletonRows columns={columns} rows={rows} rowClassName="h-14 border-t border-divider" />
     </div>
   );
 }

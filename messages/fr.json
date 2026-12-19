@@ -42,9 +42,11 @@
     "figures": "Chargement des chiffres"
   },
   "errors": {
+    "errorKind": "Erreur",
     "errorTitle": "Une erreur est survenue",
     "errorBody": "La requête n'a pas pu aboutir. Réessayez, et si le problème persiste, consultez les journaux du serveur.",
     "errorRetry": "Réessayer",
+    "notFoundKind": "404",
     "notFoundTitle": "Page introuvable",
     "notFoundBody": "Cette page n'existe pas, ou l'élément qu'elle affichait n'existe plus."
   },
