@@ -31,6 +31,7 @@ describe("the not-found page", () => {
     expect(countOf(markup, "<main")).toBe(1);
     expect(countOf(markup, "<h1")).toBe(1);
     expect(markup).toMatch(new RegExp(`404</span></p>.*<h1[^>]*>${title}</h1>`));
+    expect(markup).toContain("data-system-page");
     expect(countOf(markup, "<a ")).toBe(1);
     expect(markup).toMatch(new RegExp(`<a [^>]*href="/"[^>]*>${link}</a>`));
   });
@@ -44,6 +45,7 @@ describe("the error page", () => {
     expect(countOf(markup, "<main")).toBe(1);
     expect(countOf(markup, "<h1")).toBe(1);
     expect(markup).toMatch(/text-negative"><svg.*Error<\/p>.*<h1[^>]*>Something went wrong<\/h1>/);
+    expect(markup).toContain("data-system-page");
     expect(countOf(markup, "<button")).toBe(1);
     expect(markup).toContain(">Try again</button>");
     expect(markup).not.toContain("secret detail");

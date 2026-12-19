@@ -10,11 +10,11 @@
 /* A focused element is scrolled clear of the capsule (WCAG 2.4.11) and the toasts sit above it.
    Both are outside the frame, where a container query cannot reach; the clearance is the same at
    every width (tokens.css). */
-:global(html):has(.nav) {
+:global(html):has(.nav):not(:has([data-system-page])) {
   scroll-padding-bottom: var(--capsule-clearance);
 }
 
-:global(html):has(.nav) :global([data-toast-region]) {
+:global(html):has(.nav):not(:has([data-system-page])) :global([data-toast-region]) {
   bottom: var(--capsule-clearance);
 }
 
@@ -216,5 +216,17 @@
       inline-size: 21px;
       block-size: 21px;
     }
+  }
+}
+
+/* The error and not-found pages have no place in the navigation (DESIGN.md section 25, "System
+   pages"): no capsule, and no room kept for it. Last, so it wins at every width. */
+.frame:has([data-system-page]) {
+  & .nav {
+    display: none;
+  }
+
+  & .content {
+    padding-bottom: 0;
   }
 }
