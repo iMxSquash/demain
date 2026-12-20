@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
 import { FocusKeeper } from "../../components/focus-keeper";
@@ -53,6 +53,24 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
       setStatus("idle");
     },
     [initial],
+  );
+
+  // Next.js takes the first refresh after a new `?count=` for a new page and scrolls to its top, in
+  // a layout effect that runs after this one: the microtask puts the place back before the paint.
+  const drawnRef = useRef<TransactionPage | null>(null);
+  useLayoutEffect(() => {
+    if (drawnRef.current !== null && drawnRef.current !== initial) {
+      const top = window.scrollY;
+      queueMicrotask(() => window.scrollTo({ top, behavior: "instant" }));
+    }
+    drawnRef.current = initial;
+  }, [initial]);
+  // Not when the reader comes back to the page: that one does start at the top.
+  useLayoutEffect(
+    () => () => {
+      drawnRef.current = null;
+    },
+    [],
   );
 
   const load = useCallback(async () => {
