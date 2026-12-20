@@ -50,10 +50,7 @@ function describeFailure(error: unknown): MessageRef {
   return messageRef("categoryNotSaved");
 }
 
-export async function createCategoryAction(
-  _previous: CategoryFormState | null,
-  formData: FormData,
-): Promise<CategoryFormState | null> {
+async function saveNewCategory(formData: FormData): Promise<CategoryFormState | null> {
   await requireSession();
   const { input, typed } = readCategoryForm(formData);
   try {
@@ -63,8 +60,27 @@ export async function createCategoryAction(
   }
 
   refreshData();
-  await flashSuccess("categoryCreated");
   return null;
+}
+
+export async function createCategoryAction(
+  _previous: CategoryFormState | null,
+  formData: FormData,
+): Promise<CategoryFormState | null> {
+  const state = await saveNewCategory(formData);
+  if (state === null) await flashSuccess("categoryCreated");
+  return state;
+}
+
+/**
+ * From the dialog of the add-transaction flow: no toast, since the toast region sits under the open
+ * dialog. The new tile is chosen and takes the focus instead (DESIGN.md section 27).
+ */
+export async function createQuietCategoryAction(
+  _previous: CategoryFormState | null,
+  formData: FormData,
+): Promise<CategoryFormState | null> {
+  return saveNewCategory(formData);
 }
 
 export async function updateCategoryAction(

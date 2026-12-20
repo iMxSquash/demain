@@ -132,7 +132,7 @@ test("a category is created, renamed, archived and reactivated", async ({ page }
     await test.step("renames it from its edit page", async () => {
       await page.getByRole("link", { name: `Edit ${name}`, exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: `Edit ${name}` })).toBeVisible();
-      await page.getByLabel("Name", { exact: true }).fill(renamed);
+      await page.getByLabel("Name", { exact: true }).filter({ visible: true }).fill(renamed);
       await page.getByRole("button", { name: "Save changes" }).click();
       await expect(page).toHaveURL(/\/categories$/);
       await expect(toast(page, "Category saved.")).toBeVisible();
