@@ -50,32 +50,34 @@ interface NewTransaction {
   when?: "Today" | "Yesterday";
 }
 
-/** Adds a transaction through the form under the list, from a width that shows its table. */
+/** Adds a transaction through the page of the flow, `/transactions/new`, from a wide screen. */
 export async function addTransaction(page: Page, transaction: NewTransaction) {
   const { account, label, amount, kind = "Expense", when = "Today" } = transaction;
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/transactions");
-  const form = page.getByRole("region", { name: "New transaction" });
+  await page.goto("/transactions/new");
+  const form = page.getByRole("main");
   if (kind !== "Expense") await form.getByRole("group", { name: "Type" }).getByText(kind).click();
   await form.getByRole("textbox", { name: "Amount" }).fill(amount);
   await form.getByRole("textbox", { name: "What was it?" }).fill(label);
   await form.getByRole("group", { name: "When" }).getByText(when).click();
   await form.getByRole("group", { name: "Account" }).getByText(account).click();
   await form.getByRole("button", { name: new RegExp(`^Add ${kind.toLowerCase()}`) }).click();
+  await expect(page.getByText("Transaction recorded.")).toBeVisible();
+  await page.goto("/transactions");
   await expect(page.getByRole("row").filter({ hasText: label })).toBeVisible();
 }
 
 export const addOutflow = (page: Page, account: string, label: string, amount: string) =>
   addTransaction(page, { account, label, amount });
 
-/** Moves money between two accounts through the same form. */
+/** Moves money between two accounts through the same page. */
 export async function addTransfer(
   page: Page,
   transfer: { from: string; to: string; label: string; amount: string },
 ) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/transactions");
-  const form = page.getByRole("region", { name: "New transaction" });
+  await page.goto("/transactions/new");
+  const form = page.getByRole("main");
   await form.getByRole("group", { name: "Type" }).getByText("Move").click();
   await form.getByRole("textbox", { name: "Amount" }).fill(transfer.amount);
   await form.getByRole("textbox", { name: "What was it?" }).fill(transfer.label);
@@ -85,6 +87,8 @@ export async function addTransfer(
     .getByText(transfer.to)
     .click();
   await form.getByRole("button", { name: /^Move/ }).click();
+  await expect(page.getByText("Transfer recorded.")).toBeVisible();
+  await page.goto("/transactions");
   await expect(page.getByRole("row").filter({ hasText: transfer.label })).toBeVisible();
 }
 

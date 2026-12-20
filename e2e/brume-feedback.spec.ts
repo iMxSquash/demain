@@ -166,7 +166,7 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
   });
 
   await test.step("the disclosure opens by keyboard, has a 48 px summary and rotates its chevron", async () => {
-    await page.goto("/transactions");
+    await page.goto("/transactions/new");
     const summary = page.getByText("More details", { exact: true });
     await expect(summary).toBeVisible();
     const details = summary.locator("xpath=..");
@@ -210,7 +210,7 @@ test("the Brume feedback components have their geometry, contrast, focus, reduce
   await test.step("under reduced motion the chevron duration is 0s and the dialog and toast appear without animation", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
 
-    await page.goto("/transactions");
+    await page.goto("/transactions/new");
     const summary = page.getByText("More details", { exact: true });
     await expect(summary).toBeVisible();
     const chevron = summary.locator("xpath=./span[@aria-hidden='true']");

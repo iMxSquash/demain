@@ -250,8 +250,10 @@ test("a list of more than 100 transactions loads by batches, survives a failure 
       await page.goto("/transactions");
       await expect(rows).toHaveCount(BATCH);
       await page.getByRole("banner").getByRole("link", { name: "Add transaction" }).click();
-      await expect(page.locator("#new-heading")).toBeInViewport();
+      await expect(page.getByRole("dialog", { name: "New transaction" })).toBeVisible();
       await page.waitForLoadState("networkidle");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(rows).toHaveCount(BATCH);
     });
 
