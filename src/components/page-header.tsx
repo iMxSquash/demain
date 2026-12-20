@@ -31,7 +31,7 @@ export function PageHeader({ title, id, back, actions, iconAction, children }: P
     <header className={ROW_CLASS}>
       {back}
       <div
-        className={`flex items-end justify-between gap-x-6 gap-y-4 ${iconAction ? "" : "flex-wrap max-[761px]:flex-col max-[761px]:items-start"}`}
+        className={`flex justify-between gap-x-6 gap-y-4 ${iconAction ? "items-center" : "flex-wrap items-end max-[761px]:flex-col max-[761px]:items-start"}`}
       >
         <h1
           id={id}
