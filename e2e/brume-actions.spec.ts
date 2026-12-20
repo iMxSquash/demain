@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { addAccount as createAccount } from "./forms";
+import { whilePressed } from "./layout";
 
 const TARGET_PX = 44;
 const PRESSED = "matrix(0.97, 0, 0, 0.97, 0, 0)";
@@ -16,19 +17,6 @@ async function expectFocusRing(target: Locator) {
   await expect(target).toHaveCSS("outline-style", "solid");
   await expect(target).toHaveCSS("outline-width", "2px");
   await expect(target).toHaveCSS("outline-offset", "2px");
-}
-
-/** Holds the mouse on the element, reads it, then releases away from it so nothing is clicked. */
-async function whilePressed(page: Page, target: Locator, check: () => Promise<void>) {
-  await target.hover();
-  await page.mouse.down();
-  try {
-    expect(await target.evaluate((node) => node.matches(":active"))).toBe(true);
-    await check();
-  } finally {
-    await page.mouse.move(0, 0);
-    await page.mouse.up();
-  }
 }
 
 test("the Brume actions have their shape, press, focus ring and today mark", async ({

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
-import { addAccount, addOutflow, chooseOption, deleteTransaction, setDate } from "./forms";
+import { addAccount, addOutflow, addPlannedExpense, deleteTransaction } from "./forms";
 import {
   atLeast,
   expectNoHorizontalScroll,
@@ -75,15 +75,12 @@ test("Overview renders the Brume grid, links, privacy, keyboard and accessibilit
   const planned = [{ name: `Overview due ${tag}`, date: monthStart }];
   if (hasUpcoming) planned.push({ name: upcomingName, date: monthEnd });
   for (const item of planned) {
-    await page.goto("/planned");
-    const form = region(page, "New planned item");
-    await form.getByRole("textbox", { name: "Name" }).fill(item.name);
-    await chooseOption(form, "accountId", `${checkingName} (EUR)`);
-    await chooseOption(form, "repetition", "Does not repeat");
-    await setDate(form, "startDate", item.date);
-    await form.getByRole("textbox", { name: "Amount", exact: true }).fill("120");
-    await form.getByRole("button", { name: "Add planned expense" }).click();
-    await expect(page.getByRole("rowheader", { name: item.name })).toBeVisible();
+    await addPlannedExpense(page, {
+      name: item.name,
+      account: checkingName,
+      date: item.date,
+      amount: "120",
+    });
   }
 
   outflows.push(recentName);

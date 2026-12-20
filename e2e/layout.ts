@@ -81,3 +81,71 @@ export const stylesOf = (locator: Locator, properties: string[]) =>
     const style = getComputedStyle(node);
     return names.map((name) => style.getPropertyValue(name));
   }, properties);
+
+/** The text of `main` that sits outside every `[data-amount]` and reads as an amount. */
+export const amountsOutsideMarkers = (page: Page) =>
+  page.evaluate(() => {
+    // With its decimals or its currency sign.
+    const money = /\d[\d,]*\.\d{2}(?!\d)|[€$]\s?\d/;
+    const leaks: string[] = [];
+    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement!;
+      if (money.test(node.textContent ?? "") && !parent.closest("[data-amount]")) {
+        leaks.push((node.textContent ?? "").trim());
+      }
+    }
+    return leaks;
+  });
+
+export async function expectAllAmountsBlurred(page: Page, label: string) {
+  // The visible ones: a list keeps its other layout in the page, hidden.
+  const amounts = page.locator("main [data-amount]:visible");
+  await expect(amounts.first(), `${label}: has amounts`).toBeVisible();
+  for (const amount of await amounts.all()) {
+    await expect(amount, label).toHaveCSS("filter", "blur(7px)");
+  }
+  expect(await amountsOutsideMarkers(page), `${label}: amounts outside [data-amount]`).toEqual([]);
+}
+
+/** Holds the mouse on the element, reads it, then releases away from it so nothing is clicked. */
+export async function whilePressed(page: Page, target: Locator, check: () => Promise<void>) {
+  await target.hover();
+  await page.mouse.down();
+  try {
+    expect(await target.evaluate((node) => node.matches(":active"))).toBe(true);
+    await check();
+  } finally {
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  }
+}
+
+/**
+ * The cards of `main` that sit inside another card: the radius and the `surface` fill of a card
+ * (DESIGN.md section 25). Empty when every card stands on the page.
+ */
+export function nestedCards(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--color-surface)";
+    document.body.append(probe);
+    const surface = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const isCard = (node: Element) => {
+      const style = getComputedStyle(node);
+      return (
+        style.backgroundColor === surface &&
+        ["28px", "24px"].includes(style.borderTopLeftRadius) &&
+        (node as HTMLElement).checkVisibility()
+      );
+    };
+    return [...document.querySelectorAll("main *")]
+      .filter((node) => isCard(node) && [...parentsOf(node)].some(isCard))
+      .map((node) => `${node.tagName.toLowerCase()}.${node.className}`);
+
+    function* parentsOf(node: Element) {
+      for (let parent = node.parentElement; parent; parent = parent.parentElement) yield parent;
+    }
+  });
+}

@@ -1,20 +1,35 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-import { addAccount, addOutflow, deleteTransaction } from "./forms";
+import { addAccount } from "./forms";
 import { expectNoHorizontalScroll, near, requireBox, stylesOf } from "./layout";
 
 const OPENING_DATE = "2026-01-01";
 
+/** Records a rate through the form of the currencies page, which must be open. */
+async function addRate(page: Page, quote: string) {
+  await page.getByLabel("Quote currency", { exact: true }).fill(quote);
+  await page.getByLabel("Rate", { exact: true }).fill("1.5");
+  await page.getByRole("button", { name: "Save rate" }).click();
+  await expect(page.getByRole("row").filter({ hasText: quote })).toBeVisible();
+}
+
+async function deleteRate(page: Page, quote: string) {
+  await page.goto("/currencies");
+  const row = page.getByRole("row").filter({ hasText: quote });
+  await row.getByRole("button", { name: /^Delete/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete rate" }).click();
+  await expect(row).toHaveCount(0);
+}
+
+// The exchange rates table is a data table in a card of its own that never stacks.
 test("a data table takes the Brume sizes and scrolls inside its card", async ({ page }) => {
-  const tag = Date.now();
-  const account = `Table account ${tag}`;
-  const label = `Table check ${tag}`;
-  await page.goto("/accounts");
-  await addAccount(page, { name: account, openingDate: OPENING_DATE });
-  await addOutflow(page, account, label, "1");
+  // An ISO code no other spec records, so the row is found by its pair.
+  const quote = "NOK";
+  await page.goto("/currencies");
+  await addRate(page, quote);
 
   try {
-    const table = page.getByRole("table").filter({ hasText: label });
+    const table = page.getByRole("table").filter({ hasText: quote });
     const region = page.getByRole("region").filter({ has: table }).last();
     const card = page.locator("div:has(> [role=region])").filter({ has: table });
 
@@ -30,7 +45,7 @@ test("a data table takes the Brume sizes and scrolls inside its card", async ({ 
         ]);
         await expect(table.locator("caption")).toHaveCSS("font-size", "13px");
         near((await requireBox(heading)).height, 40, `${width}: heading`);
-        const row = table.getByRole("row").filter({ hasText: label });
+        const row = table.getByRole("row").filter({ hasText: quote });
         near((await requireBox(row)).height, 56, `${width}: row`);
         const figure = row.locator("td.text-right").first();
         expect(await stylesOf(figure, ["text-align", "font-variant-numeric"])).toEqual([
@@ -48,7 +63,7 @@ test("a data table takes the Brume sizes and scrolls inside its card", async ({ 
       expect(await region.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
     });
   } finally {
-    await deleteTransaction(page, label);
+    await deleteRate(page, quote);
   }
 });
 

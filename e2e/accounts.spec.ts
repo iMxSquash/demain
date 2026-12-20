@@ -2,7 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
 import { addAccount, chooseOption } from "./forms";
-import { atLeast, expectNoHorizontalScroll, near, requireBox } from "./layout";
+import {
+  amountsOutsideMarkers,
+  atLeast,
+  expectAllAmountsBlurred,
+  expectNoHorizontalScroll,
+  near,
+  requireBox,
+} from "./layout";
 
 const OPENING_DATE = "2020-01-01";
 const WIDTHS = [375, 768, 1024, 1440];
@@ -33,31 +40,6 @@ async function archiveAccount(page: Page, name: string) {
   await expect(
     page.getByRole("region", { name: "Archived accounts", exact: true }).getByText(name),
   ).toBeVisible();
-}
-
-/** The text of `main` that sits outside every `[data-amount]` and reads as an amount. */
-const amountsOutsideMarkers = (page: Page) =>
-  page.evaluate(() => {
-    // With its decimals or its currency sign.
-    const money = /\d[\d,]*\.\d{2}(?!\d)|[€$]\s?\d/;
-    const leaks: string[] = [];
-    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement!;
-      if (money.test(node.textContent ?? "") && !parent.closest("[data-amount]")) {
-        leaks.push((node.textContent ?? "").trim());
-      }
-    }
-    return leaks;
-  });
-
-async function expectAllAmountsBlurred(page: Page, label: string) {
-  const amounts = page.locator("main [data-amount]");
-  await expect(amounts.first(), `${label}: has amounts`).toBeVisible();
-  for (const amount of await amounts.all()) {
-    await expect(amount, label).toHaveCSS("filter", "blur(7px)");
-  }
-  expect(await amountsOutsideMarkers(page), `${label}: amounts outside [data-amount]`).toEqual([]);
 }
 
 test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amounts and accessibility", async ({
