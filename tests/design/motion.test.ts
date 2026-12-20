@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { MOTION, overlayMotion, resolveMotion } from "../../src/app/motion";
+import { MOTION, overlayMotion, resolveMotion, stepTransition } from "../../src/app/motion";
 
 const TOKENS_CSS = readFileSync("src/app/tokens.css", "utf8");
 const MS_PER_SECOND = 1000;
@@ -115,5 +115,25 @@ describe("overlayMotion", () => {
     const { animate, exit } = overlayMotion(resolveMotion(true));
 
     expect([animate.transition.duration, exit.transition.duration]).toEqual([0, 0]);
+  });
+});
+
+describe("stepTransition (DESIGN section 27, flow motion)", () => {
+  it("slides and fades a flow step in 200 ms on the curve of the segmented pill", () => {
+    expect(MOTION.offset.step).toBe(12);
+    expect(stepTransition(MOTION)).toEqual({
+      opacity: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
+      x: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
+    });
+  });
+
+  it("keeps the 200 ms fade without movement when motion is reduced", () => {
+    const reduced = resolveMotion(true);
+
+    expect(reduced.offset.step).toBe(0);
+    expect(stepTransition(reduced)).toEqual({
+      opacity: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
+      x: { duration: 0, ease: [0.23, 1, 0.32, 1] },
+    });
   });
 });
