@@ -83,7 +83,7 @@ type SearchParams = PageProps<"/transactions">["searchParams"];
 export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
   const [t, requestHeaders] = await Promise.all([getTranslations("transactions"), headers()]);
   // Only the load of a document waits for the rows below: a navigation keeps its instant shell.
-  const isDocument = requestHeaders.get("sec-fetch-dest") === "document";
+  const isDocument = requestHeaders.get("accept")?.includes("text/html") ?? false;
 
   return (
     <Page width="wide">
