@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
@@ -13,6 +14,7 @@ import { listCategories } from "../../ledger/categories";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { getLastUsedAccountId, listLabelSuggestions } from "../../ledger/transaction-suggestions";
 import { withDatabase } from "../../storage/with-database";
+import { buttonClass } from "../../components/button-class";
 import { EmptyState } from "../../components/data-display";
 import { addDays } from "../../components/date-picker-keyboard";
 import { Page } from "../../components/page";
@@ -33,7 +35,9 @@ import { addTransactionDefaults } from "./add-transaction-defaults";
 import { ADD_CARD_CLASS } from "./add-transaction-layout";
 import { TransactionList } from "./transaction-list";
 import { readTransactionPage } from "./transaction-list-data";
-import { parseShownCount } from "./transaction-list-view";
+import styles from "./transaction-list.module.css";
+import { parseShownCount, TRANSACTION_BATCH } from "./transaction-list-view";
+import { TransactionRows } from "./transaction-rows";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 
@@ -77,7 +81,9 @@ type SearchParams = PageProps<"/transactions">["searchParams"];
 // The sections below show their heading at once and hold only the data in a `Suspense`, so a slow
 // read never delays the rest of the page.
 export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
-  const t = await getTranslations("transactions");
+  const [t, requestHeaders] = await Promise.all([getTranslations("transactions"), headers()]);
+  // Only the load of a document waits for the rows below: a navigation keeps its instant shell.
+  const isDocument = requestHeaders.get("sec-fetch-dest") === "document";
 
   return (
     <Page width="wide">
@@ -91,7 +97,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       />
 
       <PageSection id={LIST_HEADING_ID} heading={t("listHeading")} takesFocus card>
-        <Suspense fallback={<TransactionListLoading />}>
+        <Suspense
+          fallback={
+            <>
+              <TransactionListLoading />
+              {isDocument ? <TransactionListWithoutScript searchParams={searchParams} /> : null}
+            </>
+          }
+        >
           <TransactionListSection searchParams={searchParams} />
         </Suspense>
       </PageSection>
@@ -129,13 +142,41 @@ function TransactionListLoading() {
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("list")}>
-      <SkeletonRows
-        columns={3}
-        rows={5}
-        rowClassName="min-h-16 border-b border-divider last:border-b-0"
-      />
-    </SkeletonRegion>
+    <div className={styles.loading}>
+      <SkeletonRegion label={loading("list")}>
+        <SkeletonRows
+          columns={3}
+          rows={5}
+          rowClassName="min-h-16 border-b border-divider last:border-b-0"
+        />
+      </SkeletonRegion>
+    </div>
+  );
+}
+
+/**
+ * The list of a browser without JavaScript. Only a script replaces the fallback of a `Suspense`, so
+ * the rows and the link to the next ones have to be in it.
+ */
+async function TransactionListWithoutScript({ searchParams }: { searchParams: SearchParams }) {
+  await requireSession();
+  const [t, timeZone, { count }] = await Promise.all([
+    getTranslations("transactions.list"),
+    getTimeZone(),
+    searchParams,
+  ]);
+  const shown = parseShownCount(count);
+  const { rows, hasMore } = await readTransactionPage(null, shown);
+
+  return (
+    <noscript>
+      <TransactionRows rows={rows} today={todayIn(timeZone, new Date())} />
+      {hasMore ? (
+        <a href={`?count=${shown + TRANSACTION_BATCH}`} className={buttonClass("secondary")}>
+          {t("showMore")}
+        </a>
+      ) : null}
+    </noscript>
   );
 }
 

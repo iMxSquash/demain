@@ -53,16 +53,25 @@ function DeleteButton({ row }: { row: TransactionRow }) {
   );
 }
 
-/** From a 1088 px page column. */
-export function TransactionTable({
-  rows,
-  today,
-  isLoading,
-}: {
+interface TransactionRowsProps {
   rows: readonly TransactionRow[];
   today: string;
-  isLoading: boolean;
-}) {
+  /** Draws the skeleton of the next rows. */
+  isLoading?: boolean;
+}
+
+/** The rows in the two layouts of the list: its style sheet shows the one the column has room for. */
+export function TransactionRows({ rows, today, isLoading = false }: TransactionRowsProps) {
+  return (
+    <div aria-busy={isLoading} className={styles.list}>
+      <TransactionTable rows={rows} today={today} isLoading={isLoading} />
+      <TransactionDays rows={rows} today={today} isLoading={isLoading} />
+    </div>
+  );
+}
+
+/** From a 1088 px page column. */
+function TransactionTable({ rows, today, isLoading }: TransactionRowsProps) {
   const t = useTranslations("transactions");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -176,34 +185,26 @@ export function TransactionTable({
 }
 
 /** Under a 1088 px page column: the rows of each day, the whole row leading to the edit page. */
-export function TransactionDays({
-  rows,
-  today,
-  isLoading,
-}: {
-  rows: readonly TransactionRow[];
-  today: string;
-  isLoading: boolean;
-}) {
+function TransactionDays({ rows, today, isLoading }: TransactionRowsProps) {
   const t = useTranslations("transactions.list");
   const locale = useLocale();
 
   return (
     <div className={styles.days}>
       {groupByDay(rows).map((day) => (
-        <section key={day.date} aria-labelledby={`day-${day.date}`} className={styles.day}>
+        <div key={day.date} className={styles.day}>
           <h3 id={`day-${day.date}`} className="flex gap-2 pb-1 text-caption text-text-muted">
             {day.date === today ? <span className="text-text">{t("today")}</span> : null}
             <time dateTime={day.date}>{formatDayHeading(day.date, today, locale)}</time>
           </h3>
-          <ul role="list">
+          <ul role="list" aria-labelledby={`day-${day.date}`}>
             {day.rows.map((row) => (
               <li key={row.id}>
                 <DayRow row={row} today={today} />
               </li>
             ))}
           </ul>
-        </section>
+        </div>
       ))}
       {isLoading ? (
         <div aria-hidden="true" className="divide-y divide-divider border-t border-divider">

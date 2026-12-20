@@ -66,3 +66,10 @@
     background: var(--color-control);
   }
 }
+
+/* Without JavaScript the rows are in the `noscript` beside it. */
+@media (scripting: none) {
+  .loading {
+    display: none;
+  }
+}

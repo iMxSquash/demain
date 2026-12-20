@@ -4,13 +4,11 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
-import { buttonClass } from "../../components/button-class";
 import { FocusKeeper } from "../../components/focus-keeper";
 import type { TransactionCursor } from "../../ledger/transactions";
 import { FieldError } from "../form-field";
-import styles from "./transaction-list.module.css";
 import { cursorOf, TRANSACTION_BATCH, type TransactionPage } from "./transaction-list-view";
-import { TransactionDays, TransactionTable } from "./transaction-rows";
+import { TransactionRows } from "./transaction-rows";
 
 /** Asks for the next batch before the end of the list is in view. */
 const LOAD_MARGIN = "0px 0px 600px 0px";
@@ -100,10 +98,7 @@ export function TransactionList({ initial, today, headingId, loadMore }: Transac
 
   return (
     <FocusKeeper ids={page.rows.map((row) => String(row.id))} headingId={headingId}>
-      <div aria-busy={isLoading} className={styles.list}>
-        <TransactionTable rows={page.rows} today={today} isLoading={isLoading} />
-        <TransactionDays rows={page.rows} today={today} isLoading={isLoading} />
-      </div>
+      <TransactionRows rows={page.rows} today={today} isLoading={isLoading} />
       {status === "error" ? (
         <div className="flex flex-wrap items-center justify-center gap-3">
           <FieldError message={t("loadError")} />
@@ -112,16 +107,7 @@ export function TransactionList({ initial, today, headingId, loadMore }: Transac
           </Button>
         </div>
       ) : page.hasMore ? (
-        <div ref={sentinelRef} className="flex min-h-px justify-center">
-          <noscript>
-            <a
-              href={`?count=${page.rows.length + TRANSACTION_BATCH}`}
-              className={buttonClass("secondary")}
-            >
-              {t("showMore")}
-            </a>
-          </noscript>
-        </div>
+        <div ref={sentinelRef} className="min-h-px" />
       ) : page.rows.length > TRANSACTION_BATCH ? (
         <p className="text-center text-caption text-text-muted">{t("allLoaded")}</p>
       ) : null}
