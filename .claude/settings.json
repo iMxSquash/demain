@@ -34,7 +34,9 @@
       "Bash(gh run list:*)",
       "Bash(gh run view:*)",
       "Bash(gh issue list:*)",
-      "Bash(gh issue view:*)"
+      "Bash(gh issue view:*)",
+      "Bash(gh repo view:*)",
+      "Bash(head:*)"
     ],
     "ask": [
       "Bash(git merge:*)",
@@ -52,7 +54,11 @@
       "Bash(gh issue create:*)",
       "Bash(gh issue close:*)",
       "Bash(gh release:*)",
-      "Bash(gh repo:*)",
+      "Bash(gh repo create:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh repo rename:*)",
+      "Bash(gh repo archive:*)",
       "Bash(npm install:*)",
       "Bash(npm i:*)",
       "Bash(npm add:*)",
