@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../../components/skeleton";
+import { BackLink } from "../../../../components/back-link";
+import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
+import { Page } from "../../../../components/page";
+import { PageHeader } from "../../../../components/page-header";
 import { CategoryNotFoundError, getCategory } from "../../../../ledger/categories";
 import { withDatabase } from "../../../../storage/with-database";
 import { updateCategoryAction } from "../../actions";
 import { CategoryForm } from "../../category-form";
+import { EditPageLoading } from "../../../edit-page-loading";
 import { requireSession } from "../../../auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,34 +21,22 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("renameMetaTitle") };
 }
 
-const PAGE_GAP = "gap-6";
-
 // The back link shows at once; the title holds the name of the category, so it waits for the
 // database with the form.
-export default async function RenameCategoryPage({ params }: { params: Promise<{ id: string }> }) {
-  const t = await getTranslations("categories");
-
+export default function RenameCategoryPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className={`mx-auto flex max-w-3xl flex-col ${PAGE_GAP} p-8`}>
-      <Link href="/categories" className="self-start underline">
-        {t("backToCategories")}
-      </Link>
-      <Suspense fallback={<RenameCategoryLoading />}>
+    <Page width="narrow">
+      <Suspense fallback={<EditPageLoading back={<BackToCategories />} fieldCount={3} />}>
         <RenameCategory params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
-function RenameCategoryLoading() {
-  const loading = useTranslations("loading");
+function BackToCategories() {
+  const t = useTranslations("categories");
 
-  return (
-    <SkeletonRegion label={loading("form")} className={`flex flex-col ${PAGE_GAP}`}>
-      <SkeletonLine size="heading" width="1/3" />
-      <SkeletonFields count={1} />
-    </SkeletonRegion>
-  );
+  return <BackLink href="/categories">{t("backToCategories")}</BackLink>;
 }
 
 async function RenameCategory({ params }: { params: Promise<{ id: string }> }) {
@@ -70,14 +61,16 @@ async function RenameCategory({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <h1 className="text-heading font-medium">{t("renameTitle", { name: category.name })}</h1>
-      <CategoryForm
-        action={updateCategoryAction.bind(null, category.id)}
-        initialName={category.name}
-        initialIcon={category.icon}
-        initialColor={category.color}
-        submitLabel={common("saveChanges")}
-      />
+      <PageHeader title={t("renameTitle", { name: category.name })} back={<BackToCategories />} />
+      <div className={SURFACE_CARD_CLASS}>
+        <CategoryForm
+          action={updateCategoryAction.bind(null, category.id)}
+          initialName={category.name}
+          initialIcon={category.icon}
+          initialColor={category.color}
+          submitLabel={common("saveChanges")}
+        />
+      </div>
     </>
   );
 }

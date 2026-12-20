@@ -2296,7 +2296,7 @@ The "Ajouter une transaction" button of the top bar, on every page, is a link to
 
 ### Loading more transactions (infinite scroll)
 
-The owner chose infinite scroll on #305 (12 Dec 2026), in place of the "Afficher plus" and pages options. The list content and order do not change.
+The owner chose infinite scroll on #305 (12 Dec 2026), in place of the "Afficher plus" and pages options. The list starts with the latest transaction and a transfer is one row, "{from} vers {to}" without a sign, as the mockup draws them: before, the oldest came first and each leg had its row (owner, 20 Dec 2026, #323).
 
 - **Batch:** the server renders the first 50 transactions; each load adds the next 50.
 - **Trigger:** an `IntersectionObserver` on a sentinel after the last row, with a root margin of `0px 0px 600px 0px`: the next batch is asked for when the end of the list comes within 600 px of the viewport, so rows load only as they approach the visible area, never all at once. One request at a time; the sentinel is watched again after each batch.
@@ -2418,6 +2418,17 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`transactions.*
 - **Names:** a phone row's link name gives the label, date, kind, amount and category; icon buttons carry their verb with the row's label, their tooltip hidden from assistive technology as in section 26.
 - **Hide amounts** blurs every amount of the list and the queue (section 22); the amount fields of the flow and the edit page are controls and stay readable.
 - **Infinite scroll:** `aria-busy` on the card while loading, the polite "{count} transactions chargées." after each batch, skeleton rows `aria-hidden`, the focus never moved by a load, and a "Réessayer" button and a no-JavaScript link so every row stays reachable.
+
+### As built (#323)
+
+The list, the edit page, the categories and the queue are built. What differs from the text above:
+
+- **The add form** stays under the list, and the empty list keeps its link to it, until the flow of B23.
+- **Year:** a date of another year than the current one shows its year, in the table and in the day headings.
+- **Archived account:** its transactions have the "Archived account" tag in place of the actions, and their phone row is not a link, since the edit page refuses them.
+- **Trigger:** the sentinel does not load from the upper half of the screen (top root margin `-50%`), so the batches do not push the add form away while it is used.
+- **Focus on the card heading** does not scroll the page: after a delete or "Réessayer" far down the list, the reader stays where they were.
+- **Without JavaScript:** the rows and the "Afficher plus" link are in a `noscript` next to the skeleton, because only a script can replace the fallback of a streamed section.
 
 ### Owner decisions (2026-12-12)
 

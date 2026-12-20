@@ -16,6 +16,8 @@ interface PageHeaderProps {
   back?: ReactNode;
   /** Secondary then primary. */
   actions?: ReactNode;
+  /** One icon button that stays at the right of the title at every width. */
+  iconAction?: ReactNode;
   /** Under the title row, such as an introduction. */
   children?: ReactNode;
 }
@@ -24,14 +26,20 @@ interface PageHeaderProps {
  * The title row of an inner page (DESIGN.md section 25), first child of `Page`: its 8 px at the
  * bottom and the gap of `Page` make the 32 px under the row, 24 px under 761 px.
  */
-export function PageHeader({ title, id, back, actions, children }: PageHeaderProps) {
+export function PageHeader({ title, id, back, actions, iconAction, children }: PageHeaderProps) {
   return (
     <header className={ROW_CLASS}>
       {back}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 max-[761px]:flex-col max-[761px]:items-start">
-        <h1 id={id} className={`text-heading font-light ${PHONE_TITLE_CLASS}`}>
+      <div
+        className={`flex justify-between gap-x-6 gap-y-4 ${iconAction ? "items-center" : "flex-wrap items-end max-[761px]:flex-col max-[761px]:items-start"}`}
+      >
+        <h1
+          id={id}
+          className={`min-w-0 text-heading font-light wrap-anywhere ${PHONE_TITLE_CLASS}`}
+        >
           {title}
         </h1>
+        {iconAction ? <div className="row-actions">{iconAction}</div> : null}
         {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
       </div>
       {children}

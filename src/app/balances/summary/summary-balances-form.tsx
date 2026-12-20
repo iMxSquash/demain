@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 
-import { AccountSelect } from "../../account-select";
+import { EntitySelect } from "../../entity-select";
 import { Amount } from "../../../components/amount";
 import { Button } from "../../../components/button";
 import { DataTable } from "../../../components/data-display";
@@ -153,11 +153,11 @@ export function SummaryBalancesForm({ accounts }: { accounts: AccountOption[] })
           <FileInput id="summary" name="summary" accept=".csv,.txt,text/csv" />
         </FormField>
         <FormField id="accountId" label={t("accountLabel")} error={errorFor("accountId")}>
-          <AccountSelect
+          <EntitySelect
             id="accountId"
             name="accountId"
             defaultValue=""
-            accounts={accounts}
+            options={accounts}
             placeholder={t("chooseAccount")}
           />
         </FormField>

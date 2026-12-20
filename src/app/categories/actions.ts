@@ -127,15 +127,17 @@ export async function categorizeTransactionAction(
 ): Promise<CategorizeState | null> {
   await requireSession();
   const translate = await getTranslator();
+  // Sent back with every error: the form is reset after each submit.
+  const values = readCategorizeValues(formData);
   const choice = parseCategoryChoice(formData, translate);
-  if (!choice.ok) return { field: "category", message: choice.message };
+  if (!choice.ok) return { field: "category", message: choice.message, values };
   // Parsed first, so that a refused suggestion is reported before the database is touched.
   const suggestion = parseRuleSuggestion(formData, translate);
   if (!suggestion.ok) {
     return {
       field: "rule",
       message: suggestion.message,
-      values: readCategorizeValues(formData),
+      values,
     };
   }
 
@@ -147,14 +149,14 @@ export async function categorizeTransactionAction(
     );
   } catch (error) {
     if (error instanceof CategoryNotFoundError) {
-      return { field: "category", message: translate(messageRef("categoryGone")) };
+      return { field: "category", message: translate(messageRef("categoryGone")), values };
     }
     if (error instanceof TransactionValidationError) {
-      return { field: "category", message: translate(error.ref) };
+      return { field: "category", message: translate(error.ref), values };
     }
     // Unexpected failures are logged with their detail, the user sees a generic message.
     console.error("Categorize action failed", error);
-    return { field: "category", message: translate(messageRef("nothingSaved")) };
+    return { field: "category", message: translate(messageRef("nothingSaved")), values };
   }
 
   refreshData();

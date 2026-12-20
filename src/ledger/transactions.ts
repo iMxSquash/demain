@@ -1,4 +1,5 @@
-import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { assertCategoryAssignable } from "../domain/category";
 import { validateRuleValue, type RuleOperator } from "../domain/categorization-rule";
@@ -379,4 +380,51 @@ export function deleteTransaction(db: AppDatabase, id: number): void {
 export function listTransactions(db: Pick<AppDatabase, "select">): Transaction[] {
   // SQLite gives no order guarantee without ORDER BY.
   return db.select().from(transactions).orderBy(asc(transactions.date), asc(transactions.id)).all();
+}
+
+/** Where a page of the list ends: the next one starts right after this row. */
+export interface TransactionCursor {
+  date: string;
+  id: number;
+}
+
+export interface ListedTransaction extends Transaction {
+  /** The account on the other side of a transfer. */
+  counterpartAccountId: number | null;
+}
+
+/**
+ * The transactions as the list shows them, the latest first. A transfer is one row, its outgoing
+ * leg. A cursor, not an offset: a transaction added or deleted meanwhile never shifts a page.
+ */
+export function listTransactionPage(
+  db: Pick<AppDatabase, "select">,
+  { after, limit }: { after: TransactionCursor | null; limit: number },
+): { transactions: ListedTransaction[]; hasMore: boolean } {
+  const counterpart = alias(transactions, "counterpart");
+  const rows = db
+    .select({ transaction: transactions, counterpartAccountId: counterpart.accountId })
+    .from(transactions)
+    .leftJoin(counterpart, eq(counterpart.id, transactions.transferCounterpartId))
+    .where(
+      and(
+        or(isNull(transactions.transferCounterpartId), lt(transactions.amount, 0)),
+        after === null
+          ? undefined
+          : or(
+              lt(transactions.date, after.date),
+              and(eq(transactions.date, after.date), lt(transactions.id, after.id)),
+            ),
+      ),
+    )
+    .orderBy(desc(transactions.date), desc(transactions.id))
+    // One more than asked, to know whether something follows.
+    .limit(limit + 1)
+    .all();
+  return {
+    transactions: rows
+      .slice(0, limit)
+      .map(({ transaction, counterpartAccountId }) => ({ ...transaction, counterpartAccountId })),
+    hasMore: rows.length > limit,
+  };
 }

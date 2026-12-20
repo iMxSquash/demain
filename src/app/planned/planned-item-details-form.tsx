@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
 import { Button } from "../../components/button";
-import { Select } from "../../components/select";
+import { EntitySelect } from "../entity-select";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { MatchingFields, ProvisionMatchingNote } from "./matching-fields";
@@ -74,19 +74,14 @@ export function PlannedItemDetailsForm({
         >
           {/* The key remounts the select: after the automatic form reset React does not
               re-apply a changed defaultValue to the options. */}
-          <Select
+          <EntitySelect
             key={values.categoryId}
             id="categoryId"
             name="categoryId"
             defaultValue={values.categoryId}
-          >
-            <option value="">{common("none")}</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </Select>
+            options={categories}
+            placeholder={common("none")}
+          />
         </FormField>
       ) : null}
 

@@ -98,7 +98,8 @@ interface SkeletonRowsProps {
   rowClassName: string;
 }
 
-const placeholders = (count: number) => Array.from({ length: count }, (_, index) => index);
+/** The keys of `count` rows that only hold a place. */
+export const placeholders = (count: number) => Array.from({ length: count }, (_, index) => index);
 
 /** Rows of lines, one per column. */
 export function SkeletonRows({ columns, rows, rowClassName }: SkeletonRowsProps) {

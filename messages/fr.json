@@ -1195,7 +1195,7 @@
     "metaTitle": "Transactions | Demain",
     "title": "Transactions",
     "listHeading": "Toutes les transactions",
-    "empty": "Aucune transaction pour l'instant. Ajoutez la première ci-dessous.",
+    "empty": "Aucune transaction pour l'instant.",
     "addHeading": "Nouvelle transaction",
     "needAccountBefore": "Ajoutez un compte sur la <link>page des comptes</link> avant de saisir des transactions.",
     "editMetaTitle": "Modifier la transaction | Demain",
@@ -1309,6 +1309,19 @@
       "link": "Lier",
       "linkPending": "Liaison...",
       "none": "Aucune occurrence prévue non réglée, de même signe que cette transaction, ne peut être liée sur ce compte."
+    },
+    "internalTransfer": "Virement interne",
+    "list": {
+      "today": "Aujourd'hui",
+      "queueLink": "À catégoriser ({count})",
+      "queueLinkName": "{count, plural, one {À catégoriser, # transaction} other {À catégoriser, # transactions}}",
+      "queueLinkDone": "Rien à catégoriser",
+      "transferAccounts": "{from} vers {to}",
+      "loaded": "{count, plural, one {# transaction chargée.} other {# transactions chargées.}}",
+      "loadError": "Les transactions suivantes n'ont pas pu être chargées.",
+      "retry": "Réessayer",
+      "allLoaded": "Toutes les transactions sont chargées.",
+      "showMore": "Afficher plus"
     }
   },
   "categories": {
@@ -1318,7 +1331,7 @@
     "queueEmpty": "Rien à catégoriser : chaque transaction a une catégorie.",
     "listHeading": "Catégories actives",
     "empty": "Aucune catégorie pour l'instant. Ajoutez la première ci-dessous.",
-    "archivedHeading": "Catégories archivées",
+    "archivedHeading": "Catégories archivées ({count})",
     "archivedIntro": "Une catégorie archivée reste sur les transactions qui l'ont déjà. Réactivez-la pour pouvoir la choisir à nouveau et pour que les règles qui y mènent s'appliquent de nouveau.",
     "reactivate": "Réactiver",
     "addHeading": "Ajouter une catégorie",
@@ -1335,14 +1348,6 @@
     "choose": "Choisir une catégorie",
     "categorize": "Catégoriser",
     "categorizePending": "Catégorisation…",
-    "columns": {
-      "date": "Date",
-      "account": "Compte",
-      "label": "Libellé",
-      "amount": "Montant",
-      "category": "Catégorie"
-    },
-    "ruleSummary": "Créer aussi une règle",
     "ruleCreate": "Créer une règle pour les prochains imports",
     "queueCaption": "Transactions en attente d'une catégorie",
     "icon": "Icône",
@@ -1368,7 +1373,7 @@
       "barbell": "Sport",
       "briefcase": "Travail"
     },
-    "color": "Couleur",
+    "color": "Couleur<chosen> : {color}</chosen>",
     "colors": {
       "peach": "Pêche",
       "blue": "Bleu",

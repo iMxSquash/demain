@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import styles from "./modal.module.css";
 import { overlayMotion } from "./motion";
@@ -32,6 +32,13 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
     const dialog = dialogRef.current;
     if (isOpen && dialog !== null && !dialog.open) dialog.showModal();
   }, [isOpen]);
+
+  // Next.js hides a page it leaves instead of unmounting it, which can stop the exit motion before its
+  // end: a modal dialog left open in that page would keep the next one inert.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog?.close();
+  }, []);
 
   return (
     <dialog

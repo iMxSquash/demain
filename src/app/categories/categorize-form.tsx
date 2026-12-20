@@ -1,15 +1,19 @@
 "use client";
 
+import { Check, CircleNotch } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
-import { Disclosure } from "../../components/disclosure";
+import { Icon } from "../../components/icon";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
-import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
+import { CONTROL_CLASS, FieldError, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
+import styles from "./categories.module.css";
+import { categorySelectId } from "./queue-row";
 import type { CategorizeState } from "./category-form-data";
+import { EntitySelect } from "../entity-select";
 import { Select } from "../../components/select";
 
 interface CategorizeFormProps {
@@ -19,6 +23,8 @@ interface CategorizeFormProps {
   /** Unique per row: the queue shows many of these forms on one page. */
   idPrefix: string;
   categories: { id: number; name: string }[];
+  /** What the row is about: the label with its detail, then the amount. */
+  children: ReactNode;
 }
 
 export function CategorizeForm({
@@ -26,23 +32,26 @@ export function CategorizeForm({
   transactionLabel,
   idPrefix,
   categories,
+  children,
 }: CategorizeFormProps) {
   const t = useTranslations("categories");
   const rules = useTranslations("rules");
   const [state, formAction, isPending] = useActionState(action, null);
   const formRef = useFocusFirstError(state);
-  const selectId = `${idPrefix}-category`;
+  const selectId = categorySelectId(idPrefix);
   const errorId = `${idPrefix}-error`;
   const operatorId = `${idPrefix}-rule-operator`;
+  const fieldsId = `${idPrefix}-rule`;
   const valueId = `${idPrefix}-rule-value`;
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-1">
-      <div className="flex gap-2">
+    <form ref={formRef} action={formAction} className={styles.row}>
+      {children}
+      <div className={styles.select}>
         <label htmlFor={selectId} className="sr-only">
           {t("categoryFor", { transaction: transactionLabel })}
         </label>
-        <Select
+        <EntitySelect
           // React ignores a new defaultValue on a mounted select: remount to restore the choice.
           key={state?.values?.categoryId ?? ""}
           id={selectId}
@@ -50,63 +59,56 @@ export function CategorizeForm({
           defaultValue={state?.values?.categoryId ?? ""}
           aria-invalid={state?.field === "category" ? true : undefined}
           aria-describedby={state?.field === "category" ? errorId : undefined}
-        >
-          <option value="">{t("choose")}</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
-        <Button
-          type="submit"
-          variant="link"
-          pending={isPending}
-          pendingLabel={t("categorizePending")}
-        >
-          {t("categorize")}
-          <span className="sr-only"> {transactionLabel}</span>
+          options={categories}
+          placeholder={t("choose")}
+        />
+      </div>
+      <div className={`row-actions ${styles.go}`}>
+        <Button type="submit" variant="icon" pending={isPending} data-tip={t("categorize")}>
+          <Icon icon={isPending ? CircleNotch : Check} />
+          <span className="sr-only">
+            {isPending ? t("categorizePending") : `${t("categorize")} ${transactionLabel}`}
+          </span>
         </Button>
       </div>
-      <Disclosure summary={t("ruleSummary")} open={state?.field === "rule"}>
-        <div className="flex flex-col gap-5 py-1">
-          <Checkbox
-            name="createRule"
-            defaultChecked={state?.values?.createRule ?? false}
-            label={t("ruleCreate")}
+      <div className={styles.rule}>
+        <Checkbox
+          name="createRule"
+          defaultChecked={state?.values?.createRule ?? false}
+          aria-controls={fieldsId}
+          label={t("ruleCreate")}
+        />
+      </div>
+      <div id={fieldsId} className={styles.fields}>
+        <FormField id={operatorId} label={rules("operator")}>
+          <Select
+            id={operatorId}
+            name="ruleOperator"
+            defaultValue={state?.values?.ruleOperator ?? "contains"}
+          >
+            {RULE_OPERATORS.map((operator) => (
+              <option key={operator} value={operator}>
+                {rules(`operators.${operator}`)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <FormField id={valueId} label={rules("value")}>
+          <input
+            id={valueId}
+            name="ruleValue"
+            defaultValue={state?.values?.ruleValue ?? transactionLabel}
+            className={CONTROL_CLASS}
+            aria-invalid={state?.field === "rule" ? true : undefined}
+            aria-describedby={state?.field === "rule" ? errorId : undefined}
           />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={operatorId} className={FIELD_LABEL_CLASS}>
-              {rules("operator")}
-            </label>
-            <Select
-              id={operatorId}
-              name="ruleOperator"
-              defaultValue={state?.values?.ruleOperator ?? "contains"}
-            >
-              {RULE_OPERATORS.map((operator) => (
-                <option key={operator} value={operator}>
-                  {rules(`operators.${operator}`)}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={valueId} className={FIELD_LABEL_CLASS}>
-              {rules("value")}
-            </label>
-            <input
-              id={valueId}
-              name="ruleValue"
-              defaultValue={state?.values?.ruleValue ?? transactionLabel}
-              className={CONTROL_CLASS}
-              aria-invalid={state?.field === "rule" ? true : undefined}
-              aria-describedby={state?.field === "rule" ? errorId : undefined}
-            />
-          </div>
+        </FormField>
+      </div>
+      {state ? (
+        <div className={styles.error}>
+          <FieldError id={errorId} message={state.message} />
         </div>
-      </Disclosure>
-      {state ? <FieldError id={errorId} message={state.message} /> : null}
+      ) : null}
     </form>
   );
 }

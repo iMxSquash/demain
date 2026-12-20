@@ -42,21 +42,100 @@ export async function addAccount(page: Page, account: NewAccount) {
   await expect(page.getByText(account.name).first()).toBeVisible();
 }
 
-export async function addOutflow(page: Page, account: string, label: string, amount: string) {
+interface NewTransaction {
+  account: string;
+  label: string;
+  amount: string;
+  kind?: "Expense" | "Income";
+  when?: "Today" | "Yesterday";
+}
+
+/** Adds a transaction through the form under the list, from a width that shows its table. */
+export async function addTransaction(page: Page, transaction: NewTransaction) {
+  const { account, label, amount, kind = "Expense", when = "Today" } = transaction;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/transactions");
   const form = page.getByRole("region", { name: "New transaction" });
+  if (kind !== "Expense") await form.getByRole("group", { name: "Type" }).getByText(kind).click();
   await form.getByRole("textbox", { name: "Amount" }).fill(amount);
   await form.getByRole("textbox", { name: "What was it?" }).fill(label);
+  await form.getByRole("group", { name: "When" }).getByText(when).click();
   await form.getByRole("group", { name: "Account" }).getByText(account).click();
-  await form.getByRole("button", { name: /^Add expense/ }).click();
+  await form.getByRole("button", { name: new RegExp(`^Add ${kind.toLowerCase()}`) }).click();
   await expect(page.getByRole("row").filter({ hasText: label })).toBeVisible();
 }
 
+export const addOutflow = (page: Page, account: string, label: string, amount: string) =>
+  addTransaction(page, { account, label, amount });
+
+/** Moves money between two accounts through the same form. */
+export async function addTransfer(
+  page: Page,
+  transfer: { from: string; to: string; label: string; amount: string },
+) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/transactions");
+  const form = page.getByRole("region", { name: "New transaction" });
+  await form.getByRole("group", { name: "Type" }).getByText("Move").click();
+  await form.getByRole("textbox", { name: "Amount" }).fill(transfer.amount);
+  await form.getByRole("textbox", { name: "What was it?" }).fill(transfer.label);
+  await form.getByRole("group", { name: "From" }).getByText(transfer.from).click();
+  await form
+    .getByRole("group", { name: "To, the account that receives" })
+    .getByText(transfer.to)
+    .click();
+  await form.getByRole("button", { name: /^Move/ }).click();
+  await expect(page.getByRole("row").filter({ hasText: transfer.label })).toBeVisible();
+}
+
 export async function deleteTransaction(page: Page, label: string) {
+  // The table, with its Delete buttons, is drawn from a 1088 px page column.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/transactions");
   const row = page.getByRole("row").filter({ hasText: label });
   await row.getByRole("button", { name: /^Delete/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
+}
+
+/** Adds a one-off planned expense through the form of the planned page. */
+export async function addPlannedExpense(
+  page: Page,
+  item: { name: string; account: string; date: string; amount: string },
+) {
+  await page.goto("/planned");
+  const form = page.getByRole("region", { name: "New planned item" });
+  await form.getByRole("textbox", { name: "Name" }).fill(item.name);
+  await chooseOption(form, "accountId", `${item.account} (EUR)`);
+  await chooseOption(form, "repetition", "Does not repeat");
+  await setDate(form, "startDate", item.date);
+  await form.getByRole("textbox", { name: "Amount", exact: true }).fill(item.amount);
+  await form.getByRole("button", { name: "Add planned expense" }).click();
+  await expect(page.getByRole("rowheader", { name: item.name })).toBeVisible();
+}
+
+export async function deletePlannedItem(page: Page, name: string) {
+  await page.goto("/planned");
+  await page.getByRole("link", { name: `Edit ${name}`, exact: true }).click();
+  await page.getByRole("button", { name: `Delete ${name}`, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete the planned item" }).click();
+  await expect(page.getByRole("rowheader", { name })).toHaveCount(0);
+}
+
+/** Adds a category through the form of the categories page. */
+export async function addCategory(page: Page, name: string) {
+  await page.goto("/categories");
+  await page
+    .getByRole("region", { name: "Add a category" })
+    .getByLabel("Name", { exact: true })
+    .fill(name);
+  await page.getByRole("button", { name: "Add category" }).click();
+  await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toBeVisible();
+}
+
+export async function archiveCategory(page: Page, name: string) {
+  await page.goto("/categories");
+  await page.getByRole("button", { name: `Archive ${name}`, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Archive category" }).click();
+  await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toHaveCount(0);
 }

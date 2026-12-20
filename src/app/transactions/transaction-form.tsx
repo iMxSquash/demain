@@ -1,19 +1,22 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, type ComponentProps } from "react";
 
 import { Button } from "../../components/button";
+import { Icon } from "../../components/icon";
 import { ENTERED_TRANSACTION_KINDS, PAYMENT_MODES } from "../../domain/transaction";
 import { AmountInput } from "../amount-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError, FORM_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
+import { KIND_ICON } from "./kind-segments";
 import type {
   TransactionFormField,
   TransactionFormState,
   TransactionFormValues,
 } from "./transaction-form-data";
 import { DatePicker } from "../../components/date-picker";
+import { EntitySelect } from "../entity-select";
 import { Select } from "../../components/select";
 
 export interface AccountOption {
@@ -65,12 +68,8 @@ export function TransactionForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
-      {state?.status === "notice" ? (
-        <p role="status" className="font-medium">
-          {state.message}
-        </p>
-      ) : null}
+    <form ref={formRef} action={formAction} className={`group/form ${FORM_CLASS}`} noValidate>
+      {state?.status === "notice" ? <p role="status">{state.message}</p> : null}
 
       <FormField id="accountId" label={t("form.account")} error={errorOf("accountId")}>
         {/* The key remounts the select: after the automatic form reset React
@@ -88,15 +87,7 @@ export function TransactionForm({
         <DatePicker {...controlProps("date")} required />
       </FormField>
 
-      <FormField id="kind" label={t("form.type")} error={errorOf("kind")}>
-        <Select key={values.kind} {...controlProps("kind")}>
-          {ENTERED_TRANSACTION_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {t(`kinds.${kind}`)}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      <KindField value={values.kind} error={errorOf("kind")} />
 
       <FormField
         id="amount"
@@ -104,7 +95,7 @@ export function TransactionForm({
         hint={t("form.amountHint")}
         error={errorOf("amount")}
       >
-        <AmountInput {...controlProps("amount")} required />
+        <SignedAmountInput {...controlProps("amount")} required />
       </FormField>
 
       <FormField id="label" label={t("form.label")} error={errorOf("label")}>
@@ -133,14 +124,12 @@ export function TransactionForm({
         hint={t("form.categoryHint")}
         error={errorOf("categoryId")}
       >
-        <Select key={values.categoryId} {...controlProps("categoryId")}>
-          <option value="">{common("none")}</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
+        <EntitySelect
+          key={values.categoryId}
+          {...controlProps("categoryId")}
+          options={categories}
+          placeholder={common("none")}
+        />
       </FormField>
 
       <FormField
@@ -168,5 +157,66 @@ export function TransactionForm({
         {submitLabel}
       </Button>
     </form>
+  );
+}
+
+/** Native radios, so the choice posts without JavaScript (DESIGN.md section 27, "Type"). */
+function KindField({ value, error }: { value: string; error: string | undefined }) {
+  const t = useTranslations("transactions");
+  const errorId = "kind-error";
+  const current = ENTERED_TRANSACTION_KINDS.find((kind) => kind === value) ?? "expense";
+
+  return (
+    // The key remounts the radios: React does not re-apply a changed defaultChecked after the
+    // form reset that follows an action.
+    <fieldset key={current}>
+      <legend className={`mb-2 ${FIELD_LABEL_CLASS}`}>{t("form.type")}</legend>
+      {/* Utility classes, not an inline style: the CSP forbids style attributes. */}
+      <div className="segmented w-full [--n:3] [--segment-height:var(--target-min)] [&_label]:gap-2 [&_label]:px-1">
+        {ENTERED_TRANSACTION_KINDS.map((kind) => (
+          <label key={kind}>
+            <input
+              type="radio"
+              name="kind"
+              value={kind}
+              defaultChecked={kind === current}
+              aria-describedby={error ? errorId : undefined}
+              aria-invalid={error && kind === current ? true : undefined}
+            />
+            <Icon icon={KIND_ICON[kind]} size={18} />
+            {t(`kinds.${kind}`)}
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <div className="mt-1.5">
+          <FieldError id={errorId} message={error} />
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/** The sign the type gives, drawn in the field. The type says it in words, so it is decorative. */
+function SignedAmountInput(props: ComponentProps<typeof AmountInput>) {
+  const signClass =
+    "pointer-events-none absolute top-0 left-4 h-12 items-center text-[1.25rem] leading-none";
+
+  return (
+    <div className="relative">
+      <AmountInput {...props} className={`${CONTROL_CLASS} pl-10!`} />
+      <span
+        aria-hidden="true"
+        className={`${signClass} hidden group-has-[[value=expense]:checked]/form:flex`}
+      >
+        {"\u2212"}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`${signClass} flex text-positive group-has-[[value=expense]:checked]/form:hidden`}
+      >
+        +
+      </span>
+    </div>
   );
 }
