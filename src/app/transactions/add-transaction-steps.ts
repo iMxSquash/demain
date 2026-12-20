@@ -6,7 +6,7 @@
  */
 
 import { checkAmountSyntax, isAmountDraft, parseUnsignedAmount } from "../../domain/amount-syntax";
-import { messageRef, type MessageRef } from "../../domain/message";
+import { messageRef, type FeedbackKey, type MessageRef } from "../../domain/message";
 import { MoneyParseError } from "../../domain/money";
 import { isCalendarDate } from "../../domain/account";
 import { WIDE_MIN_WIDTH } from "./add-transaction-layout";
@@ -233,6 +233,19 @@ export function validateStep(step: Step, draft: StepDraft, context: StepContext)
   if (step === 1) return amountErrors(draft, context);
   if (step === 2) return labelErrors(draft);
   return reviewErrors(draft, context);
+}
+
+// The rules share their refusal with the server, which speaks of minor units; the flow asks for
+// an amount above zero, since the user never sees minor units (DESIGN section 27, "Step error").
+const FLOW_MESSAGE: Partial<Record<FeedbackKey, FeedbackKey>> = {
+  [NON_ZERO_AMOUNT.key]: "transactionAmountAboveZero",
+};
+
+/** What the flow says for an error of its rules. */
+export function stepErrorMessage({ ref }: StepError): MessageRef | undefined {
+  if (ref === undefined) return undefined;
+  const key = FLOW_MESSAGE[ref.key];
+  return key === undefined ? ref : messageRef(key);
 }
 
 /** Every step, earliest first: what the save button checks. */

@@ -8,13 +8,6 @@ export const KIND_ICON = {
   transfer: ArrowsLeftRight,
   interest: Percent,
 } as const;
-export const KIND_TONE = {
-  expense: "text-negative",
-  income: "text-positive",
-  transfer: "",
-  interest: "text-positive",
-} as const;
-
 interface KindSegmentsProps<Kind extends keyof typeof KIND_ICON> {
   /** The name of the radios, posted with the form. */
   name: string;
@@ -25,7 +18,10 @@ interface KindSegmentsProps<Kind extends keyof typeof KIND_ICON> {
   labelOf: (kind: Kind) => string;
 }
 
-/** The type segments (Out, In, Move, Interest), native radios drawn as one segmented control. */
+/**
+ * The type segments (Out, In, Move, Interest), native radios drawn as the neutral segmented control
+ * of section 25: the chosen pill is `primary` and slides to its segment (DESIGN section 27).
+ */
 export function KindSegments<Kind extends keyof typeof KIND_ICON>({
   name,
   legend,
@@ -37,11 +33,12 @@ export function KindSegments<Kind extends keyof typeof KIND_ICON>({
   return (
     <fieldset>
       <legend className="sr-only">{legend}</legend>
-      {/* A utility class, not an inline style: the CSP forbids style attributes. */}
+      {/* A utility class, not an inline style: the CSP forbids style attributes. Four segments are
+          too narrow for an icon and a word in a row under 761 px: they stack, 52 px high. */}
       <div
-        className={`segmented raised grid w-full [&_label]:gap-1 [&_label]:px-0 [&_label]:text-caption ${
+        className={`segmented grid w-full [&_label]:gap-2 [&_label]:px-1 ${
           options.length === 4
-            ? "[--n:4] @max-[761px]/frame:[&_label]:flex-col @max-[761px]/frame:[&_label]:gap-0"
+            ? "[--n:4] max-[761px]:[&_label]:min-h-13 max-[761px]:[&_label]:flex-col max-[761px]:[&_label]:gap-0.5 max-[761px]:[&_label]:text-[0.75rem]/3.5"
             : "[--n:3]"
         }`}
       >
@@ -54,9 +51,7 @@ export function KindSegments<Kind extends keyof typeof KIND_ICON>({
               checked={option === value}
               onChange={() => onChange(option)}
             />
-            <span className={KIND_TONE[option]}>
-              <Icon icon={KIND_ICON[option]} />
-            </span>
+            <Icon icon={KIND_ICON[option]} />
             {labelOf(option)}
           </label>
         ))}

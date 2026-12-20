@@ -19,6 +19,7 @@ import { roundButtonClass } from "../../components/round-button";
 import { TooltipEscape } from "../../components/tooltip-escape";
 import { AmountsToggle } from "../amounts/amounts-toggle";
 import { ThemeToggle } from "../theme/theme-toggle";
+import { ADD_TRANSACTION_PATH } from "../transactions/add-transaction-layout";
 import styles from "./app-shell.module.css";
 import { NavLink } from "./nav-link";
 
@@ -35,7 +36,6 @@ const TABS = [
 ] as const;
 
 const SETTINGS_HREF = "/settings";
-const ADD_TRANSACTION_HREF = "/transactions#new-heading";
 
 /**
  * The frame of every signed-in page: a transparent top bar, the content, then one floating glass
@@ -73,8 +73,10 @@ export async function AppShell({
               <Icon icon={GearSix} />
             </NavLink>
           </div>
+          {/* No scroll: the flow opens in a dialog over this page, which stays where it was. */}
           <Link
-            href={ADD_TRANSACTION_HREF}
+            href={ADD_TRANSACTION_PATH}
+            scroll={false}
             className={`${roundButtonClass("filled")} ${styles.add}`}
           >
             <Icon icon={Plus} />

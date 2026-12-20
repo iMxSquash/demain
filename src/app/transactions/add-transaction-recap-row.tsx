@@ -15,7 +15,7 @@ interface RecapRowProps {
 }
 
 /**
- * A recap row of step 3 (DESIGN section 10): 56 px, with an "Edit" link that opens its editor
+ * A recap row of step 3 (DESIGN sections 10 and 27): 56 px, its 32 px disc first, with an "Edit" link that opens its editor
  * inside the row. "Done" closes it and gives the focus back to "Edit"; nothing goes back to an
  * earlier step.
  */
@@ -43,7 +43,7 @@ export function RecapRow({ summary, editLabel, children }: RecapRowProps) {
       </div>
       <div id={editorId}>
         {isOpen ? (
-          <div className="motion-enter flex flex-col gap-4 pb-4">
+          <div className="flex flex-col gap-4 pt-1 pb-4">
             {children}
             <Button
               type="button"

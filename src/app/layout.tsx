@@ -46,7 +46,14 @@ async function readNotice(): Promise<Notice | null> {
   return { id: flash.id, kind: flash.kind, message: translate(flash.ref) };
 }
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+  modal,
+}: {
+  children: ReactNode;
+  /** The `@modal` slot: the add-transaction flow over the current page, or nothing. */
+  modal: ReactNode;
+}) {
   const [locale, session, tCommon, notice, cookieStore] = await Promise.all([
     getLocale(),
     readSession(),
@@ -81,7 +88,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   {tCommon("skipToContent")}
                 </a>
                 {isSignedIn ? (
-                  <AppShell amountsHidden={amountsHidden}>{content}</AppShell>
+                  <>
+                    <AppShell amountsHidden={amountsHidden}>{content}</AppShell>
+                    {modal}
+                  </>
                 ) : (
                   content
                 )}

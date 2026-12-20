@@ -132,7 +132,7 @@ describe("app shell, top bar", () => {
     ).toEqual([
       ["/", "Demain, home"],
       ["/settings", "Settings"],
-      ["/transactions#new-heading", "Add transaction"],
+      ["/transactions/new", "Add transaction"],
     ]);
   });
 

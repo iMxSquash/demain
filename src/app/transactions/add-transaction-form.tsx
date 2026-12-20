@@ -18,6 +18,8 @@ import {
   CHIP_DISC_CLASS,
   CHIP_FILL_CLASS,
   CHIP_HOVER_CLASS,
+  CHIP_LATER_CLASS,
+  CHIP_PILL_SHAPE,
   CHIP_TILE_SHAPE,
 } from "../../components/chip";
 import { categoryIconOf } from "../../components/category-icons";
@@ -40,8 +42,9 @@ import {
   resolveDestination,
   surplusTargets,
 } from "./add-transaction-defaults";
+import { useFlowDialog } from "./add-transaction-dialog";
 import {
-  ADD_CARD_CLASS,
+  addFieldId,
   WIDE_DIVIDER_CLASS,
   WIDE_FULL_WIDTH_CLASS,
   WIDE_HIDDEN_CLASS,
@@ -64,6 +67,7 @@ import {
   nextStep,
   previousStep,
   SIGN_OF_KIND,
+  stepErrorMessage,
   stepOfField,
   validateAll,
   validateStep,
@@ -87,6 +91,8 @@ import type {
 import { formatTypedAmount } from "./typed-amount";
 
 const SUGGESTION_LIMIT = 6;
+// 24 px between the parts of a step, 20 px in a section of the wide layout (DESIGN section 27).
+const STEP_GAP_CLASS = "gap-6 @min-[760px]:gap-5";
 const LATER_VALUE = "";
 const TRANSFER = "transfer";
 
@@ -234,7 +240,7 @@ export function AddTransactionForm({
   const formRef = useFocusFirstError(result);
   const { step, moveTo, showStep, headingRef } = useStepFlow();
   const separator = useMemo(() => decimalSeparatorOf(locale), [locale]);
-  const containerRef = useRef<HTMLElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   // The wide layout is a container query, so the form measures its own width; the wide fallback
   // keeps the server render and the first client render identical.
   const containerWidth = useElementWidth(containerRef, WIDE_MIN_WIDTH);
@@ -244,6 +250,7 @@ export function AddTransactionForm({
   const labelRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const shouldFocusSave = useRef(false);
+  const flowDialog = useFlowDialog();
 
   const state = result?.state ?? null;
   const values =
@@ -275,6 +282,12 @@ export function AddTransactionForm({
     }
   }
   const [filledCategory, setFilledCategory] = useState<string | null>(null);
+
+  // In the dialog a save closes the flow, so its toast is seen; a notice keeps it open to be read.
+  useEffect(() => {
+    if (result?.state?.status === "saved") flowDialog?.onSaved();
+  }, [result, flowDialog]);
+  useEffect(() => flowDialog?.onFormShown(), [flowDialog]);
 
   // After a cancelled surplus the focus goes back to the save button, which comes back.
   useEffect(() => {
@@ -315,6 +328,7 @@ export function AddTransactionForm({
 
   const [isCategoryModalOpen, setCategoryModalOpen] = useState(false);
   const [createdName, setCreatedName] = useState<string | null>(null);
+  const [createdFocusId, setCreatedFocusId] = useState<string | null>(null);
   // Once the refreshed list holds the category that was just created, it is the one chosen.
   const createdCategory =
     createdName === null ? undefined : findCreatedCategory(categories, createdName);
@@ -322,7 +336,24 @@ export function AddTransactionForm({
     setCreatedName(null);
     changeDraft({ categoryId: String(createdCategory.id) });
     setFilledCategory(null);
+    setCreatedFocusId(String(createdCategory.id));
   }
+  // The native close gives the focus back to the New category tile: the new tile takes it after,
+  // at the close, or when the refreshed list brings it if the dialog closed first (reduced motion).
+  const isCategoryClosed = useRef(true);
+  function focusCreatedCategory() {
+    if (createdFocusId === null || !isCategoryClosed.current) return;
+    setCreatedFocusId(null);
+    containerRef.current
+      ?.querySelector<HTMLInputElement>(`input[name="categoryId"][value="${createdFocusId}"]`)
+      ?.focus();
+  }
+  function closeCategoryModal() {
+    setCategoryModalOpen(false);
+    isCategoryClosed.current = true;
+    focusCreatedCategory();
+  }
+  useEffect(focusCreatedCategory);
   async function createCategory(previous: CategoryFormState | null, formData: FormData) {
     const state = await categoryAction(previous, formData);
     if (state === null) {
@@ -376,7 +407,7 @@ export function AddTransactionForm({
   const isCustomDate = draft.date !== today && draft.date !== yesterday;
   const datePicker = (
     <DatePicker
-      id="date"
+      id={addFieldId("date")}
       name="date"
       value={draft.date}
       onChange={(event) => changeDraft({ date: event.target.value })}
@@ -393,8 +424,10 @@ export function AddTransactionForm({
   const decimals = currency === undefined ? 0 : currencyDecimals(currency);
 
   // The error shows on the field of its step, and the focus goes to it once the panel is in view.
-  function showError({ field, step: errorStep, ref }: StepError) {
+  function showError(error: StepError) {
+    const { field, step: errorStep } = error;
     const formField = field === "accountId" && isTransfer ? "sourceId" : field;
+    const ref = stepErrorMessage(error);
     setClientError({
       field: formField,
       step: errorStep,
@@ -427,7 +460,7 @@ export function AddTransactionForm({
   // can still be displayed in a hidden panel, so the first invalid control of the form is not it.
   useEffect(() => {
     if (clientError === null) return;
-    const field = document.getElementById(clientError.field);
+    const field = document.getElementById(addFieldId(clientError.field));
     const target = field?.matches('[aria-invalid="true"]')
       ? field
       : document
@@ -445,27 +478,26 @@ export function AddTransactionForm({
       : add(`submitWithAmount.${kind}`, amountArgument);
 
   return (
-    <section ref={containerRef} aria-labelledby="new-heading" className="@container">
+    <div ref={containerRef} className="@container">
       <form
         ref={formRef}
-        action={formAction}
+        // Before hydration the server action itself, so the form posts without JavaScript (DESIGN
+        // section 27). The page then shows the toast of the save; a refusal is not shown.
+        action={isHydrated ? formAction : action.bind(null, null)}
         onSubmit={checkBeforeSubmit}
         onKeyDown={advanceOnEnter}
         noValidate
-        className={`grid gap-x-8 gap-y-6 ${ADD_CARD_CLASS} ${WIDE_TWO_COLUMNS_CLASS}`}
+        className={`grid gap-x-8 gap-y-6 ${WIDE_TWO_COLUMNS_CLASS}`}
       >
-        <h2 id="new-heading" className={`text-title font-medium ${WIDE_FULL_WIDTH_CLASS}`}>
-          {t("addHeading")}
-        </h2>
         {state?.status === "notice" && surplusChoiceOf(result) === undefined ? (
-          <p role="status" className={`font-medium ${WIDE_FULL_WIDTH_CLASS}`}>
+          <p role="status" className={WIDE_FULL_WIDTH_CLASS}>
             {state.message}
           </p>
         ) : null}
 
         {isHydrated ? <StepProgress step={step} /> : null}
 
-        <div className="contents @min-[760px]:flex @min-[760px]:flex-col @min-[760px]:gap-6">
+        <div className="contents @min-[760px]:flex @min-[760px]:flex-col @min-[760px]:gap-7">
           <StepPanel
             step={1}
             current={step}
@@ -473,7 +505,7 @@ export function AddTransactionForm({
             headingId={STEP_HEADING_IDS[1]}
             headingRef={headingRef(1)}
             heading={add("howMuch")}
-            className="gap-4"
+            className={STEP_GAP_CLASS}
           >
             <KindSegments
               key={`kind-${resultCount}`}
@@ -484,18 +516,26 @@ export function AddTransactionForm({
               onChange={(option) => changeDraft({ kind: option })}
               labelOf={kindLabel}
             />
-            <FormField id="amount" label={form("amount")} hideLabel error={errorOf("amount")}>
-              <AmountDisplayInput
-                id="amount"
-                name="amount"
-                value={draft.amount}
-                onChange={(event) => changeDraft({ amount: event.target.value })}
-                direction={SIGN_OF_KIND[kind] ?? "neutral"}
-                currency={currency ?? ""}
-                inputMode={amountInputMode(isHydrated, containerWidth)}
-                required
-              />
-            </FormField>
+            {/* The error line sits centred under the figure (DESIGN section 27, "Step error"). */}
+            <div className="[&_[role=alert]]:justify-center">
+              <FormField
+                id={addFieldId("amount")}
+                label={form("amount")}
+                hideLabel
+                error={errorOf("amount")}
+              >
+                <AmountDisplayInput
+                  id={addFieldId("amount")}
+                  name="amount"
+                  value={draft.amount}
+                  onChange={(event) => changeDraft({ amount: event.target.value })}
+                  direction={SIGN_OF_KIND[kind] ?? "neutral"}
+                  currency={currency ?? ""}
+                  inputMode={amountInputMode(isHydrated, containerWidth)}
+                  required
+                />
+              </FormField>
+            </div>
             {isHydrated ? (
               <div className={WIDE_HIDDEN_CLASS}>
                 <AddTransactionKeypad
@@ -522,13 +562,13 @@ export function AddTransactionForm({
             headingId={STEP_HEADING_IDS[2]}
             headingRef={headingRef(2)}
             heading={add("whatFor")}
-            className="gap-4"
+            className={STEP_GAP_CLASS}
           >
             <div className="flex flex-col gap-3">
-              <FormField id="label" label={add("whatWasIt")} error={errorOf("label")}>
+              <FormField id={addFieldId("label")} label={add("whatWasIt")} error={errorOf("label")}>
                 <input
                   ref={labelRef}
-                  id="label"
+                  id={addFieldId("label")}
                   name="label"
                   value={draft.label}
                   onChange={(event) => changeDraft({ label: event.target.value })}
@@ -546,7 +586,7 @@ export function AddTransactionForm({
                       <button
                         type="button"
                         onClick={() => pickSuggestion(suggestion)}
-                        className="inline-flex min-h-11 items-center rounded-pill border border-dashed border-border-control px-3 text-caption hover-fine:border-solid hover-fine:border-text"
+                        className={`${CHIP_PILL_SHAPE} ${CHIP_LATER_CLASS} ${CHIP_HOVER_CLASS}`}
                       >
                         {suggestion.label}
                       </button>
@@ -566,7 +606,7 @@ export function AddTransactionForm({
             {isTransfer ? null : (
               <ChoiceChips
                 key={`categoryId-${resultCount}`}
-                id="categoryId"
+                id={addFieldId("categoryId")}
                 legend={form("category")}
                 name="categoryId"
                 value={draft.categoryId}
@@ -580,7 +620,10 @@ export function AddTransactionForm({
                   isHydrated ? (
                     <button
                       type="button"
-                      onClick={() => setCategoryModalOpen(true)}
+                      onClick={() => {
+                        isCategoryClosed.current = false;
+                        setCategoryModalOpen(true);
+                      }}
                       className={`${CHIP_TILE_SHAPE} ${CHIP_FILL_CLASS} ${CHIP_HOVER_CLASS}`}
                     >
                       <span className={CHIP_DISC_CLASS}>
@@ -619,7 +662,7 @@ export function AddTransactionForm({
               add("dateAccount")
             )
           }
-          className={`gap-6 ${WIDE_DIVIDER_CLASS}`}
+          className={`${STEP_GAP_CLASS} ${WIDE_DIVIDER_CLASS}`}
         >
           {isHydrated ? (
             <AddTransactionRecap
@@ -639,7 +682,7 @@ export function AddTransactionForm({
           {isHydrated ? (
             <ChoiceChips
               key={`datePreset-${resultCount}`}
-              id="datePreset"
+              id={addFieldId("datePreset")}
               legend={add("when")}
               name="datePreset"
               value={draft.date}
@@ -650,7 +693,7 @@ export function AddTransactionForm({
               error={errorOf("date")}
             />
           ) : (
-            <FormField id="date" label={add("when")} error={errorOf("date")}>
+            <FormField id={addFieldId("date")} label={add("when")} error={errorOf("date")}>
               {datePicker}
             </FormField>
           )}
@@ -659,7 +702,7 @@ export function AddTransactionForm({
             <>
               <ChoiceChips
                 key={`from-${resultCount}`}
-                id="sourceId"
+                id={addFieldId("sourceId")}
                 legend={add("from")}
                 name="sourceId"
                 value={draft.accountId}
@@ -670,7 +713,7 @@ export function AddTransactionForm({
               />
               <ChoiceChips
                 key={`to-${resultCount}-${sourceId}`}
-                id="destinationId"
+                id={addFieldId("destinationId")}
                 legend={add("to")}
                 name="destinationId"
                 value={destinationId === null ? "" : String(destinationId)}
@@ -686,7 +729,7 @@ export function AddTransactionForm({
           ) : (
             <ChoiceChips
               key={`accountId-${resultCount}`}
-              id="accountId"
+              id={addFieldId("accountId")}
               legend={form("account")}
               name="accountId"
               value={draft.accountId}
@@ -704,9 +747,13 @@ export function AddTransactionForm({
               open={hasDetailsError || undefined}
             >
               <div className="flex flex-col gap-6 pt-2">
-                <FormField id="description" label={form("note")} error={errorOf("description")}>
+                <FormField
+                  id={addFieldId("description")}
+                  label={form("note")}
+                  error={errorOf("description")}
+                >
                   <input
-                    id="description"
+                    id={addFieldId("description")}
                     name="description"
                     defaultValue={values.description}
                     className={CONTROL_CLASS}
@@ -716,7 +763,7 @@ export function AddTransactionForm({
                 </FormField>
                 <ChoiceChips
                   key={`paymentMode-${resultCount}`}
-                  id="paymentMode"
+                  id={addFieldId("paymentMode")}
                   legend={form("paymentMode")}
                   name="paymentMode"
                   value={draft.paymentMode}
@@ -761,11 +808,7 @@ export function AddTransactionForm({
           {isHydrated ? <StepNav step={step} onBack={() => moveTo(previousStep(step))} /> : null}
         </StepPanel>
       </form>
-      <Modal
-        isOpen={isCategoryModalOpen}
-        onClose={() => setCategoryModalOpen(false)}
-        title={add("newCategory")}
-      >
+      <Modal isOpen={isCategoryModalOpen} onClose={closeCategoryModal} title={add("newCategory")}>
         <CategoryForm
           action={createCategory}
           initialName=""
@@ -775,6 +818,6 @@ export function AddTransactionForm({
           onCancel={() => setCategoryModalOpen(false)}
         />
       </Modal>
-    </section>
+    </div>
   );
 }
