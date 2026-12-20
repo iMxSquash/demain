@@ -9,8 +9,6 @@ const WIDTHS = [375, 768, 1024, 1440];
 const SCHEMES = ["light", "dark"] as const;
 // Every transitioned property of the pseudo-element lasts 0 s.
 const NO_DURATION = /^0s(, 0s)*$/;
-// An amount in text, with its decimals or its currency sign.
-const MONEY = String.raw`\d[\d,]*\.\d{2}(?!\d)|[€$]\s?\d`;
 
 const banner = (page: Page) => page.getByRole("banner");
 const hideButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
@@ -39,8 +37,9 @@ async function archiveAccount(page: Page, name: string) {
 
 /** The text of `main` that sits outside every `[data-amount]` and reads as an amount. */
 const amountsOutsideMarkers = (page: Page) =>
-  page.evaluate((source) => {
-    const money = new RegExp(source);
+  page.evaluate(() => {
+    // With its decimals or its currency sign.
+    const money = /\d[\d,]*\.\d{2}(?!\d)|[€$]\s?\d/;
     const leaks: string[] = [];
     const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -50,7 +49,7 @@ const amountsOutsideMarkers = (page: Page) =>
       }
     }
     return leaks;
-  }, MONEY);
+  });
 
 async function expectAllAmountsBlurred(page: Page, label: string) {
   const amounts = page.locator("main [data-amount]");
@@ -121,7 +120,7 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
 
     await test.step("adds a balance from the page of the account and finds it in the balances of all accounts", async () => {
       await page.getByRole("link", { name: `Balances ${renamed}`, exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`/accounts/${accountId}/balances$`));
+      await expect(page).toHaveURL(`/accounts/${accountId}/balances`);
       await expect(
         page.getByRole("heading", { level: 1, name: `Balance assertions: ${renamed}` }),
       ).toBeVisible();
