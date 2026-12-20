@@ -1195,7 +1195,7 @@
     "metaTitle": "Transactions | Demain",
     "title": "Transactions",
     "listHeading": "Toutes les transactions",
-    "empty": "Aucune transaction pour l'instant. Ajoutez la première ci-dessous.",
+    "empty": "Aucune transaction pour l'instant.",
     "addHeading": "Nouvelle transaction",
     "needAccountBefore": "Ajoutez un compte sur la <link>page des comptes</link> avant de saisir des transactions.",
     "editMetaTitle": "Modifier la transaction | Demain",
@@ -1310,7 +1310,19 @@
       "linkPending": "Liaison...",
       "none": "Aucune occurrence prévue non réglée, de même signe que cette transaction, ne peut être liée sur ce compte."
     },
-    "internalTransfer": "Virement interne"
+    "internalTransfer": "Virement interne",
+    "list": {
+      "today": "Aujourd'hui",
+      "queueLink": "À catégoriser ({count})",
+      "queueLinkName": "{count, plural, one {À catégoriser, # transaction} other {À catégoriser, # transactions}}",
+      "queueLinkDone": "Rien à catégoriser",
+      "transferAccounts": "{from} vers {to}",
+      "loaded": "{count, plural, one {# transaction chargée.} other {# transactions chargées.}}",
+      "loadError": "Les transactions suivantes n'ont pas pu être chargées.",
+      "retry": "Réessayer",
+      "allLoaded": "Toutes les transactions sont chargées.",
+      "showMore": "Afficher plus"
+    }
   },
   "categories": {
     "metaTitle": "Catégories | Demain",

@@ -44,6 +44,18 @@ export function formatRowDate(date: string, today: string, locale: string): stri
     : formatCalendarDate(date, locale);
 }
 
+/** The heading of a day, "Friday, December 11", with its year only when it is not that of `today`. */
+export function formatDayHeading(date: string, today: string, locale: string): string {
+  const text = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+  return capitalizeFirst(text, locale);
+}
+
 /** `month` is "YYYY-MM". */
 export function formatMonth(month: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {

@@ -26,6 +26,7 @@ import {
   TransactionNotFoundError,
   updateTransaction,
   type SurplusDecision,
+  type TransactionCursor,
   type TransferRequest,
 } from "../../ledger/transactions";
 import type { AppDatabase } from "../../storage/database";
@@ -47,6 +48,8 @@ import {
   type TransferFormValues,
 } from "./transaction-form-data";
 import { OCCURRENCE_FIELD, parseOccurrenceKey } from "./planned-link-data";
+import { readTransactionPage } from "./transaction-list-data";
+import { TRANSACTION_BATCH, type TransactionPage } from "./transaction-list-view";
 import { TRANSFER_DECISION } from "./transfer-decision";
 
 const TRANSACTIONS_PATH = "/transactions";
@@ -223,6 +226,14 @@ export async function deleteTransactionAction(id: number): Promise<void> {
 export async function deleteTransactionAndLeaveAction(id: number): Promise<void> {
   await deleteTransactionAction(id);
   redirect(TRANSACTIONS_PATH);
+}
+
+const cursorSchema = z.object({ date: z.iso.date(), id: z.number().int().min(1) });
+
+/** The batch of the list after a row. It throws on failure: the list then offers to retry. */
+export async function loadTransactionsAction(after: TransactionCursor): Promise<TransactionPage> {
+  await requireSession();
+  return readTransactionPage(cursorSchema.parse(after), TRANSACTION_BATCH);
 }
 
 // First submit of a transfer that does not fit: nothing is recorded, the form

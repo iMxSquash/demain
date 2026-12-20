@@ -1,31 +1,39 @@
-import { Archive, Tray } from "@phosphor-icons/react/ssr";
+import { ArrowsLeftRight } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getLocale, getTranslations, getTimeZone } from "next-intl/server";
+import { getTimeZone, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
 import { listAssignableCategories } from "../../domain/category";
-import { formatAmount } from "../../domain/money";
-import { formatCalendarDate, todayIn } from "../../i18n/dates";
+import { todayIn } from "../../i18n/dates";
 import { listAccounts } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
-import { listTransactions, type Transaction } from "../../ledger/transactions";
 import { getLastUsedAccountId, listLabelSuggestions } from "../../ledger/transaction-suggestions";
 import { withDatabase } from "../../storage/with-database";
-import { buttonClass } from "../../components/button-class";
-import { DataTable, EmptyState, Pill } from "../../components/data-display";
+import { EmptyState } from "../../components/data-display";
 import { addDays } from "../../components/date-picker-keyboard";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
-import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
-import { ConfirmActionButton } from "../confirm-action-button";
-import { createTransactionAction, createTransferAction, deleteTransactionAction } from "./actions";
+import { PillLink } from "../../components/pill-link";
+import {
+  SkeletonBlock,
+  SkeletonFields,
+  SkeletonRegion,
+  SkeletonRows,
+} from "../../components/skeleton";
+import { createTransactionAction, createTransferAction, loadTransactionsAction } from "./actions";
 import { createCategoryAction } from "../categories/actions";
+import { readUncategorizedCount } from "../categories/uncategorized-count";
 import { AddTransactionForm } from "./add-transaction-form";
 import { addTransactionDefaults } from "./add-transaction-defaults";
 import { ADD_CARD_CLASS } from "./add-transaction-layout";
+import { TransactionList } from "./transaction-list";
+import { readTransactionPage } from "./transaction-list-data";
+import { parseShownCount } from "./transaction-list-view";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 
@@ -54,7 +62,6 @@ async function readTransactionsFromDatabase() {
     return {
       accounts,
       categories: listCategories(db, { includeArchived: true }),
-      rows: listTransactions(db),
       labelSuggestions: listLabelSuggestions(db, openAccountIds),
       lastAccountId: getLastUsedAccountId(db),
       defaultPaymentMode: getDefaultPaymentMode(db),
@@ -62,153 +69,106 @@ async function readTransactionsFromDatabase() {
   });
 }
 
-const PAGE_GAP = "gap-10";
+const LIST_HEADING_ID = "list-heading";
 const YESTERDAY_OFFSET_DAYS = -1;
+
+type SearchParams = PageProps<"/transactions">["searchParams"];
 
 // The sections below show their heading at once and hold only the data in a `Suspense`, so a slow
 // read never delays the rest of the page.
-export default async function TransactionsPage() {
-  const [t, common] = await Promise.all([
-    getTranslations("transactions"),
-    getTranslations("common"),
-  ]);
+export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
+  const t = await getTranslations("transactions");
 
   return (
-    <main className={`mx-auto flex max-w-4xl flex-col ${PAGE_GAP} p-8`}>
-      <Link href="/" className="self-start underline">
-        {common("backToHome")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
+    <Page width="wide">
+      <PageHeader
+        title={t("title")}
+        actions={
+          <Suspense fallback={<SkeletonBlock className="h-11 w-40 rounded-pill" />}>
+            <QueueLink />
+          </Suspense>
+        }
+      />
 
-      <PageSection id="list-heading" heading={t("listHeading")}>
+      <PageSection id={LIST_HEADING_ID} heading={t("listHeading")} takesFocus card>
         <Suspense fallback={<TransactionListLoading />}>
-          <TransactionList />
+          <TransactionListSection searchParams={searchParams} />
         </Suspense>
       </PageSection>
 
       <Suspense fallback={<TransactionFormsLoading />}>
         <TransactionForms />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
-// The same `thead` for the loaded table and for its skeleton.
-function TransactionsHead() {
-  const t = useTranslations("transactions");
-  const common = useTranslations("common");
+async function QueueLink() {
+  await requireSession();
+  await connection();
+  const [t, count] = await Promise.all([
+    getTranslations("transactions.list"),
+    readUncategorizedCount(),
+  ]);
 
   return (
-    <thead>
-      <tr>
-        <th scope="col">{t("columns.date")}</th>
-        <th scope="col">{t("columns.account")}</th>
-        <th scope="col">{t("columns.label")}</th>
-        <th scope="col">{t("columns.type")}</th>
-        <th scope="col">{t("columns.category")}</th>
-        <th scope="col">{t("columns.paymentMode")}</th>
-        <th scope="col" className="text-right">
-          {t("columns.amount")}
-        </th>
-        <th scope="col">{common("actions")}</th>
-      </tr>
-    </thead>
+    <PillLink href="/categories">
+      {count === 0 ? (
+        t("queueLinkDone")
+      ) : (
+        <>
+          <span aria-hidden="true">{t("queueLink", { count })}</span>
+          <span className="sr-only">{t("queueLinkName", { count })}</span>
+        </>
+      )}
+    </PillLink>
   );
 }
 
 function TransactionListLoading() {
-  const t = useTranslations("transactions");
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("table")}>
-      <SkeletonDataTable
-        caption={t("caption")}
-        head={<TransactionsHead />}
-        columns={["start", "start", "start", "start", "start", "start", "end", "start"]}
+    <SkeletonRegion label={loading("list")}>
+      <SkeletonRows
+        columns={3}
         rows={5}
+        rowClassName="min-h-16 border-b border-divider last:border-b-0"
       />
     </SkeletonRegion>
   );
 }
 
-async function TransactionList() {
-  const [t, locale, { accounts, categories, rows }] = await Promise.all([
+async function TransactionListSection({ searchParams }: { searchParams: SearchParams }) {
+  const [t, timeZone, { accounts }, { count }] = await Promise.all([
     getTranslations("transactions"),
-    getLocale(),
+    getTimeZone(),
     readTransactions(),
+    searchParams,
   ]);
-  const active = accounts.filter((account) => !account.archived);
-  const accountById = new Map(accounts.map((account) => [account.id, account]));
-  const categoryNameById = new Map(categories.map((category) => [category.id, category.name]));
-  // A transfer never has a category, any other one waits in the queue without it.
-  const categoryCell = (row: Transaction) => {
-    if (row.kind === "transfer") return "";
-    if (row.categoryId === null) return <Pill icon={Tray}>{t("toCategorize")}</Pill>;
-    return categoryNameById.get(row.categoryId);
-  };
+  const page = await readTransactionPage(null, parseShownCount(count));
 
-  if (rows.length === 0) {
+  if (page.rows.length === 0) {
     return (
       <EmptyState
-        action={active.length === 0 ? undefined : { href: "#new-heading", label: t("emptyAction") }}
+        icon={ArrowsLeftRight}
+        action={
+          accounts.every((account) => account.archived)
+            ? undefined
+            : { href: "#new-heading", label: t("emptyAction") }
+        }
       >
         {t("empty")}
       </EmptyState>
     );
   }
-
   return (
-    <DataTable caption={t("caption")}>
-      <TransactionsHead />
-      <tbody>
-        {rows.map((row) => {
-          const account = accountById.get(row.accountId);
-          if (account === undefined) {
-            throw new Error(`Transaction ${row.id} points to unknown account ${row.accountId}`);
-          }
-          return (
-            <tr key={row.id}>
-              <td className="tabular-nums">
-                <time dateTime={row.date}>{formatCalendarDate(row.date, locale)}</time>
-              </td>
-              <td>{account.name}</td>
-              <th scope="row">{row.label}</th>
-              <td>{t(`kinds.${row.kind}`)}</td>
-              <td>{categoryCell(row)}</td>
-              <td>{row.paymentMode === null ? "" : t(`paymentModes.${row.paymentMode}`)}</td>
-              <td className="text-right">{formatAmount(row.amount, account.currency, locale)}</td>
-              <td>
-                {account.archived ? (
-                  <Pill tone="muted" icon={Archive}>
-                    {t("archivedAccount")}
-                  </Pill>
-                ) : (
-                  <div className="flex gap-2">
-                    {row.kind === "transfer" ? null : (
-                      <Link href={`/transactions/${row.id}/edit`} className={buttonClass("link")}>
-                        {t("edit")}
-                        <span className="sr-only"> {row.label}</span>
-                      </Link>
-                    )}
-                    <ConfirmActionButton
-                      action={deleteTransactionAction.bind(null, row.id)}
-                      label={row.kind === "transfer" ? t("deleteTransfer") : t("delete")}
-                      subject={row.label}
-                      title={t("deleteTitle", { label: row.label })}
-                      message={
-                        row.kind === "transfer" ? t("deleteTransferMessage") : t("deleteMessage")
-                      }
-                      confirmLabel={t("deleteConfirm")}
-                    />
-                  </div>
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </DataTable>
+    <TransactionList
+      initial={page}
+      today={todayIn(timeZone, new Date())}
+      headingId={LIST_HEADING_ID}
+      loadMore={loadTransactionsAction}
+    />
   );
 }
 
@@ -217,7 +177,7 @@ function TransactionFormsLoading() {
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("forms")} className={`flex flex-col ${PAGE_GAP}`}>
+    <SkeletonRegion label={loading("forms")}>
       <section aria-labelledby="new-heading" className={`flex flex-col gap-6 ${ADD_CARD_CLASS}`}>
         <h2 id="new-heading" className="text-title font-medium">
           {t("addHeading")}

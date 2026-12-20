@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   capitalizeFirst,
   formatCalendarDate,
+  formatDayHeading,
   formatDayMonth,
   formatFullCalendarDate,
   formatMonth,
@@ -83,5 +84,13 @@ describe("formatRowDate", () => {
   it("leaves the year out only when it is that of today", () => {
     expect(formatRowDate("2026-11-29", "2026-12-20", "en")).toBe("Nov 29");
     expect(formatRowDate("2025-11-29", "2026-12-20", "en")).toBe("Nov 29, 2025");
+  });
+});
+
+describe("formatDayHeading", () => {
+  it("starts with a capital and leaves the year out only when it is that of today", () => {
+    expect(formatDayHeading("2026-12-11", "2026-12-20", "en")).toBe("Friday, December 11");
+    expect(formatDayHeading("2026-12-11", "2026-12-20", "fr")).toBe("Vendredi 11 décembre");
+    expect(formatDayHeading("2025-12-11", "2026-12-20", "en")).toBe("Thursday, December 11, 2025");
   });
 });
