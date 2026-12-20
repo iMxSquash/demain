@@ -1,10 +1,13 @@
-import { Archive } from "@phosphor-icons/react/ssr";
+import { Archive, Trash } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { Amount } from "../../components/amount";
 import { DataTable, Pill } from "../../components/data-display";
+import { Icon } from "../../components/icon";
+import { RowActions } from "../../components/row-actions";
 import { gapDirection } from "../../domain/balance-assertion";
-import { formatAmount } from "../../domain/money";
+import { formatDisplayAmount } from "../../domain/money";
 import type { AccountBalanceAssertion } from "../../ledger/balance-assertions";
 import { ConfirmActionButton } from "../confirm-action-button";
 import { deleteBalanceAssertionAction } from "../accounts/[id]/balances/actions";
@@ -27,18 +30,30 @@ export function BalanceAssertionsHead({ showAccount }: { showAccount: boolean })
 
   return (
     <thead>
-      <tr>
-        <th scope="col">{t("columns.date")}</th>
-        {showAccount ? <th scope="col">{t("accountColumn")}</th> : null}
-        <th scope="col" className="text-right">
+      <tr role="row">
+        <th role="columnheader" scope="col">
+          {t("columns.date")}
+        </th>
+        {showAccount ? (
+          <th role="columnheader" scope="col">
+            {t("accountColumn")}
+          </th>
+        ) : null}
+        <th role="columnheader" scope="col" className="text-right">
           {t("columns.asserted")}
         </th>
-        <th scope="col" className="text-right">
+        <th role="columnheader" scope="col" className="text-right">
           {t("columns.computed")}
         </th>
-        <th scope="col">{t("columns.gap")}</th>
-        <th scope="col">{t("columns.note")}</th>
-        <th scope="col">{t("columns.actions")}</th>
+        <th role="columnheader" scope="col">
+          {t("columns.gap")}
+        </th>
+        <th role="columnheader" scope="col">
+          {t("columns.note")}
+        </th>
+        <th role="columnheader" scope="col" className="text-right">
+          {t("columns.actions")}
+        </th>
       </tr>
     </thead>
   );
@@ -56,55 +71,69 @@ export async function BalanceAssertionsTable({
   const [t, locale] = await Promise.all([getTranslations("balances"), getLocale()]);
 
   return (
-    <DataTable caption={caption} regionLabel={t("regionLabel")}>
+    <DataTable caption={caption} regionLabel={t("regionLabel")} stacks>
       <BalanceAssertionsHead showAccount={showAccount} />
       <tbody>
         {assertions.map((assertion) => {
-          const money = (minorUnits: number) =>
-            formatAmount(minorUnits, assertion.accountCurrency, locale);
+          const money = (minorUnits: number) => (
+            <Amount>{formatDisplayAmount(minorUnits, assertion.accountCurrency, locale)}</Amount>
+          );
           const direction = gapDirection(assertion.computedBalance, assertion.amount);
           return (
-            <tr key={assertion.id}>
-              <th scope="row" className="tabular-nums">
+            <tr key={assertion.id} role="row">
+              <th role="rowheader" scope="row">
                 <time dateTime={assertion.date}>{assertion.date}</time>
               </th>
               {showAccount ? (
-                <td>
-                  {assertion.accountName}
-                  {assertion.accountArchived ? (
-                    <>
-                      {" "}
+                <td role="cell" data-label={t("accountColumn")}>
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {assertion.accountName}
+                    {assertion.accountArchived ? (
                       <Pill tone="muted" icon={Archive}>
                         {t("archivedAccount")}
                       </Pill>
-                    </>
-                  ) : null}
+                    ) : null}
+                  </span>
                 </td>
               ) : null}
-              <td className="text-right">{money(assertion.amount)}</td>
-              <td className="text-right">{money(assertion.computedBalance)}</td>
-              <td className="tabular-nums">
-                {direction === "equal"
-                  ? t("gapNone")
-                  : `${money(assertion.gap)} (${t(GAP_SENTENCE_KEY[direction])})`}
+              <td role="cell" data-cell="figure" className="text-right">
+                {money(assertion.amount)}
               </td>
-              <td>{assertion.note}</td>
-              <td>
+              <td role="cell" data-label={t("columns.computed")} className="text-right">
+                {money(assertion.computedBalance)}
+              </td>
+              <td role="cell" data-label={t("columns.gap")}>
+                {direction === "equal" ? (
+                  t("gapNone")
+                ) : (
+                  <span>
+                    {money(assertion.gap)} ({t(GAP_SENTENCE_KEY[direction])})
+                  </span>
+                )}
+              </td>
+              {/* Stacked, an empty note has no line. */}
+              <td role="cell" data-label={assertion.note ? t("columns.note") : undefined}>
+                {assertion.note}
+              </td>
+              <td role="cell" data-cell="actions">
                 {assertion.accountArchived ? null : (
-                  <ConfirmActionButton
-                    action={deleteBalanceAssertionAction.bind(
-                      null,
-                      assertion.accountId,
-                      assertion.id,
-                    )}
-                    label={t("delete")}
-                    subject={
-                      showAccount ? `${assertion.accountName} ${assertion.date}` : assertion.date
-                    }
-                    title={t("deleteTitle", { date: assertion.date })}
-                    message={t("deleteMessage")}
-                    confirmLabel={t("deleteConfirm")}
-                  />
+                  <RowActions>
+                    <ConfirmActionButton
+                      action={deleteBalanceAssertionAction.bind(
+                        null,
+                        assertion.accountId,
+                        assertion.id,
+                      )}
+                      label={t("delete")}
+                      icon={<Icon icon={Trash} />}
+                      subject={
+                        showAccount ? `${assertion.accountName} ${assertion.date}` : assertion.date
+                      }
+                      title={t("deleteTitle", { date: assertion.date })}
+                      message={t("deleteMessage")}
+                      confirmLabel={t("deleteConfirm")}
+                    />
+                  </RowActions>
                 )}
               </td>
             </tr>

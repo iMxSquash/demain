@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
 
+import { SkeletonLine } from "./skeleton";
+
+/** The introduction of a page, under its title. */
+export const INTRO_CLASS = "max-w-[60ch] text-text-muted";
+
+const ROW_CLASS = "flex flex-col gap-2 py-2";
+const PHONE_TITLE_CLASS = "max-[761px]:text-[1.75rem]/8";
+
 interface PageHeaderProps {
   title: string;
   /** For a page that focuses its h1 or links to it. */
@@ -18,15 +26,26 @@ interface PageHeaderProps {
  */
 export function PageHeader({ title, id, back, actions, children }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-2 py-2">
+    <header className={ROW_CLASS}>
       {back}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 max-[761px]:flex-col max-[761px]:items-start">
-        <h1 id={id} className="text-heading font-light max-[761px]:text-[1.75rem]/8">
+        <h1 id={id} className={`text-heading font-light ${PHONE_TITLE_CLASS}`}>
           {title}
         </h1>
         {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
       </div>
       {children}
     </header>
+  );
+}
+
+/** The title row while the title waits for the data: the back link already works. */
+export function PageHeaderSkeleton({ back, children }: { back: ReactNode; children?: ReactNode }) {
+  return (
+    <div className={`skeleton-ground ${ROW_CLASS}`}>
+      {back}
+      <SkeletonLine size="heading" width="1/3" className={PHONE_TITLE_CLASS} />
+      {children}
+    </div>
   );
 }

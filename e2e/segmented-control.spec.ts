@@ -74,7 +74,8 @@ test("the segmented control slides its pill to the chosen segment", async ({ pag
 test("the balance side keeps its choice in the segmented control", async ({ page }) => {
   await page.goto("/accounts");
   const side = page.getByRole("region", { name: "Add an account" }).locator(".segmented").first();
-  await side.getByText("Debit", { exact: true }).click();
+  // The segments show + and −; the words Credit and Debit are only the names of the radios.
+  await side.locator("label").filter({ hasText: "−" }).click();
   await expect(side.getByRole("radio", { name: "Debit", exact: true })).toBeChecked();
   await expectPillOnChoice(side);
 });

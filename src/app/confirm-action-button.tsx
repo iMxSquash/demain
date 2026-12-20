@@ -1,9 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button, type ButtonVariant } from "../components/button";
+import { roundButtonClass } from "../components/round-button";
 import { afterSubmit, ConfirmationBody, Modal } from "./modal";
 
 type ConfirmTarget =
@@ -26,6 +27,8 @@ type ConfirmActionButtonProps = ConfirmTarget & {
   title: string;
   message: string;
   confirmLabel: string;
+  /** Makes the opening button an icon in `negative` with a tooltip, for the actions of a row. */
+  icon?: ReactNode;
   /** Look of the button that opens the confirmation: a link, unless it is the main action of its form. */
   variant?: ButtonVariant;
   /** Layout of the opening button (for example `self-start`). */
@@ -44,6 +47,7 @@ export function ConfirmActionButton({
   title,
   message,
   confirmLabel,
+  icon,
   variant = "link",
   className,
 }: ConfirmActionButtonProps) {
@@ -68,10 +72,29 @@ export function ConfirmActionButton({
 
   return (
     <>
-      <Button type="button" variant={variant} onClick={() => setIsOpen(true)} className={className}>
-        {label}
-        <span className="sr-only"> {subject}</span>
-      </Button>
+      {icon ? (
+        <button
+          type="button"
+          data-tip={label}
+          onClick={() => setIsOpen(true)}
+          className={roundButtonClass("plain", "negative")}
+        >
+          {icon}
+          <span className="sr-only">
+            {label} {subject}
+          </span>
+        </button>
+      ) : (
+        <Button
+          type="button"
+          variant={variant}
+          onClick={() => setIsOpen(true)}
+          className={className}
+        >
+          {label}
+          <span className="sr-only"> {subject}</span>
+        </Button>
+      )}
       <Modal isOpen={isOpen} onClose={requestClose} title={title}>
         {formId ? content : <form action={action}>{content}</form>}
       </Modal>

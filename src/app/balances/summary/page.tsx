@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { BackLink } from "../../../components/back-link";
+import { SURFACE_CARD_CLASS } from "../../../components/card-class";
+import { Page } from "../../../components/page";
+import { INTRO_CLASS, PageHeader } from "../../../components/page-header";
 import { SkeletonFields, SkeletonRegion } from "../../../components/skeleton";
 import { listAccounts } from "../../../ledger/accounts";
 import { withDatabase } from "../../../storage/with-database";
@@ -21,16 +24,20 @@ export default async function SummaryBalancesPage() {
   const t = await getTranslations("summaryBalances");
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-6 p-8">
-      <Link href="/balances" className="self-start underline">
-        {t("backToBalances")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <p className="max-w-prose">{t("intro")}</p>
-      <Suspense fallback={<SummaryFormLoading />}>
-        <SummaryForm />
-      </Suspense>
-    </main>
+    <Page>
+      <PageHeader
+        title={t("title")}
+        back={<BackLink href="/balances">{t("backToBalances")}</BackLink>}
+      >
+        <p className={INTRO_CLASS}>{t("intro")}</p>
+      </PageHeader>
+      {/* `data-card`: the tables of the preview sit straight in this card. */}
+      <div data-card="" className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
+        <Suspense fallback={<SummaryFormLoading />}>
+          <SummaryForm />
+        </Suspense>
+      </div>
+    </Page>
   );
 }
 

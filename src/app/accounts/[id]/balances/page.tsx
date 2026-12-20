@@ -1,25 +1,23 @@
+import { Scales } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
 import { EmptyState } from "../../../../components/data-display";
+import { Page } from "../../../../components/page";
+import { INTRO_CLASS, PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
 import { PageSection } from "../../../../components/page-section";
-import {
-  SkeletonFields,
-  SkeletonLine,
-  SkeletonRegion,
-  SkeletonTable,
-} from "../../../../components/skeleton";
+import { SkeletonFields, SkeletonRegion, SkeletonTable } from "../../../../components/skeleton";
 import { todayIn } from "../../../../i18n/dates";
 import { AccountNotFoundError, getAccount } from "../../../../ledger/accounts";
 import { listBalanceAssertions } from "../../../../ledger/balance-assertions";
 import { withDatabase } from "../../../../storage/with-database";
 import { requireSession } from "../../../auth/session";
 import { BalanceAssertionsTable } from "../../../balances/balance-assertions-table";
+import { BackToAccounts } from "../../back-to-accounts";
 import { saveBalanceAssertionAction } from "./actions";
 import { BalanceAssertionForm } from "./balance-assertion-form";
 
@@ -62,31 +60,34 @@ const readAccountBalances = cache(async (params: AccountParams) => {
 // The back link, the intro and the headings show at once; the title (the name of the account), the
 // form and the table wait for the database, each on its own.
 export default async function BalanceAssertionsPage({ params }: { params: AccountParams }) {
-  const [t, accountsT] = await Promise.all([
-    getTranslations("balances"),
-    getTranslations("accounts"),
-  ]);
+  const t = await getTranslations("balances");
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-8 p-8">
-      <Link href="/accounts" className="self-start underline">
-        {accountsT("backToAccounts")}
-      </Link>
-      <Suspense fallback={<SkeletonLine size="heading" width="1/3" />}>
+    <Page>
+      <Suspense fallback={<AccountTitleLoading />}>
         <AccountTitle params={params} />
       </Suspense>
-      <p>{t("intro")}</p>
 
       <Suspense fallback={<NewAssertionLoading />}>
         <NewAssertion params={params} />
       </Suspense>
 
-      <PageSection id="list-heading" heading={t("listHeading")}>
+      <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<AssertionListLoading />}>
           <AssertionList params={params} />
         </Suspense>
       </PageSection>
-    </main>
+    </Page>
+  );
+}
+
+function AccountTitleLoading() {
+  const t = useTranslations("balances");
+
+  return (
+    <PageHeaderSkeleton back={<BackToAccounts />}>
+      <p className={INTRO_CLASS}>{t("intro")}</p>
+    </PageHeaderSkeleton>
   );
 }
 
@@ -96,7 +97,11 @@ async function AccountTitle({ params }: { params: AccountParams }) {
     readAccountBalances(params),
   ]);
 
-  return <h1 className="text-heading font-medium">{t("title", { name: account.name })}</h1>;
+  return (
+    <PageHeader title={t("title", { name: account.name })} back={<BackToAccounts />}>
+      <p className={INTRO_CLASS}>{t("intro")}</p>
+    </PageHeader>
+  );
 }
 
 function NewAssertionLoading() {
@@ -105,7 +110,7 @@ function NewAssertionLoading() {
 
   return (
     <SkeletonRegion label={loading("form")}>
-      <PageSection id="new-heading" heading={t("addHeading")}>
+      <PageSection id="new-heading" heading={t("addHeading")} card>
         <SkeletonFields count={4} />
       </PageSection>
     </SkeletonRegion>
@@ -119,9 +124,9 @@ async function NewAssertion({ params }: { params: AccountParams }) {
     readAccountBalances(params),
   ]);
 
-  if (account.archived) return <p>{t("archivedNote")}</p>;
+  if (account.archived) return <p className={INTRO_CLASS}>{t("archivedNote")}</p>;
   return (
-    <PageSection id="new-heading" heading={t("addHeading")}>
+    <PageSection id="new-heading" heading={t("addHeading")} card>
       <BalanceAssertionForm
         action={saveBalanceAssertionAction.bind(null, account.id)}
         initialValues={{
@@ -156,6 +161,7 @@ async function AssertionList({ params }: { params: AccountParams }) {
   if (assertions.length === 0) {
     return (
       <EmptyState
+        icon={Scales}
         action={account.archived ? undefined : { href: "#new-heading", label: t("emptyAction") }}
       >
         {t("empty")}

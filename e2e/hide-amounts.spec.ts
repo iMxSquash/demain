@@ -10,7 +10,8 @@ const showButton = (page: Page) => banner(page).getByRole("button", { name: "Sho
 async function openCheckingTable(page: Page) {
   const region = page.getByRole("region", { name: "Data table, Checking" });
   if (!(await region.isVisible())) {
-    await page.getByText("Data table, Checking").click();
+    // In `main` only: while the page streams, a hidden copy of the block waits outside it.
+    await page.getByRole("main").getByText("Data table, Checking").click();
   }
   const amount = region.locator("[data-amount]").first();
   await expect(amount).toBeVisible();

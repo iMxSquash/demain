@@ -1,13 +1,12 @@
-import styles from "./home.module.css";
-
 /** Horizontal 2 px progress bar drawn in SVG so no inline style attribute is needed under CSP. */
 export function Meter({
   percent,
   label,
-  className,
+  className = "",
 }: {
   percent: number;
   label: string;
+  /** Its width. */
   className?: string;
 }) {
   const fill = Math.max(0, Math.min(100, percent));
@@ -17,10 +16,10 @@ export function Meter({
       role="img"
       aria-label={label}
       height={2}
-      className={className ? `${styles.meter} ${className}` : styles.meter}
+      className={`block flex-none ${className}`.trimEnd()}
     >
-      <rect width="100%" height={2} className={styles.meterTrack} />
-      <rect width={`${fill}%`} height={2} className={styles.meterFill} />
+      <rect width="100%" height={2} className="fill-border-glass" />
+      <rect width={`${fill}%`} height={2} className="fill-text" />
     </svg>
   );
 }

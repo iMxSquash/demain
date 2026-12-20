@@ -7,7 +7,7 @@ import { Button } from "../../components/button";
 import { ACCOUNT_KINDS, type AccountField } from "../../domain/account";
 import { AmountInput } from "../amount-input";
 import { BalanceSideField } from "../balance-side-field";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { AccountFormState, AccountFormValues } from "./account-form-data";
 import { DatePicker } from "../../components/date-picker";
@@ -56,7 +56,7 @@ export function AccountForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       <FormField {...fieldProps("name", t("form.name"))}>
         <input
           {...controlProps("name")}
@@ -79,50 +79,56 @@ export function AccountForm({
         </Select>
       </FormField>
 
-      <FormField {...fieldProps("currency", t("form.currency"))} hint={t("form.currencyHint")}>
-        <input
-          {...controlProps("currency")}
-          className={CONTROL_CLASS}
-          type="text"
-          required
-          autoComplete="off"
-          maxLength={3}
+      <FormRow>
+        <FormField {...fieldProps("currency", t("form.currency"))} hint={t("form.currencyHint")}>
+          <input
+            {...controlProps("currency")}
+            className={CONTROL_CLASS}
+            type="text"
+            required
+            autoComplete="off"
+            maxLength={3}
+          />
+        </FormField>
+
+        <FormField {...fieldProps("openingDate", t("form.openingDate"))}>
+          <DatePicker {...controlProps("openingDate")} required />
+        </FormField>
+      </FormRow>
+
+      <FormRow>
+        <FormField {...fieldProps("openingBalance", t("form.openingBalance"))}>
+          <AmountInput {...controlProps("openingBalance")} required />
+        </FormField>
+
+        <BalanceSideField
+          name="openingBalanceSide"
+          value={values.openingBalanceSide}
+          error={state?.field === "openingBalanceSide" ? state.message : undefined}
         />
-      </FormField>
+      </FormRow>
 
-      <FormField {...fieldProps("openingDate", t("form.openingDate"))}>
-        <DatePicker {...controlProps("openingDate")} required />
-      </FormField>
+      <FormRow>
+        <FormField
+          {...fieldProps("depositCeiling", t("form.depositCeiling"))}
+          optional
+          hint={t("form.depositCeilingHint")}
+        >
+          <AmountInput {...controlProps("depositCeiling")} />
+        </FormField>
 
-      <FormField {...fieldProps("openingBalance", t("form.openingBalance"))}>
-        <AmountInput {...controlProps("openingBalance")} required />
-      </FormField>
-
-      <BalanceSideField
-        name="openingBalanceSide"
-        value={values.openingBalanceSide}
-        error={state?.field === "openingBalanceSide" ? state.message : undefined}
-      />
-
-      <FormField
-        {...fieldProps("depositCeiling", t("form.depositCeiling"))}
-        optional
-        hint={t("form.depositCeilingHint")}
-      >
-        <AmountInput {...controlProps("depositCeiling")} />
-      </FormField>
-
-      <FormField {...fieldProps("overflowAccountId", t("form.overflowAccount"))} optional>
-        {/* Same remount trick as the kind select above. */}
-        <Select key={values.overflowAccountId} {...controlProps("overflowAccountId")}>
-          <option value="">{common("none")}</option>
-          {overflowOptions.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name} ({option.currency})
-            </option>
-          ))}
-        </Select>
-      </FormField>
+        <FormField {...fieldProps("overflowAccountId", t("form.overflowAccount"))} optional>
+          {/* Same remount trick as the kind select above. */}
+          <Select key={values.overflowAccountId} {...controlProps("overflowAccountId")}>
+            <option value="">{common("none")}</option>
+            {overflowOptions.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name} ({option.currency})
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      </FormRow>
 
       <Button
         type="submit"

@@ -12,10 +12,12 @@ interface BalanceSideFieldProps {
   error?: string | undefined;
 }
 
+const SIGN: Record<BalanceSide, string> = { credit: "+", debit: "\u2212" };
+
 /**
- * Credit or Debit next to a balance (DESIGN section 9, "Balance"): the amount is typed without
- * a sign and the server turns Debit into a negative amount. Native radios, so it posts
- * without JavaScript.
+ * The sign of a balance (DESIGN section 25, "Sign control"): + for Credit, − for Debit, the words
+ * being the names and the tooltips. The amount is typed without a sign and the server turns Debit
+ * into a negative amount. Native radios, so it posts without JavaScript.
  */
 export function BalanceSideField({ name, value, error }: BalanceSideFieldProps) {
   const t = useTranslations("common.balanceSide");
@@ -28,9 +30,9 @@ export function BalanceSideField({ name, value, error }: BalanceSideFieldProps) 
     <fieldset key={current} className="flex flex-col gap-1.5">
       <legend className={`mb-1.5 ${FIELD_LABEL_CLASS}`}>{t("legend")}</legend>
       {/* A utility class, not an inline style: the CSP forbids style attributes. */}
-      <div className="segmented self-start [--n:2]">
+      <div className="segmented sign self-start [--n:2]">
         {BALANCE_SIDES.map((side) => (
-          <label key={side}>
+          <label key={side} data-tip={t(side)}>
             <input
               type="radio"
               name={name}
@@ -39,7 +41,8 @@ export function BalanceSideField({ name, value, error }: BalanceSideFieldProps) 
               aria-describedby={error ? errorId : undefined}
               aria-invalid={error && side === current ? true : undefined}
             />
-            {t(side)}
+            <span aria-hidden="true">{SIGN[side]}</span>
+            <span className="sr-only">{t(side)}</span>
           </label>
         ))}
       </div>

@@ -1,20 +1,21 @@
 import { getTranslations } from "next-intl/server";
 
 import { Amount } from "../../components/amount";
+import { Meter } from "../../components/meter";
 import { PillLink } from "../../components/pill-link";
 import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { formatDisplayAmount } from "../../domain/money";
+import type { SavingsFill } from "../../domain/month-figures";
 import { readHomeFigures } from "../home-figures-data";
 import { readMonthOverview } from "../month-figures-data";
 import home from "./home.module.css";
-import { Meter } from "./meter";
 import { readRequestDay } from "./request-day";
 import { VARIANT_STYLES, type HomeVariant } from "./variant";
 import { accountRows, type AccountDetail } from "./view";
 
 type HomeTranslator = Awaited<ReturnType<typeof getTranslations<"home">>>;
 
-function formatAccountDetail(
+export function formatAccountDetail(
   detail: AccountDetail,
   currency: string,
   locale: string,
@@ -39,6 +40,25 @@ function formatAccountDetail(
     case "noCeiling":
       return t("accountNoCeiling");
   }
+}
+
+/** The fill of a deposit ceiling, said in words by its name. */
+export function FillMeter({
+  fill,
+  t,
+  className,
+}: {
+  fill: SavingsFill;
+  t: HomeTranslator;
+  className?: string;
+}) {
+  return (
+    <Meter
+      percent={fill.percent}
+      label={fill.isFull ? t("accountFull") : t("meterCeiling", { percent: fill.percent })}
+      className={className}
+    />
+  );
 }
 
 export async function AccountList({ variant }: { variant: HomeVariant }) {
@@ -73,13 +93,7 @@ export async function AccountList({ variant }: { variant: HomeVariant }) {
           </div>
           {fill !== null ? (
             <div className={styles.meterWrap}>
-              <Meter
-                percent={fill.percent}
-                label={
-                  fill.isFull ? t("accountFull") : t("meterCeiling", { percent: fill.percent })
-                }
-                className={styles.accountMeter}
-              />
+              <FillMeter fill={fill} t={t} className={styles.accountMeter} />
               {/* Overview already says it in the detail, right above. */}
               {variant === "home" && fill.isFull ? (
                 <span className={home.meterWord}>{t("accountFull")}</span>

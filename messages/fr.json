@@ -225,8 +225,6 @@
     "edit": "Modifier",
     "columns": {
       "name": "Nom",
-      "kind": "Type",
-      "currency": "Devise",
       "openingBalance": "Solde d'ouverture",
       "balance": "Solde",
       "depositCeiling": "Plafond de dépôt",
@@ -1116,8 +1114,8 @@
     "status": {
       "willCreate": "Sera créé",
       "created": "Créé",
-      "willReplace": "Remplacera le solde {previous}",
-      "replaced": "A remplacé le solde {previous}",
+      "willReplace": "Remplacera le solde <money>{previous}</money>",
+      "replaced": "A remplacé le solde <money>{previous}</money>",
       "noBalance": "Rien à enregistrer : le Summary n'a pas de solde pour ce mois",
       "refused": {
         "accountArchived": "Refusé : le compte est archivé",

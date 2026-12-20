@@ -1,3 +1,4 @@
+import { Archive, PencilSimple, Plus, Scales, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,15 +7,25 @@ import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
 import type { AccountKind } from "../../domain/account";
-import { formatAmount } from "../../domain/money";
+import { formatDisplayAmount } from "../../domain/money";
+import type { SavingsFill } from "../../domain/month-figures";
 import { overflowTargetsOf } from "../../domain/overflow";
 import { listAccounts, listOverflowAccounts, type Account } from "../../ledger/accounts";
 import { withDatabase } from "../../storage/with-database";
+import { Amount } from "../../components/amount";
 import { buttonClass } from "../../components/button-class";
 import { DataTable, EmptyState } from "../../components/data-display";
+import { Icon } from "../../components/icon";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
+import { RowActionLink, RowActions } from "../../components/row-actions";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { ConfirmActionButton } from "../confirm-action-button";
+import { FillMeter, formatAccountDetail } from "../home/account-list";
+import { readRequestDay } from "../home/request-day";
+import { savingsDetail } from "../home/view";
+import { readMonthOverview } from "../month-figures-data";
 import { AccountForm } from "./account-form";
 import { archiveAccountAction, createAccountAction } from "./actions";
 import { requireSession } from "../auth/session";
@@ -60,16 +71,30 @@ export default async function AccountsPage() {
   const t = await getTranslations("accounts");
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-10 p-8">
-      <h1 className="text-heading font-medium">{t("title")}</h1>
+    <Page>
+      <PageHeader
+        title={t("title")}
+        actions={
+          <>
+            <Link href="/balances" className={buttonClass("secondary")}>
+              <Icon icon={Scales} />
+              {t("balances")}
+            </Link>
+            <Link href="#new-heading" className={buttonClass("primary")}>
+              <Icon icon={Plus} />
+              {t("addHeading")}
+            </Link>
+          </>
+        }
+      />
 
-      <PageSection id="active-heading" heading={t("activeHeading")}>
+      <PageSection id="active-heading" heading={t("activeHeading")} card>
         <Suspense fallback={<ActiveAccountsLoading />}>
           <ActiveAccounts />
         </Suspense>
       </PageSection>
 
-      <PageSection id="new-heading" heading={t("addHeading")}>
+      <PageSection id="new-heading" heading={t("addHeading")} card>
         <Suspense fallback={<NewAccountLoading />}>
           <NewAccount />
         </Suspense>
@@ -79,7 +104,7 @@ export default async function AccountsPage() {
       <Suspense fallback={null}>
         <ArchivedAccounts />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -90,21 +115,25 @@ function AccountsHead() {
 
   return (
     <thead>
-      <tr>
-        <th scope="col">{t("columns.name")}</th>
-        <th scope="col">{t("columns.kind")}</th>
-        <th scope="col">{t("columns.currency")}</th>
-        <th scope="col" className="text-right">
+      <tr role="row">
+        <th role="columnheader" scope="col">
+          {t("columns.name")}
+        </th>
+        <th role="columnheader" scope="col" className="text-right">
           {t("columns.openingBalance")}
         </th>
-        <th scope="col" className="text-right">
+        <th role="columnheader" scope="col" className="text-right">
           {t("columns.balance")}
         </th>
-        <th scope="col" className="text-right">
+        <th role="columnheader" scope="col" className="text-right">
           {t("columns.depositCeiling")}
         </th>
-        <th scope="col">{t("columns.overflowAccount")}</th>
-        <th scope="col">{common("actions")}</th>
+        <th role="columnheader" scope="col">
+          {t("columns.overflowAccount")}
+        </th>
+        <th role="columnheader" scope="col" className="text-right">
+          {common("actions")}
+        </th>
       </tr>
     </thead>
   );
@@ -118,8 +147,9 @@ function ActiveAccountsLoading() {
     <SkeletonRegion label={loading("table")}>
       <SkeletonDataTable
         caption={t("activeCaption")}
+        stacks
         head={<AccountsHead />}
-        columns={["start", "start", "start", "end", "end", "end", "start", "start"]}
+        columns={["start", "end", "end", "end", "start", "end"]}
         rows={3}
       />
     </SkeletonRegion>
@@ -127,12 +157,17 @@ function ActiveAccountsLoading() {
 }
 
 async function ActiveAccounts() {
-  const [t, { all, balances }] = await Promise.all([getTranslations("accounts"), readAccounts()]);
+  const { today } = await readRequestDay();
+  const [t, { all, balances }, overview] = await Promise.all([
+    getTranslations("accounts"),
+    readAccounts(),
+    readMonthOverview(today),
+  ]);
   const active = all.filter((account) => !account.archived);
 
   if (active.length === 0) {
     return (
-      <EmptyState action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState icon={Wallet} action={{ href: "#new-heading", label: t("emptyAction") }}>
         {t("empty")}
       </EmptyState>
     );
@@ -143,6 +178,7 @@ async function ActiveAccounts() {
       accounts={active}
       allAccounts={all}
       balances={balances}
+      fills={new Map(overview.savingsFill.map(({ accountId, fill }) => [accountId, fill]))}
     />
   );
 }
@@ -176,12 +212,13 @@ async function ArchivedAccounts() {
 
   if (archived.length === 0) return null;
   return (
-    <PageSection id="archived-heading" heading={t("archivedHeading")}>
+    <PageSection id="archived-heading" heading={t("archivedHeading")} card>
       <AccountTable
         caption={t("archivedCaption")}
         accounts={archived}
         allAccounts={all}
         balances={balances}
+        fills={new Map()}
       />
     </PageSection>
   );
@@ -194,11 +231,13 @@ interface AccountTableProps {
   allAccounts: Account[];
   /** Computed balance of each account: opening balance plus its transactions. */
   balances: ReadonlyMap<number, number>;
+  /** Fill of each deposit ceiling at the balance of today, as on Home: `balances` counts later transactions too. */
+  fills: ReadonlyMap<number, SavingsFill | null>;
 }
 
-function AccountTable({ caption, accounts, allAccounts, balances }: AccountTableProps) {
+function AccountTable({ caption, accounts, allAccounts, balances, fills }: AccountTableProps) {
   return (
-    <DataTable caption={caption}>
+    <DataTable caption={caption} stacks>
       <AccountsHead />
       <tbody>
         {accounts.map((account) => (
@@ -207,6 +246,7 @@ function AccountTable({ caption, accounts, allAccounts, balances }: AccountTable
             account={account}
             allAccounts={allAccounts}
             balance={balances.get(account.id) ?? account.openingBalance}
+            fill={account.kind === "savings" ? (fills.get(account.id) ?? null) : null}
           />
         ))}
       </tbody>
@@ -218,68 +258,113 @@ async function AccountRow({
   account,
   allAccounts,
   balance,
+  fill,
 }: {
   account: Account;
   allAccounts: Account[];
   balance: number;
+  fill: SavingsFill | null;
 }) {
-  const [t, common, locale] = await Promise.all([
+  const [t, tHome, common, locale] = await Promise.all([
     getTranslations("accounts"),
+    getTranslations("home"),
     getTranslations("common"),
     getLocale(),
   ]);
-  const overflowName =
-    allAccounts.find((other) => other.id === account.overflowAccountId)?.name ?? common("none");
+  const overflowName = allAccounts.find((other) => other.id === account.overflowAccountId)?.name;
   // An archived referrer is ignored, as in archiveAccount.
   const referrers = allAccounts.filter(
     (other) => !other.archived && other.overflowAccountId === account.id,
   );
+  // Why the account has no Archive button.
+  const archiveBlocked = account.archived
+    ? null
+    : referrers.length > 0
+      ? t("overflowOf", { names: referrers.map((referrer) => referrer.name).join(", ") })
+      : balance !== 0
+        ? t("balanceNotZero")
+        : null;
+  const nameId = `account-${account.id}`;
+  const blockedId = `${nameId}-archive`;
+  const money = (minorUnits: number) => (
+    <Amount>{formatDisplayAmount(minorUnits, account.currency, locale)}</Amount>
+  );
 
   return (
-    <tr>
-      <th scope="row">{account.name}</th>
-      <td>{t(`kinds.${account.kind as AccountKind}`)}</td>
-      <td>{account.currency}</td>
-      <td className="text-right">
-        {formatAmount(account.openingBalance, account.currency, locale)}
+    <tr role="row">
+      {/* Named by the account alone: the other cells of the row are read after it. */}
+      <th
+        role="rowheader"
+        scope="row"
+        aria-labelledby={nameId}
+        aria-describedby={archiveBlocked === null ? undefined : blockedId}
+        className="py-2"
+      >
+        <span className="flex flex-col">
+          <span id={nameId}>{account.name}</span>
+          <span className="text-caption text-text-muted">
+            {fill === null
+              ? `${t(`kinds.${account.kind as AccountKind}`)} · ${account.currency}`
+              : formatAccountDetail(
+                  savingsDetail(
+                    { ceiling: account.depositCeiling, overflowTargetName: overflowName ?? null },
+                    fill,
+                  ),
+                  account.currency,
+                  locale,
+                  tHome,
+                )}
+          </span>
+          {fill === null ? null : <FillMeter fill={fill} t={tHome} className="mt-1.5 w-30" />}
+          {archiveBlocked === null ? null : (
+            <span
+              id={blockedId}
+              className="mt-1.5 max-w-64 text-caption whitespace-normal text-text-muted"
+            >
+              {archiveBlocked}
+            </span>
+          )}
+        </span>
+      </th>
+      <td role="cell" data-label={t("columns.openingBalance")} className="text-right">
+        {money(account.openingBalance)}
       </td>
-      <td className="text-right">{formatAmount(balance, account.currency, locale)}</td>
-      <td className="text-right">
-        {account.depositCeiling === null
-          ? common("none")
-          : formatAmount(account.depositCeiling, account.currency, locale)}
+      <td role="cell" data-cell="figure" className="text-right">
+        {money(balance)}
       </td>
-      <td>{overflowName}</td>
-      <td>
+      <td role="cell" data-label={t("columns.depositCeiling")} className="text-right">
+        {account.depositCeiling === null ? common("none") : money(account.depositCeiling)}
+      </td>
+      <td role="cell" data-label={t("columns.overflowAccount")}>
+        {overflowName ?? common("none")}
+      </td>
+      <td role="cell" data-cell="actions">
         {account.archived ? null : (
-          <div className="flex gap-2">
-            <Link href={`/accounts/${account.id}/edit`} className={buttonClass("link")}>
-              {t("edit")}
-              <span className="sr-only"> {account.name}</span>
-            </Link>
-            <Link href={`/accounts/${account.id}/balances`} className={buttonClass("link")}>
-              {t("balances")}
-              <span className="sr-only"> {account.name}</span>
-            </Link>
-            {referrers.length > 0 ? (
-              <p className="inline-flex min-h-11 items-center px-2">
-                {t("overflowOf", {
-                  names: referrers.map((referrer) => referrer.name).join(", "),
-                })}
-              </p>
-            ) : balance !== 0 ? (
-              <p className="inline-flex min-h-11 items-center px-2">{t("balanceNotZero")}</p>
-            ) : (
+          <RowActions>
+            <RowActionLink
+              href={`/accounts/${account.id}/edit`}
+              icon={PencilSimple}
+              label={t("edit")}
+              subject={account.name}
+            />
+            <RowActionLink
+              href={`/accounts/${account.id}/balances`}
+              icon={Scales}
+              label={t("balances")}
+              subject={account.name}
+            />
+            {archiveBlocked === null ? (
               <ConfirmActionButton
                 action={archiveAccountAction.bind(null, account.id)}
                 label={common("archive")}
+                icon={<Icon icon={Archive} />}
                 subject={account.name}
                 title={t("archiveTitle", { name: account.name })}
                 message={t("archiveMessage")}
                 confirmLabel={t("archiveConfirm")}
               />
-            )}
-          </div>
+            ) : null}
+          </RowActions>
         )}
       </td>
     </tr>

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
+import { AccountSelect } from "../account-select";
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { FileInput } from "../../components/file-input";
@@ -224,14 +225,13 @@ export function ImportForm({
   return (
     <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-5" noValidate>
       <FormField id="accountId" label={t("accountLabel")}>
-        <Select id="accountId" name="accountId" onChange={discardMapping}>
-          <option value="">{t("chooseAccount")}</option>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </Select>
+        <AccountSelect
+          id="accountId"
+          name="accountId"
+          onChange={discardMapping}
+          accounts={accounts}
+          placeholder={t("chooseAccount")}
+        />
       </FormField>
       <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
         <FileInput

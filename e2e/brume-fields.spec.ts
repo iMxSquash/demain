@@ -221,6 +221,8 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
   });
 
   await test.step("the calendar is a 332 px solid panel with 12 px padding and 44 px days", async () => {
+    // The panel is clamped to the viewport and the field sits low on the page: a short window leaves no room on either side.
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await openingDate.focus();
     await settleScroll(page);
     await openingDate.press("Enter");

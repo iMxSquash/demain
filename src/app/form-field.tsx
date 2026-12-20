@@ -1,6 +1,6 @@
 import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import { cloneElement, type AriaAttributes, type ReactElement } from "react";
+import { cloneElement, type AriaAttributes, type ReactElement, type ReactNode } from "react";
 
 import { Icon } from "../components/icon";
 
@@ -64,6 +64,22 @@ export function FieldError({ id, message }: { id?: string; message: string }) {
     <p id={id} role="alert" className={FIELD_ERROR_CLASS}>
       <FieldErrorContent message={message} />
     </p>
+  );
+}
+
+/** The column of fields of a page form, 640 px at most: a `FormRow` in it can be two columns. */
+export const FORM_CLASS = "@container flex max-w-160 flex-col gap-5";
+
+/**
+ * Two short fields side by side from a 640 px card (DESIGN.md section 25, "Sections"). Their
+ * controls line up at the bottom, under hints of any height; an error goes under its own control,
+ * so the fields then line up at the top.
+ */
+export function FormRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid items-end gap-x-6 gap-y-5 has-[[role=alert]]:items-start @min-[584px]:grid-cols-2">
+      {children}
+    </div>
   );
 }
 

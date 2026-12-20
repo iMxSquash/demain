@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Accounts and balances in the Brume look (#322), Brume B21, on `/accounts`, `/accounts/[id]/edit`, `/accounts/[id]/balances`, `/balances` and `/balances/summary`: the list of accounts shows the type and currency under each name, and a savings account with a ceiling shows its fill as a words line and a gauge. The actions of a row are round buttons with a tooltip (edit, balances, archive). The Credit or Debit choice is a + or − sign control, shared with the balance check of the imports; the words stay for screen readers and the tooltip. The tables stack their rows on a phone. Every amount follows Hide amounts, the preview of the balances summary included. No change of behavior.
+
 - Inner page template in the Brume look (#321), Brume B20: shared `Page`, `PageHeader` and `BackLink` components, used so far by the error and not-found pages, which no longer show the navigation capsule. Data tables take the Brume sizes everywhere: 13 px captions and headings in sentence case, 56 px rows, 28 px of padding around them (20 px on a phone). Section titles are lighter. The other pages move to the template one by one.
 
 - Dependency check in the `ship-gate` workflow: when a pull request changes a lockfile, osv-scanner fails it if the change adds a known vulnerability. Vulnerabilities already on `main` do not fail it. Accepted advisories go in `dependencies.ignore` of `.claude/ship/config.json`, read from `main`.
