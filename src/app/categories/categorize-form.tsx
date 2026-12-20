@@ -13,6 +13,7 @@ import { useFocusFirstError } from "../use-focus-first-error";
 import styles from "./categories.module.css";
 import { categorySelectId } from "./queue-row";
 import type { CategorizeState } from "./category-form-data";
+import { EntitySelect } from "../entity-select";
 import { Select } from "../../components/select";
 
 interface CategorizeFormProps {
@@ -50,7 +51,7 @@ export function CategorizeForm({
         <label htmlFor={selectId} className="sr-only">
           {t("categoryFor", { transaction: transactionLabel })}
         </label>
-        <Select
+        <EntitySelect
           // React ignores a new defaultValue on a mounted select: remount to restore the choice.
           key={state?.values?.categoryId ?? ""}
           id={selectId}
@@ -58,14 +59,9 @@ export function CategorizeForm({
           defaultValue={state?.values?.categoryId ?? ""}
           aria-invalid={state?.field === "category" ? true : undefined}
           aria-describedby={state?.field === "category" ? errorId : undefined}
-        >
-          <option value="">{t("choose")}</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
+          options={categories}
+          placeholder={t("choose")}
+        />
       </div>
       <div className={`row-actions ${styles.go}`}>
         <Button type="submit" variant="icon" pending={isPending} data-tip={t("categorize")}>

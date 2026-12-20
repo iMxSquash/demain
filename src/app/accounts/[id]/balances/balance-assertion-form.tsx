@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
-import { AccountSelect } from "../../../account-select";
+import { EntitySelect } from "../../../entity-select";
 import { Button } from "../../../../components/button";
 import { AmountInput } from "../../../amount-input";
 import { BalanceSideField } from "../../../balance-side-field";
@@ -48,10 +48,10 @@ export function BalanceAssertionForm({
     <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       {accounts === undefined ? null : (
         <FormField id="accountId" label={t("form.account")} error={errorOf("accountId")}>
-          <AccountSelect
+          <EntitySelect
             {...controlProps("accountId")}
             required
-            accounts={accounts}
+            options={accounts}
             placeholder={t("chooseAccount")}
           />
         </FormField>

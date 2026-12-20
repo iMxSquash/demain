@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -7,8 +6,7 @@ import { Suspense } from "react";
 
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
 import { Page } from "../../../../components/page";
-import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
-import { SkeletonFields, SkeletonRegion } from "../../../../components/skeleton";
+import { PageHeader } from "../../../../components/page-header";
 import { splitBalanceSide } from "../../../../domain/amount-syntax";
 import { formatEditableAmount } from "../../../../domain/money";
 import { overflowTargetsOf } from "../../../../domain/overflow";
@@ -17,6 +15,7 @@ import { withDatabase } from "../../../../storage/with-database";
 import { AccountForm } from "../../account-form";
 import { updateAccountAction } from "../../actions";
 import { BackToAccounts } from "../../back-to-accounts";
+import { EditPageLoading } from "../../../edit-page-loading";
 import { requireSession } from "../../../auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,25 +28,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function EditAccountPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Page width="narrow">
-      <Suspense fallback={<EditAccountLoading />}>
+      <Suspense fallback={<EditPageLoading back={<BackToAccounts />} fieldCount={7} />}>
         <EditAccount params={params} />
       </Suspense>
     </Page>
-  );
-}
-
-function EditAccountLoading() {
-  const loading = useTranslations("loading");
-
-  return (
-    <>
-      <PageHeaderSkeleton back={<BackToAccounts />} />
-      <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
-        <SkeletonRegion label={loading("form")}>
-          <SkeletonFields count={7} />
-        </SkeletonRegion>
-      </div>
-    </>
   );
 }
 

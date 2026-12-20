@@ -16,6 +16,7 @@ import type {
   TransactionFormValues,
 } from "./transaction-form-data";
 import { DatePicker } from "../../components/date-picker";
+import { EntitySelect } from "../entity-select";
 import { Select } from "../../components/select";
 
 export interface AccountOption {
@@ -123,14 +124,12 @@ export function TransactionForm({
         hint={t("form.categoryHint")}
         error={errorOf("categoryId")}
       >
-        <Select key={values.categoryId} {...controlProps("categoryId")}>
-          <option value="">{common("none")}</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
+        <EntitySelect
+          key={values.categoryId}
+          {...controlProps("categoryId")}
+          options={categories}
+          placeholder={common("none")}
+        />
       </FormField>
 
       <FormField

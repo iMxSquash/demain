@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
-import { AccountSelect } from "../account-select";
+import { EntitySelect } from "../entity-select";
 import { Button } from "../../components/button";
 import {
   overflowTargetChoices,
@@ -110,7 +110,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
         <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
           {t("selectLabel", { account: accountName })}
         </label>
-        <AccountSelect
+        <EntitySelect
           id={selectId}
           ref={selectRef}
           value={chosen}
@@ -120,7 +120,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
             setChosen(event.currentTarget.value);
             setError(null);
           }}
-          accounts={options}
+          options={options}
           placeholder={tImports("chooseAccount")}
         />
         <p id={hintId} className="text-caption text-text-muted">

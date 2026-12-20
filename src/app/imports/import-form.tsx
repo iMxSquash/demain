@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
-import { AccountSelect } from "../account-select";
+import { EntitySelect } from "../entity-select";
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { FileInput } from "../../components/file-input";
@@ -225,11 +225,11 @@ export function ImportForm({
   return (
     <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-5" noValidate>
       <FormField id="accountId" label={t("accountLabel")}>
-        <AccountSelect
+        <EntitySelect
           id="accountId"
           name="accountId"
           onChange={discardMapping}
-          accounts={accounts}
+          options={accounts}
           placeholder={t("chooseAccount")}
         />
       </FormField>

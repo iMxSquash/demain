@@ -8,9 +8,8 @@ import { Suspense, type ReactNode } from "react";
 import { BackLink } from "../../../../components/back-link";
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
 import { Page } from "../../../../components/page";
-import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
+import { PageHeader } from "../../../../components/page-header";
 import { PageSection } from "../../../../components/page-section";
-import { SkeletonFields, SkeletonRegion } from "../../../../components/skeleton";
 import { formatDisplayAmount, formatEditableAmount } from "../../../../domain/money";
 import { formatCalendarDate, todayIn } from "../../../../i18n/dates";
 import { getAccount, listAccounts } from "../../../../ledger/accounts";
@@ -33,6 +32,7 @@ import { occurrenceKey, PLANNED_LINK_HEADING_ID } from "../../planned-link-data"
 import { PlannedLinkForm, UnlinkForm } from "../../planned-link-form";
 import { TransactionForm } from "../../transaction-form";
 import { DeleteTransactionButton } from "../../delete-transaction-button";
+import { EditPageLoading } from "../../../edit-page-loading";
 import { requireSession } from "../../../auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function EditTransactionPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Page width="narrow">
-      <Suspense fallback={<EditTransactionLoading />}>
+      <Suspense fallback={<EditPageLoading back={<BackToTransactions />} fieldCount={8} />}>
         <EditTransaction params={params} />
       </Suspense>
     </Page>
@@ -56,21 +56,6 @@ function BackToTransactions() {
   const t = useTranslations("transactions");
 
   return <BackLink href="/transactions">{t("backToTransactions")}</BackLink>;
-}
-
-function EditTransactionLoading() {
-  const loading = useTranslations("loading");
-
-  return (
-    <>
-      <PageHeaderSkeleton back={<BackToTransactions />} />
-      <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
-        <SkeletonRegion label={loading("form")}>
-          <SkeletonFields count={8} />
-        </SkeletonRegion>
-      </div>
-    </>
-  );
 }
 
 async function EditTransaction({ params }: { params: Promise<{ id: string }> }) {

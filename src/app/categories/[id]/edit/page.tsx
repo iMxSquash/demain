@@ -8,12 +8,12 @@ import { Suspense } from "react";
 import { BackLink } from "../../../../components/back-link";
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
 import { Page } from "../../../../components/page";
-import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
-import { SkeletonFields, SkeletonRegion } from "../../../../components/skeleton";
+import { PageHeader } from "../../../../components/page-header";
 import { CategoryNotFoundError, getCategory } from "../../../../ledger/categories";
 import { withDatabase } from "../../../../storage/with-database";
 import { updateCategoryAction } from "../../actions";
 import { CategoryForm } from "../../category-form";
+import { EditPageLoading } from "../../../edit-page-loading";
 import { requireSession } from "../../../auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RenameCategoryPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Page width="narrow">
-      <Suspense fallback={<RenameCategoryLoading />}>
+      <Suspense fallback={<EditPageLoading back={<BackToCategories />} fieldCount={3} />}>
         <RenameCategory params={params} />
       </Suspense>
     </Page>
@@ -37,21 +37,6 @@ function BackToCategories() {
   const t = useTranslations("categories");
 
   return <BackLink href="/categories">{t("backToCategories")}</BackLink>;
-}
-
-function RenameCategoryLoading() {
-  const loading = useTranslations("loading");
-
-  return (
-    <>
-      <PageHeaderSkeleton back={<BackToCategories />} />
-      <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
-        <SkeletonRegion label={loading("form")}>
-          <SkeletonFields count={3} />
-        </SkeletonRegion>
-      </div>
-    </>
-  );
 }
 
 async function RenameCategory({ params }: { params: Promise<{ id: string }> }) {
