@@ -156,6 +156,7 @@ function TransactionListLoading() {
 
 /** The rows the address asks for. */
 async function readShownTransactions(searchParams: SearchParams) {
+  await connection();
   const [timeZone, { count }] = await Promise.all([getTimeZone(), searchParams]);
   const shown = parseShownCount(count);
   return {
