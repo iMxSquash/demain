@@ -10,8 +10,6 @@ export const WIDE_DIVIDER_CLASS =
 
 /** The route of the flow, a page of its own that the top bar opens in a dialog (DESIGN section 27). */
 export const ADD_TRANSACTION_PATH = "/transactions/new";
-/** From this viewport the dialog holds the wide layout: 888 px leaves the 760 px of content. */
-export const WIDE_DIALOG_QUERY = "(min-width: 888px)";
 /**
  * The id of a field of the flow from its name. The dialog opens over any page, whose own form can
  * hold an `amount` or a `date`: a shared id would tie the flow's label to the field of the page.

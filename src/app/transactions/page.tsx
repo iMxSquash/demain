@@ -2,7 +2,6 @@ import { ArrowsLeftRight } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -23,6 +22,7 @@ import styles from "./transaction-list.module.css";
 import { parseShownCount, TRANSACTION_BATCH } from "./transaction-list-view";
 import { TransactionRows } from "./transaction-rows";
 import { requireSession } from "../auth/session";
+import { isDocumentRequest } from "../document-request";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("transactions");
@@ -36,9 +36,8 @@ type SearchParams = Promise<{ count?: string | string[] }>;
 // The sections below show their heading at once and hold only the data in a `Suspense`, so a slow
 // read never delays the rest of the page.
 export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
-  const [t, requestHeaders] = await Promise.all([getTranslations("transactions"), headers()]);
   // Only the load of a document waits for the rows below: a navigation keeps its instant shell.
-  const isDocument = requestHeaders.get("accept")?.includes("text/html") ?? false;
+  const [t, isDocument] = await Promise.all([getTranslations("transactions"), isDocumentRequest()]);
 
   return (
     <Page width="wide">

@@ -16,7 +16,10 @@ import {
 import { Icon } from "../../components/icon";
 import { roundButtonClass } from "../../components/round-button";
 import styles from "../modal.module.css";
-import { ADD_TRANSACTION_PATH, addFieldId, WIDE_DIALOG_QUERY } from "./add-transaction-layout";
+import { ADD_TRANSACTION_PATH, addFieldId } from "./add-transaction-layout";
+
+/** From this viewport the dialog holds the wide layout: 888 px leaves the 760 px of content. */
+const WIDE_DIALOG_QUERY = "(min-width: 888px)";
 
 interface FlowDialog {
   /** The form is in view: the focus goes to where the flow starts. */
