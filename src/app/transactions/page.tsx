@@ -76,7 +76,7 @@ async function readTransactionsFromDatabase() {
 const LIST_HEADING_ID = "list-heading";
 const YESTERDAY_OFFSET_DAYS = -1;
 
-type SearchParams = PageProps<"/transactions">["searchParams"];
+type SearchParams = Promise<{ count?: string | string[] }>;
 
 // The sections below show their heading at once and hold only the data in a `Suspense`, so a slow
 // read never delays the rest of the page.
