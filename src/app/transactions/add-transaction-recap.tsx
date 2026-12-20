@@ -3,6 +3,7 @@
 import { Tray } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 
+import { Amount } from "../../components/amount";
 import { CHIP_DISC_CLASS } from "../../components/chip";
 import { ChoiceChips, type ChipOption } from "../../components/choice-chips";
 import { Icon } from "../../components/icon";
@@ -10,7 +11,7 @@ import { CONTROL_CLASS, FormField } from "../form-field";
 import { AmountDisplayInput, SIGN, SIGN_TONE } from "./amount-display-input";
 import { WIDE_HIDDEN_CLASS } from "./add-transaction-layout";
 import { RecapRow } from "./add-transaction-recap-row";
-import { KIND_ICON, KIND_TONE, KindSegments } from "./kind-segments";
+import { KIND_ICON, KindSegments } from "./kind-segments";
 import type { Recap } from "./add-transaction-steps";
 
 type Kind = keyof typeof KIND_ICON;
@@ -61,19 +62,21 @@ export function AddTransactionRecap({
   );
 
   return (
-    <div className={`divide-y divide-divider border-y border-divider ${WIDE_HIDDEN_CLASS}`}>
+    <div className={`divide-y divide-divider ${WIDE_HIDDEN_CLASS}`}>
       <RecapRow
         key={`amount-${resultCount}`}
         editLabel={add("editAmount")}
         summary={
           <>
-            <span className={`${CHIP_DISC_CLASS} ${KIND_TONE[kind]}`}>
+            <span className={CHIP_DISC_CLASS}>
               <Icon icon={KIND_ICON[kind]} />
             </span>
             <span className="min-w-0">
-              <span className={`block font-medium tabular-nums ${SIGN_TONE[recap.amount.sign]}`}>
-                {SIGN[recap.amount.sign]}
-                {recap.amount.formatted}
+              <span className={`block tabular-nums ${SIGN_TONE[recap.amount.sign]}`}>
+                <Amount>
+                  {SIGN[recap.amount.sign]}
+                  {recap.amount.formatted}
+                </Amount>
               </span>
               <span className="block text-caption text-text-muted">{kindLabel(kind)}</span>
             </span>
@@ -107,7 +110,7 @@ export function AddTransactionRecap({
               <Icon icon={category?.icon ?? Tray} />
             </span>
             <span className="min-w-0">
-              <span className="block break-words font-medium">{recap.label.text}</span>
+              <span className="block break-words">{recap.label.text}</span>
               {kind === "transfer" ? null : (
                 <span className="block text-caption text-text-muted">
                   {category?.label ?? add("later")}

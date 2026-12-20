@@ -4,7 +4,12 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createCategoryAction, updateCategoryAction } from "../../../src/app/categories/actions";
+import {
+  createCategoryAction,
+  createQuietCategoryAction,
+  updateCategoryAction,
+} from "../../../src/app/categories/actions";
+import { FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
 import { createCategory, listCategories } from "../../../src/ledger/categories";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { translateKey } from "../translate-key";
@@ -63,6 +68,20 @@ describe("the category form actions", () => {
 
     expect(state).toBeNull();
     expect(listCategories(db)).toEqual([expect.objectContaining({ name: "Rent", color: "peach" })]);
+  });
+
+  it("tells the creation in a toast from the categories page", async () => {
+    await createCategoryAction(null, formOf({ name: "Rent", icon: "house" }));
+
+    expect(holder.jar.has(FLASH_COOKIE)).toBe(true);
+  });
+
+  it("creates a category without a toast from the add-transaction flow", async () => {
+    const state = await createQuietCategoryAction(null, formOf({ name: "Rent", icon: "house" }));
+
+    expect(state).toBeNull();
+    expect(listCategories(db)).toEqual([expect.objectContaining({ name: "Rent" })]);
+    expect(holder.jar.has(FLASH_COOKIE)).toBe(false);
   });
 
   it("refuses a colour outside the set on its field, and sends back what was typed", async () => {

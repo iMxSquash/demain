@@ -1193,6 +1193,7 @@
   },
   "transactions": {
     "metaTitle": "Transactions | Demain",
+    "newMetaTitle": "New transaction | Demain",
     "title": "Transactions",
     "listHeading": "All transactions",
     "empty": "No transactions yet.",
@@ -1291,7 +1292,8 @@
       "editLabel": "Edit label and category",
       "keypad": "Amount keypad",
       "keypadDecimal": "Decimal separator",
-      "keypadBackspace": "Backspace"
+      "keypadBackspace": "Backspace",
+      "close": "Close"
     },
     "plannedLink": {
       "heading": "Planned item",
@@ -1894,6 +1896,7 @@
     "ruleOperatorUnknown": "The matching condition is not valid",
     "categoryChoose": "Choose a category",
     "transactionAmountNonZero": "The amount must be a non-zero integer in minor units",
+    "transactionAmountAboveZero": "Enter an amount above zero.",
     "transactionDateInvalid": "Invalid date \"{date}\", expected YYYY-MM-DD",
     "transactionLabelRequired": "The label is required",
     "transactionPaymentModeUnknown": "Unknown payment mode \"{mode}\"",

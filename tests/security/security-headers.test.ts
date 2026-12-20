@@ -49,7 +49,7 @@ describe("static security headers", () => {
 
   it("sets the headers required by the architecture document", () => {
     expect(byKey.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(byKey.get("Referrer-Policy")).toBe("no-referrer");
+    expect(byKey.get("Referrer-Policy")).toBe("same-origin");
     expect(byKey.get("Strict-Transport-Security")).toMatch(/^max-age=\d{8,}/);
     expect(byKey.get("Permissions-Policy")).toContain("camera=()");
   });

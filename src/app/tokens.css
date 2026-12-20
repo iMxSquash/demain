@@ -58,6 +58,7 @@
   --text-display: 3.5rem; /* 56 px, a lone big figure */
   --leading-display: 3.5rem; /* 56 px */
   --tracking-display: -0.02em;
+  --text-display-compact: 3rem; /* 48 px, the amount of the add flow under 761 px (section 27) */
 
   /* ---- Space: 4 px grid; card padding 24 (01, 08:25) ---- */
   --space-1: 4px;
@@ -108,7 +109,7 @@
   --motion-duration-state: 120ms; /* a tone change on hover, press, check or selection */
   --motion-duration-exit: 140ms; /* a layer that leaves: shorter than its entrance */
   --motion-duration-enter: 200ms; /* a layer or a page that arrives */
-  --motion-duration-step: 260ms; /* a step of the add-transaction flow, the progress bar */
+  --motion-duration-step: 200ms; /* a step of the add-transaction flow, the progress bar */
   --motion-duration-draw: 600ms; /* the trajectory line drawn once, the longest motion allowed */
   --motion-duration-shimmer: 1500ms; /* one sweep of the loading skeleton, the only repeating motion */
   --motion-duration-fade: 160ms; /* the horizon fade (DESIGN.md section 22, Motion) */
@@ -119,7 +120,7 @@
   /* The sliding segment, with the enter duration; the press uses the state duration with the enter easing */
   --motion-ease-slide: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-offset: 8px; /* rise of a layer or a page as it fades in */
-  --motion-offset-step: 24px; /* slide of a flow step, towards where the user is going */
+  --motion-offset-step: 12px; /* slide of a flow step, towards where the user is going */
 
   /* ---- Semantic, Brume (DESIGN.md sections 22 and 25): light-dark() gives the light value, then
      the dark one, and follows the color-scheme the theme blocks below set ---- */

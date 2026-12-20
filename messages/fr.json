@@ -1193,6 +1193,7 @@
   },
   "transactions": {
     "metaTitle": "Transactions | Demain",
+    "newMetaTitle": "Nouvelle transaction | Demain",
     "title": "Transactions",
     "listHeading": "Toutes les transactions",
     "empty": "Aucune transaction pour l'instant.",
@@ -1291,7 +1292,8 @@
       "editLabel": "Modifier le libellé et la catégorie",
       "keypad": "Pavé numérique du montant",
       "keypadDecimal": "Séparateur décimal",
-      "keypadBackspace": "Effacer"
+      "keypadBackspace": "Effacer",
+      "close": "Fermer"
     },
     "plannedLink": {
       "heading": "Élément prévu",
@@ -1894,6 +1896,7 @@
     "ruleOperatorUnknown": "La condition de correspondance n'est pas valide",
     "categoryChoose": "Choisissez une catégorie",
     "transactionAmountNonZero": "Le montant doit être un entier non nul en unités mineures",
+    "transactionAmountAboveZero": "Saisissez un montant supérieur à zéro.",
     "transactionDateInvalid": "Date invalide « {date} », format AAAA-MM-JJ attendu",
     "transactionLabelRequired": "Le libellé est obligatoire",
     "transactionPaymentModeUnknown": "Mode de paiement inconnu « {mode} »",

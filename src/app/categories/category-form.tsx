@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
 import { Button } from "../../components/button";
 import { CATEGORY_COLOR_CLASS } from "../../components/category-colors";
@@ -67,11 +67,14 @@ export function CategoryForm({
     swatch: CATEGORY_COLOR_CLASS[key],
   }));
 
+  // Unique ids: the form also opens in a dialog over a page that can hold its own `name` field.
+  const id = useId();
+
   return (
     <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
-      <FormField id="name" label={t("name")} error={nameError}>
+      <FormField id={`${id}name`} label={t("name")} error={nameError}>
         <input
-          id="name"
+          id={`${id}name`}
           name="name"
           type="text"
           defaultValue={name}
@@ -85,7 +88,7 @@ export function CategoryForm({
       <div className={onCancel ? "max-w-63" : undefined}>
         <ChoiceChips
           key={resultCount}
-          id="icon"
+          id={`${id}icon`}
           legend={t("icon")}
           name="icon"
           value={icon}
@@ -98,7 +101,7 @@ export function CategoryForm({
 
       <ChoiceChips
         key={`color-${resultCount}`}
-        id="color"
+        id={`${id}color`}
         legend={
           <>
             {/* The chosen name is written out, so the colour never carries the choice alone. */}

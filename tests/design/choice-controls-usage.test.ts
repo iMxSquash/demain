@@ -67,7 +67,7 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
     "src/app/simulations/settings/estimation-forms.tsx": "a hidden submit that lets Enter save",
     "src/app/transactions/add-transaction-keypad.tsx": "the 52 px keys of the keypad widget",
     "src/app/transactions/add-transaction-form.tsx":
-      "label suggestions and the new-category tile, redrawn with the add flow (section 27)",
+      "the label suggestions and the new-category tile, drawn with the chip classes (section 27)",
   };
   // Every raw button of these files is a shared round button.
   const ROUND = [
@@ -78,6 +78,7 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
     "src/app/password-input.tsx",
     "src/app/simulations/scenario-controls.tsx",
     "src/app/theme/theme-toggle.tsx",
+    "src/app/transactions/add-transaction-dialog.tsx",
   ];
 
   function sourcesWithButtons(dir: string): string[] {

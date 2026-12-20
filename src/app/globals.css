@@ -120,6 +120,9 @@
   --text-display: var(--text-display);
   --text-display--line-height: var(--leading-display);
   --text-display--letter-spacing: var(--tracking-display);
+  --text-display-compact: var(--text-display-compact);
+  --text-display-compact--line-height: 1;
+  --text-display-compact--letter-spacing: var(--tracking-display);
 
   --radius-control: var(--radius-control);
   --radius-card: var(--radius-card);
@@ -352,19 +355,6 @@
   @container frame (width < 761px) {
     .segmented {
       --segment-height: var(--target-min);
-    }
-  }
-
-  /* Raised variant (transaction type), always at full width: the chosen segment is `control`, so
-     the red and green icons keep their colour on it. */
-  .segmented.raised {
-    --segment-height: var(--target-min);
-
-    &::before {
-      background: var(--color-control);
-    }
-    & label:has(input:checked) {
-      color: var(--color-text);
     }
   }
 

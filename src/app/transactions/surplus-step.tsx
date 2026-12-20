@@ -60,8 +60,8 @@ export function SurplusStep({
   ];
 
   return (
-    <div className="motion-enter flex flex-col gap-4">
-      <h4 ref={headingRef} tabIndex={-1} className="font-medium outline-none">
+    <div className="flex flex-col gap-4 pt-1">
+      <h4 ref={headingRef} tabIndex={-1} className="text-title outline-none">
         {t("aboveCeiling")}
       </h4>
       <Notice>
@@ -85,7 +85,19 @@ export function SurplusStep({
         layout="row"
         error={error}
       />
-      <div className="flex gap-3">
+      {/* Confirm first, then Cancel: 52 px, full width and stacked (DESIGN section 27). */}
+      <div className="grid gap-3">
+        <Button
+          type="submit"
+          name="decision"
+          value={target === undefined ? TRANSFER_DECISION.roomOnly : TRANSFER_DECISION.sendSurplus}
+          pending={isPending}
+          className="min-h-13 w-full whitespace-normal"
+        >
+          {target === undefined
+            ? t("confirmRoomOnly", { deposited: choice.depositedText, account: destinationName })
+            : t("confirmSend", { deposited: choice.depositedText, account: target.name })}
+        </Button>
         <Button
           type="submit"
           name="decision"
@@ -93,19 +105,9 @@ export function SurplusStep({
           variant="secondary"
           pending={isPending}
           onClick={onCancel}
+          className="min-h-13 w-full"
         >
           {common("cancel")}
-        </Button>
-        <Button
-          type="submit"
-          name="decision"
-          value={target === undefined ? TRANSFER_DECISION.roomOnly : TRANSFER_DECISION.sendSurplus}
-          pending={isPending}
-          className="min-h-13 flex-1"
-        >
-          {target === undefined
-            ? t("confirmRoomOnly", { deposited: choice.depositedText, account: destinationName })
-            : t("confirmSend", { deposited: choice.depositedText, account: target.name })}
         </Button>
       </div>
     </div>

@@ -12,10 +12,11 @@ const DIGIT_ROWS: readonly (readonly KeypadKey[])[] = [
   ["7", "8", "9"],
 ];
 
-// 52 px keys (DESIGN section 10) on the sunken surface; the hover and the focus follow the chips.
+// 52 px keys on `control`, radius 16, digits in `title` 300; pressed they scale to 0.97 (DESIGN
+// section 27, "Keypad").
 const KEY_CLASS =
-  "inline-flex min-h-13 items-center justify-center rounded-control bg-surface-sunken text-title " +
-  "font-medium tabular-nums transition-colors enabled:hover:bg-control-hover " +
+  "inline-flex min-h-13 items-center justify-center rounded-control bg-control text-title font-light " +
+  "tabular-nums motion-press enabled:hover-fine:bg-control-fill-hover " +
   "disabled:cursor-not-allowed disabled:text-text-muted";
 
 interface AddTransactionKeypadProps {

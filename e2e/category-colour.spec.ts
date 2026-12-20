@@ -93,7 +93,7 @@ test("the category modal of the add-transaction flow offers the colours, Neutral
   await page.goto("/accounts");
   await addAccount(page, { name: "Colour account", openingDate: "2026-01-01" });
 
-  await page.goto("/transactions");
+  await page.goto("/transactions/new");
   await page.getByRole("button", { name: "New category" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("group", { name: /^Colour/ })).toBeVisible();

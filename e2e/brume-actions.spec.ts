@@ -54,7 +54,7 @@ test("the Brume actions have their shape, press, focus ring and today mark", asy
   // An account, so that the add flow shows its chips.
   await createAccount(page, { name: "Actions account", openingDate: "2026-01-01" });
 
-  await page.goto("/transactions");
+  await page.goto("/transactions/new");
   const today = page.getByRole("radio", { name: "Today", exact: true });
   const todayChip = today.locator("xpath=ancestor::label");
 
