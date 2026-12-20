@@ -22,7 +22,7 @@ export interface AccountOption {
   name: string;
 }
 
-function BalancesTable({ rows }: { rows: SummaryBalancesState["rows"] }) {
+export function BalancesTable({ rows }: { rows: SummaryBalancesState["rows"] }) {
   const t = useTranslations("summaryBalances");
   if (rows.length === 0) return null;
 

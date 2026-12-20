@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { Icon } from "../../components/icon";
 import { Logo } from "../../components/logo";
 import { roundButtonClass } from "../../components/round-button";
+import { TooltipEscape } from "../../components/tooltip-escape";
 import { AmountsToggle } from "../amounts/amounts-toggle";
 import { ThemeToggle } from "../theme/theme-toggle";
 import styles from "./app-shell.module.css";
@@ -52,6 +53,7 @@ export async function AppShell({
 
   return (
     <div className={styles.frame}>
+      <TooltipEscape />
       <header className={styles.bar}>
         <NavLink href="/" className={styles.logo}>
           <Logo label={t("home")} />

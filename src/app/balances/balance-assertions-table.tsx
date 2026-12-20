@@ -111,7 +111,8 @@ export async function BalanceAssertionsTable({
                   </span>
                 )}
               </td>
-              <td role="cell" data-label={t("columns.note")}>
+              {/* Stacked, an empty note has no line. */}
+              <td role="cell" data-label={assertion.note ? t("columns.note") : undefined}>
                 {assertion.note}
               </td>
               <td role="cell" data-cell="actions">

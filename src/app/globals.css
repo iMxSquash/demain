@@ -395,7 +395,8 @@
   }
 
   /* Tooltip of an icon button: the verb, which its name already holds (hence the empty alternative).
-     At once on focus, after 400 ms on hover. A `::after` may already be the hit area. */
+     At once on focus, after 400 ms on hover. It stays 100 ms once left, so the pointer can cross the
+     gap and rest on it; Escape closes it (TooltipEscape). A `::after` may already be the hit area. */
   [data-tip] {
     position: relative;
 
@@ -417,21 +418,30 @@
       line-height: var(--leading-caption);
       white-space: nowrap;
       opacity: 0;
-      pointer-events: none;
+      visibility: hidden;
       transition:
         opacity var(--motion-duration-state) var(--motion-ease-enter),
-        translate var(--motion-duration-state) var(--motion-ease-enter);
+        translate var(--motion-duration-state) var(--motion-ease-enter),
+        visibility var(--motion-duration-state);
+      transition-delay: 100ms;
     }
     @variant hover-fine {
       &::before {
         translate: var(--tip-x, -50%) 0;
         opacity: 1;
+        visibility: visible;
         transition-delay: 400ms;
       }
     }
     &:is(:focus-visible, :has(:focus-visible))::before {
       translate: var(--tip-x, -50%) 0;
       opacity: 1;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    &[data-tip-closed]::before {
+      opacity: 0;
+      visibility: hidden;
       transition-delay: 0s;
     }
   }

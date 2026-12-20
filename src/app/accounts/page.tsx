@@ -8,7 +8,7 @@ import { cache, Suspense } from "react";
 
 import type { AccountKind } from "../../domain/account";
 import { formatDisplayAmount } from "../../domain/money";
-import { savingsFill } from "../../domain/month-figures";
+import type { SavingsFill } from "../../domain/month-figures";
 import { overflowTargetsOf } from "../../domain/overflow";
 import { listAccounts, listOverflowAccounts, type Account } from "../../ledger/accounts";
 import { withDatabase } from "../../storage/with-database";
@@ -23,7 +23,9 @@ import { RowActionLink, RowActions } from "../../components/row-actions";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { ConfirmActionButton } from "../confirm-action-button";
 import { FillMeter, formatAccountDetail } from "../home/account-list";
+import { readRequestDay } from "../home/request-day";
 import { savingsDetail } from "../home/view";
+import { readMonthOverview } from "../month-figures-data";
 import { AccountForm } from "./account-form";
 import { archiveAccountAction, createAccountAction } from "./actions";
 import { requireSession } from "../auth/session";
@@ -155,7 +157,12 @@ function ActiveAccountsLoading() {
 }
 
 async function ActiveAccounts() {
-  const [t, { all, balances }] = await Promise.all([getTranslations("accounts"), readAccounts()]);
+  const { today } = await readRequestDay();
+  const [t, { all, balances }, overview] = await Promise.all([
+    getTranslations("accounts"),
+    readAccounts(),
+    readMonthOverview(today),
+  ]);
   const active = all.filter((account) => !account.archived);
 
   if (active.length === 0) {
@@ -171,6 +178,7 @@ async function ActiveAccounts() {
       accounts={active}
       allAccounts={all}
       balances={balances}
+      fills={new Map(overview.savingsFill.map(({ accountId, fill }) => [accountId, fill]))}
     />
   );
 }
@@ -210,6 +218,7 @@ async function ArchivedAccounts() {
         accounts={archived}
         allAccounts={all}
         balances={balances}
+        fills={new Map()}
       />
     </PageSection>
   );
@@ -222,9 +231,11 @@ interface AccountTableProps {
   allAccounts: Account[];
   /** Computed balance of each account: opening balance plus its transactions. */
   balances: ReadonlyMap<number, number>;
+  /** Fill of each deposit ceiling at the balance of today, as on Home: `balances` counts later transactions too. */
+  fills: ReadonlyMap<number, SavingsFill | null>;
 }
 
-function AccountTable({ caption, accounts, allAccounts, balances }: AccountTableProps) {
+function AccountTable({ caption, accounts, allAccounts, balances, fills }: AccountTableProps) {
   return (
     <DataTable caption={caption} stacks>
       <AccountsHead />
@@ -235,6 +246,7 @@ function AccountTable({ caption, accounts, allAccounts, balances }: AccountTable
             account={account}
             allAccounts={allAccounts}
             balance={balances.get(account.id) ?? account.openingBalance}
+            fill={account.kind === "savings" ? (fills.get(account.id) ?? null) : null}
           />
         ))}
       </tbody>
@@ -246,10 +258,12 @@ async function AccountRow({
   account,
   allAccounts,
   balance,
+  fill,
 }: {
   account: Account;
   allAccounts: Account[];
   balance: number;
+  fill: SavingsFill | null;
 }) {
   const [t, tHome, common, locale] = await Promise.all([
     getTranslations("accounts"),
@@ -262,7 +276,6 @@ async function AccountRow({
   const referrers = allAccounts.filter(
     (other) => !other.archived && other.overflowAccountId === account.id,
   );
-  const fill = account.kind === "savings" ? savingsFill(balance, account.depositCeiling) : null;
   // Why the account has no Archive button.
   const archiveBlocked = account.archived
     ? null
@@ -272,6 +285,7 @@ async function AccountRow({
         ? t("balanceNotZero")
         : null;
   const nameId = `account-${account.id}`;
+  const blockedId = `${nameId}-archive`;
   const money = (minorUnits: number) => (
     <Amount>{formatDisplayAmount(minorUnits, account.currency, locale)}</Amount>
   );
@@ -279,7 +293,13 @@ async function AccountRow({
   return (
     <tr role="row">
       {/* Named by the account alone: the other cells of the row are read after it. */}
-      <th role="rowheader" scope="row" aria-labelledby={nameId} className="py-2">
+      <th
+        role="rowheader"
+        scope="row"
+        aria-labelledby={nameId}
+        aria-describedby={archiveBlocked === null ? undefined : blockedId}
+        className="py-2"
+      >
         <span className="flex flex-col">
           <span id={nameId}>{account.name}</span>
           <span className="text-caption text-text-muted">
@@ -297,7 +317,10 @@ async function AccountRow({
           </span>
           {fill === null ? null : <FillMeter fill={fill} t={tHome} className="mt-1.5 w-30" />}
           {archiveBlocked === null ? null : (
-            <span className="mt-1.5 max-w-64 text-caption whitespace-normal text-text-muted">
+            <span
+              id={blockedId}
+              className="mt-1.5 max-w-64 text-caption whitespace-normal text-text-muted"
+            >
               {archiveBlocked}
             </span>
           )}

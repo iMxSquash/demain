@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { createTranslator } from "next-intl";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountForm } from "../../../src/app/accounts/account-form";
@@ -11,12 +12,16 @@ import { BalanceAssertionForm } from "../../../src/app/accounts/[id]/balances/ba
 import EditAccountPage from "../../../src/app/accounts/[id]/edit/page";
 import AccountsPage from "../../../src/app/accounts/page";
 import AllBalancesPage from "../../../src/app/balances/page";
-import { SummaryBalancesForm } from "../../../src/app/balances/summary/summary-balances-form";
+import {
+  BalancesTable,
+  SummaryBalancesForm,
+} from "../../../src/app/balances/summary/summary-balances-form";
 import SummaryBalancesPage from "../../../src/app/balances/summary/page";
 import { ConfirmActionButton } from "../../../src/app/confirm-action-button";
 import { loadMessages } from "../../../src/i18n/message-files";
 import { archiveAccount, createAccount } from "../../../src/ledger/accounts";
 import { saveBalanceAssertion } from "../../../src/ledger/balance-assertions";
+import { createTransaction } from "../../../src/ledger/transactions";
 import { migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { renderPage } from "../render-page";
 
@@ -48,7 +53,7 @@ const TODAY = "2026-12-20";
 
 describe("the account and balance pages", () => {
   let dataDir: string;
-  let ids: { checking: number; full: number };
+  let ids: { checking: number; savings: number; full: number };
 
   beforeEach(() => {
     dataDir = mkdtempSync(path.join(tmpdir(), "demain-test-"));
@@ -76,7 +81,7 @@ describe("the account and balance pages", () => {
     archiveAccount(db, old, TODAY);
     saveBalanceAssertion(db, { accountId: checking, date: "2026-02-01", amount: -10_000 });
     db.$client.close();
-    ids = { checking, full };
+    ids = { checking, savings, full };
   });
 
   afterEach(() => {
@@ -151,6 +156,42 @@ describe("the account and balance pages", () => {
     expect(full).toContain("Full · overflows into Savings A");
     expect(full).toMatch(/<svg[^>]*role="img"[^>]*aria-label="Full"/);
     expect(row(html, "Current")).not.toContain('role="img"');
+  });
+
+  it("fills the meter with the balance of today, as Home does", async () => {
+    const db = openDatabase(dataDir);
+    createTransaction(db, {
+      accountId: ids.savings,
+      date: "2999-01-01",
+      amount: 63_000,
+      label: "Later",
+      kind: "income",
+      categoryId: null,
+    });
+    db.$client.close();
+
+    const savings = row(await render(await AccountsPage()), "Savings A");
+    expect(savings).toMatch(/aria-label="Ceiling 37\u00a0% full"/);
+  });
+
+  it("says in words, next to the name, why an account cannot be archived", async () => {
+    const current = row(await render(await AccountsPage()), "Current");
+    const id = /aria-describedby="([^"]+)"/.exec(current)?.[1];
+    expect(id).toBeDefined();
+    expect(current).toMatch(new RegExp(`id="${id}"[^>]*>Balance is not zero`));
+  });
+
+  it("marks the replaced balance of the Summary as an amount", async () => {
+    const status = { key: "status.replaced", previous: "€990.00" } as const;
+    const html = await renderPage(
+      createElement(BalancesTable, {
+        rows: [{ month: "February 2026", date: "Feb 28, 2026", balance: null, status }],
+      }),
+      [BalancesTable],
+    );
+
+    expect(amounts(html)).toEqual(["€990.00"]);
+    expect(html).toContain("Replaced the balance ");
   });
 
   it("names the row actions with their account", async () => {

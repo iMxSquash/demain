@@ -73,6 +73,12 @@
 
       & > :global(.row-actions) {
         justify-content: flex-start;
+
+        /* Alone, the button is at the left edge: its tooltip opens to the right. */
+        & > :global([data-tip]):first-child:not(:has(~ :global([data-tip])))::before {
+          right: auto;
+          left: 0;
+        }
       }
     }
   }
