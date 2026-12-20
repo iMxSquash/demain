@@ -11,11 +11,17 @@ import { SURFACE_CARD_CLASS } from "./card-class";
 export function PageSection({
   id,
   heading,
+  badge,
+  takesFocus = false,
   card = false,
   children,
 }: {
   id: string;
   heading: string;
+  /** Right after the heading, such as a `CountBadge`. */
+  badge?: ReactNode;
+  /** The heading receives the focus when the control that had it leaves the page. */
+  takesFocus?: boolean;
   /**
    * The `surface` card of DESIGN.md section 25. A page turns it on when it moves to the inner page
    * template: the others still put their own cards in the section. A `DataTable` inside drops its card.
@@ -29,9 +35,16 @@ export function PageSection({
       data-card={card ? "" : undefined}
       className={`flex min-w-0 flex-col gap-5 ${card ? `skeleton-card ${SURFACE_CARD_CLASS}` : ""}`}
     >
-      <h2 id={id} className="text-title">
-        {heading}
-      </h2>
+      <div className="flex items-center gap-3">
+        <h2
+          id={id}
+          tabIndex={takesFocus ? -1 : undefined}
+          className={takesFocus ? "text-title outline-none" : "text-title"}
+        >
+          {heading}
+        </h2>
+        {badge}
+      </div>
       {children}
     </section>
   );

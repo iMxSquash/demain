@@ -72,6 +72,7 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
   // Every raw button of these files is a shared round button.
   const ROUND = [
     "src/app/amounts/amounts-toggle.tsx",
+    "src/app/categories/page.tsx",
     "src/app/confirm-action-button.tsx",
     "src/app/feedback/toast-provider.tsx",
     "src/app/password-input.tsx",

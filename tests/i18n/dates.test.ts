@@ -6,6 +6,7 @@ import {
   formatDayMonth,
   formatFullCalendarDate,
   formatMonth,
+  formatRowDate,
   formatMonthName,
   formatShortMonth,
   formatWeekday,
@@ -75,5 +76,12 @@ describe("formatWeekday", () => {
 describe("capitalizeFirst", () => {
   it("starts a French date with a capital", () => {
     expect(capitalizeFirst("jeudi 10 décembre 2026", "fr")).toBe("Jeudi 10 décembre 2026");
+  });
+});
+
+describe("formatRowDate", () => {
+  it("leaves the year out only when it is that of today", () => {
+    expect(formatRowDate("2026-11-29", "2026-12-20", "en")).toBe("Nov 29");
+    expect(formatRowDate("2025-11-29", "2026-12-20", "en")).toBe("Nov 29, 2025");
   });
 });

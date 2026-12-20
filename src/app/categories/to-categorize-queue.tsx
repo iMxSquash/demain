@@ -1,15 +1,17 @@
 import { Check } from "@phosphor-icons/react/ssr";
-import { useTranslations } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 
-import { DataTable, EmptyState } from "../../components/data-display";
-import { formatAmount } from "../../domain/money";
+import { EmptyState } from "../../components/data-display";
+import { FocusKeeper } from "../../components/focus-keeper";
 import type { Account } from "../../ledger/accounts";
 import type { Category } from "../../ledger/categories";
 import type { Transaction } from "../../ledger/transactions";
-import { formatCalendarDate } from "../../i18n/dates";
+import { formatRowDate, todayIn } from "../../i18n/dates";
+import { TransactionAmount } from "../transactions/transaction-amount";
 import { categorizeTransactionAction } from "./actions";
+import styles from "./categories.module.css";
 import { CategorizeForm } from "./categorize-form";
+import { categorySelectId } from "./queue-row";
 
 interface ToCategorizeQueueProps {
   queue: Transaction[];
@@ -17,63 +19,70 @@ interface ToCategorizeQueueProps {
   accounts: Account[];
   /** Active categories the user may pick. */
   categories: Category[];
+  headingId: string;
 }
 
-/** The same `thead` for the queue and for its skeleton. */
-export function ToCategorizeHead() {
-  const t = useTranslations("categories");
+const rowPrefix = (id: number) => `queue-${id}`;
 
-  return (
-    <thead>
-      <tr>
-        <th scope="col">{t("columns.date")}</th>
-        <th scope="col">{t("columns.account")}</th>
-        <th scope="col">{t("columns.label")}</th>
-        <th scope="col" className="text-right">
-          {t("columns.amount")}
-        </th>
-        <th scope="col">{t("columns.category")}</th>
-      </tr>
-    </thead>
-  );
-}
-
-export async function ToCategorizeQueue({ queue, accounts, categories }: ToCategorizeQueueProps) {
-  const [t, locale] = await Promise.all([getTranslations("categories"), getLocale()]);
-  if (queue.length === 0) {
-    return <EmptyState icon={Check}>{t("queueEmpty")}</EmptyState>;
-  }
+export async function ToCategorizeQueue({
+  queue,
+  accounts,
+  categories,
+  headingId,
+}: ToCategorizeQueueProps) {
+  const [t, locale, timeZone] = await Promise.all([
+    getTranslations("categories"),
+    getLocale(),
+    getTimeZone(),
+  ]);
+  const today = todayIn(timeZone, new Date());
   const accountById = new Map(accounts.map((account) => [account.id, account]));
 
   return (
-    <DataTable caption={t("queueCaption")}>
-      <ToCategorizeHead />
-      <tbody>
-        {queue.map((row) => {
-          const account = accountById.get(row.accountId);
-          if (account === undefined) {
-            throw new Error(`Transaction ${row.id} points to unknown account ${row.accountId}`);
-          }
-          return (
-            <tr key={row.id}>
-              <td className="tabular-nums">
-                <time dateTime={row.date}>{formatCalendarDate(row.date, locale)}</time>
-              </td>
-              <td>{account.name}</td>
-              <th scope="row">{row.label}</th>
-              <td className="text-right">{formatAmount(row.amount, account.currency, locale)}</td>
-              <td>
+    <FocusKeeper
+      ids={queue.map((row) => categorySelectId(rowPrefix(row.id)))}
+      headingId={headingId}
+      toNextRow
+    >
+      {queue.length === 0 ? (
+        <EmptyState icon={Check}>{t("queueEmpty")}</EmptyState>
+      ) : (
+        // `role`: Safari drops the list role of a list without bullets.
+        <ul role="list" aria-label={t("queueCaption")} className={styles.queue}>
+          {queue.map((row) => {
+            const account = accountById.get(row.accountId);
+            if (account === undefined) {
+              throw new Error(`Transaction ${row.id} points to unknown account ${row.accountId}`);
+            }
+            return (
+              <li key={row.id}>
                 <CategorizeForm
                   action={categorizeTransactionAction.bind(null, row.id)}
                   transactionLabel={row.label}
-                  idPrefix={`queue-${row.id}`}
-                  categories={categories}
-                />
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </DataTable>
+                  idPrefix={rowPrefix(row.id)}
+                  categories={categories.map(({ id, name }) => ({ id, name }))}
+                >
+                  <div className={styles.what}>
+                    <p className="wrap-anywhere">{row.label}</p>
+                    <p className="text-caption text-text-muted">
+                      <time dateTime={row.date}>{formatRowDate(row.date, today, locale)}</time> ·{" "}
+                      {account.name}
+                    </p>
+                  </div>
+                  <p className={styles.amount}>
+                    <TransactionAmount
+                      kind={row.kind}
+                      amount={row.amount}
+                      currency={account.currency}
+                      locale={locale}
+                    />
+                  </p>
+                </CategorizeForm>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </FocusKeeper>
   );
 }

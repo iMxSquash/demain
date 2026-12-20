@@ -1,7 +1,8 @@
 // The button classes of DESIGN.md section 25, "Buttons". A plain module, not a client one, so a
 // server component can draw a link or a label as a button (`Button` itself is client code).
 
-export type ButtonVariant = "primary" | "secondary" | "link" | "destructive";
+/** `icon` is the secondary button with only an icon: give it an sr-only name and a `data-tip`. */
+export type ButtonVariant = "primary" | "secondary" | "icon" | "link" | "destructive";
 
 // The transparent border keeps the disabled `border-glass` from moving the label. The press is
 // `motion-press` (transform only); the focus ring is the global one.
@@ -16,6 +17,7 @@ const FILLED_CLASS =
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary: `${FILLED_CLASS} bg-primary text-on-primary not-disabled:not-aria-disabled:hover-fine:bg-primary-hover`,
   secondary: `${FILLED_CLASS} bg-control text-text not-disabled:not-aria-disabled:hover-fine:bg-control-fill-hover`,
+  icon: "size-11 flex-none rounded-pill bg-control text-text disabled:border-border-glass disabled:bg-transparent disabled:text-text-muted not-disabled:not-aria-disabled:hover-fine:bg-control-fill-hover",
   destructive: `${FILLED_CLASS} bg-danger text-on-danger not-disabled:not-aria-disabled:hover-fine:bg-danger-hover`,
   link: "rounded-[4px] px-0.5 font-regular text-text underline decoration-1 underline-offset-4 not-disabled:not-aria-disabled:hover-fine:decoration-2 disabled:text-text-muted disabled:decoration-border-glass",
 };

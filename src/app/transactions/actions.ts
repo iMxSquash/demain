@@ -219,6 +219,12 @@ export async function deleteTransactionAction(id: number): Promise<void> {
   refreshData();
 }
 
+/** From the edit page, which has nothing left to show: the toast tells the outcome on the list. */
+export async function deleteTransactionAndLeaveAction(id: number): Promise<void> {
+  await deleteTransactionAction(id);
+  redirect(TRANSACTIONS_PATH);
+}
+
 // First submit of a transfer that does not fit: nothing is recorded, the form
 // shows the split and waits for the decision of the user.
 function askForDecision(

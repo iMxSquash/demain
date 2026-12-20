@@ -1309,7 +1309,8 @@
       "link": "Link",
       "linkPending": "Linking...",
       "none": "No unsettled planned occurrence with the sign of this transaction can be linked on this account."
-    }
+    },
+    "internalTransfer": "Internal transfer"
   },
   "categories": {
     "metaTitle": "Categories | Demain",
@@ -1318,7 +1319,7 @@
     "queueEmpty": "Nothing to categorize: every transaction has a category.",
     "listHeading": "Active categories",
     "empty": "No category yet. Add your first category below.",
-    "archivedHeading": "Archived categories",
+    "archivedHeading": "Archived categories ({count})",
     "archivedIntro": "An archived category is kept on the transactions that already have it. Reactivate it to pick it again, and to apply again the rules that point to it.",
     "reactivate": "Reactivate",
     "addHeading": "Add a category",
@@ -1335,14 +1336,6 @@
     "choose": "Choose a category",
     "categorize": "Categorize",
     "categorizePending": "Categorizing…",
-    "columns": {
-      "date": "Date",
-      "account": "Account",
-      "label": "Label",
-      "amount": "Amount",
-      "category": "Category"
-    },
-    "ruleSummary": "Also create a rule",
     "ruleCreate": "Create a rule for the next imports",
     "queueCaption": "Transactions waiting for a category",
     "icon": "Icon",
@@ -1368,7 +1361,7 @@
       "barbell": "Sport",
       "briefcase": "Work"
     },
-    "color": "Colour",
+    "color": "Colour<chosen>: {color}</chosen>",
     "colors": {
       "peach": "Peach",
       "blue": "Blue",

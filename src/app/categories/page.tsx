@@ -1,25 +1,38 @@
+import { Archive, ArrowCounterClockwise, PencilSimple } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
-import { cache, Suspense } from "react";
+import { cache, Suspense, type ReactNode } from "react";
 
-import { Button } from "../../components/button";
 import { PageSection } from "../../components/page-section";
-import { SkeletonDataTable, SkeletonRegion, SkeletonRows } from "../../components/skeleton";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
+import { RowActionLink, RowActions } from "../../components/row-actions";
+import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
+import { SURFACE_CARD_CLASS } from "../../components/card-class";
+import { CategoryDot } from "../../components/category-dot";
 import { categoryIconOf } from "../../components/category-icons";
 import { CHIP_DISC_CLASS } from "../../components/chip";
+import { CountBadge } from "../../components/data-display";
+import { Disclosure } from "../../components/disclosure";
+import { FocusKeeper } from "../../components/focus-keeper";
 import { Icon } from "../../components/icon";
-import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
-import { listCategories } from "../../ledger/categories";
+import {
+  categoryColorOf,
+  DEFAULT_CATEGORY_COLOR,
+  DEFAULT_CATEGORY_ICON,
+} from "../../domain/category";
+import { listCategories, type Category } from "../../ledger/categories";
 import { listUncategorizedTransactions } from "../../ledger/transactions";
 import { withDatabase } from "../../storage/with-database";
 import { ConfirmActionButton } from "../confirm-action-button";
+import { roundButtonClass } from "../../components/round-button";
 import { archiveCategoryAction, createCategoryAction, reactivateCategoryAction } from "./actions";
+import styles from "./categories.module.css";
 import { CategoryForm } from "./category-form";
-import { ToCategorizeHead, ToCategorizeQueue } from "./to-categorize-queue";
+import { ToCategorizeQueue } from "./to-categorize-queue";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 
@@ -51,30 +64,40 @@ async function readCategoriesFromDatabase() {
   });
 }
 
-// One row of a list of categories: the loaded list and its skeleton have the same box. The height
-// is that of the buttons (the minimum target size) with the padding and the hairline of the row.
-const CATEGORY_ROW_CLASS = "flex items-center justify-between border-b border-divider py-1";
-const CATEGORY_ROW_HEIGHT = "min-h-[calc(var(--target-min)+0.5rem+1px)]";
+const QUEUE_HEADING_ID = "queue-heading";
+const LIST_HEADING_ID = "list-heading";
+
+// One row of a list of categories: the loaded list and its skeleton have the same box.
+const CATEGORY_LIST_CLASS = "divide-y divide-divider";
+const CATEGORY_ROW_CLASS =
+  "grid min-h-16 grid-cols-[0.5rem_2rem_minmax(0,1fr)_auto] items-center gap-3";
 
 // The sections show their heading at once and hold only the data in a `Suspense`, so a slow read
 // never delays the rest of the page. The form to add a category needs no data: it is drawn at once.
 export default async function CategoriesPage() {
-  const [t, common] = await Promise.all([getTranslations("categories"), getTranslations("common")]);
+  const t = await getTranslations("categories");
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-10 p-8">
-      <Link href="/" className="self-start underline">
-        {common("backToHome")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
+    <Page>
+      <PageHeader title={t("title")} />
 
-      <PageSection id="queue-heading" heading={t("queueHeading")}>
+      <PageSection
+        id={QUEUE_HEADING_ID}
+        heading={t("queueHeading")}
+        badge={
+          <Suspense fallback={null}>
+            <QueueCount />
+          </Suspense>
+        }
+        takesFocus
+        card
+      >
         <Suspense fallback={<QueueLoading />}>
           <Queue />
         </Suspense>
       </PageSection>
 
-      <PageSection id="list-heading" heading={t("listHeading")}>
+      <PageSection id={LIST_HEADING_ID} heading={t("listHeading")} takesFocus card>
         <Suspense fallback={<CategoryListLoading />}>
           <CategoryList />
         </Suspense>
@@ -85,7 +108,7 @@ export default async function CategoriesPage() {
         <ArchivedCategories />
       </Suspense>
 
-      <PageSection id="new-heading" heading={t("addHeading")}>
+      <PageSection id="new-heading" heading={t("addHeading")} card>
         <CategoryForm
           action={createCategoryAction}
           initialName=""
@@ -94,54 +117,89 @@ export default async function CategoriesPage() {
           submitLabel={t("addSubmit")}
         />
       </PageSection>
-    </main>
+    </Page>
   );
 }
 
+const placeholders = (count: number) => Array.from({ length: count }, (_, index) => index);
+
 function QueueLoading() {
-  const t = useTranslations("categories");
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("table")}>
-      <SkeletonDataTable
-        caption={t("queueCaption")}
-        head={<ToCategorizeHead />}
-        columns={["start", "start", "start", "end", "start"]}
-        rows={3}
-      />
+    <SkeletonRegion label={loading("list")}>
+      <div className={styles.queue}>
+        {placeholders(3).map((row) => (
+          <div key={row} className="flex items-center gap-4 py-4">
+            <div className="min-w-0 flex-1">
+              <SkeletonLine width="1/2" />
+              <SkeletonLine size="caption" width="1/3" />
+            </div>
+            <SkeletonBlock className="h-12 w-40 rounded-control" />
+          </div>
+        ))}
+      </div>
     </SkeletonRegion>
   );
+}
+
+/** Decorative: the list under the heading already says how many rows it has. */
+async function QueueCount() {
+  const { queue } = await readCategories();
+
+  return queue.length === 0 ? null : <CountBadge count={queue.length} decorative />;
 }
 
 async function Queue() {
   const { accounts, categories, queue } = await readCategories();
 
-  return <ToCategorizeQueue queue={queue} accounts={accounts} categories={categories} />;
+  return (
+    <ToCategorizeQueue
+      queue={queue}
+      accounts={accounts}
+      categories={categories}
+      headingId={QUEUE_HEADING_ID}
+    />
+  );
 }
 
 function CategoryListLoading() {
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("list")}>
-      <SkeletonRows
-        columns={1}
-        rows={4}
-        rowClassName={`${CATEGORY_ROW_CLASS} ${CATEGORY_ROW_HEIGHT}`}
-      />
+    <SkeletonRegion label={loading("list")} className={CATEGORY_LIST_CLASS}>
+      {placeholders(4).map((row) => (
+        <div key={row} className={CATEGORY_ROW_CLASS}>
+          <SkeletonBlock className="size-2 rounded-pill" />
+          <SkeletonBlock className="size-8 rounded-pill" />
+          <div>
+            <SkeletonLine width="1/3" />
+            <SkeletonLine size="caption" width="1/4" />
+          </div>
+        </div>
+      ))}
     </SkeletonRegion>
   );
 }
 
-function CategoryName({ name, icon }: { name: string; icon: string }) {
+async function CategoryRow({ category, children }: { category: Category; children: ReactNode }) {
+  const t = await getTranslations("categories");
+  const color = categoryColorOf(category.color);
+
   return (
-    <span className="flex items-center gap-3 font-medium">
+    <li className={CATEGORY_ROW_CLASS}>
+      <CategoryDot colorKey={color} />
       <span className={CHIP_DISC_CLASS}>
-        <Icon icon={categoryIconOf(icon)} />
+        <Icon icon={categoryIconOf(category.icon)} size={18} />
       </span>
-      {name}
-    </span>
+      <div className="min-w-0">
+        <p className={`wrap-anywhere ${category.archived ? "text-text-muted" : ""}`}>
+          {category.name}
+        </p>
+        <p className="text-caption text-text-muted">{t(`colors.${color}`)}</p>
+      </div>
+      {children}
+    </li>
   );
 }
 
@@ -152,32 +210,39 @@ async function CategoryList() {
     readCategories(),
   ]);
 
-  if (categories.length === 0) return <p>{t("empty")}</p>;
   return (
-    <ul className="flex flex-col">
-      {categories.map((category) => (
-        <li key={category.id} className={CATEGORY_ROW_CLASS}>
-          <CategoryName name={category.name} icon={category.icon} />
-          <div className="flex gap-2">
-            <Link
-              href={`/categories/${category.id}/edit`}
-              className="inline-flex min-h-11 items-center px-2 underline"
-            >
-              {t("rename")}
-              <span className="sr-only"> {category.name}</span>
-            </Link>
-            <ConfirmActionButton
-              action={archiveCategoryAction.bind(null, category.id)}
-              label={common("archive")}
-              subject={category.name}
-              title={t("archiveTitle", { name: category.name })}
-              message={t("archiveMessage")}
-              confirmLabel={t("archiveConfirm")}
-            />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <FocusKeeper
+      ids={categories.map((category) => String(category.id))}
+      headingId={LIST_HEADING_ID}
+    >
+      {categories.length === 0 ? (
+        <p className="text-text-muted">{t("empty")}</p>
+      ) : (
+        <ul role="list" className={CATEGORY_LIST_CLASS}>
+          {categories.map((category) => (
+            <CategoryRow key={category.id} category={category}>
+              <RowActions>
+                <RowActionLink
+                  href={`/categories/${category.id}/edit`}
+                  icon={PencilSimple}
+                  label={t("rename")}
+                  subject={category.name}
+                />
+                <ConfirmActionButton
+                  action={archiveCategoryAction.bind(null, category.id)}
+                  label={common("archive")}
+                  icon={<Icon icon={Archive} />}
+                  subject={category.name}
+                  title={t("archiveTitle", { name: category.name })}
+                  message={t("archiveMessage")}
+                  confirmLabel={t("archiveConfirm")}
+                />
+              </RowActions>
+            </CategoryRow>
+          ))}
+        </ul>
+      )}
+    </FocusKeeper>
   );
 }
 
@@ -187,23 +252,47 @@ async function ArchivedCategories() {
     readCategories(),
   ]);
 
-  if (archivedCategories.length === 0) return null;
+  // The keeper stays when the last row leaves, to bring the focus to the active categories.
   return (
-    <PageSection id="archived-heading" heading={t("archivedHeading")}>
-      <p>{t("archivedIntro")}</p>
-      <ul className="flex flex-col">
-        {archivedCategories.map((category) => (
-          <li key={category.id} className={CATEGORY_ROW_CLASS}>
-            <CategoryName name={category.name} icon={category.icon} />
-            <form action={reactivateCategoryAction.bind(null, category.id)}>
-              <Button type="submit" variant="link">
-                {t("reactivate")}
-                <span className="sr-only"> {category.name}</span>
-              </Button>
-            </form>
-          </li>
-        ))}
-      </ul>
-    </PageSection>
+    <FocusKeeper
+      ids={archivedCategories.map((category) => String(category.id))}
+      headingId={LIST_HEADING_ID}
+    >
+      {archivedCategories.length === 0 ? null : (
+        <section className={SURFACE_CARD_CLASS}>
+          <Disclosure
+            edges="none"
+            summary={
+              <h2 className="text-body">
+                {t("archivedHeading", { count: archivedCategories.length })}
+              </h2>
+            }
+          >
+            <p className="mb-3 max-w-[60ch] text-text-muted">{t("archivedIntro")}</p>
+            <ul role="list" className={CATEGORY_LIST_CLASS}>
+              {archivedCategories.map((category) => (
+                <CategoryRow key={category.id} category={category}>
+                  <form
+                    action={reactivateCategoryAction.bind(null, category.id)}
+                    className="row-actions"
+                  >
+                    <button
+                      type="submit"
+                      data-tip={t("reactivate")}
+                      className={roundButtonClass("plain")}
+                    >
+                      <Icon icon={ArrowCounterClockwise} />
+                      <span className="sr-only">
+                        {t("reactivate")} {category.name}
+                      </span>
+                    </button>
+                  </form>
+                </CategoryRow>
+              ))}
+            </ul>
+          </Disclosure>
+        </section>
+      )}
+    </FocusKeeper>
   );
 }

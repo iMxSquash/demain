@@ -8,7 +8,7 @@ import { CATEGORY_COLOR_CLASS } from "../../components/category-colors";
 import { categoryIconOf } from "../../components/category-icons";
 import { ChoiceChips, type ChipOption } from "../../components/choice-chips";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryColorOf } from "../../domain/category";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { CategoryFormState } from "./category-form-data";
 
@@ -68,7 +68,7 @@ export function CategoryForm({
   }));
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       <FormField id="name" label={t("name")} error={nameError}>
         <input
           id="name"
@@ -81,28 +81,35 @@ export function CategoryForm({
         />
       </FormField>
 
-      <ChoiceChips
-        key={resultCount}
-        id="icon"
-        legend={t("icon")}
-        name="icon"
-        value={icon}
-        onChange={setIcon}
-        options={iconOptions}
-        layout="icons"
-        error={iconError}
-      />
+      {/* Five icons a row in the modal. */}
+      <div className={onCancel ? "max-w-63" : undefined}>
+        <ChoiceChips
+          key={resultCount}
+          id="icon"
+          legend={t("icon")}
+          name="icon"
+          value={icon}
+          onChange={setIcon}
+          options={iconOptions}
+          layout="icons"
+          error={iconError}
+        />
+      </div>
 
       <ChoiceChips
         key={`color-${resultCount}`}
         id="color"
         legend={
           <>
-            {t("color")}
             {/* The chosen name is written out, so the colour never carries the choice alone. */}
-            <span aria-hidden="true" className="ml-2 font-regular text-text-muted">
-              {t(`colors.${color}`)}
-            </span>
+            {t.rich("color", {
+              color: t(`colors.${color}`),
+              chosen: (chunks) => (
+                <span aria-hidden="true" className="text-text-muted">
+                  {chunks}
+                </span>
+              ),
+            })}
           </>
         }
         name="color"

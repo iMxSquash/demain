@@ -37,6 +37,13 @@ export function formatDayMonth(date: string, locale: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** The day of a row: "Nov 29", with its year only when it is not that of `today`. */
+export function formatRowDate(date: string, today: string, locale: string): string {
+  return date.slice(0, 4) === today.slice(0, 4)
+    ? formatDayMonth(date, locale)
+    : formatCalendarDate(date, locale);
+}
+
 /** `month` is "YYYY-MM". */
 export function formatMonth(month: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {

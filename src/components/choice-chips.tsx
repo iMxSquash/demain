@@ -40,7 +40,7 @@ interface ChoiceChipsProps {
   options: readonly ChipOption[];
   /**
    * "tiles" is the grid of 76 px chips of the categories, "row" the pills of the date and the
-   * account, "icons" a grid of square icon-only chips whose word is only read, "swatches" a row of
+   * account, "icons" as many 44 px icon-only chips a row as fit, whose word is only read, "swatches" a row of
    * round colour swatches whose word is only read.
    */
   layout: "row" | "tiles" | "icons" | "swatches";
@@ -64,7 +64,7 @@ const SHAPE_CLASS = {
 const GROUP_CLASS = {
   row: "flex flex-wrap gap-2",
   tiles: "grid grid-cols-4 gap-2",
-  icons: "grid grid-cols-5 gap-2",
+  icons: "grid grid-cols-[repeat(auto-fill,2.75rem)] gap-2",
   swatches: "flex flex-wrap gap-1",
 } as const;
 
