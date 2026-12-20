@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
 import { addAccount, chooseOption } from "./forms";
-import { expectNoHorizontalScroll, near, requireBox } from "./layout";
+import { atLeast, expectNoHorizontalScroll, near, requireBox } from "./layout";
 
 const OPENING_DATE = "2020-01-01";
 const WIDTHS = [375, 768, 1024, 1440];
@@ -156,8 +156,8 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
             .getByRole("link", { name, exact: true })
             .or(page.getByRole("button", { name, exact: true }));
           const box = await requireBox(target);
-          expect(box.width, `${width}: ${name}`).toBeGreaterThanOrEqual(44);
-          expect(box.height, `${width}: ${name}`).toBeGreaterThanOrEqual(44);
+          atLeast(box.width, 44, `${width}: ${name}`);
+          atLeast(box.height, 44, `${width}: ${name}`);
         }
       }
       await page.setViewportSize({ width: 1440, height: 900 });
