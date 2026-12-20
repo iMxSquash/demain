@@ -1,3 +1,4 @@
+import { Scales } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
@@ -5,8 +6,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
+import { BackLink } from "../../components/back-link";
 import { EmptyState } from "../../components/data-display";
+import { Page } from "../../components/page";
+import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
+import { PillLink } from "../../components/pill-link";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { todayIn } from "../../i18n/dates";
 import { listAccounts } from "../../ledger/accounts";
@@ -47,30 +52,27 @@ export default async function AllBalanceAssertionsPage() {
   const [t, common] = await Promise.all([getTranslations("balances"), getTranslations("common")]);
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-8 p-8">
-      <Link href="/" className="self-start underline">
-        {common("backToHome")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("allTitle")}</h1>
-      <p>{t("allIntro")}</p>
-      <p>
-        <Link href="/balances/summary" className="underline">
-          {t("summaryLink")}
-        </Link>
-      </p>
+    <Page>
+      <PageHeader
+        title={t("allTitle")}
+        back={<BackLink href="/">{common("backToHome")}</BackLink>}
+        actions={<PillLink href="/balances/summary">{t("summaryLink")}</PillLink>}
+      >
+        <p className={INTRO_CLASS}>{t("allIntro")}</p>
+      </PageHeader>
 
-      <PageSection id="new-heading" heading={t("addHeading")}>
+      <PageSection id="new-heading" heading={t("addHeading")} card>
         <Suspense fallback={<AssertionFormLoading />}>
           <NewAssertion />
         </Suspense>
       </PageSection>
 
-      <PageSection id="list-heading" heading={t("listHeading")}>
+      <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<AssertionListLoading />}>
           <AssertionList />
         </Suspense>
       </PageSection>
-    </main>
+    </Page>
   );
 }
 
@@ -124,8 +126,9 @@ function AssertionListLoading() {
       <SkeletonDataTable
         caption={t("allCaption")}
         regionLabel={t("regionLabel")}
+        stacks
         head={<BalanceAssertionsHead showAccount />}
-        columns={["start", "start", "end", "end", "start", "start", "start"]}
+        columns={["start", "start", "end", "end", "start", "start", "end"]}
         rows={3}
       />
     </SkeletonRegion>
@@ -141,10 +144,10 @@ async function AssertionList() {
   if (assertions.length === 0) {
     // Without an active account the page shows no form to point at.
     if (activeAccounts.length === 0) {
-      return <EmptyState>{t("allEmptyNoAccount")}</EmptyState>;
+      return <EmptyState icon={Scales}>{t("allEmptyNoAccount")}</EmptyState>;
     }
     return (
-      <EmptyState action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState icon={Scales} action={{ href: "#new-heading", label: t("emptyAction") }}>
         {t("allEmpty")}
       </EmptyState>
     );

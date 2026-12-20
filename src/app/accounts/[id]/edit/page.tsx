@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../../components/skeleton";
+import { BackLink } from "../../../../components/back-link";
+import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
+import { Page } from "../../../../components/page";
+import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
+import { SkeletonFields, SkeletonRegion } from "../../../../components/skeleton";
 import { splitBalanceSide } from "../../../../domain/amount-syntax";
 import { formatEditableAmount } from "../../../../domain/money";
 import { overflowTargetsOf } from "../../../../domain/overflow";
@@ -21,33 +24,31 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("editMetaTitle") };
 }
 
-const PAGE_GAP = "gap-6";
-
 // The back link shows at once; the title holds the name of the account, so it waits for the
 // database with the form.
-export default async function EditAccountPage({ params }: { params: Promise<{ id: string }> }) {
-  const t = await getTranslations("accounts");
-
+export default function EditAccountPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className={`mx-auto flex max-w-3xl flex-col ${PAGE_GAP} p-8`}>
-      <Link href="/accounts" className="self-start underline">
-        {t("backToAccounts")}
-      </Link>
+    <Page width="narrow">
       <Suspense fallback={<EditAccountLoading />}>
         <EditAccount params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
 function EditAccountLoading() {
+  const t = useTranslations("accounts");
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("form")} className={`flex flex-col ${PAGE_GAP}`}>
-      <SkeletonLine size="heading" width="1/3" />
-      <SkeletonFields count={7} />
-    </SkeletonRegion>
+    <>
+      <PageHeaderSkeleton back={<BackLink href="/accounts">{t("backToAccounts")}</BackLink>} />
+      <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
+        <SkeletonRegion label={loading("form")}>
+          <SkeletonFields count={7} />
+        </SkeletonRegion>
+      </div>
+    </>
   );
 }
 
@@ -77,26 +78,31 @@ async function EditAccount({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <h1 className="text-heading font-medium">{t("editTitle", { name: account.name })}</h1>
-      <AccountForm
-        action={updateAccountAction.bind(null, account.id)}
-        initialValues={{
-          name: account.name,
-          kind: account.kind,
-          currency: account.currency,
-          openingDate: account.openingDate,
-          openingBalance: formatEditableAmount(opening.magnitude, account.currency),
-          openingBalanceSide: opening.side,
-          depositCeiling:
-            account.depositCeiling === null
-              ? ""
-              : formatEditableAmount(account.depositCeiling, account.currency),
-          overflowAccountId:
-            account.overflowAccountId === null ? "" : String(account.overflowAccountId),
-        }}
-        overflowOptions={overflowOptions}
-        submitLabel={common("saveChanges")}
+      <PageHeader
+        title={t("editTitle", { name: account.name })}
+        back={<BackLink href="/accounts">{t("backToAccounts")}</BackLink>}
       />
+      <div className={SURFACE_CARD_CLASS}>
+        <AccountForm
+          action={updateAccountAction.bind(null, account.id)}
+          initialValues={{
+            name: account.name,
+            kind: account.kind,
+            currency: account.currency,
+            openingDate: account.openingDate,
+            openingBalance: formatEditableAmount(opening.magnitude, account.currency),
+            openingBalanceSide: opening.side,
+            depositCeiling:
+              account.depositCeiling === null
+                ? ""
+                : formatEditableAmount(account.depositCeiling, account.currency),
+            overflowAccountId:
+              account.overflowAccountId === null ? "" : String(account.overflowAccountId),
+          }}
+          overflowOptions={overflowOptions}
+          submitLabel={common("saveChanges")}
+        />
+      </div>
     </>
   );
 }

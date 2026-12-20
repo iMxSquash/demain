@@ -49,18 +49,18 @@ function reading(overrides: Partial<SummaryBalancesReading> = {}): SummaryBalanc
 }
 
 describe("buildSummaryBalancesState", () => {
-  it("tells in text what each month becomes, in month order", () => {
+  it("tells what each month becomes, in month order", () => {
     const state = buildSummaryBalancesState(reading(), contextIn("en"));
 
-    expect(state.rows.map((row) => [row.month, row.status])).toEqual([
-      ["December 2025", "Refused: the month ended before the account opened"],
-      ["January 2026", "Will be created"],
-      ["February 2026", "Will replace the balance €990.00"],
-      ["March 2026", "Nothing to record: the Summary has no balance for this month"],
-      ["December 2026", "Refused: the month is not over yet"],
+    expect(state.rows.map((row) => [row.month, row.status.key, row.status.previous])).toEqual([
+      ["December 2025", "status.refused.beforeOpening", ""],
+      ["January 2026", "status.willCreate", ""],
+      ["February 2026", "status.willReplace", "€990.00"],
+      ["March 2026", "status.noBalance", ""],
+      ["December 2026", "status.refused.afterToday", ""],
     ]);
     expect(state.rows[1]).toMatchObject({ date: "Jan 31, 2026", balance: "€900.00" });
-    expect(state.rows[3]?.balance).toBe("None");
+    expect(state.rows[3]?.balance).toBeNull();
   });
 
   it("counts what is created, replaced and refused in the headline", () => {
@@ -77,8 +77,8 @@ describe("buildSummaryBalancesState", () => {
     expect(state.status).toBe("done");
     expect(state.canCommit).toBe(false);
     expect(state.message).toBe("Balances recorded: 2.");
-    expect(state.rows[1]?.status).toBe("Created");
-    expect(state.rows[2]?.status).toBe("Replaced the balance €990.00");
+    expect(state.rows[1]?.status).toEqual({ key: "status.created", previous: "" });
+    expect(state.rows[2]?.status).toEqual({ key: "status.replaced", previous: "€990.00" });
   });
 
   it("cannot be recorded when nothing is accepted", () => {
@@ -116,7 +116,7 @@ describe("buildSummaryBalancesState", () => {
         figure: "Final balance",
         sheet: "€100.00",
         demain: "€99.00",
-        difference: "-€1.00",
+        difference: "−€1.00",
       },
       {
         month: "February 2026",
@@ -162,7 +162,7 @@ describe("buildSummaryBalancesState", () => {
   it("writes the same screen in French", () => {
     const state = buildSummaryBalancesState(reading(), contextIn("fr"));
 
-    expect(state.rows[1]?.status).toBe("Sera créé");
+    expect(state.rows[1]?.date).toBe("31 janv. 2026");
     expect(state.message).toBe("Prêt à enregistrer : 1 à créer, 1 à remplacer, 2 refusés.");
   });
 });

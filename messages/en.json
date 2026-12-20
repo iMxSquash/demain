@@ -225,8 +225,6 @@
     "edit": "Edit",
     "columns": {
       "name": "Name",
-      "kind": "Kind",
-      "currency": "Currency",
       "openingBalance": "Opening balance",
       "balance": "Balance",
       "depositCeiling": "Deposit ceiling",
@@ -1116,8 +1114,8 @@
     "status": {
       "willCreate": "Will be created",
       "created": "Created",
-      "willReplace": "Will replace the balance {previous}",
-      "replaced": "Replaced the balance {previous}",
+      "willReplace": "Will replace the balance <money>{previous}</money>",
+      "replaced": "Replaced the balance <money>{previous}</money>",
       "noBalance": "Nothing to record: the Summary has no balance for this month",
       "refused": {
         "accountArchived": "Refused: the account is archived",

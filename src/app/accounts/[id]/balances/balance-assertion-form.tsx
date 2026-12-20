@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { Button } from "../../../../components/button";
 import { AmountInput } from "../../../amount-input";
 import { BalanceSideField } from "../../../balance-side-field";
-import { CONTROL_CLASS, FormField } from "../../../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../../../form-field";
 import { useFocusFirstError } from "../../../use-focus-first-error";
 import type {
   BalanceAssertionFormState,
@@ -45,7 +45,7 @@ export function BalanceAssertionForm({
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       {accounts === undefined ? null : (
         <FormField id="accountId" label={t("form.account")} error={errorOf("accountId")}>
           <Select {...controlProps("accountId")} required>
@@ -63,11 +63,13 @@ export function BalanceAssertionForm({
         <DatePicker {...controlProps("date")} required />
       </FormField>
 
-      <FormField id="amount" label={t("form.amount")} error={errorOf("amount")}>
-        <AmountInput {...controlProps("amount")} required />
-      </FormField>
+      <FormRow>
+        <FormField id="amount" label={t("form.amount")} error={errorOf("amount")}>
+          <AmountInput {...controlProps("amount")} required />
+        </FormField>
 
-      <BalanceSideField name="side" value={values.side} error={errorOf("side")} />
+        <BalanceSideField name="side" value={values.side} error={errorOf("side")} />
+      </FormRow>
 
       <FormField id="note" label={t("form.note")} optional>
         <input {...controlProps("note")} className={CONTROL_CLASS} type="text" autoComplete="off" />

@@ -1,4 +1,4 @@
-import { formatAmount } from "../../../domain/money";
+import { formatDisplayAmount } from "../../../domain/money";
 import type { SummaryBalance, SummaryBalancesIssue } from "../../../domain/sheet-summary";
 import type { LedgerComparison } from "../../../domain/sheet-verification";
 import { lastDayOfMonth } from "../../../domain/summary-assertions";
@@ -9,15 +9,20 @@ import {
   describeVerificationIssue,
   figureLabel,
   type Say,
+  type SummaryKey,
 } from "./describe-issues";
 import type { SummaryField } from "./summary-balances-form-data";
+
+/** The sentences of `status` in the messages. */
+type SummaryStatusKey = Extract<SummaryKey, `status.${string}`>;
 
 export interface SummaryBalanceRow {
   month: string;
   date: string;
-  balance: string;
-  /** What happens, or happened, to the month: always a sentence. */
-  status: string;
+  /** Null when the Summary has no balance for the month. */
+  balance: string | null;
+  /** What happens, or happened, to the month. The screen writes the sentence: it can hold an amount. */
+  status: { key: SummaryStatusKey; previous: string };
 }
 
 export interface SummaryDifferenceRow {
@@ -65,8 +70,7 @@ function describeRows(
   reading: SummaryBalancesReading,
   { say, phase }: SummaryBalancesContext,
 ): SummaryBalanceRow[] {
-  const { t } = say;
-  const money = (amount: number) => formatAmount(amount, say.currency, say.locale);
+  const money = (amount: number) => formatDisplayAmount(amount, say.currency, say.locale);
   const planned = new Map(
     reading.preview.assertions.map((assertion) => [assertion.date, assertion]),
   );
@@ -81,24 +85,17 @@ function describeRows(
         const date = lastDayOfMonth(month);
         const assertion = planned.get(date);
         const reason = refused.get(month);
-        let status: string;
-        if (assertion !== undefined) {
-          status =
-            assertion.replacedAmount === null
-              ? t(isDone ? "status.created" : "status.willCreate")
-              : t(isDone ? "status.replaced" : "status.willReplace", {
-                  previous: money(assertion.replacedAmount),
-                });
-        } else if (reason !== undefined) {
-          status = t(`status.refused.${reason}`);
-        } else {
-          status = t("status.noBalance");
-        }
+        const replacedAmount = assertion?.replacedAmount ?? null;
+        let key: SummaryStatusKey;
+        if (replacedAmount !== null) key = isDone ? "status.replaced" : "status.willReplace";
+        else if (assertion !== undefined) key = isDone ? "status.created" : "status.willCreate";
+        else if (reason !== undefined) key = `status.refused.${reason}`;
+        else key = "status.noBalance";
         return {
           month: formatMonth(month, say.locale),
           date: formatCalendarDate(date, say.locale),
-          balance: amount === null ? t("noBalance") : money(amount),
-          status,
+          balance: amount === null ? null : money(amount),
+          status: { key, previous: replacedAmount === null ? "" : money(replacedAmount) },
         };
       })
   );
@@ -123,12 +120,12 @@ function describeNotes(reading: SummaryBalancesReading, { say }: SummaryBalances
 
 /** A negative amount already carries its sign: a positive one gets it too. */
 function signed(amount: number, say: Say): string {
-  const text = formatAmount(amount, say.currency, say.locale);
+  const text = formatDisplayAmount(amount, say.currency, say.locale);
   return amount > 0 ? `+${text}` : text;
 }
 
 function describeDifferences(comparison: LedgerComparison, say: Say): SummaryDifferenceRow[] {
-  const money = (amount: number) => formatAmount(amount, say.currency, say.locale);
+  const money = (amount: number) => formatDisplayAmount(amount, say.currency, say.locale);
   return comparison.differences.map((difference) => ({
     month: formatMonth(difference.month, say.locale),
     figure: figureLabel(difference.figure, say),
