@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
 import { FocusKeeper } from "../../components/focus-keeper";
-import type { TransactionCursor } from "../../ledger/transactions";
 import { FieldError } from "../form-field";
+import { loadTransactionsAction } from "./actions";
 import { cursorOf, TRANSACTION_BATCH, type TransactionPage } from "./transaction-list-view";
 import { TransactionRows } from "./transaction-rows";
 
@@ -19,7 +19,6 @@ interface TransactionListProps {
   today: string;
   /** Must be focusable: it takes the focus when the control that had it leaves the list. */
   headingId: string;
-  loadMore: (after: TransactionCursor) => Promise<TransactionPage>;
 }
 
 /**
@@ -27,7 +26,7 @@ interface TransactionListProps {
  * "Loading more transactions"). The address keeps the number of rows, so a reload, Back and the
  * refresh that follows a change all draw the rows already seen.
  */
-export function TransactionList({ initial, today, headingId, loadMore }: TransactionListProps) {
+export function TransactionList({ initial, today, headingId }: TransactionListProps) {
   const t = useTranslations("transactions.list");
   const [source, setSource] = useState(initial);
   const [page, setPage] = useState(initial);
@@ -57,7 +56,7 @@ export function TransactionList({ initial, today, headingId, loadMore }: Transac
     setStatus("loading");
     setAnnouncement("");
     try {
-      const next = await loadMore(after);
+      const next = await loadTransactionsAction(after);
       const rows = [...page.rows, ...next.rows];
       // A list the server sent meanwhile wins: these rows follow the old one.
       setPage((current) => (current === page ? { rows, hasMore: next.hasMore } : current));
@@ -71,7 +70,7 @@ export function TransactionList({ initial, today, headingId, loadMore }: Transac
     } catch {
       setStatus("error");
     }
-  }, [loadMore, page, t]);
+  }, [page, t]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;

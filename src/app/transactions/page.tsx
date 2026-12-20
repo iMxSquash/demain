@@ -27,7 +27,7 @@ import {
   SkeletonRegion,
   SkeletonRows,
 } from "../../components/skeleton";
-import { createTransactionAction, createTransferAction, loadTransactionsAction } from "./actions";
+import { createTransactionAction, createTransferAction } from "./actions";
 import { createCategoryAction } from "../categories/actions";
 import { readUncategorizedCount } from "../categories/uncategorized-count";
 import { AddTransactionForm } from "./add-transaction-form";
@@ -154,26 +154,34 @@ function TransactionListLoading() {
   );
 }
 
+/** The rows the address asks for. */
+async function readShownTransactions(searchParams: SearchParams) {
+  const [timeZone, { count }] = await Promise.all([getTimeZone(), searchParams]);
+  const shown = parseShownCount(count);
+  return {
+    page: await readTransactionPage(null, shown),
+    shown,
+    today: todayIn(timeZone, new Date()),
+  };
+}
+
 /**
  * The list of a browser without JavaScript. Only a script replaces the fallback of a `Suspense`, so
  * the rows and the link to the next ones have to be in it.
  */
 async function TransactionListWithoutScript({ searchParams }: { searchParams: SearchParams }) {
   await requireSession();
-  const [t, timeZone, { count }] = await Promise.all([
-    getTranslations("transactions.list"),
-    getTimeZone(),
-    searchParams,
+  const [t, { page, shown, today }] = await Promise.all([
+    getTranslations("transactions"),
+    readShownTransactions(searchParams),
   ]);
-  const shown = parseShownCount(count);
-  const { rows, hasMore } = await readTransactionPage(null, shown);
 
   return (
     <noscript>
-      <TransactionRows rows={rows} today={todayIn(timeZone, new Date())} />
-      {hasMore ? (
+      {page.rows.length === 0 ? t("empty") : <TransactionRows rows={page.rows} today={today} />}
+      {page.hasMore ? (
         <a href={`?count=${shown + TRANSACTION_BATCH}`} className={buttonClass("secondary")}>
-          {t("showMore")}
+          {t("list.showMore")}
         </a>
       ) : null}
     </noscript>
@@ -181,13 +189,11 @@ async function TransactionListWithoutScript({ searchParams }: { searchParams: Se
 }
 
 async function TransactionListSection({ searchParams }: { searchParams: SearchParams }) {
-  const [t, timeZone, { accounts }, { count }] = await Promise.all([
+  const [t, { accounts }, { page, today }] = await Promise.all([
     getTranslations("transactions"),
-    getTimeZone(),
     readTransactions(),
-    searchParams,
+    readShownTransactions(searchParams),
   ]);
-  const page = await readTransactionPage(null, parseShownCount(count));
 
   if (page.rows.length === 0) {
     return (
@@ -203,14 +209,7 @@ async function TransactionListSection({ searchParams }: { searchParams: SearchPa
       </EmptyState>
     );
   }
-  return (
-    <TransactionList
-      initial={page}
-      today={todayIn(timeZone, new Date())}
-      headingId={LIST_HEADING_ID}
-      loadMore={loadTransactionsAction}
-    />
-  );
+  return <TransactionList initial={page} today={today} headingId={LIST_HEADING_ID} />;
 }
 
 function TransactionFormsLoading() {

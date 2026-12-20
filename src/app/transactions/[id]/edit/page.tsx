@@ -1,4 +1,3 @@
-import { Trash } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
@@ -8,7 +7,6 @@ import { Suspense, type ReactNode } from "react";
 
 import { BackLink } from "../../../../components/back-link";
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
-import { Icon } from "../../../../components/icon";
 import { Page } from "../../../../components/page";
 import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
 import { PageSection } from "../../../../components/page-section";
@@ -34,7 +32,7 @@ import {
 import { occurrenceKey, PLANNED_LINK_HEADING_ID } from "../../planned-link-data";
 import { PlannedLinkForm, UnlinkForm } from "../../planned-link-form";
 import { TransactionForm } from "../../transaction-form";
-import { ConfirmActionButton } from "../../../confirm-action-button";
+import { DeleteTransactionButton } from "../../delete-transaction-button";
 import { requireSession } from "../../../auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -116,14 +114,9 @@ async function EditTransaction({ params }: { params: Promise<{ id: string }> }) 
         title={t("editTitle", { label: transaction.label })}
         back={<BackToTransactions />}
         iconAction={
-          <ConfirmActionButton
+          <DeleteTransactionButton
+            transaction={transaction}
             action={deleteTransactionAndLeaveAction.bind(null, transaction.id)}
-            label={t("delete")}
-            icon={<Icon icon={Trash} />}
-            subject={transaction.label}
-            title={t("deleteTitle", { label: transaction.label })}
-            message={t("deleteMessage")}
-            confirmLabel={t("deleteConfirm")}
           />
         }
       />

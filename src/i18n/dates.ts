@@ -37,11 +37,11 @@ export function formatDayMonth(date: string, locale: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+const isSameYear = (date: string, other: string) => date.slice(0, 4) === other.slice(0, 4);
+
 /** The day of a row: "Nov 29", with its year only when it is not that of `today`. */
 export function formatRowDate(date: string, today: string, locale: string): string {
-  return date.slice(0, 4) === today.slice(0, 4)
-    ? formatDayMonth(date, locale)
-    : formatCalendarDate(date, locale);
+  return isSameYear(date, today) ? formatDayMonth(date, locale) : formatCalendarDate(date, locale);
 }
 
 /** The heading of a day, "Friday, December 11", with its year only when it is not that of `today`. */
@@ -50,7 +50,7 @@ export function formatDayHeading(date: string, today: string, locale: string): s
     weekday: "long",
     day: "numeric",
     month: "long",
-    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    ...(isSameYear(date, today) ? {} : { year: "numeric" }),
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
   return capitalizeFirst(text, locale);

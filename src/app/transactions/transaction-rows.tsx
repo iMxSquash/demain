@@ -1,4 +1,4 @@
-import { Archive, PencilSimple, Trash, Tray } from "@phosphor-icons/react/ssr";
+import { Archive, PencilSimple, Tray } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -6,15 +6,15 @@ import { CategoryDot } from "../../components/category-dot";
 import { DataTable, Pill } from "../../components/data-display";
 import { Icon } from "../../components/icon";
 import { RowActionLink, RowActions } from "../../components/row-actions";
-import { SkeletonBlock } from "../../components/skeleton";
+import { placeholders, SkeletonBlock } from "../../components/skeleton";
 import { formatDayHeading, formatRowDate } from "../../i18n/dates";
-import { ConfirmActionButton } from "../confirm-action-button";
 import { deleteTransactionAction } from "./actions";
+import { DeleteTransactionButton } from "./delete-transaction-button";
 import { TransactionAmount } from "./transaction-amount";
 import styles from "./transaction-list.module.css";
 import { groupByDay, type TransactionRow } from "./transaction-list-view";
 
-const BATCH_SKELETON_ROWS = [0, 1, 2];
+const BATCH_SKELETON_ROWS = 3;
 
 const editHref = (row: TransactionRow) => `/transactions/${row.id}/edit`;
 
@@ -34,23 +34,6 @@ function useAccountText() {
     row.targetName === null
       ? row.accountName
       : t("transferAccounts", { from: row.accountName, to: row.targetName });
-}
-
-function DeleteButton({ row }: { row: TransactionRow }) {
-  const t = useTranslations("transactions");
-  const isTransfer = row.kind === "transfer";
-
-  return (
-    <ConfirmActionButton
-      action={deleteTransactionAction.bind(null, row.id)}
-      label={isTransfer ? t("deleteTransfer") : t("delete")}
-      icon={<Icon icon={Trash} />}
-      subject={row.label}
-      title={t("deleteTitle", { label: row.label })}
-      message={isTransfer ? t("deleteTransferMessage") : t("deleteMessage")}
-      confirmLabel={t("deleteConfirm")}
-    />
-  );
 }
 
 interface TransactionRowsProps {
@@ -155,7 +138,10 @@ function TransactionTable({ rows, today, isLoading }: TransactionRowsProps) {
                         subject={row.label}
                       />
                     )}
-                    <DeleteButton row={row} />
+                    <DeleteTransactionButton
+                      transaction={row}
+                      action={deleteTransactionAction.bind(null, row.id)}
+                    />
                   </RowActions>
                 )}
               </td>
@@ -164,7 +150,7 @@ function TransactionTable({ rows, today, isLoading }: TransactionRowsProps) {
         </tbody>
         {isLoading ? (
           <tbody aria-hidden="true">
-            {BATCH_SKELETON_ROWS.map((row) => (
+            {placeholders(BATCH_SKELETON_ROWS).map((row) => (
               <tr key={row}>
                 {["w-12", "w-2/5", "w-30", "w-14", "w-22", "w-12"].map((width, column) => (
                   <td key={column}>
@@ -208,7 +194,7 @@ function TransactionDays({ rows, today, isLoading }: TransactionRowsProps) {
       ))}
       {isLoading ? (
         <div aria-hidden="true" className="divide-y divide-divider border-t border-divider">
-          {BATCH_SKELETON_ROWS.map((row) => (
+          {placeholders(BATCH_SKELETON_ROWS).map((row) => (
             <div key={row} className="flex min-h-16 items-center gap-4 pl-6">
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <SkeletonBlock className="h-3 w-1/2 rounded-pill" />
@@ -272,7 +258,10 @@ function DayRow({ row, today }: { row: TransactionRow; today: string }) {
       <div className={`${styles.row} ${styles.withAction}`}>
         {content}
         <RowActions>
-          <DeleteButton row={row} />
+          <DeleteTransactionButton
+            transaction={row}
+            action={deleteTransactionAction.bind(null, row.id)}
+          />
         </RowActions>
       </div>
     );

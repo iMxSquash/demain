@@ -36,6 +36,7 @@ export async function ToCategorizeQueue({
     getTimeZone(),
   ]);
   const today = todayIn(timeZone, new Date());
+  const options = categories.map(({ id, name }) => ({ id, name }));
   const accountById = new Map(accounts.map((account) => [account.id, account]));
 
   return (
@@ -60,7 +61,7 @@ export async function ToCategorizeQueue({
                   action={categorizeTransactionAction.bind(null, row.id)}
                   transactionLabel={row.label}
                   idPrefix={rowPrefix(row.id)}
-                  categories={categories.map(({ id, name }) => ({ id, name }))}
+                  categories={options}
                 >
                   <div className={styles.what}>
                     <p className="wrap-anywhere">{row.label}</p>

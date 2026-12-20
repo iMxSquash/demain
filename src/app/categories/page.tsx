@@ -9,7 +9,12 @@ import { PageSection } from "../../components/page-section";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { RowActionLink, RowActions } from "../../components/row-actions";
-import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
+import {
+  placeholders,
+  SkeletonBlock,
+  SkeletonLine,
+  SkeletonRegion,
+} from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { CategoryDot } from "../../components/category-dot";
@@ -120,8 +125,6 @@ export default async function CategoriesPage() {
     </Page>
   );
 }
-
-const placeholders = (count: number) => Array.from({ length: count }, (_, index) => index);
 
 function QueueLoading() {
   const loading = useTranslations("loading");
