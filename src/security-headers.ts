@@ -2,7 +2,9 @@ export const STATIC_SECURITY_HEADERS = [
   // Two years. Browsers ignore it over plain HTTP: it takes effect behind the HTTPS reverse proxy.
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "no-referrer" },
+  // same-origin, not no-referrer: with no-referrer a form posted without JavaScript sends
+  // `Origin: null`, which the server actions check refuses. No referrer leaves for another site.
+  { key: "Referrer-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",

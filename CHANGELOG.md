@@ -212,6 +212,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `Referrer-Policy` is now `same-origin` instead of `no-referrer` (#324). No referrer leaves for another site, as before. With `no-referrer` the browser sent `Origin: null` on a form posted without JavaScript, and the server actions check refused it, so no form worked without JavaScript; the check itself is unchanged.
+
 - Brume feedback (#320), B19: notices, toasts, confirmation dialogs, disclosures, empty states and skeletons follow DESIGN.md section 25, with no shadow. A notice is a `control` panel with a 20 px icon, and has an error tone announced at once. Toasts are centred above the capsule, on a solid bordered surface, and the green of a success is gone. Dialogs have a 28 px padding and a regular title, and their message is muted. The summary of a disclosure is 48 px high. An empty state has no fill, and an optional icon in a circle: the empty queue of `/categories` shows a check. Skeleton lines are pills. The live regions, the 8 s timer and the keyboard behaviour are unchanged.
 
 - Fields and pickers restyled to the Brume kit (#319), B18: every field is 48 px with a 16 px padding, a 14 px label, a 13 px hint and error 6 px apart, and 20 px between fields; amounts are right aligned. A disabled field has no fill. The lists of `Select` and the date picker sit on a solid `surface-float` panel without shadow; today is marked by a bar, no longer in blue. The file button has an icon, and the error of the Credit or Debit choice is now linked to its radios. Keyboard behaviour is unchanged.

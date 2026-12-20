@@ -50,7 +50,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 - Next.js keeps the previous pages in the document after a client navigation (`cacheComponents`), hidden by an inline `display: none`: a `:has()` rule that looks for a page marker must ignore the hidden ones (see the end of `app-shell.module.css`).
 - Those hidden pages keep their forms: two fields with one label match in a locator (`filter({ visible: true })`), and a field id must stay unique across pages. The add-transaction dialog (`@modal` slot) opens over any page, so its fields take the `add-` prefix of `addFieldId`.
 - React's synthetic `cancel` and `close` events bubble through the React tree from a nested `<dialog>`: check `event.target === event.currentTarget` in a dialog that holds another one. The native `close` event is queued: a dialog opened again before it fires must ignore it (see `src/app/modal.tsx`).
-- `Referrer-Policy: no-referrer` makes a native form POST send `Origin: null`, which the server actions check refuses: without JavaScript no server action form works.
+- Keep `Referrer-Policy: same-origin`: `no-referrer` makes a native form POST send `Origin: null`, which the server actions check refuses, so no form works without JavaScript.
 - Migrations: change `src/storage/schema.ts`, run `npm run db:generate`, commit the SQL and `drizzle/meta/`. Never edit a published migration. They run at startup (`src/instrumentation-node.ts`) from `process.cwd()`.
 - Required env: `DEMAIN_DATA_DIR`, and `DEMAIN_SETUP_TOKEN` (32 characters or more, or empty to close `/setup`). An invalid value stops the startup. A new variable goes into `.env.example` in the same change.
 - Every write calls `refreshData()`, every cached read `tagDataRead()`, or figures go stale.
