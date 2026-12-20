@@ -25,7 +25,7 @@ async function openFlow(page: Page) {
 
 async function expectClosedOn(page: Page, path: string) {
   await expect(flow(page)).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`${path}$`));
+  await expect(page).toHaveURL((url) => url.pathname === path);
   await expect(topBarAdd(page)).toBeFocused();
 }
 
