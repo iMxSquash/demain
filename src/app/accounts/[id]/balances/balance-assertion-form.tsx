@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
+import { AccountSelect } from "../../../account-select";
 import { Button } from "../../../../components/button";
 import { AmountInput } from "../../../amount-input";
 import { BalanceSideField } from "../../../balance-side-field";
@@ -13,7 +14,6 @@ import type {
   BalanceAssertionFormValues,
 } from "./balance-assertion-form-data";
 import { DatePicker } from "../../../../components/date-picker";
-import { Select } from "../../../../components/select";
 
 interface BalanceAssertionFormProps {
   action: (
@@ -48,14 +48,12 @@ export function BalanceAssertionForm({
     <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       {accounts === undefined ? null : (
         <FormField id="accountId" label={t("form.account")} error={errorOf("accountId")}>
-          <Select {...controlProps("accountId")} required>
-            <option value="">{t("chooseAccount")}</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
+          <AccountSelect
+            {...controlProps("accountId")}
+            required
+            accounts={accounts}
+            placeholder={t("chooseAccount")}
+          />
         </FormField>
       )}
 

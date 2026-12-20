@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 
+import { AccountSelect } from "../../account-select";
 import { Amount } from "../../../components/amount";
 import { Button } from "../../../components/button";
 import { DataTable } from "../../../components/data-display";
@@ -15,7 +16,6 @@ import { useFocusFirstError } from "../../use-focus-first-error";
 import { summaryBalancesAction } from "./actions";
 import type { SummaryBalancesState } from "./summary-balances-state";
 import type { SummaryField } from "./summary-balances-form-data";
-import { Select } from "../../../components/select";
 
 export interface AccountOption {
   id: number;
@@ -153,14 +153,13 @@ export function SummaryBalancesForm({ accounts }: { accounts: AccountOption[] })
           <FileInput id="summary" name="summary" accept=".csv,.txt,text/csv" />
         </FormField>
         <FormField id="accountId" label={t("accountLabel")} error={errorFor("accountId")}>
-          <Select id="accountId" name="accountId" defaultValue="">
-            <option value="">{t("chooseAccount")}</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
+          <AccountSelect
+            id="accountId"
+            name="accountId"
+            defaultValue=""
+            accounts={accounts}
+            placeholder={t("chooseAccount")}
+          />
         </FormField>
         <FormField
           id="year"

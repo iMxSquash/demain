@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { AccountSelect } from "../account-select";
 import { Button } from "../../components/button";
 import {
   overflowTargetChoices,
@@ -12,7 +13,7 @@ import {
 import { formatAmount } from "../../domain/money";
 import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
 import type { ImportAccountOption } from "./import-form-data";
-import { Select, type SelectHandle } from "../../components/select";
+import { type SelectHandle } from "../../components/select";
 
 interface DemandCardProps {
   demand: OverflowDemand;
@@ -109,7 +110,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
         <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
           {t("selectLabel", { account: accountName })}
         </label>
-        <Select
+        <AccountSelect
           id={selectId}
           ref={selectRef}
           value={chosen}
@@ -119,14 +120,9 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
             setChosen(event.currentTarget.value);
             setError(null);
           }}
-        >
-          <option value="">{tImports("chooseAccount")}</option>
-          {options.map(({ id, name: optionName }) => (
-            <option key={id} value={id}>
-              {optionName}
-            </option>
-          ))}
-        </Select>
+          accounts={options}
+          placeholder={tImports("chooseAccount")}
+        />
         <p id={hintId} className="text-caption text-text-muted">
           {t("permanent", { account: accountName })}
         </p>
