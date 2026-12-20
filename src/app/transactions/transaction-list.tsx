@@ -10,8 +10,11 @@ import { loadTransactionsAction } from "./actions";
 import { cursorOf, TRANSACTION_BATCH, type TransactionPage } from "./transaction-list-view";
 import { TransactionRows } from "./transaction-rows";
 
-/** Asks for the next batch before the end of the list is in view. */
-const LOAD_MARGIN = "0px 0px 600px 0px";
+/**
+ * Asks for the next batch before the end of the list is in view. Not from the upper half of the
+ * screen: the reader is then in the add form under the list, which a batch would push away.
+ */
+const LOAD_MARGIN = "-50% 0px 600px 0px";
 
 interface TransactionListProps {
   /** The rows the address asks for (`?count=`). */
@@ -33,8 +36,7 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [announcement, setAnnouncement] = useState("");
   const sentinelRef = useRef<HTMLDivElement>(null);
-  // Next.js hides a page instead of unmounting it: a late batch must not write in another address.
-  const isShownRef = useRef(false);
+  const loadRef = useRef(0);
 
   // The server sent the list again, after a change: it holds every row the address counts.
   if (source !== initial) {
@@ -43,32 +45,34 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
     setStatus("idle");
   }
 
-  useEffect(() => {
-    isShownRef.current = true;
-    return () => {
-      isShownRef.current = false;
-    };
-  }, []);
+  // A batch on its way is dropped when the server sends a new list, whose end is elsewhere, and when
+  // the page is left: Next.js hides it instead of unmounting it, and the address is another one.
+  useEffect(
+    () => () => {
+      loadRef.current += 1;
+      setStatus("idle");
+    },
+    [initial],
+  );
 
   const load = useCallback(async () => {
     const after = cursorOf(page.rows);
     if (after === null) return;
+    const current = ++loadRef.current;
     setStatus("loading");
     setAnnouncement("");
     try {
       const next = await loadTransactionsAction(after);
+      if (loadRef.current !== current) return;
       const rows = [...page.rows, ...next.rows];
-      // A list the server sent meanwhile wins: these rows follow the old one.
-      setPage((current) => (current === page ? { rows, hasMore: next.hasMore } : current));
+      setPage({ rows, hasMore: next.hasMore });
       setStatus("idle");
       setAnnouncement(t("loaded", { count: next.rows.length }));
-      if (isShownRef.current) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("count", String(rows.length));
-        window.history.replaceState(null, "", url);
-      }
+      const url = new URL(window.location.href);
+      url.searchParams.set("count", String(rows.length));
+      window.history.replaceState(null, "", url);
     } catch {
-      setStatus("error");
+      if (loadRef.current === current) setStatus("error");
     }
   }, [page, t]);
 
@@ -89,7 +93,7 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
 
   function retry() {
     // The button leaves while the batch loads.
-    document.getElementById(headingId)?.focus();
+    document.getElementById(headingId)?.focus({ preventScroll: true });
     void load();
   }
 

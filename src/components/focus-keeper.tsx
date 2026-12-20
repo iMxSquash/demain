@@ -31,8 +31,9 @@ export function FocusKeeper({
     if (target === null) return;
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
-    const id = toNextRow ? (target.next ?? headingId) : headingId;
-    document.getElementById(id)?.focus();
+    const next = toNextRow ? target.next : null;
+    // The heading can be hundreds of rows above: the place where the row was stays in view.
+    document.getElementById(next ?? headingId)?.focus({ preventScroll: next === null });
   }, [ids, headingId, toNextRow]);
 
   // Next.js hides a page instead of unmounting it: what changed meanwhile must not move the focus.

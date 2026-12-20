@@ -2426,6 +2426,8 @@ The list, the edit page, the categories and the queue are built. What differs fr
 - **The add form** stays under the list, and the empty list keeps its link to it, until the flow of B23.
 - **Year:** a date of another year than the current one shows its year, in the table and in the day headings.
 - **Archived account:** its transactions have the "Archived account" tag in place of the actions, and their phone row is not a link, since the edit page refuses them.
+- **Trigger:** the sentinel does not load from the upper half of the screen (top root margin `-50%`), so the batches do not push the add form away while it is used.
+- **Focus on the card heading** does not scroll the page: after a delete or "Réessayer" far down the list, the reader stays where they were.
 - **Without JavaScript:** the rows and the "Afficher plus" link are in a `noscript` next to the skeleton, because only a script can replace the fallback of a streamed section.
 
 ### Owner decisions (2026-12-12)
