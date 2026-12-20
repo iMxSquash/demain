@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { BackLink } from "../../../../components/back-link";
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
 import { Page } from "../../../../components/page";
 import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
@@ -17,6 +16,7 @@ import { AccountNotFoundError, getAccount, listAccounts } from "../../../../ledg
 import { withDatabase } from "../../../../storage/with-database";
 import { AccountForm } from "../../account-form";
 import { updateAccountAction } from "../../actions";
+import { BackToAccounts } from "../../back-to-accounts";
 import { requireSession } from "../../../auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,12 +37,11 @@ export default function EditAccountPage({ params }: { params: Promise<{ id: stri
 }
 
 function EditAccountLoading() {
-  const t = useTranslations("accounts");
   const loading = useTranslations("loading");
 
   return (
     <>
-      <PageHeaderSkeleton back={<BackLink href="/accounts">{t("backToAccounts")}</BackLink>} />
+      <PageHeaderSkeleton back={<BackToAccounts />} />
       <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
         <SkeletonRegion label={loading("form")}>
           <SkeletonFields count={7} />
@@ -78,10 +77,7 @@ async function EditAccount({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <PageHeader
-        title={t("editTitle", { name: account.name })}
-        back={<BackLink href="/accounts">{t("backToAccounts")}</BackLink>}
-      />
+      <PageHeader title={t("editTitle", { name: account.name })} back={<BackToAccounts />} />
       <div className={SURFACE_CARD_CLASS}>
         <AccountForm
           action={updateAccountAction.bind(null, account.id)}

@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
-import { BackLink } from "../../../../components/back-link";
 import { EmptyState } from "../../../../components/data-display";
 import { Page } from "../../../../components/page";
 import { INTRO_CLASS, PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
@@ -18,6 +17,7 @@ import { listBalanceAssertions } from "../../../../ledger/balance-assertions";
 import { withDatabase } from "../../../../storage/with-database";
 import { requireSession } from "../../../auth/session";
 import { BalanceAssertionsTable } from "../../../balances/balance-assertions-table";
+import { BackToAccounts } from "../../back-to-accounts";
 import { saveBalanceAssertionAction } from "./actions";
 import { BalanceAssertionForm } from "./balance-assertion-form";
 
@@ -79,12 +79,6 @@ export default async function BalanceAssertionsPage({ params }: { params: Accoun
       </PageSection>
     </Page>
   );
-}
-
-function BackToAccounts() {
-  const t = useTranslations("accounts");
-
-  return <BackLink href="/accounts">{t("backToAccounts")}</BackLink>;
 }
 
 function AccountTitleLoading() {

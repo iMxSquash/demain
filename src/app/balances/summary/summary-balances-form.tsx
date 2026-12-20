@@ -8,6 +8,7 @@ import { Button } from "../../../components/button";
 import { DataTable } from "../../../components/data-display";
 import { FileInput } from "../../../components/file-input";
 import { Notice } from "../../../components/notice";
+import { PageSection } from "../../../components/page-section";
 import { CONTROL_CLASS, FORM_CLASS, FormField } from "../../form-field";
 import { BYTES_PER_KILOBYTE, MAX_FILE_BYTES, withoutEmptyFilePlaceholders } from "../../form-files";
 import { useFocusFirstError } from "../../use-focus-first-error";
@@ -26,10 +27,7 @@ function BalancesTable({ rows }: { rows: SummaryBalancesState["rows"] }) {
   if (rows.length === 0) return null;
 
   return (
-    <section aria-labelledby="balances-heading" className="flex min-w-0 flex-col gap-5">
-      <h2 id="balances-heading" className="text-title">
-        {t("balancesHeading")}
-      </h2>
+    <PageSection id="balances-heading" heading={t("balancesHeading")}>
       <DataTable caption={t("balancesCaption")}>
         <thead>
           <tr>
@@ -59,7 +57,7 @@ function BalancesTable({ rows }: { rows: SummaryBalancesState["rows"] }) {
           ))}
         </tbody>
       </DataTable>
-    </section>
+    </PageSection>
   );
 }
 
@@ -67,10 +65,7 @@ function ComparisonSection({ state }: { state: SummaryBalancesState }) {
   const t = useTranslations("summaryBalances");
 
   return (
-    <section aria-labelledby="comparison-heading" className="flex min-w-0 flex-col gap-5">
-      <h2 id="comparison-heading" className="text-title">
-        {t("comparisonHeading")}
-      </h2>
+    <PageSection id="comparison-heading" heading={t("comparisonHeading")}>
       {state.isMatching ? <p>{t("comparisonMatches")}</p> : null}
       {state.hasComparison ? null : <p>{t("comparisonNone")}</p>}
       {state.differences.length === 0 ? null : (
@@ -109,7 +104,7 @@ function ComparisonSection({ state }: { state: SummaryBalancesState }) {
           </tbody>
         </DataTable>
       )}
-    </section>
+    </PageSection>
   );
 }
 

@@ -118,12 +118,6 @@ function describeNotes(reading: SummaryBalancesReading, { say }: SummaryBalances
   ];
 }
 
-/** A negative amount already carries its sign: a positive one gets it too. */
-function signed(amount: number, say: Say): string {
-  const text = formatDisplayAmount(amount, say.currency, say.locale);
-  return amount > 0 ? `+${text}` : text;
-}
-
 function describeDifferences(comparison: LedgerComparison, say: Say): SummaryDifferenceRow[] {
   const money = (amount: number) => formatDisplayAmount(amount, say.currency, say.locale);
   return comparison.differences.map((difference) => ({
@@ -131,7 +125,12 @@ function describeDifferences(comparison: LedgerComparison, say: Say): SummaryDif
     figure: figureLabel(difference.figure, say),
     sheet: money(difference.sheet),
     demain: money(difference.demain),
-    difference: signed(difference.demain - difference.sheet, say),
+    difference: formatDisplayAmount(
+      difference.demain - difference.sheet,
+      say.currency,
+      say.locale,
+      "exceptZero",
+    ),
   }));
 }
 
