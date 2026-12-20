@@ -150,7 +150,9 @@ describe("the account and balance pages", () => {
     const html = await render(await AccountsPage());
 
     const savings = row(html, "Savings A");
-    expect(savings.replace(/<[^>]*>/g, "")).toContain("Ceiling €1,000.00 (37\u00a0% full)");
+    expect(savings).toMatch(
+      /Ceiling <span data-amount=""[^>]*>€1,000\.00<\/span> \(37\u00a0% full\)/,
+    );
     expect(savings).toMatch(/<svg[^>]*role="img"[^>]*aria-label="Ceiling 37\u00a0% full"/);
     const full = row(html, "Savings B");
     expect(full).toContain("Full · overflows into Savings A");
