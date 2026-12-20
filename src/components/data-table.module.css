@@ -70,6 +70,10 @@
     /* The first icon button lines up with the text: 12 px of its 44 px are around the icon. */
     &[data-cell="actions"] {
       margin: var(--space-1) 0 0 calc(-1 * var(--space-3));
+
+      & > :global(.row-actions) {
+        justify-content: flex-start;
+      }
     }
   }
 }

@@ -28,10 +28,18 @@ export function accountRows(
 
 function accountDetail(account: HomeAccountFigures, fill: SavingsFill | null): AccountDetail {
   if (account.kind !== "savings") return { kind: "monthEnd", amount: account.plannedMonthEnd };
-  if (fill === null || account.ceiling === null) return { kind: "noCeiling" };
+  return savingsDetail(account, fill);
+}
+
+/** The line of a savings account, on every screen that shows its fill. */
+export function savingsDetail(
+  { ceiling, overflowTargetName }: Pick<HomeAccountFigures, "ceiling" | "overflowTargetName">,
+  fill: SavingsFill | null,
+): AccountDetail {
+  if (fill === null || ceiling === null) return { kind: "noCeiling" };
   return fill.isFull
-    ? { kind: "full", target: account.overflowTargetName }
-    : { kind: "ceiling", ceiling: account.ceiling, percent: fill.percent };
+    ? { kind: "full", target: overflowTargetName }
+    : { kind: "ceiling", ceiling, percent: fill.percent };
 }
 
 /**

@@ -193,6 +193,8 @@ interface SkeletonDataTableProps {
   /** Static text, never data. */
   caption: string;
   regionLabel?: string;
+  /** As the loaded table. */
+  stacks?: boolean;
   /**
    * The real `thead` of the table: the page renders the same element for the loaded table, so the
    * column headings cannot drift apart.
@@ -207,12 +209,13 @@ interface SkeletonDataTableProps {
 export function SkeletonDataTable({
   caption,
   regionLabel,
+  stacks,
   head,
   columns,
   rows,
 }: SkeletonDataTableProps) {
   return (
-    <DataTable caption={caption} regionLabel={regionLabel}>
+    <DataTable caption={caption} regionLabel={regionLabel} stacks={stacks}>
       {head}
       <SkeletonTableBody className="skeleton-card" columns={columns} rows={rows} />
     </DataTable>

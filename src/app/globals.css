@@ -367,6 +367,80 @@
       color: var(--color-text);
     }
   }
+
+  /* Sign control (DESIGN.md section 25): + then −, the chosen pill repeats the sign in colour. */
+  .segmented.sign {
+    &::before {
+      background: var(--color-positive);
+    }
+    &:has(> label:nth-child(2) input:checked)::before {
+      background: var(--color-negative);
+    }
+    & label {
+      min-width: 52px;
+      padding: 0 12px;
+      font-size: 1.375rem;
+      font-weight: var(--weight-light);
+    }
+    & label:has(input:checked) {
+      color: var(--color-on-positive);
+    }
+  }
+
+  /* The icon buttons of a row (DESIGN.md section 25, "Row actions"). */
+  .row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-1);
+  }
+
+  /* Tooltip of an icon button: the verb, which its name already holds (hence the empty alternative).
+     At once on focus, after 400 ms on hover. A `::after` may already be the hit area. */
+  [data-tip] {
+    position: relative;
+
+    &::before {
+      content: attr(data-tip);
+      content: attr(data-tip) / "";
+      position: absolute;
+      z-index: 5;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      translate: var(--tip-x, -50%) var(--space-1);
+      padding: 4px 10px;
+      border: 1px solid var(--color-border-glass);
+      border-radius: 8px;
+      background: var(--color-surface-float);
+      color: var(--color-text);
+      font-size: var(--text-caption);
+      font-weight: var(--weight-regular);
+      line-height: var(--leading-caption);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity var(--motion-duration-state) var(--motion-ease-enter),
+        translate var(--motion-duration-state) var(--motion-ease-enter);
+    }
+    @variant hover-fine {
+      &::before {
+        translate: var(--tip-x, -50%) 0;
+        opacity: 1;
+        transition-delay: 400ms;
+      }
+    }
+    &:is(:focus-visible, :has(:focus-visible))::before {
+      translate: var(--tip-x, -50%) 0;
+      opacity: 1;
+      transition-delay: 0s;
+    }
+  }
+  /* The last one of a row would stick out of the table. */
+  .row-actions > [data-tip]:not(:has(~ [data-tip]))::before {
+    --tip-x: 0;
+    right: 0;
+    left: auto;
+  }
 }
 
 @layer base {

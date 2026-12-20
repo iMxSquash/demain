@@ -1,6 +1,6 @@
 import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import { cloneElement, type AriaAttributes, type ReactElement } from "react";
+import { cloneElement, type AriaAttributes, type ReactElement, type ReactNode } from "react";
 
 import { Icon } from "../components/icon";
 
@@ -65,6 +65,14 @@ export function FieldError({ id, message }: { id?: string; message: string }) {
       <FieldErrorContent message={message} />
     </p>
   );
+}
+
+/** The column of fields of a page form, 640 px at most: a `FormRow` in it can be two columns. */
+export const FORM_CLASS = "@container flex max-w-160 flex-col gap-5";
+
+/** Two short fields side by side from a 640 px card (DESIGN.md section 25, "Sections"). */
+export function FormRow({ children }: { children: ReactNode }) {
+  return <div className="grid items-end gap-x-6 gap-y-5 @min-[584px]:grid-cols-2">{children}</div>;
 }
 
 function joinIds(...ids: (string | undefined)[]): string | undefined {

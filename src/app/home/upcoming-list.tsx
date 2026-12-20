@@ -1,12 +1,12 @@
 import { getTranslations } from "next-intl/server";
 
+import { Meter } from "../../components/meter";
 import { Amount } from "../../components/amount";
 import { CategoryDot } from "../../components/category-dot";
 import { formatDisplayAmount } from "../../domain/money";
 import { readMonthOverview } from "../month-figures-data";
 import { EventRow } from "./event-row";
 import home from "./home.module.css";
-import { Meter } from "./meter";
 import { readRequestDay } from "./request-day";
 import { VARIANT_STYLES, type HomeVariant } from "./variant";
 import { upcomingPreview } from "./view";
