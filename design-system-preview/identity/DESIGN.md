@@ -2436,11 +2436,11 @@ The add-transaction flow is built. What differs from the text above, or what it 
 
 - **Route:** `/transactions/new` is a page of its own (`src/app/transactions/new/`). The top bar link is intercepted by the `@modal` slot of the root layout (`src/app/@modal/(.)transactions/new/`), so with a script the flow opens in a dialog over the current page, which keeps its scroll and its state. The add form and its phone button leave `/transactions`; the empty list links to the route.
 - **Dialog:** `AddTransactionDialog` follows the route: Close, Escape and Back all go back in the history, and the native dialog gives the focus back to the top bar button. Each opening starts a fresh form with the defaults of section 10. A save that returns no notice closes the dialog, so its toast is seen; a ceiling notice keeps it open. From 888 px the focus starts on the amount, below on the step heading.
-- **Ids:** the fields of the flow take an `add-` prefix (`addFieldId`) and the category form takes its ids from `useId`: the dialog opens over pages whose own forms hold an `amount`, a `date` or a `name`.
+- **Ids:** the flow and the category form take their ids from `useId`: the dialog opens over pages whose own forms hold an `amount`, a `date` or a `name`, `/transactions/new` included, which Next.js can keep hidden in the document. The first focus and the focus of an error are looked for inside the dialog or by these ids.
 - **New category:** created by `createQuietCategoryAction`, without the toast, which would sit under the dialog. The new tile is chosen and takes the focus once the category dialog has closed; Cancel gives the focus back to the "New category" tile.
 - **Reduced motion:** the 200 ms opacity fade without movement applies to the steps and to the flow dialog only; the shared `Modal` keeps the instant change of section 6.
 - **Announcements:** "Step n of 3" stays the polite live region of the progress, as before.
-- **Surplus step:** the confirmation comes first and Cancel under it, both full width.
+- **Surplus step:** the confirmation comes first and Cancel under it, both full width. Enter in a field of the step therefore confirms, where it cancelled before.
 - **Without JavaScript:** the page renders the form in a `noscript` next to the skeleton (the fallback of a streamed section is only replaced by a script), and before hydration the form posts the server action itself. The page then shows the toast of the save; a refusal is not shown, since the state of the action is lost.
 
 ### Owner decisions (2026-12-12)

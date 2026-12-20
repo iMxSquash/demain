@@ -115,6 +115,18 @@ test("the top bar opens the flow over the page, which stays as it was", async ({
     await expectClosedOn(page, "/accounts");
   });
 
+  await test.step("over a page that left /transactions/new, the dialog keeps its own ids", async () => {
+    // Next.js keeps the page it leaves hidden in the document, with its copy of the form.
+    await page.goto("/transactions/new");
+    await page.getByRole("navigation").getByRole("link", { name: "Accounts" }).click();
+    await expect(page).toHaveURL(/\/accounts$/);
+    await openFlow(page);
+    await expect(flow(page).getByRole("textbox", { name: "Amount" })).toBeFocused();
+    await expect(flow(page).getByRole("textbox", { name: "What was it?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expectClosedOn(page, "/accounts");
+  });
+
   await test.step("each opening starts a fresh form", async () => {
     await openFlow(page);
     await flow(page).getByRole("textbox", { name: "Amount" }).fill("12");
@@ -299,6 +311,19 @@ test("adds an expense by keyboard on a phone, with an error on each step", async
     await expectClosedOn(page, "/categories");
     await expect(page.getByText("Transaction recorded.")).toBeVisible();
   });
+
+  await test.step("opened again after a save, the flow stays open on a fresh form and saves", async () => {
+    await openFlow(page);
+    await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue("");
+    await page.waitForTimeout(500);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("textbox", { name: "Amount" }).fill("3");
+    await next(page, "What for?");
+    await dialog.getByRole("textbox", { name: "What was it?" }).fill(`${label} again`);
+    await next(page, "Check and save");
+    await dialog.getByRole("button", { name: /^Add expense of/ }).click();
+    await expectClosedOn(page, "/categories");
+  });
 });
 
 test("adds an income in the wide layout, green with its +", async ({ page }) => {
@@ -394,7 +419,10 @@ test("motion: one curve, and under reduced motion the step only fades", async ({
             ) as HTMLButtonElement;
             next.click();
             setTimeout(() => {
-              const panel = document.getElementById("what-for-heading")!.parentElement!;
+              const heading = [...document.querySelectorAll("dialog h3")].find(
+                (node) => node.textContent === "What for?",
+              )!;
+              const panel = heading.parentElement!;
               const css = getComputedStyle(panel);
               resolve({ opacity: Number(css.opacity), transform: css.transform });
             }, 40);
@@ -427,7 +455,7 @@ test("Hide amounts blurs the recap, not the amount field", async ({ page }) => {
     await dialog.getByRole("textbox", { name: "What was it?" }).fill(`Hidden ${tag}`);
     await next(page, "Check and save");
     await expect(dialog.locator("[data-amount]").first()).toHaveCSS("filter", "blur(7px)");
-    await expect(dialog.locator("#add-amount")).not.toHaveCSS("filter", "blur(7px)");
+    await expect(dialog.locator('input[name="amount"]')).not.toHaveCSS("filter", "blur(7px)");
   } finally {
     if ((await flow(page).count()) > 0) await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Show amounts" }).click();

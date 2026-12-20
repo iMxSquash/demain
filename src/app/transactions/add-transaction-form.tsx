@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   useActionState,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -44,7 +45,6 @@ import {
 } from "./add-transaction-defaults";
 import { useFlowDialog } from "./add-transaction-dialog";
 import {
-  addFieldId,
   WIDE_DIVIDER_CLASS,
   WIDE_FULL_WIDTH_CLASS,
   WIDE_HIDDEN_CLASS,
@@ -241,6 +241,10 @@ export function AddTransactionForm({
   const { step, moveTo, showStep, headingRef } = useStepFlow();
   const separator = useMemo(() => decimalSeparatorOf(locale), [locale]);
   const containerRef = useRef<HTMLDivElement>(null);
+  // Ids of this form only: the dialog opens over any page, `/transactions/new` included, which
+  // Next.js can keep hidden in the document with its own copy of the form.
+  const idPrefix = useId();
+  const idOf = (name: string) => `${idPrefix}${name}`;
   // The wide layout is a container query, so the form measures its own width; the wide fallback
   // keeps the server render and the first client render identical.
   const containerWidth = useElementWidth(containerRef, WIDE_MIN_WIDTH);
@@ -407,7 +411,7 @@ export function AddTransactionForm({
   const isCustomDate = draft.date !== today && draft.date !== yesterday;
   const datePicker = (
     <DatePicker
-      id={addFieldId("date")}
+      id={idOf("date")}
       name="date"
       value={draft.date}
       onChange={(event) => changeDraft({ date: event.target.value })}
@@ -460,14 +464,14 @@ export function AddTransactionForm({
   // can still be displayed in a hidden panel, so the first invalid control of the form is not it.
   useEffect(() => {
     if (clientError === null) return;
-    const field = document.getElementById(addFieldId(clientError.field));
+    const field = document.getElementById(`${idPrefix}${clientError.field}`);
     const target = field?.matches('[aria-invalid="true"]')
       ? field
       : document
-          .getElementById(STEP_HEADING_IDS[clientError.step])
+          .getElementById(`${idPrefix}${STEP_HEADING_IDS[clientError.step]}`)
           ?.parentElement?.querySelector<HTMLElement>('[aria-invalid="true"]');
     target?.focus();
-  }, [clientError]);
+  }, [clientError, idPrefix]);
   const amountArgument = formattedAmount === null ? undefined : { amount: formattedAmount };
   const submitLabel = isTransfer
     ? amountArgument === undefined
@@ -502,7 +506,7 @@ export function AddTransactionForm({
             step={1}
             current={step}
             isHydrated={isHydrated}
-            headingId={STEP_HEADING_IDS[1]}
+            headingId={idOf(STEP_HEADING_IDS[1])}
             headingRef={headingRef(1)}
             heading={add("howMuch")}
             className={STEP_GAP_CLASS}
@@ -519,13 +523,13 @@ export function AddTransactionForm({
             {/* The error line sits centred under the figure (DESIGN section 27, "Step error"). */}
             <div className="[&_[role=alert]]:justify-center">
               <FormField
-                id={addFieldId("amount")}
+                id={idOf("amount")}
                 label={form("amount")}
                 hideLabel
                 error={errorOf("amount")}
               >
                 <AmountDisplayInput
-                  id={addFieldId("amount")}
+                  id={idOf("amount")}
                   name="amount"
                   value={draft.amount}
                   onChange={(event) => changeDraft({ amount: event.target.value })}
@@ -559,16 +563,16 @@ export function AddTransactionForm({
             step={2}
             current={step}
             isHydrated={isHydrated}
-            headingId={STEP_HEADING_IDS[2]}
+            headingId={idOf(STEP_HEADING_IDS[2])}
             headingRef={headingRef(2)}
             heading={add("whatFor")}
             className={STEP_GAP_CLASS}
           >
             <div className="flex flex-col gap-3">
-              <FormField id={addFieldId("label")} label={add("whatWasIt")} error={errorOf("label")}>
+              <FormField id={idOf("label")} label={add("whatWasIt")} error={errorOf("label")}>
                 <input
                   ref={labelRef}
-                  id={addFieldId("label")}
+                  id={idOf("label")}
                   name="label"
                   value={draft.label}
                   onChange={(event) => changeDraft({ label: event.target.value })}
@@ -582,13 +586,14 @@ export function AddTransactionForm({
               {isHydrated && !isTransfer && suggestions.length > 0 ? (
                 <ul aria-label={add("labelSuggestions")} className="flex flex-wrap gap-3">
                   {suggestions.map((suggestion) => (
-                    <li key={suggestion.label}>
+                    // A long imported label is cut with an ellipsis: the chip never widens the dialog.
+                    <li key={suggestion.label} className="max-w-full min-w-0">
                       <button
                         type="button"
                         onClick={() => pickSuggestion(suggestion)}
-                        className={`${CHIP_PILL_SHAPE} ${CHIP_LATER_CLASS} ${CHIP_HOVER_CLASS}`}
+                        className={`${CHIP_PILL_SHAPE} ${CHIP_LATER_CLASS} ${CHIP_HOVER_CLASS} max-w-full`}
                       >
-                        {suggestion.label}
+                        <span className="truncate">{suggestion.label}</span>
                       </button>
                     </li>
                   ))}
@@ -606,7 +611,7 @@ export function AddTransactionForm({
             {isTransfer ? null : (
               <ChoiceChips
                 key={`categoryId-${resultCount}`}
-                id={addFieldId("categoryId")}
+                id={idOf("categoryId")}
                 legend={form("category")}
                 name="categoryId"
                 value={draft.categoryId}
@@ -650,7 +655,7 @@ export function AddTransactionForm({
           step={3}
           current={step}
           isHydrated={isHydrated}
-          headingId={STEP_HEADING_IDS[3]}
+          headingId={idOf(STEP_HEADING_IDS[3])}
           headingRef={headingRef(3)}
           heading={
             isHydrated ? (
@@ -682,7 +687,7 @@ export function AddTransactionForm({
           {isHydrated ? (
             <ChoiceChips
               key={`datePreset-${resultCount}`}
-              id={addFieldId("datePreset")}
+              id={idOf("datePreset")}
               legend={add("when")}
               name="datePreset"
               value={draft.date}
@@ -693,7 +698,7 @@ export function AddTransactionForm({
               error={errorOf("date")}
             />
           ) : (
-            <FormField id={addFieldId("date")} label={add("when")} error={errorOf("date")}>
+            <FormField id={idOf("date")} label={add("when")} error={errorOf("date")}>
               {datePicker}
             </FormField>
           )}
@@ -702,7 +707,7 @@ export function AddTransactionForm({
             <>
               <ChoiceChips
                 key={`from-${resultCount}`}
-                id={addFieldId("sourceId")}
+                id={idOf("sourceId")}
                 legend={add("from")}
                 name="sourceId"
                 value={draft.accountId}
@@ -713,7 +718,7 @@ export function AddTransactionForm({
               />
               <ChoiceChips
                 key={`to-${resultCount}-${sourceId}`}
-                id={addFieldId("destinationId")}
+                id={idOf("destinationId")}
                 legend={add("to")}
                 name="destinationId"
                 value={destinationId === null ? "" : String(destinationId)}
@@ -729,7 +734,7 @@ export function AddTransactionForm({
           ) : (
             <ChoiceChips
               key={`accountId-${resultCount}`}
-              id={addFieldId("accountId")}
+              id={idOf("accountId")}
               legend={form("account")}
               name="accountId"
               value={draft.accountId}
@@ -748,12 +753,12 @@ export function AddTransactionForm({
             >
               <div className="flex flex-col gap-6 pt-2">
                 <FormField
-                  id={addFieldId("description")}
+                  id={idOf("description")}
                   label={form("note")}
                   error={errorOf("description")}
                 >
                   <input
-                    id={addFieldId("description")}
+                    id={idOf("description")}
                     name="description"
                     defaultValue={values.description}
                     className={CONTROL_CLASS}
@@ -763,7 +768,7 @@ export function AddTransactionForm({
                 </FormField>
                 <ChoiceChips
                   key={`paymentMode-${resultCount}`}
-                  id={addFieldId("paymentMode")}
+                  id={idOf("paymentMode")}
                   legend={form("paymentMode")}
                   name="paymentMode"
                   value={draft.paymentMode}

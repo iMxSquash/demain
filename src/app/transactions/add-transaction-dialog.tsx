@@ -16,7 +16,7 @@ import {
 import { Icon } from "../../components/icon";
 import { roundButtonClass } from "../../components/round-button";
 import styles from "../modal.module.css";
-import { ADD_TRANSACTION_PATH, addFieldId } from "./add-transaction-layout";
+import { ADD_TRANSACTION_PATH } from "./add-transaction-layout";
 
 /** From this viewport the dialog holds the wide layout: 888 px leaves the 760 px of content. */
 const WIDE_DIALOG_QUERY = "(min-width: 888px)";
@@ -37,10 +37,10 @@ export function useFlowDialog(): FlowDialog | null {
 
 // The form streams in after the dialog opens, so it asks for its first focus once shown: the wide
 // layout starts at the amount, the steps at their first heading (DESIGN section 27, focus order).
-function focusFlowStart() {
+function focusFlowStart(dialog: HTMLDialogElement | null) {
   const target = window.matchMedia(WIDE_DIALOG_QUERY).matches
-    ? document.getElementById(addFieldId("amount"))
-    : document.getElementById("how-much-heading");
+    ? dialog?.querySelector<HTMLElement>('input[name="amount"]')
+    : dialog?.querySelector<HTMLElement>("h3");
   target?.focus();
 }
 
@@ -106,7 +106,7 @@ export function AddTransactionDialog({
 
   const close = () => router.back();
   const flow = useMemo(
-    () => ({ onFormShown: focusFlowStart, onSaved: () => router.back() }),
+    () => ({ onFormShown: () => focusFlowStart(dialogRef.current), onSaved: () => router.back() }),
     [router],
   );
 
