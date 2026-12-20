@@ -50,7 +50,10 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
         event.preventDefault();
         onClose();
       }}
-      onClose={onClose}
+      // The close event is queued: a dialog opened again before it fires stays open.
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
       // The dialog may be mounted inside a table cell: it resets the text layout it would inherit.
       className={`${styles.dialog} m-auto w-[calc(100%-2rem)] max-w-105 overflow-visible bg-transparent p-0 text-left font-regular whitespace-normal text-text backdrop:bg-backdrop`}
     >
