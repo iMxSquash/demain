@@ -6,8 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { ownerState } from "./e2e/owner";
 
-// Port 3100 and a fresh data directory: a dev server on :3000 may hold real data.
-const PORT = 3100;
+// A fresh data directory: a dev server on :3000 may hold real data.
 // Kept in the environment so the workers, which load this file again, reuse it.
 const dataDir = (process.env.DEMAIN_E2E_DATA_DIR ??= mkdtempSync(
   path.join(tmpdir(), "demain-e2e-"),
@@ -23,7 +22,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    // Undefined here, set by `webServer.wait` before the workers load this file.
+    baseURL: `http://localhost:${process.env.DEMAIN_E2E_PORT}`,
     locale: "en-US",
     trace: "retain-on-failure",
   },
@@ -40,9 +40,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npm run start -- -p ${PORT}`,
-    url: `http://localhost:${PORT}/setup`,
-    reuseExistingServer: false,
+    // Port 0 lets the system give each run its own port. The port is read from the output of our own
+    // server, never from a URL check, which would accept the server of another worktree.
+    command: `npm run build && npm run start -- -p ${process.env.DEMAIN_E2E_PORT ?? 0}`,
+    wait: { stdout: /Local:\s+http:\/\/localhost:(?<demain_e2e_port>\d+)/ },
     timeout: 300_000,
     env: {
       DEMAIN_DATA_DIR: dataDir,
