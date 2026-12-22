@@ -17,8 +17,11 @@ export function focusFallbackIfLost(): void {
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     for (const selector of FOCUS_FALLBACK_SELECTORS) {
-      const target = document.querySelector<HTMLElement>(selector);
-      if (target !== null) {
+      // Next keeps the previous page in the document, hidden: only a rendered heading takes the focus.
+      const target = [...document.querySelectorAll<HTMLElement>(selector)].find(
+        (candidate) => candidate.getClientRects().length > 0,
+      );
+      if (target !== undefined) {
         target.focus();
         return;
       }

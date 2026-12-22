@@ -2,7 +2,7 @@ import { Archive, PencilSimple, Tray } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { CategoryDot } from "../../components/category-dot";
+import { CategoryDotSlot } from "../../components/category-dot";
 import { DataTable, Pill } from "../../components/data-display";
 import { Icon } from "../../components/icon";
 import { RowActionLink, RowActions } from "../../components/row-actions";
@@ -17,15 +17,6 @@ import { groupByDay, type TransactionRow } from "./transaction-list-view";
 const BATCH_SKELETON_ROWS = 3;
 
 const editHref = (row: TransactionRow) => `/transactions/${row.id}/edit`;
-
-/** The dot of the category, or its empty place. */
-function RowDot({ row }: { row: TransactionRow }) {
-  return row.category === null ? (
-    <span className="size-2 flex-none" />
-  ) : (
-    <CategoryDot colorKey={row.category.color} />
-  );
-}
 
 function useAccountText() {
   const t = useTranslations("transactions.list");
@@ -62,7 +53,7 @@ function TransactionTable({ rows, today, isLoading }: TransactionRowsProps) {
 
   return (
     <div className={styles.table}>
-      <DataTable caption={t("caption")} hideCaption>
+      <DataTable caption={t("caption")} hideCaption roundsRows>
         <thead>
           <tr>
             <th scope="col" className="w-22">
@@ -97,7 +88,7 @@ function TransactionTable({ rows, today, isLoading }: TransactionRowsProps) {
               </td>
               <th scope="row">
                 <span className="flex items-center gap-3 whitespace-normal">
-                  <RowDot row={row} />
+                  <CategoryDotSlot colorKey={row.category?.color} />
                   <span className="min-w-0 wrap-anywhere">{row.label}</span>
                 </span>
               </th>
@@ -217,7 +208,7 @@ function DayRow({ row, today }: { row: TransactionRow; today: string }) {
 
   const content = (
     <>
-      <RowDot row={row} />
+      <CategoryDotSlot colorKey={row.category?.color} />
       <div className="min-w-0">
         <p className="truncate leading-5">{row.label}</p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">

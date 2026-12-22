@@ -125,9 +125,9 @@ const linesHref = (date: string) => `/calendar/lines?month=2026-11#${date}`;
 
 function render(
   month: CalendarMonth,
-  { locale = "en", today = "2026-11-21", text = TEXT_EN }: Partial<MonthGridProps> = {},
+  { locale = "en", today = "2026-11-21", text = TEXT_EN, ...rest }: Partial<MonthGridProps> = {},
 ): string {
-  const props: MonthGridProps = { month, locale, today, linesHref, text };
+  const props: MonthGridProps = { month, locale, today, linesHref, text, ...rest };
   return renderToString(createElement(MonthGrid, props));
 }
 
@@ -359,6 +359,54 @@ describe("month grid cell content", () => {
 
     expect(cellOf(html, 21).content).toContain(">Today<");
     expect(cellOf(html, 22).content).not.toContain(">Today<");
+  });
+});
+
+describe("month grid in Brume", () => {
+  const categorized = (count: number) =>
+    Array.from({ length: count }, (_, index) => entry({ id: `t${index}`, categoryId: 7 }));
+
+  it("draws up to four category dots, then how many are left", () => {
+    const html = render(
+      monthOf({ 3: { entries: categorized(4) }, 4: { entries: categorized(6) } }),
+      { categoryColors: { 7: "peach" } },
+    );
+
+    expect(cellOf(html, 3).content.match(/bg-cat-peach/g)).toHaveLength(4);
+    expect(cellOf(html, 3).content).not.toContain("+");
+    expect(cellOf(html, 4).content.match(/bg-cat-peach/g)).toHaveLength(4);
+    expect(cellOf(html, 4).content).toContain(">+2<");
+  });
+
+  it("draws the bar of 14 x 2 px on today only, and no accent", () => {
+    const html = render(monthOf(), { today: "2026-11-21" });
+
+    // One in the wide cell and one in the compact cell.
+    expect(cellOf(html, 21).content.match(/after:h-0\.5 after:w-3\.5/g)).toHaveLength(2);
+    expect(html.match(/after:h-0\.5 after:w-3\.5/g)).toHaveLength(2);
+    expect(html).not.toMatch(/accent|surface-sunken/);
+  });
+
+  it("draws a dot, a hollow ring and a diamond in the compact cell", () => {
+    const entries = [entry(), entry({ id: "p1", kind: "planned" })];
+    const { content } = cellOf(render(monthOf({ 3: { entries, balance: -500 } })), 3);
+
+    expect(content).toMatch(/size-1\.5 rounded-pill bg-current/);
+    expect(content).toMatch(/size-1\.5 rounded-pill border-\[1\.5px\] border-text-muted/);
+    expect(content).toMatch(/size-1\.5 rotate-45 scale-85 rounded-\[1px\] bg-negative/);
+  });
+
+  it("wraps the balance in Amount, uncoloured, with a true minus", () => {
+    const { content } = cellOf(render(monthOf({ 3: { balance: -500 } })), 3);
+
+    expect(content).toContain('<span data-amount="">\u2212€5.00</span>');
+    expect(content.match(/[" ]text-negative/g)).toHaveLength(1);
+  });
+
+  it("drops the balance from the name of a cell while amounts are hidden", () => {
+    const { label } = cellOf(render(monthOf({ 3: { balance: -500 } }), { amountsHidden: true }), 3);
+
+    expect(label).toBe("3 November, no entries, below zero");
   });
 });
 

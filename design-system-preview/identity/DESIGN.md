@@ -2252,6 +2252,19 @@ These replace the matching rules above.
 - Line view hover: the `hover` fill covers the whole entry row, with 12 px inner padding at both ends and 12 px end radii; the description does not wrap.
 - Grid view from a 1180 px page column: day details are a 360 px sticky panel beside the grid (16 px gap, top aligned, its own scroll past the viewport height), so the end-of-day balance and the entries are read without scrolling. Below 1180 px they stay under the grid. In the panel, an entry stacks as on a phone (name and amount, then kind and tag, then the actions).
 
+### As built (#328)
+
+- `src/app/calendar/`: `/calendar` and `/calendar/lines`. `calendar-entry.tsx` holds what the two views share (amount, status, notes, "Below zero", row actions) and `day-details.tsx` the card of the chosen day. To pay and Link keep their current look until B28 (#329).
+- Each week of the grid stays a grid of its own with `role="row"`, instead of rows in `display: contents`, so that every browser keeps the rows for assistive technology.
+- The switch between Grid and Lines does not slide: each view is a page, with its own address.
+- A skipped occurrence shows the restore icon. It opens the same dialog as the pencil, with the choice to restore.
+- The hover of a cell and of a row is `control`, not `control-hover`, which left muted text under 4.5:1.
+- Only a planned transfer shows its two accounts and no sign. A recorded one keeps its sign: a calendar entry does not say that it is a transfer.
+- The day panel is focusable (`tabIndex={0}`, named by its heading): beside the grid it scrolls, and Safari does not let the keyboard reach a scroll region by itself.
+- An unplaced surplus is said once in the card of the day, under the balance; the lines view says it on the row.
+- `DataTable` takes `roundsRows`: the fill of a hovered row is `control` and runs to rounded ends, here and on `/transactions`.
+- With Hide amounts on, the name of a cell leaves the balance out, since a blurred amount must not be read either.
+
 ## 27. Brume: transactions, categories and the add-transaction flow
 
 **Status.** Drawn on [`../redesign/b-transactions.html`](../redesign/b-transactions.html) (B04, #305), in both themes, at 375, 768, 1024, 1280 and 1440 px. Approved by the owner on 12 Dec 2026, with the retouches written below ("Owner decisions (2026-12-12)"; DECISIONS.md, "Redesign Brume", row "Transactions, categories and add flow"). It covers `/transactions`, `/transactions/[id]/edit`, `/categories` (the to-categorize queue first, then the active categories, the archived ones and the new-category form), `/categories/[id]/edit` and every step of the add-transaction flow of [section 10](#10-add-transaction-flow), and answers point 1 of section 22, "Open", for them.

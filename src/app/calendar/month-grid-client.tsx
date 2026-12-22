@@ -20,6 +20,8 @@ interface MonthGridClientProps {
   entryDate: string;
   /** The details panel of each day, drawn on the server; one is shown at a time. */
   details: Readonly<Record<string, ReactNode>>;
+  /** The long date of each day, announced when its details open. */
+  dayNames: Readonly<Record<string, string>>;
   /** The grid, already drawn on the server: it works as links without this component. */
   children: ReactNode;
 }
@@ -41,7 +43,7 @@ function setTabStop(root: HTMLElement, link: HTMLElement): void {
 }
 
 /**
- * The behaviour of the month grid: roving focus, and the details of a day under the grid. The cells
+ * The behaviour of the month grid: roving focus, and the details of a day beside or under the grid. The cells
  * are server markup that React never re-renders, so the selected state is written on them here.
  */
 export function MonthGridClient({
@@ -49,6 +51,7 @@ export function MonthGridClient({
   weekStart,
   entryDate,
   details,
+  dayNames,
   children,
 }: MonthGridClientProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -112,6 +115,11 @@ export function MonthGridClient({
   return (
     <div
       ref={rootRef}
+      className={
+        opened === null
+          ? undefined
+          : "@min-[1180px]:grid @min-[1180px]:grid-cols-[minmax(0,1fr)_360px] @min-[1180px]:items-start @min-[1180px]:gap-4"
+      }
       onKeyDown={handleKeyDown}
       onClick={handleClick}
       onFocus={(event) => {
@@ -120,6 +128,10 @@ export function MonthGridClient({
       }}
     >
       {children}
+      {/* There from the start: a region that appears with its text is often not announced. */}
+      <p role="status" className="sr-only">
+        {opened === null ? null : dayNames[opened.date]}
+      </p>
       {opened === null ? null : details[opened.date]}
     </div>
   );
