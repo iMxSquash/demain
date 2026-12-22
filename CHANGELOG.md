@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Logs of a red `ship-gate` run: the workflow uploads the log of each check and the Playwright traces as the `ship-gate-logs` artifact, kept for 7 days.
+
 - Import review and its panels in the Brume look (#326), Brume B25, on `/imports/review`. The page takes the wide width (1376 px), so the rows of a file line up as a table from a 1374 px window. The order of the files and the overflow request are cards, side by side from a 1088 px column, stacked below. Inside a file card, the balance check, planned items, rules, balance assertions and entered payments are plain zones with secondary buttons; the balance field shows the + or − of its sign control and the currency. Hide amounts now also covers the amounts inside the sentences of these panels. With nothing to review, the page shows an empty state with a link back to the import.
 - Calendar in the Brume look (#328), Brume B27, on `/calendar` and `/calendar/lines`. The month sits in one card; a day shows its balance, its counts and up to four category dots, and today is a short bar under the number instead of a blue ring. The chosen day opens beside the grid from 1180 px and under it below. On a phone a diamond marks a day below zero. The lines are a table from 1088 px and a stacked list below. Mark as paid, Link and Change are round buttons with a tooltip, the switch between the two views shows icons, statuses are tags with their words, and amounts are no longer coloured: the sign says it. With Hide amounts on, the balance also leaves the name a screen reader gives to a day. No change to the keyboard.
 
@@ -267,6 +269,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The one-time sheet migration: the `/migration` screen, its link on the home page, its messages and its code. The monthly tabs go through the file import and the Summary tab through `/balances/summary`. No data is deleted and no database migration is needed (ADR-018).
 
 ### Fixed
+
+- Name of the failed test in the gate output: `.claude/ship/gate.py` printed the last lines of the two outputs joined, so the traces of the e2e server pushed the failed test out. Each output now keeps its own last 40 lines.
 
 - End-to-end tests from several worktrees at once (#379): `npm run test:e2e` always used port 3100, so a second run stopped, or tested the app of another worktree. The system now gives each run a free port. Set `DEMAIN_E2E_PORT` to force one.
 
