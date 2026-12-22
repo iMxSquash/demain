@@ -76,6 +76,17 @@ export async function expectTabOrder(page: Page, width: number) {
   }
 }
 
+/** The computed value of a colour token, to compare with what an element is painted in. */
+export const tokenColor = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = `var(${name})`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  }, token);
+
 export const stylesOf = (locator: Locator, properties: string[]) =>
   locator.evaluate((node, names) => {
     const style = getComputedStyle(node);
@@ -88,7 +99,9 @@ export const amountsOutsideMarkers = (page: Page) =>
     // With its decimals or its currency sign.
     const money = /\d[\d,]*\.\d{2}(?!\d)|[€$]\s?\d/;
     const leaks: string[] = [];
-    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+    // The visible one: Next keeps the previous page in the document, hidden.
+    const main = [...document.querySelectorAll("main")].find((node) => node.checkVisibility())!;
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement!;
       if (money.test(node.textContent ?? "") && !parent.closest("[data-amount]")) {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
-import { addAccount, chooseOption } from "./forms";
+import { addAccount, archiveAccount, chooseOption } from "./forms";
 import {
   amountsOutsideMarkers,
   atLeast,
@@ -31,15 +31,6 @@ async function editAccount(page: Page, name: string, change: (page: Page) => Pro
   await change(page);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/accounts$/);
-}
-
-async function archiveAccount(page: Page, name: string) {
-  await page.goto("/accounts");
-  await page.getByRole("button", { name: `Archive ${name}`, exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Archive account" }).click();
-  await expect(
-    page.getByRole("region", { name: "Archived accounts", exact: true }).getByText(name),
-  ).toBeVisible();
 }
 
 test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amounts and accessibility", async ({
