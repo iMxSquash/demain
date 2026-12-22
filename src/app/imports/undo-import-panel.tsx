@@ -1,8 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
+import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
+import { Notice } from "../../components/notice";
 import { ConfirmActionButton } from "../confirm-action-button";
 import { undoImportBatchAction } from "./checks-actions";
 import type { UndoImportState } from "./import-form-data";
@@ -24,7 +26,14 @@ export function UndoImportPanel({
   const t = useTranslations("imports.staged.undo");
   const headingId = useId();
   const [result, setResult] = useState<UndoImportState | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const isUndone = result?.status === "undone";
   const replacedNote = t("replacedNote", { count: replacedCount });
+
+  // The button that had the focus leaves with the import.
+  useEffect(() => {
+    if (isUndone) headingRef.current?.focus();
+  }, [isUndone]);
 
   async function undo() {
     try {
@@ -38,17 +47,14 @@ export function UndoImportPanel({
   }
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col items-start gap-2 border-t border-border-control pt-3"
-    >
-      <h3 id={headingId} className="font-medium">
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
+      <h3 id={headingId} ref={headingRef} tabIndex={-1} className="text-title outline-none">
         {t("heading")}
       </h3>
-      {replacedCount > 0 && result?.status !== "undone" ? (
-        <p className="max-w-prose">{replacedNote}</p>
+      {replacedCount > 0 && !isUndone ? (
+        <p className="max-w-[72ch] text-text-muted">{replacedNote}</p>
       ) : null}
-      {result?.status === "undone" ? null : (
+      {isUndone ? null : (
         <ConfirmActionButton
           action={undo}
           label={t("open")}
@@ -57,14 +63,13 @@ export function UndoImportPanel({
           message={replacedCount > 0 ? `${t("message")} ${replacedNote}` : t("message")}
           confirmLabel={t("confirm")}
           variant="secondary"
+          className={WRAPPING_LABEL_CLASS}
         />
       )}
-      <div role="status">
-        {result?.status === "undone" ? <p className="font-medium">{result.message}</p> : null}
+      <div role="status" className="empty:-mt-4">
+        {result?.status === "undone" ? <p>{result.message}</p> : null}
       </div>
-      <div role="alert">
-        {result?.status === "error" ? <p className="font-medium">{result.message}</p> : null}
-      </div>
+      {result?.status === "error" ? <Notice tone="error">{result.message}</Notice> : null}
     </section>
   );
 }

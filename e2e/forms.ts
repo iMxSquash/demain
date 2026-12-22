@@ -18,6 +18,12 @@ export async function chooseOption(form: Locator, name: string, label: string) {
   await form.locator(`select[name="${name}"]`).selectOption({ label }, { force: true });
 }
 
+/** `chooseOption` for a select without a name, such as a cell of a table: reached from its combobox. */
+export async function chooseIn(combobox: Locator, label: string) {
+  await combobox.locator("..").locator("select").selectOption({ label }, { force: true });
+  await expect(combobox).toHaveText(label);
+}
+
 interface NewAccount {
   name: string;
   openingDate: string;
@@ -40,6 +46,15 @@ export async function addAccount(page: Page, account: NewAccount) {
   }
   await form.getByRole("button", { name: "Add account" }).click();
   await expect(page.getByText(account.name).first()).toBeVisible();
+}
+
+export async function archiveAccount(page: Page, name: string) {
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: `Archive ${name}`, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Archive account" }).click();
+  await expect(
+    page.getByRole("region", { name: "Archived accounts", exact: true }).getByText(name),
+  ).toBeVisible();
 }
 
 interface NewTransaction {

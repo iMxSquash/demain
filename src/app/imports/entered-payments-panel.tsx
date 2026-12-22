@@ -125,10 +125,7 @@ export function EnteredPaymentsPanel({
   const hasPayment = offered.some((entry) => !isTransfer(entry));
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col items-start gap-3 border-t border-border-control pt-3"
-    >
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-3">
       <h3 id={headingId} className="font-medium">
         {t(hasTransfer ? "headingWithTransfers" : "heading")}
       </h3>

@@ -22,6 +22,14 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   link: "rounded-[4px] px-0.5 font-regular text-text underline decoration-1 underline-offset-4 not-disabled:not-aria-disabled:hover-fine:decoration-2 disabled:text-text-muted disabled:decoration-border-glass",
 };
 
+/** A button refused for now: the look of a disabled one, over the fill of its variant. */
+export const BLOCKED_CLASS =
+  "aria-disabled:cursor-not-allowed aria-disabled:border-border-glass aria-disabled:bg-transparent aria-disabled:text-text-muted";
+
+/** Lets a long label wrap on centred lines in a container under 520 px (DESIGN.md section 28). */
+export const WRAPPING_LABEL_CLASS =
+  "@max-[520px]:py-3 @max-[520px]:leading-5 @max-[520px]:whitespace-normal";
+
 /** The classes of a variant, for an element that looks like a button but is not one (a link, a label). */
 export function buttonClass(variant: ButtonVariant): string {
   return `${BASE_CLASS} ${VARIANT_CLASS[variant]}`;

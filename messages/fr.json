@@ -1613,7 +1613,7 @@
       "balanceCheck": {
         "heading": "Solde à la fin du fichier",
         "label": "Solde à la fin du fichier, le {date}",
-        "hint": "Saisissez le solde que votre banque affiche après le dernier mouvement de ce fichier, sans signe, par exemple 1 143,88, puis choisissez Crédit ou Débit.",
+        "hint": "Saisissez le solde que votre banque affiche après le dernier mouvement de ce fichier, sans signe, par exemple 1 143,88, puis choisissez + ou −.",
         "submit": "Afficher l'écart",
         "record": "Enregistrer ce solde comme contrôle de solde",
         "recording": "Enregistrement du solde.",
@@ -1723,6 +1723,7 @@
       "columnOptionNoHeader": "Colonne {number}",
       "selectRow": "Sélectionner la ligne {line}",
       "selectAllShown": "Sélectionner toutes les lignes affichées de {name}",
+      "selectAllShownVisible": "Sélectionner toutes les lignes affichées",
       "selectedCount": "Lignes sélectionnées : {count}",
       "showing": "{shown} lignes affichées sur {total}.",
       "filterToConfirm": "Afficher seulement les lignes à confirmer ({count})",
@@ -1759,7 +1760,7 @@
       "sameAsFile": "Comme le fichier ({name})",
       "unknownAccount": "Compte inconnu",
       "chooseSavingsAccount": "Choisir un compte",
-      "toConfirm": "À confirmer : {reasons}",
+      "toConfirm": "<strong>À confirmer :</strong> {reasons}",
       "toConfirmCount": "{count} lignes à confirmer : leur type a été deviné avec peu d'indices.",
       "confirm": {
         "typeCellConflict": {

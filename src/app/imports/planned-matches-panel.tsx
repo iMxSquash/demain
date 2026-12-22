@@ -107,6 +107,7 @@ function ProposedGroup({ group, number, currency, isPending, onConfirm }: Propos
       {chosenOption?.givesCategory ? <Notice id={noteId}>{t("categoryNote")}</Notice> : null}
       <Button
         type="submit"
+        variant="secondary"
         pending={isPending}
         pendingLabel={t("confirmPending")}
         className="self-start"
@@ -220,10 +221,7 @@ export function PlannedMatchesPanel({
   const { matched, groups } = matches?.status === "ready" ? matches : NO_MATCHES;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col items-start gap-3 border-t border-border-control pt-3"
-    >
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-3">
       <h3 id={headingId} ref={headingRef} tabIndex={-1} className="font-medium">
         {t("heading")}
       </h3>

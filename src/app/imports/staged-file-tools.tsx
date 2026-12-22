@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
+import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { FIELD_LABEL_CLASS } from "../form-field";
 import { Disclosure } from "../../components/disclosure";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
@@ -60,11 +61,11 @@ export function ColumnRoles({ columns, isBusy, onChange }: ColumnRolesProps) {
   };
 
   return (
-    <Disclosure summary={t("columnsHeading")}>
-      <p id={hintId} className="pb-3">
+    <Disclosure summary={t("columnsHeading")} edges="top">
+      <p id={hintId} className="max-w-[72ch] pb-5 text-text-muted">
         {t("columnsHint")}
       </p>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid items-end gap-x-6 gap-y-5 @min-[520px]:grid-cols-2 @min-[960px]:grid-cols-4">
         {COLUMN_ROLES.map(({ role, label }) => {
           const takenByOthers = COLUMN_ROLES.filter((other) => other.role !== role).map(
             (other) => columns.roles[other.role],
@@ -136,10 +137,12 @@ export function BulkEdit({ lookups, selectedCount, isBusy, onApply }: BulkEditPr
     setChoice((previous) => ({ ...previous, [field]: value }));
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-control border border-border-control p-3">
-      <legend className="px-1 font-medium">{t("bulkHeading")}</legend>
-      <p id={hintId}>{t("bulkHint")}</p>
-      <div className="grid gap-5 sm:grid-cols-3">
+    <fieldset>
+      <legend className={`mb-2 ${FIELD_LABEL_CLASS}`}>{t("bulkHeading")}</legend>
+      <p id={hintId} className="mb-3 max-w-[72ch] text-caption text-text-muted">
+        {t("bulkHint")}
+      </p>
+      <div className="grid items-end gap-x-4 gap-y-3 @min-[760px]:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-type`} className={FIELD_LABEL_CLASS}>
             {t("columnType")}
@@ -201,21 +204,21 @@ export function BulkEdit({ lookups, selectedCount, isBusy, onApply }: BulkEditPr
             ))}
           </Select>
         </div>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!canApply}
+          className={`justify-self-start ${WRAPPING_LABEL_CLASS}`}
+          onClick={() => {
+            onApply(patch);
+            setChoice(NO_CHOICE);
+            // The button is disabled once the form is cleared: the focus must not fall with it.
+            firstSelectRef.current?.focus();
+          }}
+        >
+          {t("bulkApply")}
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={!canApply}
-        className="self-start"
-        onClick={() => {
-          onApply(patch);
-          setChoice(NO_CHOICE);
-          // The button is disabled once the form is cleared: the focus must not fall with it.
-          firstSelectRef.current?.focus();
-        }}
-      >
-        {t("bulkApply")}
-      </Button>
     </fieldset>
   );
 }

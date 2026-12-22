@@ -59,10 +59,7 @@ export function RuleProposalsPanel({ batchId }: { batchId: number }) {
   const list = proposals?.status === "ready" ? proposals.proposals : [];
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col items-start gap-2 border-t border-border-control pt-3"
-    >
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-2">
       <h3 id={headingId} className="font-medium">
         {t("heading")}
       </h3>
@@ -105,6 +102,7 @@ export function RuleProposalsPanel({ batchId }: { batchId: number }) {
           </fieldset>
           <Button
             type="submit"
+            variant="secondary"
             pending={isPending}
             pendingLabel={t("submitPending")}
             className="self-start"

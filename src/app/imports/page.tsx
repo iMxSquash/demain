@@ -1,10 +1,14 @@
+import { Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { SURFACE_CARD_CLASS } from "../../components/card-class";
+import { EmptyState } from "../../components/data-display";
+import { Page } from "../../components/page";
+import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { requireSession } from "../auth/session";
 import { readImportContext } from "./import-context";
@@ -16,19 +20,20 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ImportsPage() {
-  const [t, common] = await Promise.all([getTranslations("imports"), getTranslations("common")]);
+  const t = await getTranslations("imports");
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-6 p-8">
-      <Link href="/" className="self-start underline">
-        {common("backToHome")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <p className="max-w-prose">{t("intro")}</p>
-      <Suspense fallback={<ImportFormLoading />}>
-        <ImportSection />
-      </Suspense>
-    </main>
+    <Page>
+      <PageHeader title={t("title")}>
+        <p className={INTRO_CLASS}>{t("intro")}</p>
+      </PageHeader>
+      {/* `data-card`: the table of the first rows sits straight in this card. */}
+      <div data-card="" className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
+        <Suspense fallback={<ImportFormLoading />}>
+          <ImportSection />
+        </Suspense>
+      </div>
+    </Page>
   );
 }
 
@@ -49,7 +54,9 @@ async function ImportSection() {
   const t = await getTranslations("imports");
   const { view, assertionSnapshot, enteredPayments } = await readImportContext();
 
-  if (view.accounts.length === 0) return <p>{t("noAccount")}</p>;
+  if (view.accounts.length === 0) {
+    return <EmptyState icon={Wallet}>{t("noAccount")}</EmptyState>;
+  }
   return (
     <ImportForm {...view} assertionSnapshot={assertionSnapshot} enteredPayments={enteredPayments} />
   );

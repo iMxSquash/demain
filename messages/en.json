@@ -1613,7 +1613,7 @@
       "balanceCheck": {
         "heading": "Balance at the end of the file",
         "label": "Balance at the end of the file, on {date}",
-        "hint": "Enter the balance your bank shows after the last movement of this file, without a sign, for example 1,143.88, then choose Credit or Debit.",
+        "hint": "Enter the balance your bank shows after the last movement of this file, without a sign, for example 1,143.88, then choose + or −.",
         "submit": "Show the gap",
         "record": "Record this balance as a balance assertion",
         "recording": "Recording the balance.",
@@ -1723,6 +1723,7 @@
       "columnOptionNoHeader": "Column {number}",
       "selectRow": "Select row {line}",
       "selectAllShown": "Select all the rows shown of {name}",
+      "selectAllShownVisible": "Select all shown rows",
       "selectedCount": "Rows selected: {count}",
       "showing": "Showing {shown} of {total} rows.",
       "filterToConfirm": "Show only the rows to confirm ({count})",
@@ -1759,7 +1760,7 @@
       "sameAsFile": "Same as the file ({name})",
       "unknownAccount": "Unknown account",
       "chooseSavingsAccount": "Choose an account",
-      "toConfirm": "To confirm: {reasons}",
+      "toConfirm": "<strong>To confirm:</strong> {reasons}",
       "toConfirmCount": "{count} rows to confirm: their type was guessed with little evidence.",
       "confirm": {
         "typeCellConflict": {

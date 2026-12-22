@@ -1,0 +1,222 @@
+/* The rows of a staged file (DESIGN.md section 28, "The row editor"). Each row is a stacked grid; from
+   a 1262 px row area, the smallest sum of the ten columns, the rows line up as a table. */
+.wrap {
+  container: rows / inline-size;
+  min-width: 0;
+}
+
+.head,
+.row {
+  display: grid;
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+}
+
+.head {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--color-divider);
+}
+
+/* The other headings stay for assistive technology: each stacked cell shows its own. */
+.head > :not(.select) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.row {
+  grid-template-columns: 44px repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "select line line line line"
+    ". label label date amount"
+    ". type category mode savings"
+    ". state state state state";
+  padding-block: var(--space-4);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--color-divider);
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.select {
+  grid-area: select;
+}
+.line {
+  grid-area: line;
+  align-self: center;
+}
+.date {
+  grid-area: date;
+}
+.label {
+  grid-area: label;
+}
+.amount {
+  grid-area: amount;
+}
+.type {
+  grid-area: type;
+}
+.category {
+  grid-area: category;
+}
+.mode {
+  grid-area: mode;
+}
+.savings {
+  grid-area: savings;
+}
+.state {
+  grid-area: state;
+}
+
+.head > .select {
+  grid-area: auto;
+  /* Lines the box up with those of the rows, centred in their 44 px column. */
+  padding-inline-start: var(--space-3);
+}
+
+/* A stacked cell shows the name of its column; its control already holds it (empty alternative). */
+.row > [data-label]::before {
+  content: attr(data-label);
+  content: attr(data-label) / "";
+  display: block;
+  margin-block-end: 6px;
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+}
+
+/* "Not applicable" only fills its column in the table. */
+.notApplicable {
+  display: none;
+}
+
+/* The sign of a savings row: 44 x 32 px, the one exception to the 44 px targets. */
+.wrap .sign {
+  --segment-height: 32px;
+
+  & label {
+    min-width: 44px;
+    font-size: 1.25rem;
+  }
+}
+
+@container rows (width < 720px) {
+  .row {
+    grid-template-columns: 44px repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "select line line"
+      "label label label"
+      "date date amount"
+      "type type mode"
+      "category category category"
+      "savings savings savings"
+      "state state state";
+  }
+}
+
+@container rows (width >= 1262px) {
+  .head,
+  .row {
+    grid-template-columns:
+      44px 40px 136px minmax(150px, 1fr) 112px 120px 144px 136px 148px
+      minmax(160px, 1.2fr);
+    grid-template-areas: "select line date label amount type category mode savings state";
+    gap: 0 var(--space-2);
+    align-items: center;
+  }
+
+  .head {
+    min-block-size: 40px;
+    padding: 0;
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+    color: var(--color-text-muted);
+  }
+
+  .head > :not(.select) {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    padding-inline: 10px;
+  }
+
+  .head > .line {
+    padding-inline: 0;
+  }
+
+  .head > .select {
+    grid-area: select;
+  }
+
+  .row {
+    min-block-size: 56px;
+    padding-block: 6px;
+  }
+
+  .row > [data-label]::before,
+  .stacked {
+    display: none;
+  }
+
+  .line {
+    color: var(--color-text-muted);
+  }
+
+  .state {
+    align-self: start;
+    padding: 9px 10px 0;
+  }
+
+  .notApplicable {
+    display: block;
+    padding-inline: 10px;
+    color: var(--color-text-muted);
+  }
+
+  .sign {
+    margin-inline-start: auto;
+  }
+
+  /* The cells read as text until they are pointed at or focused. */
+  .row :is([role="combobox"], [aria-haspopup="dialog"], input[type="text"]) {
+    min-block-size: 44px;
+    gap: 6px;
+    padding-inline: 10px;
+    border-radius: 12px;
+    background: transparent;
+
+    & svg {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+
+    &[aria-invalid="true"] {
+      padding-inline: 9px;
+    }
+
+    &:not([aria-invalid="true"], :focus-visible) {
+      border-color: transparent;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .row
+      :is([role="combobox"], [aria-haspopup="dialog"], input[type="text"]):hover:not(
+        [aria-invalid="true"],
+        :focus-visible
+      ) {
+      border-color: var(--color-border-control);
+    }
+  }
+}
