@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { tokenColor } from "./colors";
+
 export async function requireBox(locator: Locator) {
   const box = await locator.boundingBox();
   expect(box).not.toBeNull();
@@ -151,3 +153,32 @@ export function nestedCards(page: Page) {
     }
   });
 }
+
+/** The text of every button and link of `main` painted as the primary action. */
+export async function primaryActions(page: Page) {
+  await page.mouse.move(0, 0);
+  const primary = await tokenColor(page, "--color-primary");
+  return page
+    .getByRole("main")
+    .locator("button:visible, a:visible")
+    .evaluateAll(
+      (nodes, color) =>
+        nodes
+          .filter((node) => getComputedStyle(node).backgroundColor === color)
+          .map((node) => node.textContent?.trim()),
+      primary,
+    );
+}
+
+/** Amounts painted in another colour than the text around them. */
+export const colouredAmounts = (page: Page) =>
+  page
+    .getByRole("main")
+    .locator("[data-amount]:visible")
+    .evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (node) => getComputedStyle(node).color !== getComputedStyle(node.parentElement!).color,
+        )
+        .map((node) => node.textContent),
+    );

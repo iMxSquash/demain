@@ -380,6 +380,8 @@ export function FileCard({
   return (
     <section
       aria-labelledby={headingId}
+      // A `DataTable` inside then sits straight in this card.
+      data-card=""
       className={`@container ${SURFACE_CARD_CLASS} min-[761px]:p-6`}
     >
       <div className={ZONES_CLASS}>
@@ -592,7 +594,11 @@ export function FileCard({
           <div className={`${ZONES_CLASS} *:border-t *:border-divider *:pt-6`}>
             {isUndone ? null : (
               <>
-                <BalanceCheckPanel batchId={outcome.batchId} endDate={outcome.endDate} />
+                <BalanceCheckPanel
+                  batchId={outcome.batchId}
+                  endDate={outcome.endDate}
+                  currency={file.currency}
+                />
                 <PlannedMatchesPanel batchId={outcome.batchId} currency={file.currency} />
                 <RuleProposalsPanel batchId={outcome.batchId} />
               </>

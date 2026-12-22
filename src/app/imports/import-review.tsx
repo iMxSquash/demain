@@ -1,9 +1,11 @@
 "use client";
 
+import { UploadSimple } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { SURFACE_CARD_CLASS } from "../../components/card-class";
+import { EmptyState } from "../../components/data-display";
 import { withOverflowChoice, type OverflowTarget } from "../../domain/import-overflow";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
@@ -32,11 +34,13 @@ export function ImportReview({
 
   if (review === null) {
     return (
-      <div className="flex flex-col gap-4">
-        <p>{t("staged.nothingToReview")}</p>
-        <Link href={IMPORT_PATH} className="inline-flex min-h-11 items-center self-start underline">
-          {t("staged.backToImport")}
-        </Link>
+      <div className={SURFACE_CARD_CLASS}>
+        <EmptyState
+          icon={UploadSimple}
+          action={{ href: IMPORT_PATH, label: t("staged.backToImport") }}
+        >
+          {t("staged.nothingToReview")}
+        </EmptyState>
       </div>
     );
   }

@@ -9,6 +9,10 @@ const TONE = {
   error: { icon: WarningCircle, color: "text-negative", label: "errorLabel" },
 } as const;
 
+/** The box of a notice, for a confirmation that has no opening word. */
+export const NOTICE_BOX_CLASS =
+  "flex items-start gap-3 rounded-control bg-control px-4 py-3.5 text-text";
+
 interface NoticeProps {
   children: ReactNode;
   /** An error is announced at once (`role="alert"`). */
@@ -34,7 +38,7 @@ export function Notice({ children, tone = "warning", id, className = "", label }
     <div
       id={id}
       role={tone === "error" ? "alert" : undefined}
-      className={`flex items-start gap-3 rounded-control bg-control px-4 py-3.5 text-text ${className}`}
+      className={`${NOTICE_BOX_CLASS} ${className}`}
     >
       <span className={`mt-px shrink-0 ${color}`}>
         <Icon icon={icon} />

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { SkeletonLine } from "./skeleton";
 
@@ -12,6 +12,8 @@ interface PageHeaderProps {
   title: string;
   /** For a page that focuses its h1 or links to it. */
   id?: string;
+  /** For a page that focuses its title from code: it then takes the focus without a ring. */
+  titleRef?: Ref<HTMLHeadingElement>;
   /** The line above the title: a `BackLink` when the page has a parent. */
   back?: ReactNode;
   /** Secondary then primary. */
@@ -26,7 +28,15 @@ interface PageHeaderProps {
  * The title row of an inner page (DESIGN.md section 25), first child of `Page`: its 8 px at the
  * bottom and the gap of `Page` make the 32 px under the row, 24 px under 761 px.
  */
-export function PageHeader({ title, id, back, actions, iconAction, children }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  id,
+  titleRef,
+  back,
+  actions,
+  iconAction,
+  children,
+}: PageHeaderProps) {
   return (
     <header className={ROW_CLASS}>
       {back}
@@ -35,7 +45,9 @@ export function PageHeader({ title, id, back, actions, iconAction, children }: P
       >
         <h1
           id={id}
-          className={`min-w-0 text-heading font-light wrap-anywhere ${PHONE_TITLE_CLASS}`}
+          ref={titleRef}
+          tabIndex={titleRef === undefined ? undefined : -1}
+          className={`min-w-0 text-heading font-light wrap-anywhere ${PHONE_TITLE_CLASS} ${titleRef === undefined ? "" : "outline-none"}`}
         >
           {title}
         </h1>

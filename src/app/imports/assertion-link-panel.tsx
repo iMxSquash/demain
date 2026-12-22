@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
 
+import { Amount, TextWithAmounts } from "../../components/amount";
+import { DataTable } from "../../components/data-display";
 import type { AssertionLinks } from "../../domain/import-assertions";
 import { describeAssertionLinks } from "./assertion-link-text";
 
@@ -39,53 +41,63 @@ export function AssertionLinkPanel({
   );
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="font-medium">
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-4">
+      <h3 id={headingId} className="text-title">
         {t("heading")}
       </h3>
-      <p aria-live="polite">{summary ?? t("empty")}</p>
+      <p aria-live="polite" className="max-w-[72ch]">
+        {summary ?? t("empty")}
+      </p>
       {rows.length === 0 ? null : (
-        // A wide table scrolls: the region takes the focus so that the keyboard can scroll it too.
-        <div
-          role="region"
-          aria-label={t("regionLabel", { name: fileName })}
-          tabIndex={0}
-          className="max-h-96 overflow-auto"
+        <DataTable
+          caption={t("caption", { name: fileName })}
+          regionLabel={t("regionLabel", { name: fileName })}
+          stacks
         >
-          <table className="w-full border-collapse text-left">
-            <caption className="py-1 text-left">{t("caption", { name: fileName })}</caption>
-            <thead>
-              <tr className="border-b border-border-control">
-                <th scope="col" className="py-2 pr-2">
-                  {t("columnAccount")}
+          <thead>
+            <tr role="row">
+              <th role="columnheader" scope="col">
+                {t("columnAccount")}
+              </th>
+              <th role="columnheader" scope="col">
+                {t("columnDate")}
+              </th>
+              <th role="columnheader" scope="col" className="text-right">
+                {t("columnReal")}
+              </th>
+              <th role="columnheader" scope="col" className="text-right">
+                {t("columnComputed")}
+              </th>
+              <th role="columnheader" scope="col">
+                {t("columnGap")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key} role="row">
+                <th role="rowheader" scope="row">
+                  {row.accountName}
                 </th>
-                <th scope="col" className="pr-2">
-                  {t("columnDate")}
-                </th>
-                <th scope="col" className="pr-2 text-right">
-                  {t("columnReal")}
-                </th>
-                <th scope="col" className="pr-2 text-right">
-                  {t("columnComputed")}
-                </th>
-                <th scope="col">{t("columnGap")}</th>
+                <td role="cell" data-label={t("columnDate")}>
+                  {row.date}
+                </td>
+                <td role="cell" data-label={t("columnReal")} className="text-right">
+                  <Amount>{row.realBalance}</Amount>
+                </td>
+                <td role="cell" data-label={t("columnComputed")} className="text-right">
+                  <Amount>{row.computedBalance}</Amount>
+                </td>
+                <td role="cell" data-label={t("columnGap")}>
+                  {/* One item: the stacked cell is a flex row, which would split the sentence. */}
+                  <span>
+                    <TextWithAmounts text={row.gap} currency={currency} />
+                  </span>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.key} className="border-b border-divider">
-                  <th scope="row" className="py-2 pr-2 font-regular">
-                    {row.accountName}
-                  </th>
-                  <td className="pr-2">{row.date}</td>
-                  <td className="pr-2 text-right">{row.realBalance}</td>
-                  <td className="pr-2 text-right">{row.computedBalance}</td>
-                  <td>{row.gap}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </DataTable>
       )}
     </section>
   );

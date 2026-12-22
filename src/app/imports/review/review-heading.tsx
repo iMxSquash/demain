@@ -3,9 +3,17 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
-/** The page heading takes the focus when the route opens, so a screen reader starts on it. */
+import { BackLink } from "../../../components/back-link";
+import { INTRO_CLASS, PageHeader } from "../../../components/page-header";
+import { useReviewSession } from "../review-session";
+
+/**
+ * The page heading takes the focus when the route opens, so a screen reader starts on it. The
+ * introduction shows only when there is something to review.
+ */
 export function ReviewHeading() {
   const t = useTranslations("imports.staged");
+  const { review } = useReviewSession();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -13,8 +21,12 @@ export function ReviewHeading() {
   }, []);
 
   return (
-    <h1 ref={headingRef} tabIndex={-1} className="text-heading font-medium">
-      {t("title")}
-    </h1>
+    <PageHeader
+      title={t("title")}
+      titleRef={headingRef}
+      back={<BackLink href="/imports">{t("backToImport")}</BackLink>}
+    >
+      {review === null ? null : <p className={INTRO_CLASS}>{t("intro")}</p>}
+    </PageHeader>
   );
 }

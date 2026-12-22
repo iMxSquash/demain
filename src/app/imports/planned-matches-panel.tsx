@@ -3,11 +3,14 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
+import { TextWithAmounts } from "../../components/amount";
 import { formatAmount } from "../../domain/money";
 import type { MatchPair } from "../../domain/planned-matching";
 import { formatCalendarDate } from "../../i18n/dates";
 import { Button } from "../../components/button";
+import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { Notice } from "../../components/notice";
+import { Radio } from "../../components/radio";
 import { confirmMatchAction, listBatchMatchesAction, undoMatchAction } from "./match-actions";
 import type {
   BatchMatchedItem,
@@ -17,6 +20,8 @@ import type {
 import type { BatchMatchesState, MatchActionState } from "./import-form-data";
 
 const LEAVE_UNMATCHED = "";
+
+const SUBHEADING_CLASS = "text-caption font-regular text-text-muted";
 
 const NO_MATCHES = { matched: [], groups: [] } as const;
 
@@ -63,54 +68,57 @@ function ProposedGroup({ group, number, currency, isPending, onConfirm }: Propos
         event.preventDefault();
         onConfirm(chosenOption ?? null);
       }}
-      className="flex flex-col items-start gap-2"
+      className="flex flex-col items-start gap-4"
     >
-      <fieldset aria-describedby={noteIds} className="flex flex-col gap-1">
-        <legend className="font-medium">{t("groupLegend", { number })}</legend>
+      <fieldset
+        aria-describedby={noteIds}
+        className="flex max-w-[72ch] min-w-0 flex-col gap-1 wrap-anywhere"
+      >
+        <legend className="mb-1">{t("groupLegend", { number })}</legend>
         {group.options.map((option) => {
           const key = pairKey(option.pair);
           return (
-            <label key={key} className="flex min-h-11 cursor-pointer items-start gap-3">
-              <input
-                type="radio"
-                name={radioName}
-                value={key}
-                checked={chosen === key}
-                aria-describedby={chosen === key ? noteIds : undefined}
-                onChange={() => setChosen(key)}
-                className="mt-3 size-5 shrink-0 accent-primary"
-              />
-              <span className="py-2.5">
-                {t("option", {
-                  item: option.plannedItemName,
-                  nominalDate: formatCalendarDate(option.nominalDate, locale),
-                  label: option.transactionLabel,
-                  date: formatCalendarDate(option.transactionDate, locale),
-                  amount: formatAmount(option.transactionAmount, currency, locale),
-                })}
-              </span>
-            </label>
+            <Radio
+              key={key}
+              name={radioName}
+              value={key}
+              checked={chosen === key}
+              aria-describedby={chosen === key ? noteIds : undefined}
+              onChange={() => setChosen(key)}
+              label={
+                <TextWithAmounts
+                  text={t("option", {
+                    item: option.plannedItemName,
+                    nominalDate: formatCalendarDate(option.nominalDate, locale),
+                    label: option.transactionLabel,
+                    date: formatCalendarDate(option.transactionDate, locale),
+                    amount: formatAmount(option.transactionAmount, currency, locale),
+                  })}
+                  currency={currency}
+                />
+              }
+            />
           );
         })}
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <input
-            type="radio"
-            name={radioName}
-            value={LEAVE_UNMATCHED}
-            checked={chosen === LEAVE_UNMATCHED}
-            onChange={() => setChosen(LEAVE_UNMATCHED)}
-            className="mt-3 size-5 shrink-0 accent-primary"
-          />
-          <span className="py-2.5">{t("leaveUnmatched")}</span>
-        </label>
+        <Radio
+          name={radioName}
+          value={LEAVE_UNMATCHED}
+          checked={chosen === LEAVE_UNMATCHED}
+          onChange={() => setChosen(LEAVE_UNMATCHED)}
+          label={t("leaveUnmatched")}
+        />
       </fieldset>
-      {chosenOption?.givesCategory ? <Notice id={noteId}>{t("categoryNote")}</Notice> : null}
+      {chosenOption?.givesCategory ? (
+        <Notice id={noteId} className="max-w-[72ch]">
+          {t("categoryNote")}
+        </Notice>
+      ) : null}
       <Button
         type="submit"
         variant="secondary"
         pending={isPending}
         pendingLabel={t("confirmPending")}
-        className="self-start"
+        className={WRAPPING_LABEL_CLASS}
       >
         {t("confirm")}
       </Button>
@@ -131,19 +139,25 @@ function MatchedList({ matched, currency, isPending, onUndo }: MatchedListProps)
   const locale = useLocale();
 
   return (
-    <div className="flex flex-col gap-1">
-      <h4 className="font-medium">{t("matchedHeading")}</h4>
-      <ul className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-2">
+      <h4 className={SUBHEADING_CLASS}>{t("matchedHeading")}</h4>
+      <ul>
         {matched.map((match) => (
-          <li key={match.transactionId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              {t("matched", {
-                label: match.label,
-                date: formatCalendarDate(match.date, locale),
-                amount: formatAmount(match.amount, currency, locale),
-                item: match.plannedItemName,
-                nominalDate: formatCalendarDate(match.nominalDate, locale),
-              })}
+          <li
+            key={match.transactionId}
+            className="flex min-h-16 items-center justify-between gap-x-4 gap-y-2 border-divider py-2.5 not-first:border-t @max-[600px]:flex-col @max-[600px]:items-start"
+          >
+            <span className="min-w-0 wrap-anywhere">
+              <TextWithAmounts
+                text={t("matched", {
+                  label: match.label,
+                  date: formatCalendarDate(match.date, locale),
+                  amount: formatAmount(match.amount, currency, locale),
+                  item: match.plannedItemName,
+                  nominalDate: formatCalendarDate(match.nominalDate, locale),
+                })}
+                currency={currency}
+              />
             </span>
             <Button
               type="button"
@@ -221,22 +235,22 @@ export function PlannedMatchesPanel({
   const { matched, groups } = matches?.status === "ready" ? matches : NO_MATCHES;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col items-start gap-3">
-      <h3 id={headingId} ref={headingRef} tabIndex={-1} className="font-medium">
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
+      <h3 id={headingId} ref={headingRef} tabIndex={-1} className="text-title outline-none">
         {t("heading")}
       </h3>
-      {matches === null ? <p>{t("loading")}</p> : null}
+      {matches === null ? <p className="text-caption text-text-muted">{t("loading")}</p> : null}
       {matches?.status === "error" ? <p>{matches.message}</p> : null}
       {matches?.status === "ready" && matched.length === 0 && groups.length === 0 ? (
-        <p>{t("empty")}</p>
+        <p className="max-w-[72ch] text-text-muted">{t("empty")}</p>
       ) : null}
       {matched.length > 0 ? (
         <MatchedList matched={matched} currency={currency} isPending={isPending} onUndo={undo} />
       ) : null}
       {groups.length > 0 ? (
-        <div className="flex flex-col gap-3">
-          <h4 className="font-medium">{t("toConfirmHeading")}</h4>
-          <p>{t("toConfirmIntro")}</p>
+        <div className="flex flex-col gap-4">
+          <h4 className={SUBHEADING_CLASS}>{t("toConfirmHeading")}</h4>
+          <p className="max-w-[72ch] text-text-muted">{t("toConfirmIntro")}</p>
           {groups.map((group, index) => (
             <ProposedGroup
               key={groupKey(group)}
@@ -249,9 +263,9 @@ export function PlannedMatchesPanel({
           ))}
         </div>
       ) : null}
-      <div role="status">
-        {isPending ? <p>{t("working")}</p> : null}
-        {result === null || isPending ? null : <p className="font-medium">{result.message}</p>}
+      <div role="status" className="max-w-[72ch] empty:-mt-4">
+        {isPending ? <p className="text-caption text-text-muted">{t("working")}</p> : null}
+        {result === null || isPending ? null : <p>{result.message}</p>}
       </div>
     </section>
   );

@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 
 import { Button } from "../../components/button";
+import { CountBadge } from "../../components/data-display";
+import { PageSection } from "../../components/page-section";
 import { FIELD_LABEL_CLASS } from "../form-field";
 import { linkReviewAssertions, type AssertionLinkSnapshot } from "../../domain/import-assertions";
 import {
@@ -289,7 +291,7 @@ function ReviewBody({
       <div role="status" className="sr-only">
         {restagedText}
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid max-w-[960px] gap-x-6 gap-y-5 @min-[640px]:grid-cols-2 @min-[640px]:pb-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={accountSelectId} className={FIELD_LABEL_CLASS}>
             {t("receivingAccount")}
@@ -341,39 +343,43 @@ function ReviewBody({
         </div>
       </div>
 
-      {state.files.length < 2 ? null : (
-        <section aria-labelledby={orderHeadingId} className="flex flex-col gap-1.5">
-          <h2 id={orderHeadingId} className="font-medium">
-            {t("order.heading")}
-          </h2>
-          <p>
-            {t("order.intro")}
-            {order.isReordered ? ` ${t("order.reordered")}` : ""}
-          </p>
-          <ol className="list-decimal pl-6">
-            {state.files.map((file) => (
-              <li key={`${file.sourceIndex}-${file.fileName}`}>{file.fileName}</li>
-            ))}
-          </ol>
-          {order.overlapping.length === 0 ? null : (
-            <p>
-              {t("order.overlap", {
-                names: order.overlapping
-                  .map((position) => state.files[position]?.fileName ?? "")
-                  .join(", "),
-              })}
-            </p>
-          )}
-        </section>
-      )}
-
       <OverflowPrompt
         demands={demands}
         accounts={accounts}
         receivingAccountId={accountId}
         isBusy={isBusy}
         onChosen={onOverflowChosen}
-      />
+      >
+        {state.files.length < 2 ? null : (
+          <PageSection id={orderHeadingId} heading={t("order.heading")} card>
+            <p className="max-w-[72ch] text-text-muted">
+              {t("order.intro")}
+              {order.isReordered ? ` ${t("order.reordered")}` : ""}
+            </p>
+            {/* The role: Safari drops the list, and its positions, when the markers are not its own. */}
+            <ol role="list">
+              {state.files.map((file, index) => (
+                <li
+                  key={`${file.sourceIndex}-${file.fileName}`}
+                  className="grid min-h-14 grid-cols-[24px_minmax(0,1fr)] items-center gap-3 border-divider wrap-anywhere not-first:border-t"
+                >
+                  <CountBadge count={index + 1} decorative />
+                  {file.fileName}
+                </li>
+              ))}
+            </ol>
+            {order.overlapping.length === 0 ? null : (
+              <p className="max-w-[72ch]">
+                {t("order.overlap", {
+                  names: order.overlapping
+                    .map((position) => state.files[position]?.fileName ?? "")
+                    .join(", "),
+                })}
+              </p>
+            )}
+          </PageSection>
+        )}
+      </OverflowPrompt>
 
       {state.files.map((file, index) => {
         const waitIndex = nextFileToSettle(phases, index);
@@ -429,7 +435,6 @@ export function StagedImportReview({
   onAccountChange,
   ...body
 }: StagedImportReviewProps) {
-  const t = useTranslations("imports.staged");
   const accountSelectRef = useRef<SelectHandle>(null);
   // The batch shown when the user changed the account; null when no change awaits its reading.
   const accountChangedAtBatch = useRef<number | null>(null);
@@ -445,22 +450,24 @@ export function StagedImportReview({
   }, [batch, isReading]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-prose">{t("intro")}</p>
-      <div role="status">
-        {readingText === null ? null : <p className="font-medium">{readingText}</p>}
+    // The queries inside measure the column of the page, not the window.
+    <div className="@container">
+      <div role="status" className="text-caption text-text-muted not-empty:pb-4">
+        {readingText === null ? null : <p>{readingText}</p>}
       </div>
-      <ReviewBody
-        {...body}
-        batch={batch}
-        isReading={isReading}
-        readingText={readingText}
-        accountSelectRef={accountSelectRef}
-        onAccountChange={(accountId) => {
-          accountChangedAtBatch.current = batch;
-          onAccountChange(accountId);
-        }}
-      />
+      <div className="flex flex-col gap-6 max-[761px]:gap-4">
+        <ReviewBody
+          {...body}
+          batch={batch}
+          isReading={isReading}
+          readingText={readingText}
+          accountSelectRef={accountSelectRef}
+          onAccountChange={(accountId) => {
+            accountChangedAtBatch.current = batch;
+            onAccountChange(accountId);
+          }}
+        />
+      </div>
     </div>
   );
 }
