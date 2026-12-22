@@ -3,7 +3,7 @@
   padding: var(--space-6);
 
   @media (width < 761px) {
-    padding: var(--space-5);
+    padding: 20px;
   }
 }
 
@@ -89,6 +89,8 @@
 
 .head > .select {
   grid-area: auto;
+  /* Lines the box up with those of the rows, centred in their 44 px column. */
+  padding-inline-start: var(--space-3);
 }
 
 /* A stacked cell shows the name of its column; its control already holds it (empty alternative). */

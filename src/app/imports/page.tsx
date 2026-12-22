@@ -5,7 +5,6 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { BackLink } from "../../components/back-link";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { EmptyState } from "../../components/data-display";
 import { Page } from "../../components/page";
@@ -21,11 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ImportsPage() {
-  const [t, common] = await Promise.all([getTranslations("imports"), getTranslations("common")]);
+  const t = await getTranslations("imports");
 
   return (
     <Page>
-      <PageHeader title={t("title")} back={<BackLink href="/">{common("backToHome")}</BackLink>}>
+      <PageHeader title={t("title")}>
         <p className={INTRO_CLASS}>{t("intro")}</p>
       </PageHeader>
       {/* `data-card`: the table of the first rows sits straight in this card. */}
