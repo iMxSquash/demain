@@ -2,6 +2,7 @@ import { WarningCircle } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { cloneElement, type AriaAttributes, type ReactElement, type ReactNode } from "react";
 
+import { Button, type ButtonVariant } from "../components/button";
 import { Icon } from "../components/icon";
 
 // The hover and focus borders skip an invalid control: their selectors are more specific than
@@ -88,6 +89,35 @@ export function FormRow({ children }: { children: ReactNode }) {
     <div className="grid items-end gap-x-6 gap-y-5 has-[[role=alert]]:items-start @min-[584px]:grid-cols-2">
       {children}
     </div>
+  );
+}
+
+interface FormFooterProps {
+  /** A refusal that no control shows, such as a failed save. */
+  error: string | undefined;
+  isPending: boolean;
+  variant?: ButtonVariant;
+  /** The words of the submit button. */
+  children: ReactNode;
+}
+
+/** The end of a page form: the general error, then the submit button. */
+export function FormFooter({ error, isPending, variant, children }: FormFooterProps) {
+  const t = useTranslations("common");
+
+  return (
+    <>
+      {error === undefined ? null : <FieldError message={error} />}
+      <Button
+        type="submit"
+        {...(variant === undefined ? {} : { variant })}
+        pending={isPending}
+        pendingLabel={t("pending")}
+        className="self-start"
+      >
+        {children}
+      </Button>
+    </>
   );
 }
 

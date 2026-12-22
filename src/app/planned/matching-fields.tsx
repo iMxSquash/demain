@@ -70,14 +70,22 @@ export function MatchingFields({
   );
 }
 
-/** What replaces the matching settings of a provision: they do not apply to it. */
-export function ProvisionMatchingNote() {
+/**
+ * What replaces the matching settings of a provision: they do not apply to it, so the ones it has
+ * are sent back unchanged.
+ */
+export function ProvisionMatchingNote({
+  windowDays,
+  tolerancePercent,
+}: Pick<MatchingFieldsProps, "windowDays" | "tolerancePercent">) {
   const t = useTranslations("planned.form");
 
   return (
     <div className="flex flex-col gap-1.5">
       <p className={FIELD_LABEL_CLASS}>{t("matching")}</p>
       <p className="text-caption text-text-muted">{t("provisionMatchingNote")}</p>
+      <input type="hidden" name="matchWindowDays" value={windowDays} />
+      <input type="hidden" name="matchTolerancePercent" value={tolerancePercent} />
     </div>
   );
 }

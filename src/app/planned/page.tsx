@@ -103,37 +103,6 @@ export default async function PlannedPage() {
   );
 }
 
-// Shared with the skeleton, so the column headings cannot drift apart.
-function PlannedHead() {
-  const t = useTranslations("planned");
-  const common = useTranslations("common");
-
-  return (
-    <thead>
-      <tr role="row">
-        <th role="columnheader" scope="col">
-          {t("columns.name")}
-        </th>
-        <th role="columnheader" scope="col">
-          {t("columns.kind")}
-        </th>
-        <th role="columnheader" scope="col">
-          {t("columns.schedule")}
-        </th>
-        <th role="columnheader" scope="col">
-          {t("columns.account")}
-        </th>
-        <th role="columnheader" scope="col" className="text-right">
-          {t("columns.amount")}
-        </th>
-        <th role="columnheader" scope="col" className="text-right">
-          {common("actions")}
-        </th>
-      </tr>
-    </thead>
-  );
-}
-
 function PlannedListLoading() {
   const t = useTranslations("planned");
   const loading = useTranslations("loading");
@@ -148,6 +117,30 @@ function PlannedListLoading() {
         rows={3}
       />
     </SkeletonRegion>
+  );
+}
+
+// Shared with the skeleton, so the column headings cannot drift apart.
+function PlannedHead() {
+  const t = useTranslations("planned");
+  const common = useTranslations("common");
+
+  return (
+    <thead>
+      <tr role="row">
+        {(["name", "kind", "schedule", "account"] as const).map((column) => (
+          <th key={column} role="columnheader" scope="col">
+            {t(`columns.${column}`)}
+          </th>
+        ))}
+        <th role="columnheader" scope="col" className="text-right">
+          {t("columns.amount")}
+        </th>
+        <th role="columnheader" scope="col" className="text-right">
+          {common("actions")}
+        </th>
+      </tr>
+    </thead>
   );
 }
 

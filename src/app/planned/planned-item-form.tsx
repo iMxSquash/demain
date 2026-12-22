@@ -3,34 +3,28 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 
-import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
-import { CONTROL_CLASS, FieldError, FORM_CLASS, FormField, FormRow } from "../form-field";
-import { isWholeNumberDraft } from "../../domain/amount-syntax";
-import { DraftTextInput } from "../draft-text-input";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { KindSegments } from "../transactions/kind-segments";
 import { useFocusFirstError } from "../use-focus-first-error";
-import { AmountModeFields } from "./amount-mode-fields";
-import { PlannedAmountField } from "./planned-amount-field";
 import { MatchingFields, ProvisionMatchingNote } from "./matching-fields";
+import { PlannedAmountFields } from "./planned-amount-fields";
 import {
-  BUSINESS_DAY_RULES,
   DEFAULT_FORM_KIND,
   ONCE,
   PLANNED_ITEM_FORM_KINDS,
   PROVISION_CHECKED,
   REPETITION_CHOICES,
   repetitionChoiceOf,
-  REPETITION_NUMBER_UNIT,
-  ROLLING_AVERAGE_MODE,
   TRANSFER_KIND,
   type PlannedItemFormField,
   type PlannedItemFormState,
   type PlannedItemFormValues,
 } from "./planned-item-form-data";
+import { BusinessDayField, RepetitionFields } from "./schedule-fields";
 
 export interface PlannedOption {
   id: number;
@@ -137,6 +131,7 @@ export function PlannedItemForm({
   const id = useId();
   const errorOf = (field: PlannedItemFormField) =>
     state?.field === field ? state.message : undefined;
+  const shared = { id, values, errorOf, resultCount };
   const fieldProps = (field: PlannedItemFormField, label: string) => ({
     id: `${id}${field}`,
     label,
@@ -149,8 +144,6 @@ export function PlannedItemForm({
   });
 
   const isTransfer = kind === TRANSFER_KIND;
-  const isRolling = amountMode === ROLLING_AVERAGE_MODE;
-  const numberUnit = REPETITION_NUMBER_UNIT[repetition];
   const accountOptions = accounts.map((account) => (
     <option key={account.id} value={account.id}>
       {account.name} ({account.currency})
@@ -161,7 +154,6 @@ export function PlannedItemForm({
   const isProvisionOffered = !isTransfer || !isHydrated;
   const isProvisionShown = isProvision && !isTransfer;
   const isMatchingHidden = isProvisionShown && isHydrated;
-  // A refusal that no control shows, such as a failed save, is told above the button.
   const hasOwnControl =
     state?.field !== undefined &&
     state.field !== "kind" &&
@@ -226,42 +218,12 @@ export function PlannedItemForm({
           <DatePicker {...controlProps("startDate")} required />
         </FormField>
 
-        <FormField {...fieldProps("repetition", t("repetition"))}>
-          {/* Not a controlled `value`: the form reset after an action puts a controlled select back
-              on its first option, and only a `defaultValue` (remounted by the key) survives it. */}
-          <Select
-            key={`repetition-${resultCount}`}
-            id={`${id}repetition`}
-            name="repetition"
-            defaultValue={repetition}
-            onChange={(event) => setRepetition(repetitionChoiceOf(event.target.value))}
-          >
-            {REPETITION_CHOICES.map((choice) => (
-              <option key={choice} value={choice}>
-                {t(`repetitions.${choice}`)}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-
-        {numberUnit !== undefined || !isHydrated ? (
-          <FormField
-            {...fieldProps(
-              "repetitionValue",
-              numberUnit === undefined ? t("repetitionValue") : t(`repetitionValues.${numberUnit}`),
-            )}
-          >
-            <DraftTextInput
-              id={`${id}repetitionValue`}
-              name="repetitionValue"
-              inputMode="numeric"
-              isDraft={isWholeNumberDraft}
-              refusalMessage="wholeNumberCharacterRefused"
-              defaultValue={values.repetitionValue}
-              className={CONTROL_CLASS}
-            />
-          </FormField>
-        ) : null}
+        <RepetitionFields
+          {...shared}
+          choices={REPETITION_CHOICES}
+          repetition={repetition}
+          onRepetitionChange={setRepetition}
+        />
 
         {repetition !== ONCE || !isHydrated ? (
           <FormField {...fieldProps("endDate", t("endDate"))} optional hint={t("endDateHint")}>
@@ -269,38 +231,16 @@ export function PlannedItemForm({
           </FormField>
         ) : null}
 
-        <FormField {...fieldProps("businessDayRule", t("businessDay"))} hint={t("businessDayHint")}>
-          <Select key={`business-day-${resultCount}`} {...controlProps("businessDayRule")}>
-            {BUSINESS_DAY_RULES.map((rule) => (
-              <option key={rule} value={rule}>
-                {t(`businessDayRules.${rule}`)}
-              </option>
-            ))}
-          </Select>
-        </FormField>
+        <BusinessDayField {...shared} />
       </FormRow>
 
-      <AmountModeFields
-        key={`amount-mode-${resultCount}`}
-        modeId={`${id}amountMode`}
-        windowId={`${id}averageWindow`}
+      <PlannedAmountFields
+        {...shared}
         mode={amountMode}
-        averageWindow={averageWindow}
         onModeChange={setAmountMode}
+        averageWindow={averageWindow}
         onAverageWindowChange={setAverageWindow}
-        showWindow={isRolling || !isHydrated}
-        modeError={errorOf("amountMode")}
-        windowError={errorOf("averageWindow")}
       />
-
-      <FormRow>
-        <PlannedAmountField
-          id={`${id}amount`}
-          defaultValue={values.amount}
-          error={errorOf("amount")}
-          isRolling={isRolling}
-        />
-      </FormRow>
 
       {/* Mounted again after a switch back from a transfer: the state, not the last result, says
             whether the box was checked. */}
@@ -337,11 +277,10 @@ export function PlannedItemForm({
       ) : null}
 
       {isMatchingHidden ? (
-        <>
-          <ProvisionMatchingNote />
-          <input type="hidden" name="matchWindowDays" value={matching.windowDays} />
-          <input type="hidden" name="matchTolerancePercent" value={matching.tolerancePercent} />
-        </>
+        <ProvisionMatchingNote
+          windowDays={matching.windowDays}
+          tolerancePercent={matching.tolerancePercent}
+        />
       ) : (
         <MatchingFields
           windowDays={matching.windowDays}
@@ -351,16 +290,9 @@ export function PlannedItemForm({
         />
       )}
 
-      {state !== null && !hasOwnControl ? <FieldError message={state.message} /> : null}
-
-      <Button
-        type="submit"
-        pending={isPending}
-        pendingLabel={common("pending")}
-        className="self-start"
-      >
+      <FormFooter error={hasOwnControl ? undefined : state?.message} isPending={isPending}>
         {t(`submit.${kind}`)}
-      </Button>
+      </FormFooter>
     </form>
   );
 }

@@ -3,9 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 
-import { Button } from "../../components/button";
 import { EntitySelect } from "../entity-select";
-import { CONTROL_CLASS, FieldError, FORM_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { MatchingFields, ProvisionMatchingNote } from "./matching-fields";
 import type { PlannedOption } from "./planned-item-form";
@@ -100,10 +99,10 @@ export function PlannedItemDetailsForm({
               autoComplete="off"
             />
           </FormField>
-          <ProvisionMatchingNote />
-          {/* The settings do not apply to a provision: the stored ones are sent back unchanged. */}
-          <input type="hidden" name="matchWindowDays" value={values.matchWindowDays} />
-          <input type="hidden" name="matchTolerancePercent" value={values.matchTolerancePercent} />
+          <ProvisionMatchingNote
+            windowDays={values.matchWindowDays}
+            tolerancePercent={values.matchTolerancePercent}
+          />
         </>
       ) : (
         <MatchingFields
@@ -114,18 +113,13 @@ export function PlannedItemDetailsForm({
         />
       )}
 
-      {/* A refusal that no control shows, such as a failed save, is told above the button. */}
-      {state !== null && state.field === undefined ? <FieldError message={state.message} /> : null}
-
-      <Button
-        type="submit"
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
         variant="secondary"
-        pending={isPending}
-        pendingLabel={common("pending")}
-        className="self-start"
       >
         {t("saveDetails")}
-      </Button>
+      </FormFooter>
     </form>
   );
 }

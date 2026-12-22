@@ -3,9 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 
-import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
-import { FieldError, FORM_CLASS, FormField, FormRow } from "../form-field";
+import { FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type {
   PlannedItemEndDateFormState,
@@ -23,7 +22,6 @@ interface PlannedItemEndDateFormProps {
 /** Sets the last date a repeating planned item can fall on, or clears it when left empty. */
 export function PlannedItemEndDateForm({ action, initialValues }: PlannedItemEndDateFormProps) {
   const t = useTranslations("planned.endDateForm");
-  const common = useTranslations("common");
   const [state, formAction, isPending] = useActionState(action, null);
   const formRef = useFocusFirstError(state);
   const values = state?.values ?? initialValues;
@@ -45,18 +43,13 @@ export function PlannedItemEndDateForm({ action, initialValues }: PlannedItemEnd
         </FormField>
       </FormRow>
 
-      {/* A refusal that no control shows, such as a failed save, is told above the button. */}
-      {state !== null && state.field === undefined ? <FieldError message={state.message} /> : null}
-
-      <Button
-        type="submit"
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
         variant="secondary"
-        pending={isPending}
-        pendingLabel={common("pending")}
-        className="self-start"
       >
         {t("submit")}
-      </Button>
+      </FormFooter>
     </form>
   );
 }
