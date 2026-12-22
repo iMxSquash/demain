@@ -360,6 +360,37 @@ export function formatDisplayAmount(...args: Parameters<typeof splitAmount>): st
 }
 
 /**
+ * Cuts a sentence that already holds formatted amounts ("€100.00 to Savings") into runs of amount
+ * and of other text. An amount is a figure with the symbol of `currency` next to it.
+ */
+export function splitAmountsInText(
+  text: string,
+  currency: string,
+  locale: string,
+): { text: string; isAmount: boolean }[] {
+  const symbol = currencySymbol(currency, locale).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  const figure = String.raw`\d(?:[\d\s.,’]*\d)?`;
+  const amount = new RegExp(
+    String.raw`([+\-−]?${symbol}\s?[+\-−]?${figure}|[+\-−]?${figure}\s?${symbol})`,
+  );
+  // With one capturing group, `split` puts the matches at the odd places.
+  return text
+    .split(amount)
+    .map((run, index) => ({ text: run, isAmount: index % 2 === 1 }))
+    .filter((run) => run.text !== "");
+}
+
+/** Whether a cell of a file reads as an amount, whatever its decimal mark. */
+export function isAmountText(text: string, currency: string): boolean {
+  try {
+    parseAmount(text, currency);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Writes integer minor units as a plain decimal string ("-1143.88", "1234" for
  * JPY) meant to pre-fill an input. Unlike `formatAmount` it has no symbol and no
  * grouping, so `parseAmount` reads it back unchanged in every currency.

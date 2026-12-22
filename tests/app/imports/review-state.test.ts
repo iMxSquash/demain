@@ -5,6 +5,7 @@ import {
   bulkPatch,
   canImportFile,
   countRowsToConfirm,
+  importBlockers,
   initReview,
   reviewReducer,
   visibleRowIndexes,
@@ -870,6 +871,37 @@ describe("canImportFile", () => {
     });
 
     expect(canImportFile(first(importing), GO)).toBe(false);
+  });
+});
+
+describe("importBlockers", () => {
+  const GO = { isReading: false, waitFor: null };
+  const fileOf = (state: ReviewState) => state.files[0]!;
+  const ready = () => start([stagedFile("march.csv", [stagedRow()])]);
+
+  it("gives no reason for a file that may be imported", () => {
+    const entered = { unsettledCount: 0, isEntryChosenTwice: false };
+
+    expect(importBlockers(fileOf(ready()), { ...GO, entered })).toEqual([]);
+  });
+
+  it("gives one reason per missing choice, the reading in progress first", () => {
+    const failed = reviewReducer(start(), { type: "rereadFailed", file: 0, message: "No" });
+
+    expect(
+      importBlockers(fileOf(failed), {
+        isReading: true,
+        waitFor: "feb.csv",
+        entered: { unsettledCount: 2, isEntryChosenTwice: true },
+      }),
+    ).toEqual(["reading", "rereadFailed", "rowsToFix", "enteredToChoose", "earlierFile"]);
+  });
+
+  it("says that an entry is chosen twice once every row has its choice", () => {
+    const entered = { unsettledCount: 0, isEntryChosenTwice: true };
+
+    expect(importBlockers(fileOf(ready()), { ...GO, entered })).toEqual(["entryChosenTwice"]);
+    expect(canImportFile(fileOf(ready()), { ...GO, entered })).toBe(false);
   });
 });
 

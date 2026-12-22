@@ -1,12 +1,17 @@
 "use client";
 
+import { CheckCircle, FileText } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
+import { buttonClass, WRAPPING_LABEL_CLASS } from "../../components/button-class";
+import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { Checkbox } from "../../components/checkbox";
+import { Icon } from "../../components/icon";
 import { Notice } from "../../components/notice";
 import type { AssertionLinks } from "../../domain/import-assertions";
 import type { RowDetails } from "../../domain/import-draft";
@@ -17,6 +22,7 @@ import {
 } from "../../domain/import-overflow";
 import type { FilePlan } from "../../domain/import-review";
 import type { AccountRef } from "../../domain/overflow";
+import { FIELD_ERROR_CLASS, FieldErrorContent } from "../form-field";
 import type { ColumnChoiceFields, StagedColumns } from "./import-form-data";
 import { columnChoicesOf } from "./reread-file";
 import { describeSplit } from "./review-text";
@@ -25,7 +31,9 @@ import { RowEditor, type ReviewDispatch, type RowLookups } from "./staged-row-ed
 import {
   canImportFile,
   countRowsToConfirm,
+  importBlockers,
   visibleRowIndexes,
+  type ImportBlocker,
   type ReviewFile,
 } from "./review-state";
 import { AssertionLinkPanel } from "./assertion-link-panel";
@@ -36,6 +44,10 @@ import { PlannedMatchesPanel } from "./planned-matches-panel";
 import { RuleProposalsPanel } from "./rule-proposals-panel";
 import { UndoImportPanel } from "./undo-import-panel";
 import { BulkEdit, ColumnRoles } from "./staged-file-tools";
+import styles from "./staged-rows.module.css";
+
+/** The zones of the card: split by a rule, never a card inside the card (DESIGN.md section 28). */
+const ZONES_CLASS = "flex flex-col gap-6 *:min-w-0";
 
 function RowsTable({
   file,
@@ -75,66 +87,62 @@ function RowsTable({
   }, [selectedShown, areAllSelected]);
 
   return (
-    // A wide table scrolls: the region takes the focus so that the keyboard can scroll it too.
+    // The filter gives the focus here when the row that had it leaves the list.
     <div
       ref={regionRef}
       role="region"
       aria-label={caption}
-      tabIndex={0}
-      className="max-h-96 overflow-auto"
+      tabIndex={-1}
+      className={`outline-none ${styles.wrap}`}
     >
       {visible.length === 0 ? (
-        <p className="p-2">{t("noRowToConfirm")}</p>
+        <p>{t("noRowToConfirm")}</p>
       ) : (
-        <table className="w-full border-collapse text-left">
-          <caption className="sr-only">{caption}</caption>
-          <thead>
-            <tr className="border-b border-border-control">
-              <th scope="col">
-                <Checkbox
-                  ref={allRef}
-                  checked={areAllSelected}
-                  aria-label={t("selectAllShown", { name: file.fileName })}
-                  onChange={(event) => onSelectAllShown(event.currentTarget.checked)}
-                />
-              </th>
-              <th scope="col" className="py-2 pr-2 text-right">
-                {t("row")}
-              </th>
-              <th scope="col">{imports("columns.date")}</th>
-              <th scope="col">{imports("columns.label")}</th>
-              <th scope="col" className="text-right">
-                {imports("columns.amount")}
-              </th>
-              <th scope="col">{t("columnType")}</th>
-              <th scope="col">{t("columnCategory")}</th>
-              <th scope="col">{t("columnPaymentMode")}</th>
-              <th scope="col">{t("columnSavingsAccount")}</th>
-              <th scope="col" className="pl-2">
-                {t("columnState")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((rowIndex) => {
-              const row = file.rows[rowIndex];
-              if (row === undefined) return null;
-              return (
-                <RowEditor
-                  key={row.line}
-                  row={row}
-                  fileIndex={fileIndex}
-                  rowIndex={rowIndex}
-                  splitText={splitTexts.get(rowIndex) ?? null}
-                  isSelected={selected.has(rowIndex)}
-                  onSelect={onSelect}
-                  lookups={lookups}
-                  dispatch={dispatch}
-                />
-              );
-            })}
-          </tbody>
-        </table>
+        // Explicit roles: a row is a grid, which takes those of a real table away.
+        <div role="table" aria-label={caption}>
+          <div role="row" className={styles.head}>
+            <div role="columnheader" className={styles.select}>
+              <Checkbox
+                ref={allRef}
+                checked={areAllSelected}
+                aria-label={t("selectAllShown", { name: file.fileName })}
+                label={<span className={styles.stacked}>{t("selectAllShownVisible")}</span>}
+                onChange={(event) => onSelectAllShown(event.currentTarget.checked)}
+              />
+            </div>
+            <div role="columnheader" className={styles.line}>
+              {t("row")}
+            </div>
+            <div role="columnheader">{imports("columns.date")}</div>
+            <div role="columnheader">{imports("columns.label")}</div>
+            <div role="columnheader" className="text-right">
+              {imports("columns.amount")}
+            </div>
+            <div role="columnheader">{t("columnType")}</div>
+            <div role="columnheader">{t("columnCategory")}</div>
+            <div role="columnheader">{t("columnPaymentMode")}</div>
+            <div role="columnheader">{t("columnSavingsAccount")}</div>
+            <div role="columnheader">{t("columnState")}</div>
+          </div>
+          {visible.map((rowIndex) => {
+            const row = file.rows[rowIndex];
+            if (row === undefined) return null;
+            return (
+              <RowEditor
+                key={row.line}
+                row={row}
+                fileIndex={fileIndex}
+                rowIndex={rowIndex}
+                currency={file.currency}
+                splitText={splitTexts.get(rowIndex) ?? null}
+                isSelected={selected.has(rowIndex)}
+                onSelect={onSelect}
+                lookups={lookups}
+                dispatch={dispatch}
+              />
+            );
+          })}
+        </div>
       )}
     </div>
   );
@@ -163,6 +171,8 @@ interface FileCardProps {
   onEntriesReplaced: (entryIds: readonly number[]) => void;
   lookups: RowLookups;
   isReading: boolean;
+  /** What is being read, as the page says it; null when nothing is. */
+  readingText: string | null;
   /** Reads the file again with other columns; resolves to whether the new rows are in. */
   onChangeColumns: (choices: ColumnChoiceFields) => Promise<boolean>;
   dispatch: ReviewDispatch;
@@ -184,16 +194,15 @@ export function FileCard({
   onEntriesReplaced,
   lookups,
   isReading,
+  readingText,
   onChangeColumns,
   dispatch,
 }: FileCardProps) {
   const t = useTranslations("imports.staged");
   const locale = useLocale();
   const headingId = useId();
-  const hintId = useId();
-  const waitId = useId();
+  const blockersId = useId();
   const rereadErrorId = useId();
-  const enteredHintId = useId();
   const undoNoteId = useId();
   const { phase, outcome, rows, columns } = file;
 
@@ -206,12 +215,6 @@ export function FileCard({
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const [isUndone, setIsUndone] = useState(false);
-  const enteredHint =
-    settled.unsettledCount > 0
-      ? t("entered.chooseFirst", { count: settled.unsettledCount })
-      : settled.isEntryChosenTwice
-        ? t("entered.chosenTwice")
-        : null;
   const regionRef = useRef<HTMLDivElement>(null);
   const visible = useMemo(() => visibleRowIndexes(rows, onlyToConfirm), [rows, onlyToConfirm]);
   // A row hidden by the filter is not reached by a change made to the selection.
@@ -292,6 +295,17 @@ export function FileCard({
     segments.some(({ direction }) => direction === "unplaced"),
   );
 
+  // The buttons of the review leave once the file is imported or cancelled: the focus goes to the title.
+  const previousPhase = useRef(phase);
+  useEffect(() => {
+    const hasChanged = previousPhase.current !== phase;
+    previousPhase.current = phase;
+    const isSettled = phase === "done" || phase === "cancelled";
+    if (hasChanged && isSettled && document.activeElement === document.body) {
+      titleRef.current?.focus();
+    }
+  }, [phase]);
+
   async function importFile() {
     if (!canImport) return;
     dispatch({ type: "setPhase", file: fileIndex, phase: "importing" });
@@ -340,14 +354,21 @@ export function FileCard({
     }
   }
 
-  const canImport = canImportFile(file, { isReading, waitFor }) && enteredHint === null;
+  const conditions = { isReading, waitFor, entered: settled };
+  const canImport = canImportFile(file, conditions);
   const isReviewing = phase === "reviewing" || phase === "importing";
+  const blockerText: Record<ImportBlocker, string | null> = {
+    reading: readingText,
+    rereadFailed: t("rereadFailed", { name: file.fileName, message: file.rereadError ?? "" }),
+    rowsToFix: t("fixFirst"),
+    enteredToChoose: t("entered.chooseFirst", { count: settled.unsettledCount }),
+    entryChosenTwice: t("entered.chosenTwice"),
+    earlierFile: t("importAfter", { name: waitFor ?? "" }),
+  };
+  const blockers = phase === "reviewing" ? importBlockers(file, conditions) : [];
   const describedBy =
     [
-      problemCount > 0 ? hintId : null,
-      waitFor === null ? null : waitId,
-      file.rereadError === null ? null : rereadErrorId,
-      enteredHint === null ? null : enteredHintId,
+      blockers.length === 0 ? null : blockersId,
       settled.replacements.length === 0 ? null : undoNoteId,
     ]
       .filter((id) => id !== null)
@@ -356,174 +377,228 @@ export function FileCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-control border border-border-control p-4"
+      className={`@container ${SURFACE_CARD_CLASS} ${styles.card}`}
     >
-      <h2 id={headingId} ref={titleRef} tabIndex={-1} className="text-title font-medium break-all">
-        {file.fileName}
-      </h2>
-
-      {file.status === "failed" ? (
-        <p role="alert" className="font-medium text-negative">
-          {file.message}
-        </p>
-      ) : null}
-
-      {file.status === "ready" && isReviewing ? (
-        <>
-          <p>
-            {t("summary", {
-              rows: rows.length,
-              newCount: rows.length - duplicateCount - problemCount,
-              duplicateCount,
-              problemCount,
-            })}
-          </p>
-          {confirmCount > 0 ? <p>{t("toConfirmCount", { count: confirmCount })}</p> : null}
-          {columns === null ? null : (
-            <ColumnRoles columns={columns} isBusy={isLocked} onChange={changeColumns} />
-          )}
-          {file.rereadError === null ? null : (
-            <div className="flex flex-col items-start gap-2">
-              <p id={rereadErrorId} role="alert" className="font-medium text-negative">
-                {t("rereadFailed", { name: file.fileName, message: file.rereadError })}
+      <div className={ZONES_CLASS}>
+        <div className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
+          <span className="grid size-8 place-items-center rounded-full border border-border-glass text-text-muted">
+            <Icon icon={FileText} size={18} />
+          </span>
+          <h2
+            id={headingId}
+            ref={titleRef}
+            tabIndex={-1}
+            className="text-title wrap-anywhere outline-none"
+          >
+            {file.fileName}
+          </h2>
+          {file.status === "ready" && isReviewing ? (
+            <>
+              <p className="col-start-2 text-text-muted">
+                {t("summary", {
+                  rows: rows.length,
+                  newCount: rows.length - duplicateCount - problemCount,
+                  duplicateCount,
+                  problemCount,
+                })}
               </p>
-              {columns === null ? null : (
+              {confirmCount > 0 ? (
+                <p className="col-start-2 text-text-muted">
+                  {t("toConfirmCount", { count: confirmCount })}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+
+        {file.status === "failed" ? <Notice tone="error">{file.message}</Notice> : null}
+
+        {file.status === "ready" && isReviewing ? (
+          <div
+            className={`${ZONES_CLASS} [&>*+*]:border-t [&>*+*]:border-divider [&>*+*]:pt-6 [&>details]:-mt-3 [&>details+*]:-mt-3`}
+          >
+            {columns === null ? null : (
+              <ColumnRoles columns={columns} isBusy={isLocked} onChange={changeColumns} />
+            )}
+            {file.rereadError === null ? null : (
+              <div className="flex flex-col items-start gap-4">
+                {/* Not an alert: the notice above the import button announces the same sentence. */}
+                <p id={rereadErrorId} className={FIELD_ERROR_CLASS}>
+                  <FieldErrorContent message={blockerText.rereadFailed ?? ""} />
+                </p>
+                {columns === null ? null : (
+                  <Button
+                    ref={rereadButtonRef}
+                    type="button"
+                    variant="secondary"
+                    disabled={isLocked}
+                    aria-describedby={rereadErrorId}
+                    onClick={() => rereadFileAgain(columns)}
+                  >
+                    {t("rereadFile")}
+                  </Button>
+                )}
+              </div>
+            )}
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <Checkbox
+                  checked={onlyToConfirm}
+                  onChange={(event) => setOnlyToConfirm(event.currentTarget.checked)}
+                  label={t("filterToConfirm", { count: confirmCount })}
+                />
+                <div
+                  role="status"
+                  className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-muted"
+                >
+                  <p>{t("selectedCount", { count: selectedShown.length })}</p>
+                  <p>{t("showing", { shown: visible.length, total: rows.length })}</p>
+                  {bulkMessage === null ? null : <p className="text-text">{bulkMessage}</p>}
+                  {file.lastReread === null ? null : (
+                    <p>{t("rereadDone", { ...file.lastReread })}</p>
+                  )}
+                </div>
+              </div>
+              <BulkEdit
+                lookups={lookups}
+                selectedCount={selectedShown.length}
+                isBusy={isLocked}
+                onApply={applyToSelection}
+              />
+            </div>
+            {plan.isChainLooping || hasUnplaced ? (
+              <div className="flex flex-col gap-3">
+                {plan.isChainLooping ? <Notice>{t("issues.overflowChainCycle")}</Notice> : null}
+                {hasUnplaced ? <Notice>{t("unplacedNote")}</Notice> : null}
+              </div>
+            ) : null}
+            <RowsTable
+              file={file}
+              fileIndex={fileIndex}
+              visible={visible}
+              selected={selected}
+              onSelect={selectRow}
+              onSelectAllShown={selectAllShown}
+              splitTexts={splitTexts}
+              lookups={lookups}
+              dispatch={dispatch}
+              regionRef={regionRef}
+            />
+            {assertionLinks === null ? null : (
+              <AssertionLinkPanel
+                links={assertionLinks}
+                fileName={file.fileName}
+                currency={file.currency}
+                accountNames={accountNames}
+              />
+            )}
+            {enteredMatches.length === 0 ? null : (
+              <EnteredPaymentsPanel
+                matches={enteredMatches}
+                rows={rows}
+                currency={file.currency}
+                settled={settled}
+                isBusy={isLocked}
+                onChoose={onChooseEntered}
+                undoNoteId={undoNoteId}
+              />
+            )}
+            <div className="flex flex-col gap-4">
+              <div id={blockersId} aria-live="polite" className="flex flex-col gap-3 empty:-mb-4">
+                {blockers.map((blocker) =>
+                  blockerText[blocker] === null ? null : (
+                    <Notice key={blocker}>{blockerText[blocker]}</Notice>
+                  ),
+                )}
+              </div>
+              <div className="flex flex-wrap gap-3">
                 <Button
-                  ref={rereadButtonRef}
+                  type="button"
+                  // One primary per screen: the next file to import.
+                  variant={waitFor === null ? "primary" : "secondary"}
+                  onClick={importFile}
+                  blocked={!canImport}
+                  pending={phase === "importing"}
+                  aria-describedby={describedBy}
+                  className={WRAPPING_LABEL_CLASS}
+                >
+                  {t("importFile")}
+                </Button>
+                <Button
                   type="button"
                   variant="secondary"
-                  disabled={isLocked}
-                  aria-describedby={rereadErrorId}
-                  onClick={() => rereadFileAgain(columns)}
+                  onClick={() =>
+                    dispatch({ type: "setPhase", file: fileIndex, phase: "cancelled" })
+                  }
+                  disabled={phase === "importing" || isReading}
+                  className={WRAPPING_LABEL_CLASS}
                 >
-                  {t("rereadFile")}
+                  {t("cancelFile")}
                 </Button>
-              )}
+              </div>
             </div>
-          )}
-          <Checkbox
-            checked={onlyToConfirm}
-            onChange={(event) => setOnlyToConfirm(event.currentTarget.checked)}
-            label={t("filterToConfirm", { count: confirmCount })}
-          />
-          <BulkEdit
-            lookups={lookups}
-            selectedCount={selectedShown.length}
-            isBusy={isLocked}
-            onApply={applyToSelection}
-          />
-          <div role="status" className="flex flex-col gap-1">
-            <p>{t("selectedCount", { count: selectedShown.length })}</p>
-            <p>{t("showing", { shown: visible.length, total: rows.length })}</p>
-            {bulkMessage === null ? null : <p className="font-medium">{bulkMessage}</p>}
-            {file.lastReread === null ? null : <p>{t("rereadDone", { ...file.lastReread })}</p>}
           </div>
-          {plan.isChainLooping ? <p>{t("issues.overflowChainCycle")}</p> : null}
-          {hasUnplaced ? <p>{t("unplacedNote")}</p> : null}
-          <RowsTable
-            file={file}
-            fileIndex={fileIndex}
-            visible={visible}
-            selected={selected}
-            onSelect={selectRow}
-            onSelectAllShown={selectAllShown}
-            splitTexts={splitTexts}
-            lookups={lookups}
-            dispatch={dispatch}
-            regionRef={regionRef}
-          />
-          {assertionLinks === null ? null : (
-            <AssertionLinkPanel
-              links={assertionLinks}
-              fileName={file.fileName}
-              currency={file.currency}
-              accountNames={accountNames}
-            />
-          )}
-          {enteredMatches.length === 0 ? null : (
-            <EnteredPaymentsPanel
-              matches={enteredMatches}
-              rows={rows}
-              currency={file.currency}
-              settled={settled}
-              isBusy={isLocked}
-              onChoose={onChooseEntered}
-              undoNoteId={undoNoteId}
-            />
-          )}
-          {problemCount > 0 ? <p id={hintId}>{t("fixFirst")}</p> : null}
-          <div role="status">
-            {enteredHint === null ? null : <p id={enteredHintId}>{enteredHint}</p>}
-          </div>
-          {waitFor === null ? null : <p id={waitId}>{t("importAfter", { name: waitFor })}</p>}
-          <div className="flex flex-wrap gap-3">
-            <Button
-              type="button"
-              onClick={importFile}
-              disabled={!canImport}
-              aria-describedby={describedBy}
-            >
-              {t("importFile")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => dispatch({ type: "setPhase", file: fileIndex, phase: "cancelled" })}
-              disabled={phase === "importing" || isReading}
-            >
-              {t("cancelFile")}
-            </Button>
-          </div>
-        </>
-      ) : null}
-
-      <div role="status" className="flex flex-col gap-2">
-        {phase === "cancelled" ? <p>{t("cancelled")}</p> : null}
-        {outcome === null || isUndone ? null : (
-          <>
-            <p className="font-medium">{outcome.message}</p>
-            {outcome.issues.length > 0 ? (
-              <ul className="list-disc pl-6">
-                {outcome.issues.map((issue, position) => (
-                  <li key={position}>{issue.message}</li>
-                ))}
-              </ul>
-            ) : null}
-            {outcome.warnings.length > 0 ? (
-              <ul className="flex flex-col gap-2">
-                {outcome.warnings.map((warning) => (
-                  <li key={warning}>
-                    <Notice>{warning}</Notice>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
-        )}
-        {phase === "done" && !isUndone ? (
-          <Link href="/categories" className="self-start underline">
-            {t("toCategorize")}
-          </Link>
         ) : null}
-      </div>
 
-      {phase === "done" && outcome?.batchId != null && outcome.endDate !== null ? (
-        <>
-          {isUndone ? null : (
+        <div role="status" className="flex flex-col gap-3 empty:-mt-6">
+          {phase === "cancelled" ? <p>{t("cancelled")}</p> : null}
+          {outcome === null || isUndone ? null : (
             <>
-              <BalanceCheckPanel batchId={outcome.batchId} endDate={outcome.endDate} />
-              <PlannedMatchesPanel batchId={outcome.batchId} currency={file.currency} />
-              <RuleProposalsPanel batchId={outcome.batchId} />
+              <p className="flex items-start gap-3 font-medium">
+                {phase === "done" ? (
+                  <span className="mt-px shrink-0">
+                    <Icon icon={CheckCircle} />
+                  </span>
+                ) : null}
+                {outcome.message}
+              </p>
+              {outcome.issues.length > 0 ? (
+                <ul className="list-disc pl-6">
+                  {outcome.issues.map((issue, position) => (
+                    <li key={position}>
+                      <TextWithAmounts text={issue.message} currency={file.currency} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {outcome.warnings.length > 0 ? (
+                <ul className="flex flex-col gap-3">
+                  {outcome.warnings.map((warning) => (
+                    <li key={warning}>
+                      <Notice>
+                        <TextWithAmounts text={warning} currency={file.currency} />
+                      </Notice>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </>
           )}
-          <UndoImportPanel
-            batchId={outcome.batchId}
-            fileName={file.fileName}
-            replacedCount={outcome.replacedCount}
-            onUndone={() => setIsUndone(true)}
-          />
-        </>
-      ) : null}
+          {phase === "done" && !isUndone ? (
+            <Link href="/categories" className={`${buttonClass("link")} self-start`}>
+              {t("toCategorize")}
+            </Link>
+          ) : null}
+        </div>
+
+        {phase === "done" && outcome?.batchId != null && outcome.endDate !== null ? (
+          <div className={`${ZONES_CLASS} *:border-t *:border-divider *:pt-6`}>
+            {isUndone ? null : (
+              <>
+                <BalanceCheckPanel batchId={outcome.batchId} endDate={outcome.endDate} />
+                <PlannedMatchesPanel batchId={outcome.batchId} currency={file.currency} />
+                <RuleProposalsPanel batchId={outcome.batchId} />
+              </>
+            )}
+            <UndoImportPanel
+              batchId={outcome.batchId}
+              fileName={file.fileName}
+              replacedCount={outcome.replacedCount}
+              onUndone={() => setIsUndone(true)}
+            />
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

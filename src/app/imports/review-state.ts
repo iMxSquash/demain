@@ -15,6 +15,7 @@ import {
 } from "../../domain/import-review";
 import { orderFilesByDate } from "../../domain/import-savings";
 import type { ReportedImportIssue } from "./describe-issues";
+import type { SettledEnteredChoices } from "./entered-payments";
 import type { StagedFile, StagedRowView } from "./import-form-data";
 
 /** The id a select holds; the empty option means no choice. */
@@ -244,18 +245,37 @@ export function countRowsToConfirm(rows: readonly ReviewRow[]): number {
   return rows.filter((row) => row.needsConfirmation).length;
 }
 
-/** Whether the file may be imported now: nothing to fix, nothing to wait for, no failed reading. */
-export function canImportFile(
+/** Why a file cannot be imported yet: one reason per choice or event it waits for. */
+export type ImportBlocker =
+  "reading" | "rereadFailed" | "rowsToFix" | "enteredToChoose" | "entryChosenTwice" | "earlierFile";
+
+interface ImportConditions {
+  isReading: boolean;
+  /** Name of the earlier file to import or cancel first. */
+  waitFor: string | null;
+  /** The choices about the entries marked as paid. */
+  entered?: Pick<SettledEnteredChoices, "unsettledCount" | "isEntryChosenTwice">;
+}
+
+/** The reasons that hold the import of a file, in the order they are told. */
+export function importBlockers(
   file: ReviewFile,
-  { isReading, waitFor }: { isReading: boolean; waitFor: string | null },
-): boolean {
-  return (
-    file.phase === "reviewing" &&
-    !isReading &&
-    waitFor === null &&
-    file.rereadError === null &&
-    file.rows.every((row) => row.problem === null)
-  );
+  { isReading, waitFor, entered }: ImportConditions,
+): ImportBlocker[] {
+  const blockers: [ImportBlocker, boolean][] = [
+    ["reading", isReading],
+    ["rereadFailed", file.rereadError !== null],
+    ["rowsToFix", file.rows.some((row) => row.problem !== null)],
+    ["enteredToChoose", (entered?.unsettledCount ?? 0) > 0],
+    ["entryChosenTwice", entered?.unsettledCount === 0 && entered.isEntryChosenTwice],
+    ["earlierFile", waitFor !== null],
+  ];
+  return blockers.flatMap(([blocker, holds]) => (holds ? [blocker] : []));
+}
+
+/** Whether the file may be imported now: in review, and nothing holds it. */
+export function canImportFile(file: ReviewFile, conditions: ImportConditions): boolean {
+  return file.phase === "reviewing" && importBlockers(file, conditions).length === 0;
 }
 
 /** Positions of the rows the table shows: all of them, or only those to confirm. */

@@ -9,9 +9,11 @@ import {
   formatAmount,
   formatDisplayAmount,
   formatEditableAmount,
+  isAmountText,
   MoneyParseError,
   parseAmount,
   splitAmount,
+  splitAmountsInText,
 } from "../../src/domain/money";
 
 describe("divideRound", () => {
@@ -445,5 +447,53 @@ describe("formatDisplayAmount", () => {
 
   it("leaves a positive balance without sign", () => {
     expect(formatDisplayAmount(231_842, "EUR", "en")).toBe("€2,318.42");
+  });
+});
+
+describe("splitAmountsInText", () => {
+  const amountsOf = (text: string, currency: string, locale: string) =>
+    splitAmountsInText(text, currency, locale)
+      .filter((run) => run.isAmount)
+      .map((run) => run.text);
+
+  it("cuts an English sentence around its amounts and keeps every character", () => {
+    const text = "€1,100.00 to Account 2, -€50.00 fits nowhere";
+    const runs = splitAmountsInText(text, "EUR", "en");
+
+    expect(runs).toEqual([
+      { text: "€1,100.00", isAmount: true },
+      { text: " to Account 2, ", isAmount: false },
+      { text: "-€50.00", isAmount: true },
+      { text: " fits nowhere", isAmount: false },
+    ]);
+  });
+
+  it("finds the amounts formatted in French, spaces included", () => {
+    const amount = formatAmount(-114_388, "EUR", "fr");
+
+    expect(amountsOf(`${amount} vers le compte Livret`, "EUR", "fr")).toEqual([amount]);
+  });
+
+  it("finds a currency whose symbol is a regular expression character or a code", () => {
+    expect(amountsOf("Over by $12.50.", "USD", "en")).toEqual(["$12.50"]);
+    expect(amountsOf(`Over by ${formatAmount(1_250, "CHF", "en")}.`, "CHF", "en")).toEqual([
+      formatAmount(1_250, "CHF", "en"),
+    ]);
+  });
+
+  it("leaves a text without amount in one run", () => {
+    expect(splitAmountsInText("SHOP (2026-03-02)", "EUR", "en")).toEqual([
+      { text: "SHOP (2026-03-02)", isAmount: false },
+    ]);
+  });
+});
+
+describe("isAmountText", () => {
+  it.each(["-4,80", "2.100,00", "1 234,56", "1,143.88"])("reads %s as an amount", (text) => {
+    expect(isAmountText(text, "EUR")).toBe(true);
+  });
+
+  it.each(["03/04", "15/01/2026", "BOULANGERIE", "Montant", ""])("leaves %j alone", (text) => {
+    expect(isAmountText(text, "EUR")).toBe(false);
   });
 });

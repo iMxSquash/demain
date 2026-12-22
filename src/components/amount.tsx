@@ -1,6 +1,9 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { createContext, useContext, type ReactNode } from "react";
+
+import { splitAmountsInText } from "../domain/money";
 
 // Shown by default: a render without the provider (tests, isolated views) shows the amounts.
 const AmountsHiddenContext = createContext(false);
@@ -28,5 +31,13 @@ export function Amount({ children }: { children: ReactNode }) {
     >
       {children}
     </span>
+  );
+}
+
+/** A sentence already written with its amounts, such as one from the server: each goes through `Amount`. */
+export function TextWithAmounts({ text, currency }: { text: string; currency: string }) {
+  const locale = useLocale();
+  return splitAmountsInText(text, currency, locale).map((run, index) =>
+    run.isAmount ? <Amount key={index}>{run.text}</Amount> : run.text,
   );
 }

@@ -5,13 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
 import { EntitySelect } from "../entity-select";
+import { Amount } from "../../components/amount";
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
+import { DataTable } from "../../components/data-display";
 import { FileInput } from "../../components/file-input";
+import { Notice } from "../../components/notice";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../../domain/import-csv";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { isAmountText } from "../../domain/money";
+import { CONTROL_CLASS, FormField, FormRow } from "../form-field";
 import { readMappingAction } from "./actions";
 import {
   AMOUNT_KINDS,
@@ -25,6 +29,8 @@ import type { MappingsBySource } from "./stage-sources";
 import { useStaging } from "./use-staging";
 import { Select } from "../../components/select";
 
+// Only tells which raw cells to hide with the amounts: any currency with two decimals reads the same.
+const RAW_CURRENCY = "EUR";
 const DELIMITER_KEY = { ";": "semicolon", ",": "comma", "\t": "tab" } as const;
 
 type ColumnField = "dateColumn" | "labelColumn" | "amountColumn" | "debitColumn" | "creditColumn";
@@ -75,68 +81,67 @@ function MappingFieldset({ fields }: { fields: MappingFields }) {
   const t = useTranslations("imports");
 
   return (
-    <fieldset className="flex flex-col gap-5">
-      <legend className="text-title font-medium">{t("mappingHeading")}</legend>
-      <p>{t("mappingHint")}</p>
+    <fieldset>
+      <legend className="mb-2 text-title">{t("mappingHeading")}</legend>
+      <p className="mb-5 max-w-[60ch] text-text-muted">{t("mappingHint")}</p>
       <input type="hidden" name="mappingPresent" value="1" />
-      <ChoiceSelect
-        name="delimiter"
-        values={CSV_DELIMITERS}
-        defaultValue={fields.delimiter}
-        optionLabel={(value) => t(`delimiters.${DELIMITER_KEY[value]}`)}
-      />
-      <Checkbox name="hasHeader" defaultChecked={fields.hasHeader} label={t("hasHeader")} />
-      <ColumnInput name="dateColumn" fields={fields} />
-      <ChoiceSelect
-        name="dateFormat"
-        values={CSV_DATE_FORMATS}
-        defaultValue={fields.dateFormat}
-        optionLabel={(value) => t(`dateFormats.${value}`)}
-      />
-      <ColumnInput name="labelColumn" fields={fields} />
-      <ChoiceSelect
-        name="amountKind"
-        values={AMOUNT_KINDS}
-        defaultValue={fields.amountKind}
-        optionLabel={(value) => t(`amountKinds.${value}`)}
-      />
-      <ColumnInput name="amountColumn" fields={fields} />
-      <ColumnInput name="debitColumn" fields={fields} />
-      <ColumnInput name="creditColumn" fields={fields} />
+      <FormRow>
+        <ChoiceSelect
+          name="delimiter"
+          values={CSV_DELIMITERS}
+          defaultValue={fields.delimiter}
+          optionLabel={(value) => t(`delimiters.${DELIMITER_KEY[value]}`)}
+        />
+        <Checkbox name="hasHeader" defaultChecked={fields.hasHeader} label={t("hasHeader")} />
+        <ColumnInput name="dateColumn" fields={fields} />
+        <ChoiceSelect
+          name="dateFormat"
+          values={CSV_DATE_FORMATS}
+          defaultValue={fields.dateFormat}
+          optionLabel={(value) => t(`dateFormats.${value}`)}
+        />
+        <ColumnInput name="labelColumn" fields={fields} />
+        <ChoiceSelect
+          name="amountKind"
+          values={AMOUNT_KINDS}
+          defaultValue={fields.amountKind}
+          optionLabel={(value) => t(`amountKinds.${value}`)}
+        />
+        <ColumnInput name="amountColumn" fields={fields} />
+        <ColumnInput name="debitColumn" fields={fields} />
+        <ColumnInput name="creditColumn" fields={fields} />
+      </FormRow>
     </fieldset>
   );
 }
 
-function RawRows({ rows }: { rows: string[][] }) {
+function RawRows({ rows, currency }: { rows: string[][]; currency: string }) {
   const t = useTranslations("imports");
   const width = Math.max(...rows.map((row) => row.length));
 
   return (
-    <div className="overflow-x-auto">
-      <table className="border-collapse text-left">
-        <caption className="pb-2 text-left font-medium">{t("rawHeading")}</caption>
-        <thead>
-          <tr className="border-b border-border-control">
-            {Array.from({ length: width }, (_, index) => (
-              <th key={index} scope="col" className="py-2 pr-4">
-                {t("rawColumn", { number: index + 1 })}
-              </th>
+    <DataTable caption={t("rawHeading")}>
+      <thead>
+        <tr>
+          {Array.from({ length: width }, (_, index) => (
+            <th key={index} scope="col">
+              {t("rawColumn", { number: index + 1 })}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((cell, cellIndex) => (
+              <td key={cellIndex} className="text-text-muted">
+                {isAmountText(cell, currency) ? <Amount>{cell}</Amount> : cell}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={rowIndex} className="border-b border-divider">
-              {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="py-2 pr-4">
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </DataTable>
   );
 }
 
@@ -150,7 +155,6 @@ export function ImportForm({
   enteredPayments: EnteredPaymentEntry[];
 }) {
   const t = useTranslations("imports");
-  const common = useTranslations("common");
   const [state, setState] = useState<ImportFormState | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -223,55 +227,52 @@ export function ImportForm({
   const discardMapping = () => setState(null);
 
   return (
-    <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-5" noValidate>
-      <FormField id="accountId" label={t("accountLabel")}>
-        <EntitySelect
-          id="accountId"
-          name="accountId"
-          onChange={discardMapping}
-          options={accounts}
-          placeholder={t("chooseAccount")}
-        />
-      </FormField>
-      <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
-        <FileInput
-          id="file"
-          name="file"
-          multiple
-          accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx"
-          onChange={discardMapping}
-        />
-      </FormField>
+    <form onSubmit={handleSubmit} className="@container flex flex-col gap-5" noValidate>
+      <FormRow>
+        <FormField id="accountId" label={t("accountLabel")}>
+          <EntitySelect
+            id="accountId"
+            name="accountId"
+            onChange={discardMapping}
+            options={accounts}
+            placeholder={t("chooseAccount")}
+          />
+        </FormField>
+        <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
+          <FileInput
+            id="file"
+            name="file"
+            multiple
+            accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx"
+            onChange={discardMapping}
+          />
+        </FormField>
+      </FormRow>
 
       {state !== null && state.mapping !== null ? (
-        <>
-          {state.rawRows.length > 0 ? <RawRows rows={state.rawRows} /> : null}
+        <div className="flex min-w-0 flex-col gap-6 border-t border-divider pt-6">
+          {state.rawRows.length > 0 ? (
+            <RawRows rows={state.rawRows} currency={RAW_CURRENCY} />
+          ) : null}
           <MappingFieldset key={JSON.stringify(state.mapping)} fields={state.mapping} />
-        </>
+        </div>
       ) : null}
 
-      <div aria-live="polite" className="flex flex-col gap-4">
+      <div aria-live="polite" className="flex flex-col gap-3 empty:-mt-5">
         {staging === null ? null : (
-          <p role="status" className="font-medium">
+          <p role="status" className="text-caption text-text-muted">
             {t("staged.reading", { ...staging })}
           </p>
         )}
         {state === null ? null : (
-          <p
-            role={state.status === "error" ? "alert" : "status"}
-            className={state.status === "error" ? "font-medium text-negative" : "font-medium"}
-          >
-            {state.status === "error" ? common("error", { message: state.message }) : state.message}
-          </p>
+          <Notice tone={state.status === "error" ? "error" : "warning"}>{state.message}</Notice>
         )}
       </div>
 
       <div className="flex flex-wrap gap-3">
         <Button
           type="submit"
-          variant="secondary"
-          disabled={staging !== null}
-          pending={isPending}
+          pending={isPending || staging !== null}
           pendingLabel={t("previewSubmitPending")}
         >
           {t("previewSubmit")}

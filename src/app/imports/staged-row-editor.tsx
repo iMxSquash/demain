@@ -1,11 +1,15 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { Warning } from "@phosphor-icons/react/ssr";
+import { useLocale, useTranslations } from "next-intl";
 import { memo, useId, useState, type ActionDispatch, type ChangeEvent } from "react";
 
+import { TextWithAmounts } from "../../components/amount";
 import { Checkbox } from "../../components/checkbox";
+import { Pill } from "../../components/data-display";
+import { Icon } from "../../components/icon";
+import { isCalendarDate } from "../../domain/account";
 import {
-  BALANCE_SIDES,
   composeSignedAmountText,
   containsTypedSign,
   splitSignedAmountText,
@@ -15,6 +19,14 @@ import type { RowProblem } from "../../domain/import-draft";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import type { RowDetails } from "../../domain/import-draft";
 import { PAYMENT_MODES } from "../../domain/transaction";
+import { formatCalendarDate } from "../../i18n/dates";
+import { SideSegments } from "../balance-side-field";
+import {
+  AMOUNT_CONTROL_CLASS,
+  CONTROL_CLASS,
+  FIELD_ERROR_CLASS,
+  FieldErrorContent,
+} from "../form-field";
 import type { ImportCategoryOption } from "./import-form-data";
 import { describeConfirmReasons } from "./review-text";
 import {
@@ -25,6 +37,7 @@ import {
 } from "./review-state";
 import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
+import styles from "./staged-rows.module.css";
 
 type InvalidField = EditableField | "type" | "savingsAccountId";
 
@@ -35,10 +48,6 @@ const FIELD_OF_PROBLEM: Record<RowProblem, InvalidField> = {
   amountZero: "amount",
   savingsAccountRequired: "savingsAccountId",
 };
-
-// The border is always there, transparent, so that the cell looks like text until it is pointed at or focused.
-const CELL_CLASS =
-  "min-h-11 w-full rounded-control border border-transparent bg-transparent px-2 hover:border-text focus-visible:border-text aria-[invalid=true]:border-2 aria-[invalid=true]:border-negative";
 
 interface SavingsAccountOption {
   id: number;
@@ -60,6 +69,8 @@ interface RowEditorProps {
   row: ReviewRow;
   fileIndex: number;
   rowIndex: number;
+  /** The currency of the file. */
+  currency: string;
   /** The split of a savings row, already written; null for any other row. */
   splitText: string | null;
   isSelected: boolean;
@@ -74,6 +85,7 @@ export const RowEditor = memo(function RowEditor({
   row,
   fileIndex,
   rowIndex,
+  currency,
   splitText,
   isSelected,
   onSelect,
@@ -84,7 +96,7 @@ export const RowEditor = memo(function RowEditor({
   const imports = useTranslations("imports");
   const modes = useTranslations("transactions.paymentModes");
   const feedback = useTranslations("feedback");
-  const sides = useTranslations("common.balanceSide");
+  const locale = useLocale();
   const problemId = useId();
   const signNoticeId = useId();
   const [isSignRefused, setIsSignRefused] = useState(false);
@@ -114,7 +126,7 @@ export const RowEditor = memo(function RowEditor({
   const textCell = (field: EditableField, column: string) => ({
     ...control(field, column),
     value: row.draft[field],
-    className: CELL_CLASS,
+    className: CONTROL_CLASS,
     onChange: editDraft(field),
   });
 
@@ -142,29 +154,37 @@ export const RowEditor = memo(function RowEditor({
       ? t("chooseSavingsAccount")
       : t("sameAsFile", { name: lookups.defaultSavingsName });
 
+  const dateCell = t("cellLabel", { column: imports("columns.date"), line: row.line });
+  // The button shows the date: its name must hold it too (WCAG 2.5.3).
+  const dateLabel = isCalendarDate(row.draft.date)
+    ? `${dateCell}, ${formatCalendarDate(row.draft.date, locale)}`
+    : dateCell;
+
   return (
-    <tr className="border-b border-divider align-top">
-      <td>
+    <div role="row" className={styles.row}>
+      <div role="cell" className={styles.select}>
         <Checkbox
           checked={isSelected}
           aria-label={t("selectRow", { line: row.line })}
           onChange={(event) => onSelect(rowIndex, event.currentTarget.checked)}
         />
-      </td>
-      <th scope="row" className="py-2 pr-2 text-right font-regular tabular-nums">
+      </div>
+      <div role="rowheader" className={styles.line}>
+        <span className={styles.stacked}>{t("row")} </span>
         {row.line}
-      </th>
-      <td className="min-w-40">
+      </div>
+      <div role="cell" className={styles.date} data-label={imports("columns.date")}>
         <DatePicker
           {...control("date", imports("columns.date"))}
+          aria-label={dateLabel}
           value={row.draft.date}
           onChange={editDraft("date")}
         />
-      </td>
-      <td className="min-w-56">
+      </div>
+      <div role="cell" className={styles.label} data-label={imports("columns.label")}>
         <input type="text" {...textCell("label", imports("columns.label"))} />
-      </td>
-      <td className="min-w-32">
+      </div>
+      <div role="cell" className={styles.amount} data-label={imports("columns.amount")}>
         <input
           type="text"
           inputMode="decimal"
@@ -186,34 +206,28 @@ export const RowEditor = memo(function RowEditor({
             setIsSignRefused(false);
             dispatch({ type: "settleAmount", file: fileIndex, row: rowIndex });
           }}
-          className={`${CELL_CLASS} text-right tabular-nums`}
+          className={AMOUNT_CONTROL_CLASS}
         />
         {isSignRefused ? (
-          <p id={signNoticeId} role="status" className="text-caption">
+          <p id={signNoticeId} role="status" className="mt-1.5 text-caption">
             {feedback("amountUnsigned")}
           </p>
         ) : null}
         {isSavings ? (
-          <fieldset className="mt-1">
+          <fieldset className="mt-1.5">
             <legend className="sr-only">{t("amountSide", { line: row.line })}</legend>
-            <div className="segmented [--n:2]">
-              {BALANCE_SIDES.map((candidate) => (
-                <label key={candidate}>
-                  <input
-                    type="radio"
-                    name={`amount-side-${fileIndex}-${rowIndex}`}
-                    value={candidate}
-                    checked={candidate === amountSide}
-                    onChange={() => editAmount(magnitude, candidate)}
-                  />
-                  {sides(candidate)}
-                </label>
-              ))}
-            </div>
+            <SideSegments
+              name={`amount-side-${fileIndex}-${rowIndex}`}
+              className={styles.sign}
+              inputProps={(side) => ({
+                checked: side === amountSide,
+                onChange: () => editAmount(magnitude, side),
+              })}
+            />
           </fieldset>
         ) : null}
-      </td>
-      <td className="min-w-36">
+      </div>
+      <div role="cell" className={styles.type} data-label={t("columnType")}>
         <Select
           {...control("type", t("columnType"))}
           value={details.type}
@@ -230,10 +244,14 @@ export const RowEditor = memo(function RowEditor({
             </option>
           ))}
         </Select>
-      </td>
-      <td className="min-w-44">
+      </div>
+      <div
+        role="cell"
+        className={styles.category}
+        data-label={isSavings ? undefined : t("columnCategory")}
+      >
         {isSavings ? (
-          t("notApplicable")
+          <span className={styles.notApplicable}>{t("notApplicable")}</span>
         ) : (
           <Select
             aria-label={t("cellLabel", {
@@ -253,8 +271,8 @@ export const RowEditor = memo(function RowEditor({
             ))}
           </Select>
         )}
-      </td>
-      <td className="min-w-40">
+      </div>
+      <div role="cell" className={styles.mode} data-label={t("columnPaymentMode")}>
         <Select
           aria-label={t("cellLabel", {
             column: t("columnPaymentMode"),
@@ -274,8 +292,12 @@ export const RowEditor = memo(function RowEditor({
             </option>
           ))}
         </Select>
-      </td>
-      <td className="min-w-48">
+      </div>
+      <div
+        role="cell"
+        className={styles.savings}
+        data-label={isSavings ? t("columnSavingsAccount") : undefined}
+      >
         {isSavings ? (
           <Select
             {...control("savingsAccountId", t("columnSavingsAccount"))}
@@ -294,26 +316,38 @@ export const RowEditor = memo(function RowEditor({
             ))}
           </Select>
         ) : (
-          t("notApplicable")
+          <span className={styles.notApplicable}>{t("notApplicable")}</span>
         )}
-      </td>
-      <td className="min-w-56 py-2 pl-2">
+      </div>
+      <div role="cell" className={`flex flex-col items-start gap-1.5 text-caption ${styles.state}`}>
         {problemText === null ? (
-          <p>{row.isDuplicate ? t("stateDuplicate") : t("stateNew")}</p>
+          <Pill tone={row.isDuplicate ? "muted" : "neutral"}>
+            {row.isDuplicate ? t("stateDuplicate") : t("stateNew")}
+          </Pill>
         ) : (
-          <p id={problemId} className="font-medium">
-            {problemText}
+          <p id={problemId} className={FIELD_ERROR_CLASS}>
+            <FieldErrorContent message={problemText} />
           </p>
         )}
         {row.needsConfirmation ? (
-          <p>
-            {t("toConfirm", {
-              reasons: describeConfirmReasons(row.confirmReasons, t),
-            })}
+          <p className="flex items-start gap-1.5 text-text-muted">
+            <span className="mt-px shrink-0 text-warning">
+              <Icon icon={Warning} size={16} />
+            </span>
+            <span className="min-w-0">
+              {t.rich("toConfirm", {
+                reasons: describeConfirmReasons(row.confirmReasons, t),
+                strong: (chunks) => <strong className="font-medium text-warning">{chunks}</strong>,
+              })}
+            </span>
           </p>
         ) : null}
-        {splitText === null ? null : <p>{t("splitLabel", { parts: splitText })}</p>}
-      </td>
-    </tr>
+        {splitText === null ? null : (
+          <p className="text-text-muted">
+            <TextWithAmounts text={t("splitLabel", { parts: splitText })} currency={currency} />
+          </p>
+        )}
+      </div>
+    </div>
   );
 });

@@ -57,10 +57,7 @@ export function BalanceCheckPanel({ batchId, endDate }: { batchId: number; endDa
   const isError = result?.status === "error";
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col items-start gap-2 border-t border-border-control pt-3"
-    >
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-2">
       <h3 id={headingId} className="font-medium">
         {t("heading")}
       </h3>

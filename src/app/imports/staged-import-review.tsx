@@ -64,6 +64,8 @@ interface ReviewBodyProps {
   /** The entries marked as paid when the files were read: a bank row may replace one. */
   enteredPayments: readonly EnteredPaymentEntry[];
   isReading: boolean;
+  /** Translated progress while the files are read again; null otherwise. */
+  readingText: string | null;
   accountSelectRef: RefObject<SelectHandle | null>;
   onAccountChange: (accountId: number) => void;
   /** What the user chose for the accounts whose surplus has nowhere to go: kept until a file is imported. */
@@ -87,6 +89,7 @@ function ReviewBody({
   assertionSnapshot,
   enteredPayments,
   isReading,
+  readingText,
   accountSelectRef,
   onAccountChange,
   overflowChoices,
@@ -259,6 +262,15 @@ function ReviewBody({
   const [restaging, setRestaging] = useState<number | null>(null);
   const isBusy = isReading || restaging !== null || phases.includes("importing");
 
+  const restagedText =
+    restaging === null
+      ? null
+      : t("reading", {
+          current: restaging + 1,
+          total: state.files.length,
+          name: state.files[restaging]?.fileName ?? "",
+        });
+
   // Resolves to false when the file could not be read again: it then keeps its
   // rows, says why, and is not imported until a reading succeeds.
   async function restageFile(fileIndex: number, choices: ColumnChoiceFields): Promise<boolean> {
@@ -385,6 +397,7 @@ function ReviewBody({
             }
             lookups={lookups}
             isReading={isBusy}
+            readingText={readingText ?? restagedText}
             onChangeColumns={(choices) => restageFile(index, choices)}
             dispatch={dispatch}
           />
@@ -400,10 +413,7 @@ function ReviewBody({
   );
 }
 
-interface StagedImportReviewProps extends Omit<ReviewBodyProps, "isReading" | "accountSelectRef"> {
-  /** Translated progress while the files are read again; null otherwise. */
-  readingText: string | null;
-}
+type StagedImportReviewProps = Omit<ReviewBodyProps, "isReading" | "accountSelectRef">;
 
 /**
  * The files of an import, one card each, on a page of their own. Nothing is
@@ -441,6 +451,7 @@ export function StagedImportReview({
         {...body}
         batch={batch}
         isReading={isReading}
+        readingText={readingText}
         accountSelectRef={accountSelectRef}
         onAccountChange={(accountId) => {
           accountChangedAtBatch.current = batch;
