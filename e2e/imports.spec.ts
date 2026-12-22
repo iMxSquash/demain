@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
 import {
   addAccount,
@@ -16,15 +15,13 @@ import {
   colouredAmounts,
   expectAllAmountsBlurred,
   expectNoHorizontalScroll,
+  expectSoundAtEveryWidth,
   near,
   nestedCards,
   primaryActions,
   requireBox,
   stylesOf,
 } from "./layout";
-
-const WIDTHS = [375, 768, 1024, 1440];
-const SCHEMES = ["light", "dark"] as const;
 
 const main = (page: Page) => page.getByRole("main");
 const fileCard = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
@@ -35,21 +32,6 @@ const csvFile = (name: string, lines: string[]) => ({
 });
 
 const setWidth = (page: Page, width: number) => page.setViewportSize({ width, height: 900 });
-
-async function expectSoundAtEveryWidth(page: Page, label: string) {
-  for (const scheme of SCHEMES) {
-    // No page fade: axe blends the colours of a page that is still fading in.
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    for (const width of WIDTHS) {
-      await setWidth(page, width);
-      await expectNoHorizontalScroll(page, width);
-      // The refresh of an earlier Hide amounts click streams the title in again.
-      await expect(page).toHaveTitle(/Demain/);
-      expect(await seriousViolations(page), `${label} ${scheme} ${width}`).toEqual([]);
-    }
-  }
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-}
 
 async function undoImport(card: Locator, name: string) {
   await card.getByRole("button", { name: `Undo this import of the file ${name}` }).click();

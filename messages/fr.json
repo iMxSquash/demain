@@ -458,6 +458,7 @@
       "link": "Lier",
       "linkPending": "Liaison…",
       "linkLabel": "Lier, {transaction}, {date}, {amount}, à {name} échéance le {due}",
+      "linkLabelAmountHidden": "Lier, {transaction}, {date}, à {name} échéance le {due}",
       "empty": "Aucune transaction non liée ne correspond.",
       "loadingLabel": "Chargement des transactions",
       "unavailable": "Cette occurrence ne peut plus recevoir de transaction."

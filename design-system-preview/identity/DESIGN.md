@@ -2254,7 +2254,7 @@ These replace the matching rules above.
 
 ### As built (#328)
 
-- `src/app/calendar/`: `/calendar` and `/calendar/lines`. `calendar-entry.tsx` holds what the two views share (amount, status, notes, "Below zero", row actions) and `day-details.tsx` the card of the chosen day. To pay and Link keep their current look until B28 (#329).
+- `src/app/calendar/`: `/calendar` and `/calendar/lines`. `calendar-entry.tsx` holds what the two views share (amount, status, notes, "Below zero", row actions) and `day-details.tsx` the card of the chosen day.
 - Each week of the grid stays a grid of its own with `role="row"`, instead of rows in `display: contents`, so that every browser keeps the rows for assistive technology.
 - The switch between Grid and Lines does not slide: each view is a page, with its own address.
 - A skipped occurrence shows the restore icon. It opens the same dialog as the pencil, with the choice to restore.
@@ -2264,6 +2264,15 @@ These replace the matching rules above.
 - An unplaced surplus is said once in the card of the day, under the balance; the lines view says it on the row.
 - `DataTable` takes `roundsRows`: the fill of a hovered row is `control` and runs to rounded ends, here and on `/transactions`.
 - With Hide amounts on, the name of a cell leaves the balance out, since a blurred amount must not be read either.
+
+### As built (#329)
+
+- To pay and Link follow the owner adjustments: icon buttons of 44 px for mark, link and show. `IconSubmit` (`src/components/icon-submit.tsx`) draws them. They stay at the right edge at every width, one column included, so that their tooltip never leaves the page.
+- `OccurrenceSummary` and `OCCURRENCE_CARD_CLASS` (`src/app/planned/`) hold what the two pages share: the name, the tag, the detail line, and the card with its 768 px switch. `CurrencyAmountInput` (`src/app/amount-input.tsx`) is the amount field with its currency, used by the estimates too.
+- Calendar stays the current capsule item on To pay, as built in #313 (section 22, "Navigation") and asked by #329, and not "no item" as written under "Rules for every screen".
+- Link has no `PageSection`: the page and the mockup show no section title.
+- While amounts are hidden, the name of a Link button drops its amount, and the surplus step blurs its own.
+- An empty Link list shows `ArrowsLeftRight`, the icon of Transactions; an occurrence that takes no link any more shows `Receipt`.
 
 ## 27. Brume: transactions, categories and the add-transaction flow
 

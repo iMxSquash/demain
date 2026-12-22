@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 
 import { Button } from "../../components/button";
 import { Icon } from "../../components/icon";
+import { IconSubmit } from "../../components/icon-submit";
 import { Select } from "../../components/select";
 import { FIELD_LABEL_CLASS } from "../form-field";
 import { OCCURRENCE_FIELD, PLANNED_LINK_HEADING_ID } from "./planned-link-data";
@@ -53,12 +54,12 @@ export function PlannedLinkForm({ action, options }: PlannedLinkFormProps) {
             </option>
           ))}
         </Select>
-        <div className="row-actions">
-          <Button type="submit" variant="icon" pending={isPending} data-tip={t("link")}>
-            <Icon icon={isPending ? CircleNotch : Link} />
-            <span className="sr-only">{isPending ? t("linkPending") : t("link")}</span>
-          </Button>
-        </div>
+        <IconSubmit
+          icon={Link}
+          label={t("link")}
+          pending={isPending}
+          pendingLabel={t("linkPending")}
+        />
       </div>
       {/* Under the row: it is about the list of the select, not about a format to type. */}
       <p id={HINT_ID} className="text-caption text-text-muted">

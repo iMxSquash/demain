@@ -109,6 +109,17 @@ export function formatWeekdayDate(date: string, locale: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** A full date on a caption line: "Tue, Dec 8, 2026", "mar. 8 déc. 2026". */
+export function formatWeekdayFullDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** French writes a date and a month in lower case; at the start of a line they take a capital. */
 export function capitalizeFirst(text: string, locale: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);

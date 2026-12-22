@@ -11,6 +11,7 @@ import {
   formatMonthName,
   formatShortMonth,
   formatWeekday,
+  formatWeekdayFullDate,
   todayIn,
 } from "../../src/i18n/dates";
 
@@ -62,6 +63,13 @@ describe("formatFullCalendarDate", () => {
   it("writes the weekday with the day, whatever the zone of the viewer", () => {
     expect(formatFullCalendarDate("2026-11-17", "fr")).toBe("mardi 17 novembre 2026");
     expect(formatFullCalendarDate("2026-11-17", "en")).toBe("Tuesday, November 17, 2026");
+  });
+});
+
+describe("formatWeekdayFullDate", () => {
+  it("writes the short weekday, the day and the year", () => {
+    expect(formatWeekdayFullDate("2026-12-08", "fr")).toBe("mar. 8 déc. 2026");
+    expect(formatWeekdayFullDate("2026-12-08", "en")).toBe("Tue, Dec 8, 2026");
   });
 });
 

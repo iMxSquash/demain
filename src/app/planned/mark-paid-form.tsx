@@ -6,7 +6,8 @@ import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObjec
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
 import { Icon } from "../../components/icon";
-import { AmountInput } from "../amount-input";
+import { IconSubmit } from "../../components/icon-submit";
+import { CurrencyAmountInput } from "../amount-input";
 import { FieldError, FormField } from "../form-field";
 import { SurplusStep } from "../transactions/surplus-step";
 import { useFocusFirstError } from "../use-focus-first-error";
@@ -17,6 +18,7 @@ import {
   type MarkPaidFormState,
   type MarkPaidFormValues,
 } from "./mark-paid-form-data";
+import { OCCURRENCE_CARD_CLASS } from "./occurrence-card-class";
 
 /** The words of the button of one occurrence, built on the server: its type names it. */
 export interface MarkPaidButtonText {
@@ -71,6 +73,7 @@ function SurplusOr({
       <input type="hidden" name={DECIDED_AMOUNT_FIELD} value={values.amount} />
       <SurplusStep
         choice={step.choice}
+        currency={step.currency}
         sourceName={step.sourceName}
         destinationName={step.destinationName}
         targets={step.targets}
@@ -114,6 +117,7 @@ const CARD_FIELDS = ["date", "amount"] as const;
 interface MarkPaidCardFormProps extends MarkPaidTarget {
   text: MarkPaidButtonText;
   initialValues: MarkPaidFormValues;
+  currency: string;
   /** The visible labels, short: "Date", "Amount" or "Remaining amount". */
   dateLabel: string;
   amountLabel: string;
@@ -128,7 +132,7 @@ interface MarkPaidCardFormProps extends MarkPaidTarget {
 }
 
 /**
- * One card of the "To pay" page (DESIGN section 18): the occurrence, its date and amount, both
+ * One card of the "To pay" page (DESIGN sections 18 and 26): the occurrence, its date and amount, both
  * editable, and the button of its type, which records the transaction with what the fields hold.
  */
 export function MarkPaidCardForm({
@@ -136,6 +140,7 @@ export function MarkPaidCardForm({
   nominalDate,
   text,
   initialValues,
+  currency,
   dateLabel,
   amountLabel,
   fieldSubject,
@@ -159,7 +164,8 @@ export function MarkPaidCardForm({
       ref={formRef}
       action={formAction}
       noValidate
-      className="grid grid-cols-1 items-end gap-5 rounded-card bg-surface p-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_192px]"
+      // In one row, the fields line up at the top: a message under one of them moves nothing.
+      className={`grid grid-cols-1 items-start gap-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_44px] ${OCCURRENCE_CARD_CLASS}`}
     >
       <TargetFields itemId={itemId} nominalDate={nominalDate} />
       <div className="self-center">{children}</div>
@@ -172,27 +178,26 @@ export function MarkPaidCardForm({
         />
       </FormField>
       <FormField id={`${baseId}-amount`} label={amountLabel} error={errorOf("amount")}>
-        <AmountInput
+        <CurrencyAmountInput
           id={`${baseId}-amount`}
           name="amount"
+          currency={currency}
           aria-label={`${amountLabel} ${fieldSubject}`}
           defaultValue={values.amount}
         />
       </FormField>
-      <div className={state?.status === "surplus" ? "col-span-full" : undefined}>
+      {/* 30 px: the label and its gap, then the 4 px that a 48 px field has over the button. */}
+      <div className={state?.status === "surplus" ? "col-span-full" : "@min-[768px]:mt-7.5"}>
         <SurplusOr state={state} isPending={isPending}>
-          <Button
+          <IconSubmit
             ref={buttonRef}
             id={buttonId}
-            type="submit"
-            variant="secondary"
-            aria-label={text.ariaLabel}
+            icon={Check}
+            label={text.label}
+            accessibleName={text.ariaLabel}
             pending={isPending}
             pendingLabel={text.pendingLabel}
-            className="w-full"
-          >
-            {text.label}
-          </Button>
+          />
         </SurplusOr>
       </div>
       <div className="col-span-full empty:hidden">

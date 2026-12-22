@@ -458,6 +458,7 @@
       "link": "Link",
       "linkPending": "Linking…",
       "linkLabel": "Link, {transaction}, {date}, {amount}, to {name} due {due}",
+      "linkLabelAmountHidden": "Link, {transaction}, {date}, to {name} due {due}",
       "empty": "No unlinked transaction matches.",
       "loadingLabel": "Loading the transactions",
       "unavailable": "This occurrence cannot take a transaction any more."

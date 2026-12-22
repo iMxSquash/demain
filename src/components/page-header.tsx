@@ -14,6 +14,8 @@ interface PageHeaderProps {
   id?: string;
   /** For a page that focuses its title from code: it then takes the focus without a ring. */
   titleRef?: Ref<HTMLHeadingElement>;
+  /** The same for a page drawn on the server, which has no ref: code finds the title by its `id`. */
+  takesFocus?: boolean;
   /** The line above the title: a `BackLink` when the page has a parent. */
   back?: ReactNode;
   /** Secondary then primary. */
@@ -32,11 +34,14 @@ export function PageHeader({
   title,
   id,
   titleRef,
+  takesFocus = false,
   back,
   actions,
   iconAction,
   children,
 }: PageHeaderProps) {
+  const isFocusable = takesFocus || titleRef !== undefined;
+
   return (
     <header className={ROW_CLASS}>
       {back}
@@ -46,8 +51,8 @@ export function PageHeader({
         <h1
           id={id}
           ref={titleRef}
-          tabIndex={titleRef === undefined ? undefined : -1}
-          className={`min-w-0 text-heading font-light wrap-anywhere ${PHONE_TITLE_CLASS} ${titleRef === undefined ? "" : "outline-none"}`}
+          tabIndex={isFocusable ? -1 : undefined}
+          className={`min-w-0 text-heading font-light wrap-anywhere ${PHONE_TITLE_CLASS} ${isFocusable ? "outline-none" : ""}`}
         >
           {title}
         </h1>

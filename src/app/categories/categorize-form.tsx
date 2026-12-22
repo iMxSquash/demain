@@ -1,12 +1,11 @@
 "use client";
 
-import { Check, CircleNotch } from "@phosphor-icons/react/ssr";
+import { Check } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 
-import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
-import { Icon } from "../../components/icon";
+import { IconSubmit } from "../../components/icon-submit";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
 import { CONTROL_CLASS, FieldError, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
@@ -63,13 +62,14 @@ export function CategorizeForm({
           placeholder={t("choose")}
         />
       </div>
-      <div className={`row-actions ${styles.go}`}>
-        <Button type="submit" variant="icon" pending={isPending} data-tip={t("categorize")}>
-          <Icon icon={isPending ? CircleNotch : Check} />
-          <span className="sr-only">
-            {isPending ? t("categorizePending") : `${t("categorize")} ${transactionLabel}`}
-          </span>
-        </Button>
+      <div className={styles.go}>
+        <IconSubmit
+          icon={Check}
+          label={t("categorize")}
+          accessibleName={`${t("categorize")} ${transactionLabel}`}
+          pending={isPending}
+          pendingLabel={t("categorizePending")}
+        />
       </div>
       <div className={styles.rule}>
         <Checkbox
