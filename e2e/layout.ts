@@ -45,9 +45,11 @@ export async function expectSoundAtEveryWidth(page: Page, label: string) {
       for (const width of SOUND_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await expectNoHorizontalScroll(page, width);
-        // The refresh of an earlier Hide amounts click streams the title in again.
-        await expect(page).toHaveTitle(/Demain/);
-        expect(await seriousViolations(page), `${label} ${scheme} ${width}`).toEqual([]);
+        // Retried: the refresh of an earlier Hide amounts click takes the title out, then streams it in
+        // again, which can fall during the audit. A real violation stays and still fails.
+        await expect(async () => {
+          expect(await seriousViolations(page), `${label} ${scheme} ${width}`).toEqual([]);
+        }).toPass({ timeout: 10_000 });
       }
     }
   } finally {
