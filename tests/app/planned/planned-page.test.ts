@@ -202,6 +202,25 @@ describe("the planned item pages", () => {
     expect(cancelled).not.toContain('id="version-form-heading"');
   });
 
+  it("offers no repetition and no end date for a one-off item, and posts it as one", async () => {
+    const db = openDatabase(dataDir);
+    const oneOff = createPlannedItem(db, {
+      accountId: 1,
+      name: "Boiler check",
+      kind: "expense",
+      startDate: "2027-03-01",
+      repetition: null,
+      amount: -9_500,
+    }).id;
+    db.$client.close();
+    const html = await renderEdit(oneOff);
+
+    expect(html).toContain('<input type="hidden" name="repetition" value="once"/>');
+    expect(labels(html)).not.toHaveProperty("repetition");
+    expect(labels(html)).toHaveProperty("businessDayRule");
+    expect(html).not.toContain('id="end-date-heading"');
+  });
+
   it("labels every field of the new item form", async () => {
     const html = await renderList();
 

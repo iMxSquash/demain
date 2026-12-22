@@ -102,7 +102,7 @@ interface FormFooterProps {
 }
 
 /** The end of a page form: the general error, then the submit button. */
-export function FormFooter({ error, isPending, variant, children }: FormFooterProps) {
+export function FormFooter({ error, isPending, variant = "primary", children }: FormFooterProps) {
   const t = useTranslations("common");
 
   return (
@@ -110,7 +110,7 @@ export function FormFooter({ error, isPending, variant, children }: FormFooterPr
       {error === undefined ? null : <FieldError message={error} />}
       <Button
         type="submit"
-        {...(variant === undefined ? {} : { variant })}
+        variant={variant}
         pending={isPending}
         pendingLabel={t("pending")}
         className="self-start"

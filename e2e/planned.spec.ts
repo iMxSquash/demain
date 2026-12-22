@@ -135,6 +135,34 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
       await expect(row.locator("[data-amount]")).toHaveText(`${MINUS}€650.00`);
     });
 
+    await test.step("a refused form keeps every choice, links the error to its field and focuses it", async () => {
+      const form = createSection(page);
+      await typeInto(form.getByRole("textbox", { name: "Name" }), `Refused ${tag}`);
+      await chooseOption(form, "accountId", `${reserve} (EUR)`);
+      await setDate(form, "startDate", "2025-01-05");
+      await chooseOption(form, "repetition", "Every N weeks");
+      await typeInto(form.getByRole("textbox", { name: "Weeks between dates" }), "2");
+      await chooseOption(form, "businessDayRule", "Previous business day");
+      await form.getByText("Rolling average", { exact: true }).click();
+      const amount = form.getByRole("textbox", { name: "Starting estimate" });
+      await typeInto(amount, "0");
+      await page.keyboard.press("Enter");
+
+      await expect(form.getByRole("alert")).toHaveCount(1);
+      await expect(amount).toBeFocused();
+      await expect(amount).toHaveAttribute("aria-invalid", "true");
+      const errorId = await form.getByRole("alert").getAttribute("id");
+      expect((await amount.getAttribute("aria-describedby"))?.split(" ")).toContain(errorId);
+      await expect(form.getByRole("combobox", { name: "Account" })).toHaveText(`${reserve} (EUR)`);
+      await expect(form.getByRole("combobox", { name: "Repeats" })).toHaveText("Every N weeks");
+      await expect(form.getByRole("textbox", { name: "Weeks between dates" })).toHaveValue("2");
+      await expect(
+        form.getByRole("combobox", { name: "If the date falls on a weekend" }),
+      ).toHaveText("Previous business day");
+      await expect(form.getByRole("radio", { name: "Rolling average" })).toBeChecked();
+      await page.reload();
+    });
+
     await test.step("keyboard: creates a provision with the provision checkbox", async () => {
       const form = createSection(page);
       await typeInto(form.getByRole("textbox", { name: "Name" }), groceries);
