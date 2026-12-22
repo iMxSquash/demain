@@ -1,9 +1,11 @@
 "use client";
 
-import { Check } from "@phosphor-icons/react/ssr";
+import { Check, CircleNotch } from "@phosphor-icons/react/ssr";
 import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
+import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
+import { Icon } from "../../components/icon";
 import { IconSubmit } from "../../components/icon-submit";
 import { CurrencyAmountInput } from "../amount-input";
 import { FieldError, FormField } from "../form-field";
@@ -237,14 +239,16 @@ export function MarkPaidButton({
       <input type="hidden" name="date" value={values.date} />
       <input type="hidden" name="amount" value={values.amount} />
       <SurplusOr state={state} isPending={isPending}>
-        <IconSubmit
+        <Button
           ref={buttonRef}
-          icon={Check}
-          label={text.label}
-          accessibleName={text.ariaLabel}
+          type="submit"
+          variant="icon"
+          aria-label={isPending ? text.pendingLabel : text.ariaLabel}
+          data-tip={text.label}
           pending={isPending}
-          pendingLabel={text.pendingLabel}
-        />
+        >
+          <Icon icon={isPending ? CircleNotch : Check} />
+        </Button>
       </SurplusOr>
       <Refusal state={state} visibleFields={[]} />
     </form>
