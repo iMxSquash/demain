@@ -1,0 +1,151 @@
+/* The entries of the calendar (DESIGN.md section 26): the actions of an occurrence, and a row of the day details. */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A button at the left edge of its card opens its tooltip to the right. */
+.actions > [data-tip]:first-child::before,
+.actions > form:first-child [data-tip]::before {
+  --tip-x: 0;
+  right: auto;
+  left: 0;
+}
+
+.table .actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+/* The first button of a row aligned to the right has room on both sides, the last one has none on its right. */
+.table .actions > [data-tip]:first-child::before,
+.table .actions > form:first-child [data-tip]::before {
+  --tip-x: -50%;
+  left: 50%;
+}
+
+.table .actions > [data-tip]:not(:has(~ :is([data-tip], form)))::before,
+.table .actions > form:not(:has(~ [data-tip])) [data-tip]::before {
+  --tip-x: 0;
+  right: 0;
+  left: auto;
+}
+
+/* The fill of a hovered row runs to rounded ends, 12 px out of its text. */
+.table :is(thead, tbody) :is(td, th):first-child {
+  padding-inline-start: var(--space-3);
+}
+
+.table :is(thead, tbody) :is(td, th):last-child {
+  padding-inline-end: var(--space-3);
+}
+
+.table tbody :is(td, th):first-child {
+  border-radius: 12px 0 0 12px;
+}
+
+.table tbody :is(td, th):last-child {
+  border-radius: 0 12px 12px 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .table tbody tr:hover {
+    background: none;
+  }
+
+  /* `control`, not `control-hover`: the muted text of a planned row falls under 4.5:1 on it in dark. */
+  .table tbody tr:hover :is(td, th) {
+    background: var(--color-control);
+  }
+}
+
+.entries {
+  container-type: inline-size;
+}
+
+.entry {
+  display: grid;
+  grid-template-areas:
+    "dot what amount"
+    ". meta meta"
+    ". actions actions";
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 6px var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+}
+
+.what {
+  grid-area: what;
+  min-inline-size: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: meta;
+  gap: 6px var(--space-2);
+  align-items: center;
+}
+
+.amount {
+  grid-area: amount;
+  text-align: end;
+}
+
+.entry > .actions {
+  grid-area: actions;
+}
+
+/* A 640 px page column, less the 20 px padding of the card on each side. */
+@container (width >= 600px) {
+  .entry {
+    grid-template-areas:
+      "dot what kind status amount"
+      ". actions actions actions actions";
+    grid-template-columns: 8px minmax(0, 1fr) 104px 128px 120px;
+    gap: var(--space-2) var(--space-4);
+    min-block-size: 64px;
+    padding-block: 10px;
+  }
+
+  .meta {
+    display: contents;
+  }
+
+  .kind {
+    grid-area: kind;
+  }
+
+  .status {
+    grid-area: status;
+  }
+
+  .entry > .actions {
+    justify-content: flex-end;
+  }
+
+  .entry > .actions > [data-tip]:not(:has(~ :is([data-tip], form)))::before,
+  .entry > .actions > form:not(:has(~ [data-tip])) [data-tip]::before {
+    --tip-x: 0;
+    right: 0;
+    left: auto;
+  }
+}
+
+/* The end-of-day balance of the day details. */
+.balance {
+  font-size: 2.5rem;
+  font-weight: var(--weight-light);
+  line-height: 2.75rem;
+  letter-spacing: var(--tracking-heading);
+}
+
+@media (width < 761px) {
+  .balance {
+    font-size: 2rem;
+    line-height: 2.25rem;
+  }
+}

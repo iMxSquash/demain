@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
-import { EmptyState } from "../../../components/data-display";
+import { Page } from "../../../components/page";
 import { SkeletonDataTable, SkeletonRegion } from "../../../components/skeleton";
 import { formatMonth } from "../../../i18n/dates";
 import {
@@ -12,6 +12,7 @@ import {
   CalendarHeading,
   loadCalendarPage,
   MONTH_HEADING_ID,
+  NoCheckingAccount,
   type SearchParams,
 } from "../calendar-page";
 import { CalendarLinesHead, CalendarLinesTable } from "./calendar-lines-table";
@@ -29,12 +30,12 @@ export async function generateMetadata({
 
 export default function CalendarLinesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="@container mx-auto flex max-w-5xl flex-col gap-4 p-8">
+    <Page width="wide">
       <CalendarHeading />
       <Suspense fallback={<CalendarLoading />}>
         <CalendarData searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -59,19 +60,18 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
     getTranslations("calendar"),
     loadCalendarPage(searchParams),
   ]);
-  const { calendar, accountNames, locale, month } = data;
+  const { calendar, accountNames, categoryColors, locale, month } = data;
 
   return (
-    <section aria-labelledby={MONTH_HEADING_ID} className="flex flex-col gap-4">
+    <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
       <CalendarControls view="lines" {...data} />
       {calendar === null ? (
-        <EmptyState action={{ href: "/accounts", label: t("noCheckingAction") }}>
-          {t("noChecking")}
-        </EmptyState>
+        <NoCheckingAccount />
       ) : (
         <CalendarLinesTable
           month={calendar}
           accounts={accountNames}
+          categoryColors={categoryColors}
           locale={locale}
           text={{
             ...linesTextOf(t),

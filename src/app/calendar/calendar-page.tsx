@@ -1,20 +1,36 @@
-import { CaretLeft, CaretRight } from "@phosphor-icons/react/ssr";
+import {
+  CalendarDots,
+  CaretLeft,
+  CaretRight,
+  List,
+  MagnifyingGlass,
+  Wallet,
+} from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "../../components/button";
+import { SURFACE_CARD_CLASS } from "../../components/card-class";
+import { EmptyState } from "../../components/data-display";
 import { Icon } from "../../components/icon";
+import { PageHeader } from "../../components/page-header";
+import { PillLink } from "../../components/pill-link";
+import { roundButtonClass } from "../../components/round-button";
 import { Select } from "../../components/select";
 import { addMonths } from "../../domain/calendar-date";
+import { categoryColorOf } from "../../domain/category";
 import { monthOf } from "../../domain/synthesis";
-import { formatMonth, todayIn } from "../../i18n/dates";
+import { capitalizeFirst, formatMonth, todayIn } from "../../i18n/dates";
 import { listAccounts } from "../../ledger/accounts";
 import { getCalendarMonth } from "../../ledger/calendar";
+import { listCategories } from "../../ledger/categories";
 import { getReferenceCurrency } from "../../ledger/exchange-rates";
 import { withDatabase } from "../../storage/with-database";
+import { AMOUNTS_COOKIE, areAmountsHidden } from "../amounts/amounts-preference";
 import { requireRequest } from "../auth/require-request";
 import { tagDataRead } from "../data-cache";
 import { readDueCount } from "../planned/due-count";
@@ -36,12 +52,11 @@ export type SearchParams = Promise<Record<string, string | string[] | undefined>
 const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
 export const MONTH_HEADING_ID = "calendar-month";
 const ACCOUNT_FIELD_ID = "calendar-account";
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-pill px-3 font-medium hover:bg-control";
-const NAV_LINK_CLASS =
-  "inline-flex size-11 items-center justify-center rounded-pill transition-colors hover:bg-control";
-const VIEW_ITEM_CLASS =
-  "inline-flex min-h-11 min-w-22 items-center justify-center rounded-pill text-body font-medium transition-colors";
+const ACCOUNT_HINT_ID = `${ACCOUNT_FIELD_ID}-hint`;
+const VIEW_ICONS = { grid: CalendarDots, lines: List } as const;
+// 36 px seen and a 44 px hit area, 44 px seen in the column of a narrow page.
+const VIEW_LINK_CLASS =
+  "inline-flex min-h-11 items-center justify-center rounded-pill after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] @min-[640px]:min-h-9 @min-[640px]:w-14";
 
 export function viewHref(view: CalendarView, month: string, accountKey: string): string {
   return `${ROUTES[view]}?${new URLSearchParams({ month, account: accountKey })}`;
@@ -93,6 +108,12 @@ async function readCalendar(month: string, today: string, accountKey: string) {
             }),
       selectable,
       accountNames: accounts.map(({ id, name }) => ({ id, name })),
+      categoryColors: Object.fromEntries(
+        listCategories(db, { includeArchived: true }).map(({ id, color }) => [
+          id,
+          categoryColorOf(color),
+        ]),
+      ),
       referenceCurrency,
       selectedKey: selection.key,
     };
@@ -101,17 +122,19 @@ async function readCalendar(month: string, today: string, accountKey: string) {
 
 /** The month, the account and the data of the page, once the request is known. */
 export async function loadCalendarPage(searchParams: SearchParams) {
-  const [locale, timeZone, params] = await Promise.all([
+  const [locale, timeZone, params, cookieStore] = await Promise.all([
     getLocale(),
     getTimeZone(),
     searchParams,
+    cookies(),
     requireRequest(),
   ]);
   // Read after the request is known, and outside the cached read: a cached "today" would go stale.
   const today = todayIn(timeZone, new Date());
   const month = parseMonthParam(params.month, monthOf(today));
   const data = await readCalendar(month, today, parseAccountParam(params.account));
-  return { ...data, locale, today, month };
+  const amountsHidden = areAmountsHidden(cookieStore.get(AMOUNTS_COOKIE)?.value);
+  return { ...data, locale, today, month, amountsHidden };
 }
 
 // The count of the "Due" section, on every width: a column without the sidebar still has it.
@@ -124,9 +147,10 @@ async function ToPayLink() {
   const count = await readDueCount(todayIn(timeZone, new Date()));
 
   return (
-    <Link href={TO_PAY_ROUTE} aria-label={t("toPayLinkLabel", { count })} className={LINK_CLASS}>
-      {t("toPayLink", { count })}
-    </Link>
+    <PillLink href={TO_PAY_ROUTE}>
+      <span aria-hidden="true">{t("toPayLink", { count })}</span>
+      <span className="sr-only">{t("toPayLinkLabel", { count })}</span>
+    </PillLink>
   );
 }
 
@@ -136,23 +160,30 @@ export function CalendarHeading() {
   const navigation = useTranslations("navigation");
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <div className="flex flex-wrap gap-1">
-        {/* The count needs the request: the link is drawn without it until it is known. */}
-        <Suspense
-          fallback={
-            <Link href={TO_PAY_ROUTE} className={LINK_CLASS}>
-              {navigation("toPay")}
-            </Link>
-          }
-        >
-          <ToPayLink />
-        </Suspense>
-        <Link href="/planned" className={LINK_CLASS}>
-          {t("plannedLink")}
-        </Link>
-      </div>
+    <PageHeader
+      title={t("title")}
+      actions={
+        <>
+          {/* The count needs the request: the link is drawn without it until it is known. */}
+          <Suspense fallback={<PillLink href={TO_PAY_ROUTE}>{navigation("toPay")}</PillLink>}>
+            <ToPayLink />
+          </Suspense>
+          <PillLink href="/planned">{t("plannedLink")}</PillLink>
+        </>
+      }
+    />
+  );
+}
+
+/** In place of the grid or the lines when no checking account is active. */
+export function NoCheckingAccount() {
+  const t = useTranslations("calendar");
+
+  return (
+    <div className={SURFACE_CARD_CLASS}>
+      <EmptyState icon={Wallet} action={{ href: "/accounts", label: t("noCheckingAction") }}>
+        {t("noChecking")}
+      </EmptyState>
     </div>
   );
 }
@@ -180,12 +211,13 @@ export function CalendarControls({
   const next = monthOffset(month, 1);
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="flex items-center">
+    // The navigator and the switch sit on the line of the select, under its label.
+    <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-start @min-[640px]:gap-4">
+      <div className="flex items-center gap-1 @min-[640px]:mt-7">
         <Link
           href={viewHref(view, previous, selectedKey)}
           aria-label={t("previousMonth", { month: formatMonth(previous, locale) })}
-          className={NAV_LINK_CLASS}
+          className={roundButtonClass("plain")}
         >
           <Icon icon={CaretLeft} />
         </Link>
@@ -195,48 +227,53 @@ export function CalendarControls({
           tabIndex={-1}
           data-focus-fallback=""
           aria-live="polite"
-          className="min-w-40 text-center text-title font-medium"
+          className="min-w-40 flex-1 text-center text-title"
         >
-          {formatMonth(month, locale)}
+          {capitalizeFirst(formatMonth(month, locale), locale)}
         </h2>
         <Link
           href={viewHref(view, next, selectedKey)}
           aria-label={t("nextMonth", { month: formatMonth(next, locale) })}
-          className={NAV_LINK_CLASS}
+          className={roundButtonClass("plain")}
         >
           <Icon icon={CaretRight} />
         </Link>
       </div>
       <nav
         aria-label={t("viewLabel")}
-        className="grid w-full grid-cols-2 gap-0.5 rounded-pill bg-control p-[3px] @min-[640px]:inline-flex @min-[640px]:w-auto"
+        className="glass grid grid-cols-2 rounded-pill p-1 @min-[640px]:mt-6.75"
       >
         {(["grid", "lines"] as const).map((target) => (
           <Link
             key={target}
             href={viewHref(target, month, selectedKey)}
             aria-current={target === view ? "page" : undefined}
-            className={`${VIEW_ITEM_CLASS} ${
-              target === view ? "bg-primary text-on-primary" : "text-text-muted hover:text-text"
+            data-tip={t(target === "grid" ? "viewGrid" : "viewLines")}
+            className={`${VIEW_LINK_CLASS} ${
+              target === view
+                ? "bg-primary text-on-primary"
+                : "text-text-muted hover-fine:text-text"
             }`}
           >
-            {t(target === "grid" ? "viewGrid" : "viewLines")}
+            <Icon icon={VIEW_ICONS[target]} />
+            <span className="sr-only">{t(target === "grid" ? "viewGrid" : "viewLines")}</span>
           </Link>
         ))}
       </nav>
       <form
         method="get"
         action={ROUTES[view]}
-        className="flex w-full items-end gap-2 @min-[640px]:ml-auto @min-[640px]:w-auto"
+        className="flex items-start gap-3 @min-[640px]:ml-auto"
       >
         <input type="hidden" name="month" value={month} />
         <div className="min-w-0 flex-1 @min-[640px]:w-70 @min-[640px]:flex-none">
-          <FormField id={ACCOUNT_FIELD_ID} label={t("accountLabel")} hint={t("accountHint")}>
+          <FormField id={ACCOUNT_FIELD_ID} label={t("accountLabel")}>
             <Select
               key={selectedKey}
               id={ACCOUNT_FIELD_ID}
               name="account"
               defaultValue={selectedKey}
+              aria-describedby={ACCOUNT_HINT_ID}
             >
               <option value={CHECKING_KEY}>
                 {t("checkingOption", { currency: referenceCurrency })}
@@ -248,10 +285,16 @@ export function CalendarControls({
               ))}
             </Select>
           </FormField>
+          <p id={ACCOUNT_HINT_ID} className="mt-1.5 text-caption text-text-muted">
+            {t("accountHint")}
+          </p>
         </div>
-        <Button type="submit" variant="secondary">
-          {t("show")}
-        </Button>
+        <div className="row-actions mt-7">
+          <Button type="submit" variant="icon" data-tip={t("show")}>
+            <Icon icon={MagnifyingGlass} />
+            <span className="sr-only">{t("show")}</span>
+          </Button>
+        </div>
       </form>
     </div>
   );

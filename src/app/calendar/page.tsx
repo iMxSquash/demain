@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
-import { EmptyState } from "../../components/data-display";
+import { Page } from "../../components/page";
 import { SkeletonBlock, SkeletonRegion } from "../../components/skeleton";
 import { formatMonth } from "../../i18n/dates";
 import {
@@ -12,6 +12,7 @@ import {
   calendarMetadata,
   loadCalendarPage,
   MONTH_HEADING_ID,
+  NoCheckingAccount,
   viewHref,
   type SearchParams,
 } from "./calendar-page";
@@ -28,12 +29,12 @@ export async function generateMetadata({
 
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="@container mx-auto flex max-w-5xl flex-col gap-4 p-8">
+    <Page width="wide">
       <CalendarHeading />
       <Suspense fallback={<CalendarLoading />}>
         <CalendarData searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -52,7 +53,7 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
     getTranslations("calendar"),
     loadCalendarPage(searchParams),
   ]);
-  const { calendar, accountNames, locale, today, month, selectedKey } = data;
+  const { calendar, accountNames, categoryColors, locale, today, month, selectedKey } = data;
 
   const text: MonthGridText = {
     label: formatMonth(month, locale),
@@ -72,18 +73,18 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
   };
 
   return (
-    <section aria-labelledby={MONTH_HEADING_ID} className="flex flex-col gap-4">
+    <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
       <CalendarControls view="grid" {...data} />
       {calendar === null ? (
-        <EmptyState action={{ href: "/accounts", label: t("noCheckingAction") }}>
-          {t("noChecking")}
-        </EmptyState>
+        <NoCheckingAccount />
       ) : (
         <MonthGrid
           month={calendar}
           locale={locale}
           today={today}
           linesHref={() => viewHref("lines", month, selectedKey)}
+          categoryColors={categoryColors}
+          amountsHidden={data.amountsHidden}
           text={text}
           details={{
             accounts: accountNames,

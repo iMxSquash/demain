@@ -1,4 +1,5 @@
-import { createElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import { createElement, type ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +8,8 @@ import {
   type CalendarLinesTableProps,
   type CalendarLinesTableText,
 } from "../../../src/app/calendar/lines/calendar-lines-table";
-import { formatAmount } from "../../../src/domain/money";
+import messages from "../../../messages/en.json";
+import { formatDisplayAmount } from "../../../src/domain/money";
 import type { CalendarDay, CalendarEntry, CalendarMonth } from "../../../src/ledger/calendar";
 
 const LOCALE = "en";
@@ -120,8 +122,15 @@ function render(month: CalendarMonth): string {
     locale: LOCALE,
     text: TEXT,
     backView: "lines",
+    categoryColors: { 7: "peach" },
   };
-  return renderToString(createElement(CalendarLinesTable, props));
+  return renderToString(
+    createElement(
+      NextIntlClientProvider,
+      { locale: LOCALE, messages } as ComponentProps<typeof NextIntlClientProvider>,
+      createElement(CalendarLinesTable, props),
+    ),
+  );
 }
 
 // The wide layout is a table and the narrow one a list: both are in the page, a container query
@@ -129,7 +138,7 @@ function render(month: CalendarMonth): string {
 const tableOf = (html: string) => /<table[\s\S]*?<\/table>/.exec(html)?.[0] ?? "";
 const listOf = (html: string) => /<ul[\s\S]*?<\/ul>/.exec(html)?.[0] ?? "";
 const countOf = (html: string, text: string) => html.split(text).length - 1;
-const money = (minor: number) => formatAmount(minor, "EUR", LOCALE);
+const money = (minor: number) => formatDisplayAmount(minor, "EUR", LOCALE);
 
 describe("monthly line table", () => {
   it("has a visible caption on the table and a heading on the list", () => {
@@ -231,8 +240,8 @@ describe("monthly line table", () => {
       }),
     );
 
-    expect(tableOf(html)).toContain(formatAmount(30_000, "EUR", "en"));
-    expect(tableOf(html)).not.toContain(formatAmount(-30_000, "EUR", "en"));
+    expect(tableOf(html)).toContain(money(30_000));
+    expect(tableOf(html)).not.toContain(money(-30_000));
   });
 
   describe("balance at the end of the day", () => {
@@ -372,7 +381,7 @@ describe("monthly line table", () => {
 
     for (const layout of [tableOf(html), listOf(html)]) {
       expect(layout).toMatch(
-        /<button[^>]*>Change<span class="sr-only"> Rent, Nov 15, 2026<\/span><\/button>/,
+        /<button[^>]*data-tip="Change"[^>]*><svg.*?<\/svg><span class="sr-only">Change Rent, Nov 15, 2026<\/span><\/button>/,
       );
     }
   });
@@ -422,10 +431,10 @@ describe("monthly line table", () => {
       }),
     );
 
-    expect(countOf(html, "> Rent, Nov 15, 2026<")).toBe(2);
-    expect(html).not.toContain("> Groceries,");
-    expect(html).not.toContain("> Subscription,");
-    expect(countOf(html, ">Change<")).toBe(2);
+    expect(countOf(html, ">Restore as planned Rent, Nov 15, 2026<")).toBe(2);
+    expect(html).not.toContain(" Groceries,");
+    expect(html).not.toContain(" Subscription,");
+    expect(countOf(html, 'data-tip="Restore as planned"')).toBe(2);
   });
 
   describe("settling an occurrence", () => {
@@ -446,10 +455,10 @@ describe("monthly line table", () => {
 
       for (const layout of [tableOf(html), listOf(html)]) {
         expect(layout).toMatch(
-          /<button[^>]*aria-label="Mark as paid, Rent, Nov 15, 2026"[^>]*>Mark as paid<\/button>/,
+          /<button[^>]*aria-label="Mark as paid, Rent, Nov 15, 2026"[^>]*><svg/,
         );
         expect(layout).toMatch(
-          /<a[^>]*href="\/planned\/link\?item=4&amp;date=2026-11-15&amp;back=lines"[^>]*aria-label="Link a transaction, Rent, Nov 15, 2026"[^>]*>Link a transaction<\/a>|<a[^>]*aria-label="Link a transaction, Rent, Nov 15, 2026"[^>]*href="\/planned\/link\?item=4&amp;date=2026-11-15&amp;back=lines"[^>]*>Link a transaction<\/a>/,
+          /<a[^>]*href="\/planned\/link\?item=4&amp;date=2026-11-15&amp;back=lines"[^>]*aria-label="Link a transaction, Rent, Nov 15, 2026"[^>]*><svg|<a[^>]*aria-label="Link a transaction, Rent, Nov 15, 2026"[^>]*href="\/planned\/link\?item=4&amp;date=2026-11-15&amp;back=lines"[^>]*><svg/,
         );
       }
     });
@@ -463,7 +472,7 @@ describe("monthly line table", () => {
       expect(tableOf(html)).toContain('<input type="hidden" name="amount" value="650.00"/>');
     });
 
-    it("puts the actions of a table row in a row of their own, under it, across the seven columns", () => {
+    it("puts the actions of an entry in the last column of its own row", () => {
       const html = render(monthOf({ 15: { entries: [entry({ ...open, id: "p4:2026-11-15" })] } }));
 
       const rows =
@@ -471,10 +480,9 @@ describe("monthly line table", () => {
           .match(/<tbody[\s\S]*<\/tbody>/)?.[0]
           .split("<tr")
           .slice(1) ?? [];
-      expect(rows).toHaveLength(2);
-      expect(rows[0]).not.toContain("<button");
-      expect(rows[1]).toMatch(/<td colSpan="7"/);
-      expect(tableOf(html).match(/<th scope="col"/g)).toHaveLength(7);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.split("<td").at(-1)).toContain("<button");
+      expect(tableOf(html).match(/<th scope="col"/g)).toHaveLength(8);
     });
 
     it("names the button of an income and of a transfer by their type, and a transfer has no Link", () => {
@@ -502,9 +510,9 @@ describe("monthly line table", () => {
         }),
       );
 
-      expect(countOf(tableOf(html), ">Mark as received<")).toBe(1);
-      expect(countOf(tableOf(html), ">Mark as transferred<")).toBe(1);
-      expect(countOf(tableOf(html), ">Link a transaction<")).toBe(1);
+      expect(countOf(tableOf(html), 'data-tip="Mark as received"')).toBe(1);
+      expect(countOf(tableOf(html), 'data-tip="Mark as transferred"')).toBe(1);
+      expect(countOf(tableOf(html), 'data-tip="Link a transaction"')).toBe(1);
     });
 
     it("offers nothing to settle on a real transaction, a cancelled occurrence or one that cannot be settled", () => {
@@ -531,10 +539,71 @@ describe("monthly line table", () => {
     });
   });
 
+  it("draws every amount uncoloured, with its sign, through Amount", () => {
+    const html = render(
+      monthOf({
+        3: { entries: [entry(), entry({ id: "t2", amount: 4_000 })] },
+      }),
+    );
+
+    expect(tableOf(html)).toContain(`<span data-amount="">\u2212€40.00</span>`);
+    expect(tableOf(html)).toContain(`<span data-amount="">+€40.00</span>`);
+    expect(html).not.toMatch(/text-(positive|negative)/);
+  });
+
+  it("gives a transfer its named arrows in place of a sign", () => {
+    const html = render(
+      monthOf({ 3: { entries: [entry({ kind: "planned", destinationAccountId: SAVINGS_ID })] } }),
+    );
+
+    expect(tableOf(html)).toContain('aria-label="Internal transfer"');
+    expect(tableOf(html)).toContain('<span data-amount="">€40.00</span>');
+  });
+
+  it("marks Overdue with its icon in warning and Cancelled as muted, always in words", () => {
+    const planned = { kind: "planned" as const };
+    const html = render(
+      monthOf({
+        3: {
+          entries: [
+            entry({ ...planned, id: "p1", status: "overdue" }),
+            entry({ ...planned, id: "p2", status: "cancelled" }),
+          ],
+        },
+      }),
+    );
+
+    expect(tableOf(html)).toMatch(
+      /<span class="[^"]*text-warning[^"]*"><svg.*?<\/svg>Late<\/span>/,
+    );
+    expect(tableOf(html)).toMatch(/<span class="[^"]*text-text-muted[^"]*">Dropped<\/span>/);
+  });
+
+  it("dashes the rule of a planned entry only, and draws the dot of its category", () => {
+    const html = render(
+      monthOf({
+        3: { entries: [entry(), entry({ id: "p1", kind: "planned", categoryId: 7 })] },
+      }),
+    );
+
+    for (const layout of [tableOf(html), listOf(html)]) {
+      expect(countOf(layout, "border-dashed")).toBe(1);
+      expect(countOf(layout, "bg-cat-peach")).toBe(1);
+    }
+  });
+
+  it("puts the table and the list in one card", () => {
+    const html = render(monthOf({ 3: { entries: [entry()] } }));
+
+    expect(html).toMatch(/<div data-card="" class="rounded-card bg-surface/);
+    expect(listOf(html)).not.toContain("bg-surface");
+  });
+
   it("says that the month is empty, with no row and no entry", () => {
     const html = render(monthOf());
 
     expect(html).toContain("Nothing this month");
+    expect(html).toContain("<svg");
     expect(html).not.toContain("<td");
     expect(html).not.toContain("<li");
   });

@@ -1,9 +1,11 @@
 "use client";
 
+import { Check, CircleNotch } from "@phosphor-icons/react/ssr";
 import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
+import { Icon } from "../../components/icon";
 import { AmountInput } from "../amount-input";
 import { FieldError, FormField } from "../form-field";
 import { SurplusStep } from "../transactions/surplus-step";
@@ -209,7 +211,7 @@ interface MarkPaidButtonProps extends MarkPaidTarget {
 }
 
 /**
- * The one-click button of an occurrence in the calendar (DESIGN section 18, "Actions on an
+ * The one-click icon button of an occurrence in the calendar (DESIGN section 18, "Actions on an
  * occurrence"). A planned transfer above a ceiling shows the surplus step in its place.
  */
 export function MarkPaidButton({
@@ -224,7 +226,10 @@ export function MarkPaidButton({
   useFocusOnCancel(state, buttonRef);
 
   return (
-    <form action={formAction} className={state?.status === "surplus" ? "w-full" : undefined}>
+    <form
+      action={formAction}
+      className={state?.status === "surplus" ? "w-full min-w-70 whitespace-normal" : undefined}
+    >
       <TargetFields itemId={itemId} nominalDate={nominalDate} />
       <input type="hidden" name="date" value={values.date} />
       <input type="hidden" name="amount" value={values.amount} />
@@ -232,12 +237,12 @@ export function MarkPaidButton({
         <Button
           ref={buttonRef}
           type="submit"
-          variant="secondary"
-          aria-label={text.ariaLabel}
+          variant="icon"
+          aria-label={isPending ? text.pendingLabel : text.ariaLabel}
+          data-tip={text.label}
           pending={isPending}
-          pendingLabel={text.pendingLabel}
         >
-          {text.label}
+          <Icon icon={isPending ? CircleNotch : Check} />
         </Button>
       </SurplusOr>
       <Refusal state={state} visibleFields={[]} />
