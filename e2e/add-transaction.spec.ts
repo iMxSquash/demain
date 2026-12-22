@@ -326,6 +326,39 @@ test("adds an expense by keyboard on a phone, with an error on each step", async
   });
 });
 
+test("pressed again as soon as a save closes the flow, the top bar button opens it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/categories");
+  await openFlow(page);
+  const dialog = flow(page);
+  await dialog.getByRole("textbox", { name: "Amount" }).fill("4");
+  await dialog.getByRole("textbox", { name: "What was it?" }).fill(`Reopened ${tag}`);
+  await dialog.getByRole("group", { name: "Account" }).getByText(current).click();
+  // Pressed from the page, just after the focus is back: a key sent by the test mostly comes too
+  // late, once React has updated the flow that Next.js keeps hidden.
+  await topBarAdd(page).evaluate((link: HTMLAnchorElement) => {
+    const pressAgain = () => {
+      link.dataset.pressedAgain = "";
+      link.click();
+    };
+    link.addEventListener("focus", () => setTimeout(pressAgain), { once: true });
+  });
+  await dialog.getByRole("button", { name: /^Add expense of/ }).click();
+
+  await expect(topBarAdd(page)).toHaveAttribute("data-pressed-again", "");
+  await expect(dialog.getByRole("textbox", { name: "Amount" })).toBeFocused();
+  await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue("");
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("textbox", { name: "Amount" }).fill("5");
+  await dialog.getByRole("textbox", { name: "What was it?" }).fill(`Reopened again ${tag}`);
+  await dialog.getByRole("button", { name: /^Add expense of/ }).click();
+  await expectClosedOn(page, "/categories");
+});
+
 test("adds an income in the wide layout, green with its +", async ({ page }) => {
   const label = `Wide income ${tag}`;
   await page.setViewportSize({ width: 1440, height: 900 });

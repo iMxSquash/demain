@@ -288,8 +288,13 @@ export function AddTransactionForm({
   const [filledCategory, setFilledCategory] = useState<string | null>(null);
 
   // In the dialog a save closes the flow, so its toast is seen; a notice keeps it open to be read.
+  // Once per save: Next.js keeps the closed flow hidden, and React runs its effects again when it is
+  // shown. A flow opened again at once would otherwise close on the save before.
+  const closedForResult = useRef<AddResult | null>(null);
   useEffect(() => {
-    if (result?.state?.status === "saved") flowDialog?.onSaved();
+    if (result?.state?.status !== "saved" || closedForResult.current === result) return;
+    closedForResult.current = result;
+    flowDialog?.onSaved();
   }, [result, flowDialog]);
   useEffect(() => flowDialog?.onFormShown(), [flowDialog]);
 
