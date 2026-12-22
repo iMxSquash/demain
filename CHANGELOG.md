@@ -268,7 +268,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- End-to-end tests from several worktrees at once (#379): `npm run test:e2e` always used port 3100, so a second run stopped, or tested the app of another worktree. The system now gives each run a free port. `DEMAIN_E2E_PORT` still forces one.
+- End-to-end tests from several worktrees at once (#379): `npm run test:e2e` always used port 3100, so a second run stopped, or tested the app of another worktree. The system now gives each run a free port. Set `DEMAIN_E2E_PORT` to force one.
 
 - Planned item forms (#327): after a refused save, the account, destination, category and weekend rule went back to their first choice, so a second save could go to the wrong account. They now keep what was chosen.
 
