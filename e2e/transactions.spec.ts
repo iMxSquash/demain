@@ -12,6 +12,7 @@ import {
   addTransfer,
   deletePlannedItem,
   deleteTransaction,
+  openSettled,
 } from "./forms";
 import {
   amountsOutsideMarkers,
@@ -450,7 +451,7 @@ test("the edit page works by keyboard: change, link to a planned item, unlink, d
     await deletePlannedItem(page, planned);
     if (!isDeleted) {
       for (const name of [label, renamed]) {
-        await page.goto("/transactions");
+        await openSettled(page, "/transactions");
         if ((await tableRow(page, name).count()) > 0) await deleteTransaction(page, name);
       }
     }

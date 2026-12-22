@@ -10,6 +10,7 @@ import {
   chooseOption,
   deletePlannedItem,
   deleteTransaction,
+  openSettled,
   setDate,
 } from "./forms";
 import {
@@ -58,7 +59,7 @@ async function openEditByKeyboard(page: Page, name: string) {
 }
 
 async function deletePlannedItemAt(page: Page, editPath: string, name: string) {
-  await page.goto(editPath);
+  await openSettled(page, editPath);
   const remove = region(page, "Delete").getByRole("button", {
     name: `Delete ${name}`,
     exact: true,
@@ -638,17 +639,15 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
         await deletePlannedItemAt(page, groceriesEditPath, groceries);
       }
       for (const name of [rent, salary, saving, linked]) {
-        await page.goto("/planned");
-        await expect(listSection(page).locator('[aria-busy="true"]')).toHaveCount(0);
+        await openSettled(page, "/planned");
         if ((await listSection(page).getByRole("rowheader", { name }).count()) > 0) {
           await deletePlannedItem(page, name);
         }
       }
       if (hasAccounts) {
         for (const account of [main, reserve]) {
-          await page.goto("/accounts");
+          await openSettled(page, "/accounts");
           const active = region(page, "Active accounts");
-          await expect(active.locator('[aria-busy="true"]')).toHaveCount(0);
           if ((await active.getByRole("row").filter({ hasText: account }).count()) > 0) {
             await archiveAccount(page, account);
           }

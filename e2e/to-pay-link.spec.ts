@@ -7,6 +7,7 @@ import {
   archiveAccount,
   deletePlannedItem,
   deleteTransaction,
+  openSettled,
   setDate,
 } from "./forms";
 import {
@@ -429,7 +430,7 @@ test("to pay and link: cards, keyboard payment, navigation, filters, responsive 
         await deleteTransaction(page, name);
       }
       await deletePlannedItem(page, name);
-      await page.goto("/transactions");
+      await openSettled(page, "/transactions");
     }
     await deletePlannedItem(page, todayName);
     await archiveAccount(page, account);
