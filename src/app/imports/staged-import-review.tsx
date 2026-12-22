@@ -286,6 +286,9 @@ function ReviewBody({
 
   return (
     <>
+      <div role="status" className="sr-only">
+        {restagedText}
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={accountSelectId} className={FIELD_LABEL_CLASS}>

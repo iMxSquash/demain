@@ -1,12 +1,3 @@
-/* The card of a file: 24 px of padding (DESIGN.md section 28), 20 px on a phone like every card. */
-.card {
-  padding: var(--space-6);
-
-  @media (width < 761px) {
-    padding: 20px;
-  }
-}
-
 /* The rows of a staged file (DESIGN.md section 28, "The row editor"). Each row is a stacked grid; from
    a 1262 px row area, the smallest sum of the ten columns, the rows line up as a table. */
 .wrap {

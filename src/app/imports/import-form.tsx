@@ -29,8 +29,6 @@ import type { MappingsBySource } from "./stage-sources";
 import { useStaging } from "./use-staging";
 import { Select } from "../../components/select";
 
-// Only tells which raw cells to hide with the amounts: any currency with two decimals reads the same.
-const RAW_CURRENCY = "EUR";
 const DELIMITER_KEY = { ";": "semicolon", ",": "comma", "\t": "tab" } as const;
 
 type ColumnField = "dateColumn" | "labelColumn" | "amountColumn" | "debitColumn" | "creditColumn";
@@ -115,7 +113,7 @@ function MappingFieldset({ fields }: { fields: MappingFields }) {
   );
 }
 
-function RawRows({ rows, currency }: { rows: string[][]; currency: string }) {
+function RawRows({ rows }: { rows: string[][] }) {
   const t = useTranslations("imports");
   const width = Math.max(...rows.map((row) => row.length));
 
@@ -135,7 +133,7 @@ function RawRows({ rows, currency }: { rows: string[][]; currency: string }) {
           <tr key={rowIndex}>
             {row.map((cell, cellIndex) => (
               <td key={cellIndex} className="text-text-muted">
-                {isAmountText(cell, currency) ? <Amount>{cell}</Amount> : cell}
+                {isAmountText(cell) ? <Amount>{cell}</Amount> : cell}
               </td>
             ))}
           </tr>
@@ -251,9 +249,7 @@ export function ImportForm({
 
       {state !== null && state.mapping !== null ? (
         <div className="flex min-w-0 flex-col gap-6 border-t border-divider pt-6">
-          {state.rawRows.length > 0 ? (
-            <RawRows rows={state.rawRows} currency={RAW_CURRENCY} />
-          ) : null}
+          {state.rawRows.length > 0 ? <RawRows rows={state.rawRows} /> : null}
           <MappingFieldset key={JSON.stringify(state.mapping)} fields={state.mapping} />
         </div>
       ) : null}

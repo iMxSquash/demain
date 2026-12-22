@@ -76,17 +76,6 @@ export async function expectTabOrder(page: Page, width: number) {
   }
 }
 
-/** The computed value of a colour token, to compare with what an element is painted in. */
-export const tokenColor = (page: Page, token: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement("span");
-    probe.style.backgroundColor = `var(${name})`;
-    document.body.append(probe);
-    const color = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return color;
-  }, token);
-
 export const stylesOf = (locator: Locator, properties: string[]) =>
   locator.evaluate((node, names) => {
     const style = getComputedStyle(node);

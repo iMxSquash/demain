@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
+import { tokenColor } from "./colors";
 import {
   addAccount,
   addCategory,
@@ -18,7 +19,6 @@ import {
   nestedCards,
   requireBox,
   stylesOf,
-  tokenColor,
 } from "./layout";
 
 const WIDTHS = [375, 768, 1024, 1440];
@@ -218,7 +218,7 @@ test("imports: form, column mapping, review cards and rows, blocked import, undo
       await form
         .locator('input[type="file"]')
         .setInputFiles([
-          csvFile(third, ["Date;Description;Montant", `04/05/2026;Cinema ${tag};-9,00`]),
+          csvFile(third, ["Date;Description;Montant;Zz", `04/05/2026;Cinema ${tag};-9,00;x`]),
           csvFile(first, [
             "Date;Description;Montant;Catégorie",
             `02/03/2026;Virement vers livret ${tag};-80,00;Épargne`,
@@ -267,6 +267,13 @@ test("imports: form, column mapping, review cards and rows, blocked import, undo
       ]);
       for (const zone of zones.slice(1)) {
         expect.soft([zone.rule, zone.padding], zone.text.slice(0, 30)).toEqual(["1px", "24px"]);
+      }
+      for (const [width, padding] of [
+        [375, "20px"],
+        [1440, "24px"],
+      ] as const) {
+        await setWidth(page, width);
+        await expect(card).toHaveCSS("padding", padding);
       }
       for (const fieldset of await card.locator("fieldset").all()) {
         await expect.soft(fieldset).toHaveCSS("border-top-width", "0px");
@@ -363,6 +370,32 @@ test("imports: form, column mapping, review cards and rows, blocked import, undo
       await page.getByRole("button", { name: "Hide amounts" }).click();
       await expectAllAmountsBlurred(page, "/imports/review");
       await page.getByRole("button", { name: "Show amounts" }).click();
+    });
+
+    await test.step("reading a file again blocks its import and is announced once", async () => {
+      const again = fileCard(page, third);
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route("**/imports/review", async (route) => {
+        if (route.request().method() === "POST") await held;
+        await route.continue();
+      });
+      const progress = new RegExp(`^Reading file 3 of 3: ${third}`);
+      await again.getByText("Columns of this file").click();
+      // Not `chooseIn`: the list keeps its former value until the file is read.
+      await again
+        .getByRole("combobox", { name: "Payment mode column" })
+        .locator("..")
+        .locator("select")
+        .selectOption({ label: "Column 4: Zz" }, { force: true });
+      await expect(again.getByText(progress)).toBeVisible();
+      await expect(importButton(third)).toHaveAttribute("aria-disabled", "true");
+      await expect(
+        main(page).locator('[role="status"], [aria-live]').filter({ hasText: progress }),
+      ).toHaveCount(1);
+      release();
+      await expect(again.getByText(progress)).toHaveCount(0);
+      await page.unroute("**/imports/review");
     });
 
     await test.step("a blocked import stays focusable, says why and imports nothing", async () => {

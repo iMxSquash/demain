@@ -202,6 +202,7 @@ export function FileCard({
   const locale = useLocale();
   const headingId = useId();
   const blockersId = useId();
+  const readingId = useId();
   const rereadErrorId = useId();
   const undoNoteId = useId();
   const { phase, outcome, rows, columns } = file;
@@ -357,8 +358,7 @@ export function FileCard({
   const conditions = { isReading, waitFor, entered: settled };
   const canImport = canImportFile(file, conditions);
   const isReviewing = phase === "reviewing" || phase === "importing";
-  const blockerText: Record<ImportBlocker, string | null> = {
-    reading: readingText,
+  const blockerText: Record<Exclude<ImportBlocker, "reading">, string> = {
     rereadFailed: t("rereadFailed", { name: file.fileName, message: file.rereadError ?? "" }),
     rowsToFix: t("fixFirst"),
     enteredToChoose: t("entered.chooseFirst", { count: settled.unsettledCount }),
@@ -366,9 +366,12 @@ export function FileCard({
     earlierFile: t("importAfter", { name: waitFor ?? "" }),
   };
   const blockers = phase === "reviewing" ? importBlockers(file, conditions) : [];
+  const reasons = blockers.filter((blocker) => blocker !== "reading");
+  const isReadingShown = blockers.includes("reading") && readingText !== null;
   const describedBy =
     [
-      blockers.length === 0 ? null : blockersId,
+      isReadingShown ? readingId : null,
+      reasons.length === 0 ? null : blockersId,
       settled.replacements.length === 0 ? null : undoNoteId,
     ]
       .filter((id) => id !== null)
@@ -377,7 +380,7 @@ export function FileCard({
   return (
     <section
       aria-labelledby={headingId}
-      className={`@container ${SURFACE_CARD_CLASS} ${styles.card}`}
+      className={`@container ${SURFACE_CARD_CLASS} min-[761px]:p-6`}
     >
       <div className={ZONES_CLASS}>
         <div className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
@@ -424,7 +427,7 @@ export function FileCard({
               <div className="flex flex-col items-start gap-4">
                 {/* Not an alert: the notice above the import button announces the same sentence. */}
                 <p id={rereadErrorId} className={FIELD_ERROR_CLASS}>
-                  <FieldErrorContent message={blockerText.rereadFailed ?? ""} />
+                  <FieldErrorContent message={blockerText.rereadFailed} />
                 </p>
                 {columns === null ? null : (
                   <Button
@@ -504,12 +507,16 @@ export function FileCard({
               />
             )}
             <div className="flex flex-col gap-4">
+              {/* The page announces it once, for every card. */}
+              {isReadingShown ? (
+                <p id={readingId} className="text-caption text-text-muted">
+                  {readingText}
+                </p>
+              ) : null}
               <div id={blockersId} aria-live="polite" className="flex flex-col gap-3 empty:-mb-4">
-                {blockers.map((blocker) =>
-                  blockerText[blocker] === null ? null : (
-                    <Notice key={blocker}>{blockerText[blocker]}</Notice>
-                  ),
-                )}
+                {reasons.map((reason) => (
+                  <Notice key={reason}>{blockerText[reason]}</Notice>
+                ))}
               </div>
               <div className="flex flex-wrap gap-3">
                 <Button

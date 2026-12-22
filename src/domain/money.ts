@@ -362,7 +362,7 @@ export function formatDisplayAmount(...args: Parameters<typeof splitAmount>): st
 // A private use character stands for the symbol, which varies with the currency and the locale.
 const SYMBOL_MARK = "\uE000";
 const MARKED_AMOUNT_PATTERN =
-  /([+\-−]?\uE000\s?[+\-−]?\d(?:[\d\s.,’]*\d)?|[+\-−]?\d(?:[\d\s.,’]*\d)?\s?\uE000)/;
+  /([+\-−]?\uE000\s?[+\-−]?\d+(?:[\s.,’]\d+)*|[+\-−]?\d+(?:[\s.,’]\d+)*\s?\uE000)/;
 
 /**
  * Cuts a sentence that already holds formatted amounts ("€100.00 to Savings") into runs of amount
@@ -382,10 +382,13 @@ export function splitAmountsInText(
     .filter((run) => run.text !== "");
 }
 
-/** Whether a cell of a file reads as an amount, whatever its decimal mark. */
-export function isAmountText(text: string, currency: string): boolean {
+/** Whether a cell of a file reads as an amount, whatever its currency and its decimal mark. */
+export function isAmountText(text: string): boolean {
+  const body = AMOUNT_PATTERN.exec(text.trim())?.groups?.["body"];
+  if (body === undefined) return false;
   try {
-    parseAmount(text, currency);
+    // The dinar has three decimals: what fits a currency with fewer fits it too.
+    parseAmount(body, "KWD");
     return true;
   } catch {
     return false;

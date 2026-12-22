@@ -474,6 +474,12 @@ describe("splitAmountsInText", () => {
     expect(amountsOf(`${amount} vers le compte Livret`, "EUR", "fr")).toEqual([amount]);
   });
 
+  it("keeps the number that ends an account name out of the next amount", () => {
+    const amount = formatAmount(500, "EUR", "fr");
+
+    expect(amountsOf(`vers Livret 2, ${amount} vers Livret 3`, "EUR", "fr")).toEqual([amount]);
+  });
+
   it("finds a currency whose symbol is a regular expression character or a code", () => {
     expect(amountsOf("Over by $12.50.", "USD", "en")).toEqual(["$12.50"]);
     expect(amountsOf(`Over by ${formatAmount(1_250, "CHF", "en")}.`, "CHF", "en")).toEqual([
@@ -489,11 +495,17 @@ describe("splitAmountsInText", () => {
 });
 
 describe("isAmountText", () => {
-  it.each(["-4,80", "2.100,00", "1 234,56", "1,143.88"])("reads %s as an amount", (text) => {
-    expect(isAmountText(text, "EUR")).toBe(true);
-  });
+  it.each(["-4,80", "2.100,00", "1 234,56", "1,143.88", "12.50 USD", "1 234,50 CHF", "1,234.500"])(
+    "reads %s as an amount",
+    (text) => {
+      expect(isAmountText(text)).toBe(true);
+    },
+  );
 
-  it.each(["03/04", "15/01/2026", "BOULANGERIE", "Montant", ""])("leaves %j alone", (text) => {
-    expect(isAmountText(text, "EUR")).toBe(false);
-  });
+  it.each(["03/04", "15/01/2026", "15.01.2026", "BOULANGERIE", "Montant", ""])(
+    "leaves %j alone",
+    (text) => {
+      expect(isAmountText(text)).toBe(false);
+    },
+  );
 });
