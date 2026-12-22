@@ -1,14 +1,16 @@
+import { CalendarCheck, PencilSimple, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
 import { DataTable, EmptyState } from "../../components/data-display";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
+import { RowActionLink, RowActions } from "../../components/row-actions";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
-import { formatAmount } from "../../domain/money";
 import {
   DEFAULT_AVERAGE_WINDOW,
   DEFAULT_MATCH_AMOUNT_TOLERANCE_BP,
@@ -24,6 +26,7 @@ import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 import { createPlannedItemAction } from "./actions";
+import { PlannedAmount } from "./planned-amount";
 import {
   DEFAULT_AMOUNT_MODE,
   DEFAULT_FORM_KIND,
@@ -82,21 +85,21 @@ export default async function PlannedPage() {
   const t = await getTranslations("planned");
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-10 p-8">
-      <h1 className="text-heading font-medium">{t("title")}</h1>
+    <Page>
+      <PageHeader title={t("title")} />
 
-      <PageSection id="list-heading" heading={t("listHeading")}>
+      <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<PlannedListLoading />}>
           <PlannedList />
         </Suspense>
       </PageSection>
 
-      <PageSection id="new-heading" heading={t("addHeading")}>
+      <PageSection id="new-heading" heading={t("addHeading")} card>
         <Suspense fallback={<NewPlannedItemLoading />}>
           <NewPlannedItem />
         </Suspense>
       </PageSection>
-    </main>
+    </Page>
   );
 }
 
@@ -107,15 +110,25 @@ function PlannedHead() {
 
   return (
     <thead>
-      <tr>
-        <th scope="col">{t("columns.name")}</th>
-        <th scope="col">{t("columns.kind")}</th>
-        <th scope="col">{t("columns.schedule")}</th>
-        <th scope="col">{t("columns.account")}</th>
-        <th scope="col" className="text-right">
+      <tr role="row">
+        <th role="columnheader" scope="col">
+          {t("columns.name")}
+        </th>
+        <th role="columnheader" scope="col">
+          {t("columns.kind")}
+        </th>
+        <th role="columnheader" scope="col">
+          {t("columns.schedule")}
+        </th>
+        <th role="columnheader" scope="col">
+          {t("columns.account")}
+        </th>
+        <th role="columnheader" scope="col" className="text-right">
           {t("columns.amount")}
         </th>
-        <th scope="col">{common("actions")}</th>
+        <th role="columnheader" scope="col" className="text-right">
+          {common("actions")}
+        </th>
       </tr>
     </thead>
   );
@@ -129,8 +142,9 @@ function PlannedListLoading() {
     <SkeletonRegion label={loading("table")}>
       <SkeletonDataTable
         caption={t("listCaption")}
+        stacks
         head={<PlannedHead />}
-        columns={["start", "start", "start", "start", "end", "start"]}
+        columns={["start", "start", "start", "start", "end", "end"]}
         rows={3}
       />
     </SkeletonRegion>
@@ -149,7 +163,7 @@ async function PlannedList() {
 
   if (items.length === 0) {
     return (
-      <EmptyState action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState icon={CalendarCheck} action={{ href: "#new-heading", label: t("emptyAction") }}>
         {t("empty")}
       </EmptyState>
     );
@@ -159,30 +173,40 @@ async function PlannedList() {
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
 
   return (
-    <DataTable caption={t("listCaption")}>
+    <DataTable caption={t("listCaption")} stacks>
       <PlannedHead />
       <tbody>
         {items.map((item) => (
-          <tr key={item.id}>
-            <th scope="row">{item.name}</th>
-            <td>{t(`kinds.${item.kind}`)}</td>
-            <td>{scheduleText((key, values) => t(key, values), locale, item, today)}</td>
-            <td>{accountTextOf(item, accountNames, (names) => t("transferAccounts", names))}</td>
-            <td className="text-right">
-              {formatAmount(
-                versionInEffectAt(item.versions, today).amount,
-                accountById.get(item.accountId)?.currency ?? "",
-                locale,
-              )}
+          <tr key={item.id} role="row">
+            <th role="rowheader" scope="row">
+              {item.name}
+            </th>
+            <td role="cell" data-label={t("columns.kind")}>
+              {t(`kinds.${item.kind}`)}
             </td>
-            <td>
-              <Link
-                href={`/planned/${item.id}/edit`}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline"
-              >
-                {t("edit")}
-                <span className="sr-only"> {item.name}</span>
-              </Link>
+            <td role="cell" data-label={t("columns.schedule")}>
+              {scheduleText((key, values) => t(key, values), locale, item, today)}
+            </td>
+            <td role="cell" data-label={t("columns.account")}>
+              {accountTextOf(item, accountNames, (names) => t("transferAccounts", names))}
+            </td>
+            <td role="cell" data-cell="figure" className="text-right">
+              <PlannedAmount
+                kind={item.kind}
+                amount={versionInEffectAt(item.versions, today).amount}
+                currency={accountById.get(item.accountId)?.currency ?? ""}
+                locale={locale}
+              />
+            </td>
+            <td role="cell" data-cell="actions">
+              <RowActions>
+                <RowActionLink
+                  href={`/planned/${item.id}/edit`}
+                  icon={PencilSimple}
+                  label={t("edit")}
+                  subject={item.name}
+                />
+              </RowActions>
             </td>
           </tr>
         ))}
@@ -210,7 +234,7 @@ async function NewPlannedItem() {
 
   if (activeAccounts.length === 0) {
     return (
-      <EmptyState action={{ href: "/accounts", label: t("noAccountAction") }}>
+      <EmptyState icon={Wallet} action={{ href: "/accounts", label: t("noAccountAction") }}>
         {t("noAccount")}
       </EmptyState>
     );

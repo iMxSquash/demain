@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
@@ -9,7 +9,7 @@ import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { DraftTextInput } from "../draft-text-input";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FieldError, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { AmountModeFields } from "./amount-mode-fields";
 import { PlannedAmountField } from "./planned-amount-field";
@@ -35,17 +35,6 @@ interface PlannedItemVersionFormProps {
   /** A one-off event cannot start to repeat: the repetition is not offered. */
   isOneOff: boolean;
 }
-
-// The ids differ from the names the server reads, so that no id repeats on the edit page.
-const ID_OF: Record<PlannedItemVersionFormField, string> = {
-  effectiveFrom: "versionEffectiveFrom",
-  repetition: "versionRepetition",
-  repetitionValue: "versionRepetitionValue",
-  businessDayRule: "versionBusinessDayRule",
-  amount: "versionAmount",
-  amountMode: "versionAmountMode",
-  averageWindow: "versionAverageWindow",
-};
 
 /** Changes the amount and the schedule of a planned item from a date, as a new version. */
 export function PlannedItemVersionForm({
@@ -78,13 +67,15 @@ export function PlannedItemVersionForm({
   const formRef = useFocusFirstError(state);
   const values = state?.values ?? initialValues;
 
+  // Unique ids: the other forms of the page, and a page left behind in the document, have these fields.
+  const id = useId();
   const fieldProps = (field: PlannedItemVersionFormField, label: string) => ({
-    id: ID_OF[field],
+    id: `${id}${field}`,
     label,
     error: state?.field === field ? state.message : undefined,
   });
   const controlProps = (field: PlannedItemVersionFormField) => ({
-    id: ID_OF[field],
+    id: `${id}${field}`,
     name: field,
     defaultValue: values[field],
   });
@@ -94,69 +85,71 @@ export function PlannedItemVersionForm({
   const hasOwnControl = state?.field !== undefined && !(isOneOff && state.field === "repetition");
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="flex max-w-md flex-col gap-5">
-      <FormField
-        {...fieldProps("effectiveFrom", versionT("effectiveFrom"))}
-        hint={versionT("effectiveFromHint")}
-      >
-        <DatePicker {...controlProps("effectiveFrom")} required />
-      </FormField>
+    <form ref={formRef} action={formAction} noValidate className={FORM_CLASS}>
+      <FormRow>
+        <FormField
+          {...fieldProps("effectiveFrom", versionT("effectiveFrom"))}
+          hint={versionT("effectiveFromHint")}
+        >
+          <DatePicker {...controlProps("effectiveFrom")} required />
+        </FormField>
 
-      {isOneOff ? (
-        <input type="hidden" name="repetition" value={ONCE} />
-      ) : (
-        <FormField {...fieldProps("repetition", t("repetition"))}>
-          {/* Not a controlled `value`: the form reset after an action puts a controlled select back
+        {isOneOff ? (
+          <input type="hidden" name="repetition" value={ONCE} />
+        ) : (
+          <FormField {...fieldProps("repetition", t("repetition"))}>
+            {/* Not a controlled `value`: the form reset after an action puts a controlled select back
               on its first option, and only a `defaultValue` (remounted by the key) survives it. */}
-          <Select
-            key={`repetition-${resultCount}`}
-            id={ID_OF.repetition}
-            name="repetition"
-            defaultValue={repetition}
-            onChange={(event) => setRepetition(repetitionChoiceOf(event.target.value))}
+            <Select
+              key={`repetition-${resultCount}`}
+              id={`${id}repetition`}
+              name="repetition"
+              defaultValue={repetition}
+              onChange={(event) => setRepetition(repetitionChoiceOf(event.target.value))}
+            >
+              {REPETITION_CHOICES.filter((choice) => choice !== ONCE).map((choice) => (
+                <option key={choice} value={choice}>
+                  {t(`repetitions.${choice}`)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
+
+        {!isOneOff && (numberUnit !== undefined || !isHydrated) ? (
+          <FormField
+            {...fieldProps(
+              "repetitionValue",
+              numberUnit === undefined ? t("repetitionValue") : t(`repetitionValues.${numberUnit}`),
+            )}
           >
-            {REPETITION_CHOICES.filter((choice) => choice !== ONCE).map((choice) => (
-              <option key={choice} value={choice}>
-                {t(`repetitions.${choice}`)}
+            <DraftTextInput
+              id={`${id}repetitionValue`}
+              name="repetitionValue"
+              inputMode="numeric"
+              isDraft={isWholeNumberDraft}
+              refusalMessage="wholeNumberCharacterRefused"
+              defaultValue={values.repetitionValue}
+              className={CONTROL_CLASS}
+            />
+          </FormField>
+        ) : null}
+
+        <FormField {...fieldProps("businessDayRule", t("businessDay"))} hint={t("businessDayHint")}>
+          <Select key={`business-day-${resultCount}`} {...controlProps("businessDayRule")}>
+            {BUSINESS_DAY_RULES.map((rule) => (
+              <option key={rule} value={rule}>
+                {t(`businessDayRules.${rule}`)}
               </option>
             ))}
           </Select>
         </FormField>
-      )}
-
-      {!isOneOff && (numberUnit !== undefined || !isHydrated) ? (
-        <FormField
-          {...fieldProps(
-            "repetitionValue",
-            numberUnit === undefined ? t("repetitionValue") : t(`repetitionValues.${numberUnit}`),
-          )}
-        >
-          <DraftTextInput
-            id={ID_OF.repetitionValue}
-            name="repetitionValue"
-            inputMode="numeric"
-            isDraft={isWholeNumberDraft}
-            refusalMessage="wholeNumberCharacterRefused"
-            defaultValue={values.repetitionValue}
-            className={CONTROL_CLASS}
-          />
-        </FormField>
-      ) : null}
-
-      <FormField {...fieldProps("businessDayRule", t("businessDay"))} hint={t("businessDayHint")}>
-        <Select key={`business-day-${resultCount}`} {...controlProps("businessDayRule")}>
-          {BUSINESS_DAY_RULES.map((rule) => (
-            <option key={rule} value={rule}>
-              {t(`businessDayRules.${rule}`)}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      </FormRow>
 
       <AmountModeFields
         key={`amount-mode-${resultCount}`}
-        modeId={ID_OF.amountMode}
-        windowId={ID_OF.averageWindow}
+        modeId={`${id}amountMode`}
+        windowId={`${id}averageWindow`}
         mode={amountMode}
         averageWindow={averageWindow}
         onModeChange={setAmountMode}
@@ -166,19 +159,17 @@ export function PlannedItemVersionForm({
         windowError={state?.field === "averageWindow" ? state.message : undefined}
       />
 
-      <PlannedAmountField
-        id={ID_OF.amount}
-        defaultValue={values.amount}
-        error={state?.field === "amount" ? state.message : undefined}
-        isRolling={isRolling}
-      />
+      <FormRow>
+        <PlannedAmountField
+          id={`${id}amount`}
+          defaultValue={values.amount}
+          error={state?.field === "amount" ? state.message : undefined}
+          isRolling={isRolling}
+        />
+      </FormRow>
 
       {/* A refusal that no control shows, such as a failed save, is told above the button. */}
-      {state !== null && !hasOwnControl ? (
-        <p role="alert" className="font-medium text-negative">
-          {common("error", { message: state.message })}
-        </p>
-      ) : null}
+      {state !== null && !hasOwnControl ? <FieldError message={state.message} /> : null}
 
       <Button
         type="submit"

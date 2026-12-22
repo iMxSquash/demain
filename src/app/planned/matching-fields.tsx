@@ -1,12 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 
 import { Disclosure } from "../../components/disclosure";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { isTolerancePercentDraft } from "../../domain/planned-item";
 import { DraftTextInput } from "../draft-text-input";
-import { CONTROL_CLASS, FIELD_LABEL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FIELD_LABEL_CLASS, FormField, FormRow } from "../form-field";
 
 interface MatchingFieldsProps {
   windowDays: string;
@@ -26,19 +27,20 @@ export function MatchingFields({
   toleranceError,
 }: MatchingFieldsProps) {
   const t = useTranslations("planned.form");
+  const id = useId();
   const hasError = windowError !== undefined || toleranceError !== undefined;
 
   return (
     <Disclosure summary={t("matching")} open={hasError || undefined}>
-      <div className="grid gap-5 pt-2 @min-[640px]:grid-cols-2">
+      <FormRow>
         <FormField
-          id="matchWindowDays"
+          id={`${id}matchWindowDays`}
           label={t("windowDays")}
           hint={t("windowDaysHint")}
           error={windowError}
         >
           <DraftTextInput
-            id="matchWindowDays"
+            id={`${id}matchWindowDays`}
             name="matchWindowDays"
             inputMode="numeric"
             isDraft={isWholeNumberDraft}
@@ -48,13 +50,13 @@ export function MatchingFields({
           />
         </FormField>
         <FormField
-          id="matchTolerancePercent"
+          id={`${id}matchTolerancePercent`}
           label={t("tolerance")}
           hint={t("toleranceHint")}
           error={toleranceError}
         >
           <DraftTextInput
-            id="matchTolerancePercent"
+            id={`${id}matchTolerancePercent`}
             name="matchTolerancePercent"
             inputMode="decimal"
             isDraft={isTolerancePercentDraft}
@@ -63,7 +65,7 @@ export function MatchingFields({
             className={CONTROL_CLASS}
           />
         </FormField>
-      </div>
+      </FormRow>
     </Disclosure>
   );
 }

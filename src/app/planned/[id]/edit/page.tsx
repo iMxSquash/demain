@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { BackLink } from "../../../../components/back-link";
 import { DataTable, Pill } from "../../../../components/data-display";
+import { Page } from "../../../../components/page";
+import { PageHeader } from "../../../../components/page-header";
 import { PageSection } from "../../../../components/page-section";
-import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../../components/skeleton";
-import { formatAmount, formatEditableAmount } from "../../../../domain/money";
+import { formatEditableAmount } from "../../../../domain/money";
 import {
   formatTolerancePercent,
   isOneOff,
@@ -27,6 +27,7 @@ import {
 import { withDatabase } from "../../../../storage/with-database";
 import { requireSession } from "../../../auth/session";
 import { ConfirmActionButton } from "../../../confirm-action-button";
+import { EditPageLoading } from "../../../edit-page-loading";
 import {
   addPlannedItemVersionAction,
   cancelPlannedItemAction,
@@ -34,6 +35,7 @@ import {
   setPlannedItemEndAction,
   updatePlannedItemAction,
 } from "../../actions";
+import { PlannedAmount } from "../../planned-amount";
 import { DEFAULT_REPETITION, TRANSFER_KIND } from "../../planned-item-form-data";
 import { PlannedItemDetailsForm } from "../../planned-item-details-form";
 import { PlannedItemEndDateForm } from "../../planned-item-end-date-form";
@@ -50,33 +52,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("editMetaTitle") };
 }
 
-const PAGE_GAP = "gap-6";
+async function BackToPlanned() {
+  const t = await getTranslations("planned");
+
+  return <BackLink href="/planned">{t("backToPlanned")}</BackLink>;
+}
 
 // The back link shows at once; the title holds the name of the item, so it waits for the database
 // with the form.
-export default async function EditPlannedItemPage({ params }: { params: Promise<{ id: string }> }) {
-  const t = await getTranslations("planned");
-
+export default function EditPlannedItemPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className={`mx-auto flex max-w-3xl flex-col ${PAGE_GAP} p-8`}>
-      <Link href="/planned" className="self-start underline">
-        {t("backToPlanned")}
-      </Link>
-      <Suspense fallback={<EditPlannedItemLoading />}>
+    <Page>
+      <Suspense fallback={<EditPageLoading back={<BackToPlanned />} fieldCount={3} />}>
         <EditPlannedItem params={params} />
       </Suspense>
-    </main>
-  );
-}
-
-function EditPlannedItemLoading() {
-  const loading = useTranslations("loading");
-
-  return (
-    <SkeletonRegion label={loading("form")} className={`flex flex-col ${PAGE_GAP}`}>
-      <SkeletonLine size="heading" width="1/3" />
-      <SkeletonFields count={3} />
-    </SkeletonRegion>
+    </Page>
   );
 }
 
@@ -146,8 +136,8 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <>
-      <h1 className="text-heading font-medium">{t("editTitle", { name: item.name })}</h1>
-      <PageSection id="summary-heading" heading={t("summaryHeading")}>
+      <PageHeader title={t("editTitle", { name: item.name })} back={<BackToPlanned />} />
+      <PageSection id="summary-heading" heading={t("summaryHeading")} card>
         <dl className="grid max-w-md grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
           {facts.map((fact) => (
             <div key={fact.label} className="contents">
@@ -163,27 +153,48 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
         ) : null}
       </PageSection>
 
-      <PageSection id="versions-heading" heading={t("versions.heading")}>
-        <DataTable caption={t("versions.caption")}>
+      <PageSection id="versions-heading" heading={t("versions.heading")} card>
+        <DataTable caption={t("versions.caption")} stacks>
           <thead>
-            <tr>
-              <th scope="col">{t("versions.columns.effectiveFrom")}</th>
-              <th scope="col">{t("versions.columns.schedule")}</th>
-              <th scope="col">{t("versions.columns.businessDay")}</th>
-              <th scope="col" className="text-right">
+            <tr role="row">
+              <th role="columnheader" scope="col">
+                {t("versions.columns.effectiveFrom")}
+              </th>
+              <th role="columnheader" scope="col">
+                {t("versions.columns.schedule")}
+              </th>
+              <th role="columnheader" scope="col">
+                {t("versions.columns.businessDay")}
+              </th>
+              <th role="columnheader" scope="col" className="text-right">
                 {t("versions.columns.amount")}
               </th>
-              <th scope="col">{t("versions.columns.status")}</th>
+              <th role="columnheader" scope="col">
+                {t("versions.columns.status")}
+              </th>
             </tr>
           </thead>
           <tbody>
             {item.versions.map((version) => (
-              <tr key={version.effectiveFrom}>
-                <th scope="row">{formatCalendarDate(version.effectiveFrom, locale)}</th>
-                <td>{scheduleOf(version)}</td>
-                <td>{t(`form.businessDayRules.${version.businessDayRule}`)}</td>
-                <td className="text-right">{formatAmount(version.amount, currency, locale)}</td>
-                <td>
+              <tr key={version.effectiveFrom} role="row">
+                <th role="rowheader" scope="row">
+                  {formatCalendarDate(version.effectiveFrom, locale)}
+                </th>
+                <td role="cell" data-label={t("versions.columns.schedule")}>
+                  {scheduleOf(version)}
+                </td>
+                <td role="cell" data-label={t("versions.columns.businessDay")}>
+                  {t(`form.businessDayRules.${version.businessDayRule}`)}
+                </td>
+                <td role="cell" data-cell="figure" className="text-right">
+                  <PlannedAmount
+                    kind={item.kind}
+                    amount={version.amount}
+                    currency={currency}
+                    locale={locale}
+                  />
+                </td>
+                <td role="cell">
                   {version.effectiveFrom > today ? (
                     <Pill>{t("versions.upcoming")}</Pill>
                   ) : version === inEffect ? (
@@ -198,7 +209,7 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
 
       {item.cancelled ? null : (
         <>
-          <PageSection id="version-form-heading" heading={t("versionForm.heading")}>
+          <PageSection id="version-form-heading" heading={t("versionForm.heading")} card>
             <PlannedItemVersionForm
               key={versionFormKey}
               action={addPlannedItemVersionAction.bind(null, item.id)}
@@ -208,7 +219,7 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
           </PageSection>
 
           {itemIsOneOff ? null : (
-            <PageSection id="end-date-heading" heading={t("endDateForm.heading")}>
+            <PageSection id="end-date-heading" heading={t("endDateForm.heading")} card>
               <PlannedItemEndDateForm
                 key={item.endDate ?? "none"}
                 action={setPlannedItemEndAction.bind(null, item.id)}
@@ -219,7 +230,7 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
         </>
       )}
 
-      <PageSection id="details-heading" heading={t("detailsHeading")}>
+      <PageSection id="details-heading" heading={t("detailsHeading")} card>
         <PlannedItemDetailsForm
           action={updatePlannedItemAction.bind(null, item.id)}
           initialValues={{
@@ -238,7 +249,7 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
       </PageSection>
 
       {item.cancelled ? null : (
-        <PageSection id="cancel-heading" heading={t("cancel.heading")}>
+        <PageSection id="cancel-heading" heading={t("cancel.heading")} card>
           <ConfirmActionButton
             action={cancelPlannedItemAction.bind(null, item.id)}
             label={t("cancel.label")}
@@ -246,18 +257,20 @@ async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) 
             title={t("cancel.title", { name: item.name })}
             message={t("cancel.message")}
             confirmLabel={t("cancel.confirm")}
-            variant="destructive"
+            variant="secondary"
             className="self-start"
           />
         </PageSection>
       )}
 
-      <PageSection id="delete-heading" heading={t("delete.heading")}>
+      <PageSection id="delete-heading" heading={t("delete.heading")} card>
         {isLinked ? (
-          <p>{t(item.cancelled ? "delete.blockedCancelled" : "delete.blocked")}</p>
+          <p className="text-text-muted">
+            {t(item.cancelled ? "delete.blockedCancelled" : "delete.blocked")}
+          </p>
         ) : (
           <>
-            <p>{t("delete.description")}</p>
+            <p className="text-text-muted">{t("delete.description")}</p>
             <ConfirmActionButton
               action={deletePlannedItemAction.bind(null, item.id)}
               label={t("delete.label")}

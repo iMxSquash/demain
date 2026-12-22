@@ -1,14 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FieldError, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { isWholeNumberDraft } from "../../domain/amount-syntax";
 import { DraftTextInput } from "../draft-text-input";
 import { KindSegments } from "../transactions/kind-segments";
@@ -54,8 +54,6 @@ interface PlannedItemFormProps {
 }
 
 type FormKind = (typeof PLANNED_ITEM_FORM_KINDS)[number];
-
-const FULL_WIDTH_CLASS = "@min-[640px]:col-span-2";
 
 const MATCHING_FIELDS: readonly PlannedItemFormField[] = [
   "matchWindowDays",
@@ -135,15 +133,17 @@ export function PlannedItemForm({
   const formRef = useFocusFirstError(state);
   const values = state?.values ?? initialValues;
 
+  // Unique ids: a page left behind stays in the document, with its own `name` or `categoryId` field.
+  const id = useId();
   const errorOf = (field: PlannedItemFormField) =>
     state?.field === field ? state.message : undefined;
   const fieldProps = (field: PlannedItemFormField, label: string) => ({
-    id: field,
+    id: `${id}${field}`,
     label,
     error: errorOf(field),
   });
   const controlProps = (field: PlannedItemFormField) => ({
-    id: field,
+    id: `${id}${field}`,
     name: field,
     defaultValue: values[field],
   });
@@ -168,37 +168,28 @@ export function PlannedItemForm({
     !(isMatchingHidden && MATCHING_FIELDS.includes(state.field));
 
   return (
-    <div className="@container rounded-card bg-surface p-4 @3xl:p-6">
-      <form
-        ref={formRef}
-        action={formAction}
-        noValidate
-        className="grid gap-5 @min-[640px]:grid-cols-2"
-      >
-        <div className={FULL_WIDTH_CLASS}>
-          <FormField {...fieldProps("name", t("name"))} hint={t("nameHint")}>
-            <input
-              {...controlProps("name")}
-              className={CONTROL_CLASS}
-              type="text"
-              required
-              autoComplete="off"
-            />
-          </FormField>
-        </div>
+    <form ref={formRef} action={formAction} noValidate className={FORM_CLASS}>
+      <FormField {...fieldProps("name", t("name"))} hint={t("nameHint")}>
+        <input
+          {...controlProps("name")}
+          className={CONTROL_CLASS}
+          type="text"
+          required
+          autoComplete="off"
+        />
+      </FormField>
 
-        <div className={FULL_WIDTH_CLASS}>
-          <KindSegments
-            key={`kind-${resultCount}`}
-            name="kind"
-            legend={t("type")}
-            options={PLANNED_ITEM_FORM_KINDS}
-            value={kind}
-            onChange={setKind}
-            labelOf={(option) => t(`kindLabels.${option}`)}
-          />
-        </div>
+      <KindSegments
+        key={`kind-${resultCount}`}
+        name="kind"
+        legend={t("type")}
+        options={PLANNED_ITEM_FORM_KINDS}
+        value={kind}
+        onChange={setKind}
+        labelOf={(option) => t(`kindLabels.${option}`)}
+      />
 
+      <FormRow>
         <FormField {...fieldProps("accountId", t("account"))}>
           <Select key={`account-${resultCount}`} {...controlProps("accountId")}>
             {accountOptions}
@@ -228,7 +219,9 @@ export function PlannedItemForm({
             </Select>
           </FormField>
         )}
+      </FormRow>
 
+      <FormRow>
         <FormField {...fieldProps("startDate", t("startDate"))} hint={t("startDateHint")}>
           <DatePicker {...controlProps("startDate")} required />
         </FormField>
@@ -238,7 +231,7 @@ export function PlannedItemForm({
               on its first option, and only a `defaultValue` (remounted by the key) survives it. */}
           <Select
             key={`repetition-${resultCount}`}
-            id="repetition"
+            id={`${id}repetition`}
             name="repetition"
             defaultValue={repetition}
             onChange={(event) => setRepetition(repetitionChoiceOf(event.target.value))}
@@ -259,7 +252,7 @@ export function PlannedItemForm({
             )}
           >
             <DraftTextInput
-              id="repetitionValue"
+              id={`${id}repetitionValue`}
               name="repetitionValue"
               inputMode="numeric"
               isDraft={isWholeNumberDraft}
@@ -285,99 +278,89 @@ export function PlannedItemForm({
             ))}
           </Select>
         </FormField>
+      </FormRow>
 
-        <div className={FULL_WIDTH_CLASS}>
-          <AmountModeFields
-            key={`amount-mode-${resultCount}`}
-            modeId="amountMode"
-            windowId="averageWindow"
-            mode={amountMode}
-            averageWindow={averageWindow}
-            onModeChange={setAmountMode}
-            onAverageWindowChange={setAverageWindow}
-            showWindow={isRolling || !isHydrated}
-            modeError={errorOf("amountMode")}
-            windowError={errorOf("averageWindow")}
-          />
-        </div>
+      <AmountModeFields
+        key={`amount-mode-${resultCount}`}
+        modeId={`${id}amountMode`}
+        windowId={`${id}averageWindow`}
+        mode={amountMode}
+        averageWindow={averageWindow}
+        onModeChange={setAmountMode}
+        onAverageWindowChange={setAverageWindow}
+        showWindow={isRolling || !isHydrated}
+        modeError={errorOf("amountMode")}
+        windowError={errorOf("averageWindow")}
+      />
 
+      <FormRow>
         <PlannedAmountField
-          id="amount"
+          id={`${id}amount`}
           defaultValue={values.amount}
           error={errorOf("amount")}
           isRolling={isRolling}
         />
+      </FormRow>
 
-        {isProvisionOffered ? (
-          <div className={FULL_WIDTH_CLASS}>
-            {/* Mounted again after a switch back from a transfer: the state, not the last result,
-                says whether the box was checked. */}
-            <Checkbox
-              key={`provision-${resultCount}`}
-              name="acceptsMultipleTransactions"
-              value={PROVISION_CHECKED}
-              defaultChecked={isProvision}
-              onChange={(event) => {
-                const { form } = event.target;
-                if (form !== null) {
-                  setMatching((current) => matchingOfForm(new FormData(form), current));
-                }
-                setIsProvision(event.target.checked);
-              }}
-              label={t("provision")}
-            />
-          </div>
-        ) : null}
+      {/* Mounted again after a switch back from a transfer: the state, not the last result, says
+            whether the box was checked. */}
+      {isProvisionOffered ? (
+        <Checkbox
+          key={`provision-${resultCount}`}
+          name="acceptsMultipleTransactions"
+          value={PROVISION_CHECKED}
+          defaultChecked={isProvision}
+          onChange={(event) => {
+            const { form } = event.target;
+            if (form !== null) {
+              setMatching((current) => matchingOfForm(new FormData(form), current));
+            }
+            setIsProvision(event.target.checked);
+          }}
+          label={t("provision")}
+        />
+      ) : null}
 
-        {isProvisionShown || !isHydrated ? (
-          <div className={FULL_WIDTH_CLASS}>
-            <FormField
-              {...fieldProps("provisionLabelFilter", t("provisionLabelFilter"))}
-              optional
-              hint={t("provisionLabelFilterHint")}
-            >
-              <input
-                {...controlProps("provisionLabelFilter")}
-                className={CONTROL_CLASS}
-                type="text"
-                autoComplete="off"
-              />
-            </FormField>
-          </div>
-        ) : null}
-
-        <div className={FULL_WIDTH_CLASS}>
-          {isMatchingHidden ? (
-            <>
-              <ProvisionMatchingNote />
-              <input type="hidden" name="matchWindowDays" value={matching.windowDays} />
-              <input type="hidden" name="matchTolerancePercent" value={matching.tolerancePercent} />
-            </>
-          ) : (
-            <MatchingFields
-              windowDays={matching.windowDays}
-              tolerancePercent={matching.tolerancePercent}
-              windowError={errorOf("matchWindowDays")}
-              toleranceError={errorOf("matchTolerancePercent")}
-            />
-          )}
-        </div>
-
-        {state !== null && !hasOwnControl ? (
-          <p role="alert" className={`${FULL_WIDTH_CLASS} font-medium text-negative`}>
-            {common("error", { message: state.message })}
-          </p>
-        ) : null}
-
-        <Button
-          type="submit"
-          pending={isPending}
-          pendingLabel={common("pending")}
-          className={`min-h-13 w-full @min-[640px]:w-auto @min-[640px]:self-start ${FULL_WIDTH_CLASS}`}
+      {isProvisionShown || !isHydrated ? (
+        <FormField
+          {...fieldProps("provisionLabelFilter", t("provisionLabelFilter"))}
+          optional
+          hint={t("provisionLabelFilterHint")}
         >
-          {t(`submit.${kind}`)}
-        </Button>
-      </form>
-    </div>
+          <input
+            {...controlProps("provisionLabelFilter")}
+            className={CONTROL_CLASS}
+            type="text"
+            autoComplete="off"
+          />
+        </FormField>
+      ) : null}
+
+      {isMatchingHidden ? (
+        <>
+          <ProvisionMatchingNote />
+          <input type="hidden" name="matchWindowDays" value={matching.windowDays} />
+          <input type="hidden" name="matchTolerancePercent" value={matching.tolerancePercent} />
+        </>
+      ) : (
+        <MatchingFields
+          windowDays={matching.windowDays}
+          tolerancePercent={matching.tolerancePercent}
+          windowError={errorOf("matchWindowDays")}
+          toleranceError={errorOf("matchTolerancePercent")}
+        />
+      )}
+
+      {state !== null && !hasOwnControl ? <FieldError message={state.message} /> : null}
+
+      <Button
+        type="submit"
+        pending={isPending}
+        pendingLabel={common("pending")}
+        className="self-start"
+      >
+        {t(`submit.${kind}`)}
+      </Button>
+    </form>
   );
 }
