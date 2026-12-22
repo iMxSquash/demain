@@ -20,6 +20,10 @@ export const CONTROL_CLASS = `${CONTROL_BOX_CLASS} pr-4 aria-[invalid=true]:pr-3
 /** The field of an amount: its figures line up on the right. */
 export const AMOUNT_CONTROL_CLASS = `${CONTROL_CLASS} text-right`;
 
+/** A decorative + or − drawn in an amount field, whose left padding is then 40 px. */
+export const FIELD_SIGN_CLASS =
+  "pointer-events-none absolute top-0 left-4 h-12 items-center text-[1.25rem] leading-none";
+
 /** The label of a field, or the legend of a group of radios. */
 export const FIELD_LABEL_CLASS = "text-label text-text";
 export const FIELD_ERROR_CLASS = "flex items-start gap-1.5 text-caption text-negative";

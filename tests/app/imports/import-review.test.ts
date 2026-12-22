@@ -140,6 +140,9 @@ function render(initialReview: Review | null): string {
   return renderWithIntl(createElement(SessionProvider, { initialReview }, review));
 }
 
+/** The words alone: an amount inside a sentence has its own element. */
+const textOf = (markup: string) => markup.replace(/<[^>]*>/g, "");
+
 describe("ImportReview", () => {
   it("renders the staged file with its rows and the actions of the review", () => {
     const markup = render(REVIEW);
@@ -224,7 +227,7 @@ describe("ImportReview", () => {
     });
 
     expect(markup).toContain("Entries already marked as paid or transferred");
-    expect(markup).toContain(
+    expect(textOf(markup)).toContain(
       "You marked Synthetic saving of Mar 5, 2026 as transferred on Mar 5, 2026 (€300.00).",
     );
     expect(markup).toContain("Replacing a transfer deletes every leg you entered for it");
@@ -283,16 +286,35 @@ describe("ImportReview", () => {
     expect(markup).toContain(
       "This row may be one of 2 transfers marked as transferred. Choose the one to replace, or keep both.",
     );
-    expect(markup).toContain(
+    expect(textOf(markup)).toContain(
       "Replace my transfer Synthetic saving A of Mar 5, 2026, transferred on Mar 5, 2026 (€300.00)",
     );
-    expect(markup).toContain(
+    expect(textOf(markup)).toContain(
       "Replace my transfer Synthetic saving B of Mar 5, 2026, transferred on Mar 5, 2026 (€300.00)",
     );
     expect(markup).toContain(
       "Choose what to do with the row that may be an entry you recorded by hand.",
     );
     expect(markup).not.toMatch(/checked=""[^>]*\/><span class="py-2.5">Replace/);
+  });
+
+  it("puts each amount of a panel in its marker, and the old look is gone", () => {
+    const markup = render({ ...REVIEW, enteredPayments: [PAID_ENTRY] });
+    const panel = /<section[^>]*><h3[^>]*>Entries already.*?<\/section>/s.exec(markup)?.[0] ?? "";
+
+    expect(panel).toContain('class="text-title">Entries already marked as paid</h3>');
+    expect(panel).toMatch(/<span data-amount="">[^<]*12\.50<\/span>/);
+    expect(textOf(panel.replace(/<span data-amount="">[^<]*<\/span>/g, ""))).not.toContain("€");
+    expect(panel).not.toMatch(/font-medium|border-border-control rounded-control|max-w-prose/);
+  });
+
+  it("numbers the files in their order of processing when there are several", () => {
+    const second = { ...FILE, fileName: "april-synthetic.csv" };
+
+    expect(render(REVIEW)).not.toContain("Order of processing");
+    const markup = render({ ...REVIEW, files: [FILE, second] });
+    expect(markup).toContain("Order of processing");
+    expect(markup.match(/<li/g)).toHaveLength(2);
   });
 
   it("renders no dialog", () => {

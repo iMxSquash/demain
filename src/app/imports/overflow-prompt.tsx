@@ -1,10 +1,15 @@
 "use client";
 
+import { CheckCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { EntitySelect } from "../entity-select";
+import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
+import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
+import { Icon } from "../../components/icon";
+import { PageSection } from "../../components/page-section";
 import {
   overflowTargetChoices,
   type OverflowDemand,
@@ -14,6 +19,10 @@ import { formatAmount } from "../../domain/money";
 import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
 import type { ImportAccountOption } from "./import-form-data";
 import { type SelectHandle } from "../../components/select";
+
+/** A field and its button on one line, the button under the field in a narrow card. */
+const INLINE_FORM_CLASS =
+  "grid items-end justify-items-start gap-3 @min-[520px]:grid-cols-[minmax(0,1fr)_auto]";
 
 interface DemandCardProps {
   demand: OverflowDemand;
@@ -92,79 +101,89 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
   }
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-control border border-border-control p-4"
-    >
-      <h2 id={headingId} className="text-title font-medium">
-        {t("heading", { account: accountName })}
-      </h2>
-      <p>
-        {t("shortfall", {
-          amount: formatAmount(demand.amount, currency, locale),
-          account: accountName,
-          rows: demand.rows,
-        })}
-      </p>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
-          {t("selectLabel", { account: accountName })}
-        </label>
-        <EntitySelect
-          id={selectId}
-          ref={selectRef}
-          value={chosen}
-          disabled={isBusy}
-          {...selectError.fieldProps}
-          onChange={(event) => {
-            setChosen(event.currentTarget.value);
-            setError(null);
-          }}
-          options={options}
-          placeholder={tImports("chooseAccount")}
+    <PageSection id={headingId} heading={t("heading", { account: accountName })} card>
+      <p className="max-w-[72ch]">
+        <TextWithAmounts
+          text={t("shortfall", {
+            amount: formatAmount(demand.amount, currency, locale),
+            account: accountName,
+            rows: demand.rows,
+          })}
+          currency={currency}
         />
-        <p id={hintId} className="text-caption text-text-muted">
+      </p>
+      <div className="@container flex flex-col gap-2">
+        <div className={INLINE_FORM_CLASS}>
+          <div className="flex w-full min-w-0 flex-col gap-1.5">
+            <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
+              {t("selectLabel", { account: accountName })}
+            </label>
+            <EntitySelect
+              id={selectId}
+              ref={selectRef}
+              value={chosen}
+              disabled={isBusy}
+              {...selectError.fieldProps}
+              onChange={(event) => {
+                setChosen(event.currentTarget.value);
+                setError(null);
+              }}
+              options={options}
+              placeholder={tImports("chooseAccount")}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            pending={isBusy}
+            onClick={choose}
+            className={WRAPPING_LABEL_CLASS}
+          >
+            {t("choose")}
+          </Button>
+        </div>
+        {selectError.errorParagraph}
+        <p id={hintId} className="max-w-[72ch] text-caption text-text-muted">
           {t("permanent", { account: accountName })}
         </p>
-        {selectError.errorParagraph}
       </div>
-      <Button
-        type="button"
-        variant="secondary"
-        pending={isBusy}
-        onClick={choose}
-        className="self-start"
-      >
-        {t("choose")}
-      </Button>
-      <form onSubmit={create} className="flex flex-col gap-2">
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="font-medium">{t("createLegend")}</legend>
-          <label htmlFor={nameId} className={FIELD_LABEL_CLASS}>
-            {t("nameLabel")}
-          </label>
-          <input
-            id={nameId}
-            ref={nameRef}
-            value={name}
-            disabled={isBusy}
-            {...nameError.fieldProps}
-            onChange={(event) => {
-              setName(event.currentTarget.value);
-              setCreateError(null);
-            }}
-            className={CONTROL_CLASS}
-          />
-          <p id={nameHintId} className="text-caption text-text-muted">
+      <form onSubmit={create} className="@container border-t border-divider pt-5">
+        <fieldset className="flex flex-col gap-2">
+          <legend className={`mb-5 ${FIELD_LABEL_CLASS}`}>{t("createLegend")}</legend>
+          <div className={INLINE_FORM_CLASS}>
+            <div className="flex w-full min-w-0 flex-col gap-1.5">
+              <label htmlFor={nameId} className={FIELD_LABEL_CLASS}>
+                {t("nameLabel")}
+              </label>
+              <input
+                id={nameId}
+                ref={nameRef}
+                value={name}
+                disabled={isBusy}
+                {...nameError.fieldProps}
+                onChange={(event) => {
+                  setName(event.currentTarget.value);
+                  setCreateError(null);
+                }}
+                className={CONTROL_CLASS}
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="secondary"
+              pending={isBusy}
+              className={WRAPPING_LABEL_CLASS}
+            >
+              {t("create")}
+            </Button>
+          </div>
+          {nameError.errorParagraph}
+          <p id={nameHintId} className="max-w-[72ch] text-caption text-text-muted">
             {t("createHint", { currency })}
           </p>
-          {nameError.errorParagraph}
-          <Button type="submit" variant="secondary" pending={isBusy} className="self-start">
-            {t("create")}
-          </Button>
         </fieldset>
       </form>
-    </section>
+    </PageSection>
   );
 }
 
@@ -174,6 +193,8 @@ interface OverflowPromptProps {
   receivingAccountId: number;
   isBusy: boolean;
   onChosen: (accountId: number, target: OverflowTarget) => void;
+  /** The card of the order of the files, beside the demands when the column has the room; null without one. */
+  children: ReactNode;
 }
 
 /**
@@ -187,30 +208,52 @@ export function OverflowPrompt({
   receivingAccountId,
   isBusy,
   onChosen,
+  children,
 }: OverflowPromptProps) {
   const noticeRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
     <>
+      {children === null && demands.length === 0 ? null : (
+        <div className="mt-6 grid items-start gap-6 *:only:col-span-full max-[761px]:mt-4 max-[761px]:gap-4 @min-[1088px]:grid-cols-2">
+          {children}
+          {demands.length === 0 ? null : (
+            <div className="flex min-w-0 flex-col gap-4">
+              {demands.map((demand) => (
+                <DemandCard
+                  key={demand.accountId}
+                  demand={demand}
+                  accounts={accounts}
+                  receivingAccountId={receivingAccountId}
+                  isBusy={isBusy}
+                  onChosen={(target, chosenNotice) => {
+                    setNotice(chosenNotice);
+                    onChosen(demand.accountId, target);
+                    noticeRef.current?.focus();
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {/* Always in the page: the card that held the focus is gone once its choice is made, so the focus comes here. */}
-      <div ref={noticeRef} role="status" tabIndex={-1}>
-        {notice === null ? null : <p className="font-medium">{notice}</p>}
+      <div
+        ref={noticeRef}
+        role="status"
+        tabIndex={-1}
+        className="rounded-control not-empty:mt-6 max-[761px]:not-empty:mt-4"
+      >
+        {notice === null ? null : (
+          <p className="flex items-start gap-3 rounded-control bg-control px-4 py-3.5">
+            <span className="mt-px shrink-0">
+              <Icon icon={CheckCircle} />
+            </span>
+            {notice}
+          </p>
+        )}
       </div>
-      {demands.map((demand) => (
-        <DemandCard
-          key={demand.accountId}
-          demand={demand}
-          accounts={accounts}
-          receivingAccountId={receivingAccountId}
-          isBusy={isBusy}
-          onChosen={(target, chosenNotice) => {
-            setNotice(chosenNotice);
-            onChosen(demand.accountId, target);
-            noticeRef.current?.focus();
-          }}
-        />
-      ))}
     </>
   );
 }

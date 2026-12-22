@@ -4,8 +4,10 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, useTransition } from "react";
 
 import { Button } from "../../components/button";
+import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { Checkbox } from "../../components/checkbox";
 import { Notice } from "../../components/notice";
+import { FIELD_LABEL_CLASS } from "../form-field";
 import { listRuleProposalsAction, saveRuleProposalsAction } from "./checks-actions";
 import type { RuleProposalsSaveState, RuleProposalsState } from "./import-form-data";
 
@@ -59,14 +61,20 @@ export function RuleProposalsPanel({ batchId }: { batchId: number }) {
   const list = proposals?.status === "ready" ? proposals.proposals : [];
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col items-start gap-2">
-      <h3 id={headingId} className="font-medium">
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
+      <h3 id={headingId} className="text-title">
         {t("heading")}
       </h3>
-      {proposals === null ? <p role="status">{t("loading")}</p> : null}
+      {proposals === null ? (
+        <p role="status" className="text-caption text-text-muted">
+          {t("loading")}
+        </p>
+      ) : null}
       {proposals?.status === "error" ? <p role="status">{proposals.message}</p> : null}
       {proposals?.status === "ready" && list.length === 0 ? (
-        <p>{proposals.hasCategorizedRow ? t("empty") : t("noCategorizedRow")}</p>
+        <p className="max-w-[72ch] text-text-muted">
+          {proposals.hasCategorizedRow ? t("empty") : t("noCategorizedRow")}
+        </p>
       ) : null}
       {list.length > 0 ? (
         <form
@@ -74,11 +82,11 @@ export function RuleProposalsPanel({ batchId }: { batchId: number }) {
             event.preventDefault();
             save();
           }}
-          className="flex flex-col items-start gap-2"
+          className="flex flex-col items-start gap-4"
         >
-          <p>{t("intro")}</p>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="font-medium">{t("legend")}</legend>
+          <p className="max-w-[72ch] text-text-muted">{t("intro")}</p>
+          <fieldset className="flex max-w-[72ch] flex-col gap-1">
+            <legend className={FIELD_LABEL_CLASS}>{t("legend")}</legend>
             {list.map((proposal) => {
               const warningId = `${warningIdPrefix}-${proposal.key}`;
               return (
@@ -105,15 +113,15 @@ export function RuleProposalsPanel({ batchId }: { batchId: number }) {
             variant="secondary"
             pending={isPending}
             pendingLabel={t("submitPending")}
-            className="self-start"
+            className={WRAPPING_LABEL_CLASS}
           >
             {t("submit")}
           </Button>
         </form>
       ) : null}
-      <div role="status">
-        {isPending ? <p>{t("saving")}</p> : null}
-        {result === null || isPending ? null : <p className="font-medium">{result.message}</p>}
+      <div role="status" className="max-w-[72ch] empty:-mt-4">
+        {isPending ? <p className="text-caption text-text-muted">{t("saving")}</p> : null}
+        {result === null || isPending ? null : <p>{result.message}</p>}
       </div>
     </section>
   );

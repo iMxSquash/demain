@@ -7,7 +7,14 @@ import { Button } from "../../components/button";
 import { Icon } from "../../components/icon";
 import { ENTERED_TRANSACTION_KINDS, PAYMENT_MODES } from "../../domain/transaction";
 import { AmountInput } from "../amount-input";
-import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError, FORM_CLASS, FormField } from "../form-field";
+import {
+  CONTROL_CLASS,
+  FIELD_LABEL_CLASS,
+  FIELD_SIGN_CLASS,
+  FieldError,
+  FORM_CLASS,
+  FormField,
+} from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { KIND_ICON } from "./kind-segments";
 import type {
@@ -199,21 +206,18 @@ function KindField({ value, error }: { value: string; error: string | undefined 
 
 /** The sign the type gives, drawn in the field. The type says it in words, so it is decorative. */
 function SignedAmountInput(props: ComponentProps<typeof AmountInput>) {
-  const signClass =
-    "pointer-events-none absolute top-0 left-4 h-12 items-center text-[1.25rem] leading-none";
-
   return (
     <div className="relative">
       <AmountInput {...props} className={`${CONTROL_CLASS} pl-10!`} />
       <span
         aria-hidden="true"
-        className={`${signClass} hidden group-has-[[value=expense]:checked]/form:flex`}
+        className={`${FIELD_SIGN_CLASS} hidden group-has-[[value=expense]:checked]/form:flex`}
       >
         {"\u2212"}
       </span>
       <span
         aria-hidden="true"
-        className={`${signClass} flex text-positive group-has-[[value=expense]:checked]/form:hidden`}
+        className={`${FIELD_SIGN_CLASS} flex text-positive group-has-[[value=expense]:checked]/form:hidden`}
       >
         +
       </span>

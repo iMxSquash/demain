@@ -38,6 +38,13 @@ export function Amount({ children }: { children: ReactNode }) {
 export function TextWithAmounts({ text, currency }: { text: string; currency: string }) {
   const locale = useLocale();
   return splitAmountsInText(text, currency, locale).map((run, index) =>
-    run.isAmount ? <Amount key={index}>{run.text}</Amount> : run.text,
+    run.isAmount ? (
+      // A line never breaks between the minus sign and the figure.
+      <span key={index} className="whitespace-nowrap">
+        <Amount>{run.text}</Amount>
+      </span>
+    ) : (
+      run.text
+    ),
   );
 }

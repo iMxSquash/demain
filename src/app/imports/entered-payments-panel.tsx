@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
+import { TextWithAmounts } from "../../components/amount";
+import { Radio } from "../../components/radio";
 import { readImportDraft } from "../../domain/import-draft";
 import { formatAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
@@ -15,9 +17,6 @@ const KEEP_BOTH = "keep";
 function isTransfer(entry: EnteredPaymentEntry): boolean {
   return entry.kind === "transfer";
 }
-
-const RADIO_LABEL_CLASS = "flex min-h-11 cursor-pointer items-start gap-3";
-const RADIO_CLASS = "mt-3 size-5 shrink-0 accent-primary";
 
 interface EnteredRowProps {
   match: EnteredMatch;
@@ -48,37 +47,40 @@ function EnteredRow({ match, row, currency, chosen, isBusy, onChoose, noteIds }:
     amount: amount(isTransfer(entry) ? Math.abs(entry.amount) : entry.amount),
   });
 
+  const withAmounts = (text: string) => <TextWithAmounts text={text} currency={currency} />;
+
   const option = (value: string, label: string, entryId: number | null) => (
-    <label key={value} className={RADIO_LABEL_CLASS}>
-      <input
-        type="radio"
-        name={radioName}
-        value={value}
-        checked={chosen === entryId}
-        disabled={isBusy}
-        onChange={() => onChoose(match, entryId)}
-        className={RADIO_CLASS}
-      />
-      <span className="py-2.5">{label}</span>
-    </label>
+    <Radio
+      key={value}
+      name={radioName}
+      value={value}
+      checked={chosen === entryId}
+      disabled={isBusy}
+      onChange={() => onChoose(match, entryId)}
+      label={withAmounts(label)}
+    />
   );
 
   return (
     <fieldset aria-describedby={`${textId} ${noteIds}`} className="flex flex-col gap-1">
-      <legend className="font-medium">
-        {t("legend", {
-          line: row.line,
-          label: row.draft.label,
-          date: reading.ok ? date(reading.row.date) : row.draft.date,
-          amount: reading.ok ? amount(reading.row.amount) : row.draft.amount,
-        })}
+      <legend className="mb-1">
+        {withAmounts(
+          t("legend", {
+            line: row.line,
+            label: row.draft.label,
+            date: reading.ok ? date(reading.row.date) : row.draft.date,
+            amount: reading.ok ? amount(reading.row.amount) : row.draft.amount,
+          }),
+        )}
       </legend>
-      <p id={textId}>
-        {single !== undefined
-          ? t(isTransfer(single) ? "oneTransfer" : "one", describe(single))
-          : t(match.candidates.some(isTransfer) ? "severalTransfer" : "several", {
-              count: match.candidates.length,
-            })}
+      <p id={textId} className="max-w-[72ch] text-text-muted">
+        {withAmounts(
+          single !== undefined
+            ? t(isTransfer(single) ? "oneTransfer" : "one", describe(single))
+            : t(match.candidates.some(isTransfer) ? "severalTransfer" : "several", {
+                count: match.candidates.length,
+              }),
+        )}
       </p>
       {single !== undefined
         ? option(String(single.id), t("replace"), single.id)
@@ -125,11 +127,13 @@ export function EnteredPaymentsPanel({
   const hasPayment = offered.some((entry) => !isTransfer(entry));
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col items-start gap-3">
-      <h3 id={headingId} className="font-medium">
+    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
+      <h3 id={headingId} className="text-title">
         {t(hasTransfer ? "headingWithTransfers" : "heading")}
       </h3>
-      <p className="max-w-prose">{t(hasTransfer ? "introWithTransfers" : "intro")}</p>
+      <p className="max-w-[72ch] text-text-muted">
+        {t(hasTransfer ? "introWithTransfers" : "intro")}
+      </p>
       {matches.map((match) => {
         const row = rows[match.rowId];
         if (row === undefined) return null;
@@ -146,13 +150,13 @@ export function EnteredPaymentsPanel({
           />
         );
       })}
-      <p id={takesId} className="max-w-prose">
+      <p id={takesId} className="max-w-[72ch] text-text-muted">
         {[hasPayment ? t("takes") : null, hasTransfer ? t("takesTransfer") : null]
           .filter(Boolean)
           .join(" ")}
       </p>
       {settled.replacements.length > 0 ? (
-        <p id={undoNoteId} className="max-w-prose">
+        <p id={undoNoteId} className="max-w-[72ch] text-text-muted">
           {t("undoNote")}
         </p>
       ) : null}
