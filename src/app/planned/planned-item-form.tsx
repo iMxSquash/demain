@@ -108,7 +108,12 @@ export function PlannedItemForm({
   const [matching, setMatching] = useState(() => matchingOf(initialValues));
   // The automatic form reset after an action sends the native controls back to their first state and
   // React does not re-apply an unchanged value: the key remounts the controlled ones after each result.
-  const [resultCount, setResultCount] = useState(0);
+  // The values it sent back are kept with the key: the action state reaches the page later, and the
+  // remounted controls would start from the values before it.
+  const [{ resultCount, returned }, setResult] = useState<{
+    resultCount: number;
+    returned: PlannedItemFormValues | undefined;
+  }>({ resultCount: 0, returned: undefined });
   const [state, formAction, isPending] = useActionState(
     async (previous: PlannedItemFormState | null, formData: FormData) => {
       const result = await action(previous, formData);
@@ -119,13 +124,13 @@ export function PlannedItemForm({
       setAverageWindow(values.averageWindow);
       setIsProvision(values.acceptsMultipleTransactions === PROVISION_CHECKED);
       setMatching(matchingOf(values));
-      setResultCount((count) => count + 1);
+      setResult((last) => ({ resultCount: last.resultCount + 1, returned: result?.values }));
       return result;
     },
     null,
   );
   const formRef = useFocusFirstError(state);
-  const values = state?.values ?? initialValues;
+  const values = returned ?? initialValues;
 
   // Unique ids: a page left behind stays in the document, with its own `name` or `categoryId` field.
   const id = useId();

@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - To pay and Link a transaction in the Brume look (#329), Brume B28, on `/planned/due` and `/planned/link`. Each occurrence is one card with its date, its amount (the currency is now in the field) and a round button named after its action; the due date gives its weekday. Overdue has a warning icon beside the word. On Link, the occurrence keeps its dashed border, the search and each transaction have a round button with a tooltip, and the list stacks on a phone. Amounts are uncoloured and signed, and follow Hide amounts, the names of the Link buttons and the surplus step of a transfer included. No change of behavior in marking as paid or linking.
 
-- Planned items in the Brume look (#327), Brume B26, on `/planned` and `/planned/[id]/edit`: the page title, back link and section cards of the inner page template. The list and the versions stack their rows on a phone, and a row opens its edit page from a round button with a tooltip. Money in now shows its + and a transfer shows no sign; amounts stay uncoloured and follow Hide amounts. The create form is one card without a box inside it. On the edit page only "Save the change" is a primary button. No change of behavior.
+- Planned items in the Brume look (#327), Brume B26, on `/planned` and `/planned/[id]/edit`: the page title, back link and section cards of the inner page template. The list and the versions stack their rows on a phone, and a row opens its edit page from a round button with a tooltip. Money in now shows its + and a transfer shows no sign; amounts stay uncoloured and follow Hide amounts. The create form is one card without a box inside it. On the edit page only "Save the change" is a primary button.
 
 - Imports page and staged file card in the Brume look (#325), Brume B24, on `/imports` and in the file cards of `/imports/review`. The form is one card, "Preview" is its primary button, and the first rows of a file scroll inside their own named region. A file card is a set of zones separated by a rule: columns (closed), tools, rows, then the import button. Its rows stack with visible column names, two or five columns wide, and line up as a table from a 1262 px row area. The import button stays focusable while something is missing (`aria-disabled`), and one notice per reason above it says what to do. One primary button per screen: the next file to import. The hint of the balance check now says + or −. Every amount of the card follows Hide amounts. The "Back to home" link leaves `/imports`. No change of behavior in the reading, the review or the import.
 
@@ -267,6 +267,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The one-time sheet migration: the `/migration` screen, its link on the home page, its messages and its code. The monthly tabs go through the file import and the Summary tab through `/balances/summary`. No data is deleted and no database migration is needed (ADR-018).
 
 ### Fixed
+
+- Planned item forms (#327): after a refused save, the account, destination, category and weekend rule went back to their first choice, so a second save could go to the wrong account. They now keep what was chosen.
 
 - Confirmations under reduced motion (#320): confirming an archive, a delete or a restore closed its dialog without sending anything, because the form left the page before the browser submitted it. The dialog now closes after the submit.
 

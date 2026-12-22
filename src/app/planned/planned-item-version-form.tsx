@@ -42,7 +42,12 @@ export function PlannedItemVersionForm({
   const [averageWindow, setAverageWindow] = useState(initialValues.averageWindow);
   // The automatic form reset after an action sends the native controls back to their first state and
   // React does not re-apply an unchanged value: the key remounts the controlled ones after each result.
-  const [resultCount, setResultCount] = useState(0);
+  // The values it sent back are kept with the key: the action state reaches the page later, and the
+  // remounted controls would start from the values before it.
+  const [{ resultCount, returned }, setResult] = useState<{
+    resultCount: number;
+    returned: PlannedItemVersionFormValues | undefined;
+  }>({ resultCount: 0, returned: undefined });
   const [state, formAction, isPending] = useActionState(
     async (previous: PlannedItemVersionFormState | null, formData: FormData) => {
       const result = await action(previous, formData);
@@ -50,13 +55,13 @@ export function PlannedItemVersionForm({
       setRepetition(repetitionChoiceOf(values.repetition));
       setAmountMode(values.amountMode);
       setAverageWindow(values.averageWindow);
-      setResultCount((count) => count + 1);
+      setResult((last) => ({ resultCount: last.resultCount + 1, returned: result?.values }));
       return result;
     },
     null,
   );
   const formRef = useFocusFirstError(state);
-  const values = state?.values ?? initialValues;
+  const values = returned ?? initialValues;
 
   // Unique ids: the other forms of the page, and a page left behind in the document, have these fields.
   const id = useId();
