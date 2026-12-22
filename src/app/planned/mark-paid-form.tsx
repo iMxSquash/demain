@@ -162,8 +162,8 @@ export function MarkPaidCardForm({
       ref={formRef}
       action={formAction}
       noValidate
-      // With an error under one field, the fields line up at the top, as in `FormRow`.
-      className={`grid grid-cols-1 items-end gap-4 has-[[role=alert]]:items-start @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_44px] ${OCCURRENCE_CARD_CLASS}`}
+      // In one row, the fields line up at the top: a message under one of them moves nothing.
+      className={`grid grid-cols-1 items-start gap-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_44px] ${OCCURRENCE_CARD_CLASS}`}
     >
       <TargetFields itemId={itemId} nominalDate={nominalDate} />
       <div className="self-center">{children}</div>
@@ -184,7 +184,8 @@ export function MarkPaidCardForm({
           defaultValue={values.amount}
         />
       </FormField>
-      <div className={state?.status === "surplus" ? "col-span-full" : "self-end"}>
+      {/* 30 px: the label and its gap, then the 4 px that a 48 px field has over the button. */}
+      <div className={state?.status === "surplus" ? "col-span-full" : "@min-[768px]:mt-7.5"}>
         <SurplusOr state={state} isPending={isPending}>
           <IconSubmit
             ref={buttonRef}
