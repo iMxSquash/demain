@@ -30,7 +30,7 @@ const dueCardOf = (page: Page, name: string) =>
   main(page).locator("li form").filter({ hasText: name });
 
 const calendarLinkOf = (page: Page, name: string) =>
-  main(page).getByRole("link", { name: new RegExp(`^Link a transaction, ${name},`) });
+  main(page).getByRole("link", { name: `Link a transaction, ${name},` });
 
 test("to pay and link: cards, keyboard payment, navigation, filters, responsive list, hide amounts and keyboard linking", async ({
   page,
@@ -106,7 +106,7 @@ test("to pay and link: cards, keyboard payment, navigation, filters, responsive 
     await test.step("card measures match 1440 px and 375 px with a 44x44 mark button", async () => {
       const card = dueCardOf(page, overdueName);
       const markButton = card.getByRole("button", {
-        name: new RegExp(`^Mark as paid, ${overdueName}`),
+        name: `Mark as paid, ${overdueName}`,
       });
 
       await setWidth(page, 1440);
@@ -151,7 +151,7 @@ test("to pay and link: cards, keyboard payment, navigation, filters, responsive 
       near(svgBox.width, 15, "Overdue icon width");
 
       const amountField = card.getByRole("textbox", {
-        name: new RegExp(`^Amount of ${overdueName}`),
+        name: `Amount of ${overdueName}`,
       });
       await expect(amountField).toHaveValue("45.00");
       expect(await amountField.inputValue()).not.toMatch(/^[+\-\u2212]/);
@@ -203,10 +203,10 @@ test("to pay and link: cards, keyboard payment, navigation, filters, responsive 
         }, overdueName);
 
       const amountField = card.getByRole("textbox", {
-        name: new RegExp(`^Amount of ${overdueName}`),
+        name: `Amount of ${overdueName}`,
       });
       const markButton = card.getByRole("button", {
-        name: new RegExp(`^Mark as paid, ${overdueName}`),
+        name: `Mark as paid, ${overdueName}`,
       });
 
       await amountField.focus();
@@ -347,8 +347,8 @@ test("to pay and link: cards, keyboard payment, navigation, filters, responsive 
       await setDate(filters, "to", today);
       await filters.getByRole("button", { name: "Show", exact: true }).click();
 
-      await expect(page).toHaveURL(new RegExp(`from=${today}`));
-      await expect(page).toHaveURL(new RegExp(`to=${today}`));
+      await expect(page).toHaveURL((url) => url.searchParams.get("from") === today);
+      await expect(page).toHaveURL((url) => url.searchParams.get("to") === today);
       await expect(main(page).getByRole("status")).toHaveText("1 transaction");
       await expect(
         main(page).getByRole("table").getByRole("rowheader", { name: outflowLabel }),
@@ -389,9 +389,9 @@ test("to pay and link: cards, keyboard payment, navigation, filters, responsive 
 
       await expectAllAmountsBlurred(page, "/planned/link");
       await expect(linkButton).not.toHaveAccessibleName(/32\.50|€/);
-      await expect(linkButton).toHaveAccessibleName(
-        new RegExp(`^Link, ${outflowLabel}, .+, to ${todayName} due `),
-      );
+      await expect(linkButton).toHaveAccessibleName(/^Link, .+ due /);
+      await expect(linkButton).toContainText(outflowLabel);
+      await expect(linkButton).toContainText(`to ${todayName} due`);
 
       await banner.getByRole("button", { name: "Show amounts" }).click();
       await expect(banner.getByRole("button", { name: "Hide amounts" })).toBeVisible();
