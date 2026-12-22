@@ -131,7 +131,7 @@ test("import review: empty state, wide frame, overflow, entered payments, post-i
   });
   await page.goto("/planned/due");
   const markPaid = page.getByRole("button", {
-    name: new RegExp(`^Mark as paid, ${enteredPlanned},`),
+    name: `Mark as paid, ${enteredPlanned},`,
   });
   await markPaid.click();
   await expect(markPaid).toHaveCount(0);
@@ -381,7 +381,7 @@ test("import review: empty state, wide frame, overflow, entered payments, post-i
       await leaveRadio.focus();
       await page.keyboard.press("ArrowUp");
 
-      const chosenRadio = group.getByRole("radio", { name: new RegExp(`^${plannedB},`) });
+      const chosenRadio = group.getByRole("radio", { name: `${plannedB},` });
       await expect(chosenRadio).toBeChecked();
 
       const confirmButton = plannedPanel.getByRole("button", { name: "Confirm this match" });
