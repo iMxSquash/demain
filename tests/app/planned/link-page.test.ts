@@ -10,8 +10,9 @@ import { createAccount } from "../../../src/ledger/accounts";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { createTransaction } from "../../../src/ledger/transactions";
 import type { AppDatabase } from "../../../src/storage/database";
+import { headings } from "../page-text";
 import { renderPage } from "../render-page";
-import { countOf, openSeededDataDir } from "./occurrence-pages";
+import { openSeededDataDir, TODAY } from "./occurrence-pages";
 
 vi.mock("next/cache", () => ({
   cacheTag: () => undefined,
@@ -45,7 +46,7 @@ function seed(db: AppDatabase) {
     name: "Internet",
     kind: "expense",
     accountId: account.id,
-    startDate: "2026-12-07",
+    startDate: TODAY,
     repetition: null,
     amount: -2_990,
   });
@@ -61,7 +62,7 @@ function seed(db: AppDatabase) {
 
 async function renderLink(query: Record<string, string> = {}): Promise<string> {
   cleanUp = openSeededDataDir(seed);
-  const params = { item: String(itemId), date: "2026-12-07", back: "lines", ...query };
+  const params = { item: String(itemId), date: TODAY, back: "lines", ...query };
   return renderPage(await LinkTransactionPage({ searchParams: Promise.resolve(params) }), [
     FormField,
     DatePicker,
@@ -73,7 +74,7 @@ describe("the Link a transaction page", () => {
   it("has one h1 after the link back to the calendar view it came from", async () => {
     const html = await renderLink();
 
-    expect(countOf(html, /<h1\b/g)).toBe(1);
+    expect(headings(html, 1)).toEqual(["Link a transaction"]);
     expect(html).toMatch(
       /<a [^>]*href="\/calendar\/lines\?month=2026-12"[^>]*><svg[^]*?Back to the calendar<\/a>[^]*<h1/,
     );
@@ -87,12 +88,14 @@ describe("the Link a transaction page", () => {
     );
     // The occurrence, then the transaction in the table and in the stacked list.
     expect(amounts).toEqual(["−€29.90", "−€18.50", "−€18.50"]);
-    expect(
-      html.replaceAll(/<span data-amount="">.*?<\/span>/g, "").replaceAll(/<[^>]*>/g, " "),
-    ).not.toMatch(/€\d/);
+    // The names of the buttons say it too, and drop it while amounts are hidden.
+    const rest = html
+      .replaceAll(/<span data-amount="">.*?<\/span>/g, "")
+      .replaceAll(/<button.*?<\/button>/g, "");
+    expect(rest).not.toMatch(/€\d/);
     expect(html).not.toMatch(/text-(positive|negative)(?!\])/);
     expect(html).toContain(
-      'aria-label="Link, Pharmacy, Dec 6, 2026, −€18.50, to Internet due Dec 7, 2026"',
+      ">Link, Pharmacy, Dec 6, 2026, −€18.50, to Internet due Dec 7, 2026</span></button>",
     );
   });
 

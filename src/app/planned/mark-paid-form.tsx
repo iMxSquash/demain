@@ -191,7 +191,7 @@ export function MarkPaidCardForm({
             id={buttonId}
             icon={Check}
             label={text.label}
-            aria-label={text.ariaLabel}
+            accessibleName={text.ariaLabel}
             pending={isPending}
             pendingLabel={text.pendingLabel}
           />

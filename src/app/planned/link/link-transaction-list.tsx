@@ -66,7 +66,7 @@ function LinkButton({ row, hidden, formAction, isPending, isChosen, onChoose }: 
       <IconSubmit
         icon={Link}
         label={t("link")}
-        aria-label={isAmountHidden ? row.buttonLabelAmountHidden : row.buttonLabel}
+        accessibleName={isAmountHidden ? row.buttonLabelAmountHidden : row.buttonLabel}
         pending={isPending}
         pendingLabel={isChosen ? t("linkPending") : undefined}
         onClick={onChoose}

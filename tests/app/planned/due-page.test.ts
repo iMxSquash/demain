@@ -7,8 +7,9 @@ import { loadMessages } from "../../../src/i18n/message-files";
 import { createAccount } from "../../../src/ledger/accounts";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import type { AppDatabase } from "../../../src/storage/database";
+import { headings } from "../page-text";
 import { renderPage } from "../render-page";
-import { countOf, openSeededDataDir } from "./occurrence-pages";
+import { openSeededDataDir, TODAY } from "./occurrence-pages";
 
 vi.mock("next/cache", () => ({
   cacheTag: () => undefined,
@@ -43,7 +44,7 @@ function seedOccurrences(db: AppDatabase) {
   });
   const once = { accountId: account.id, repetition: null, kind: "expense" } as const;
   createPlannedItem(db, { ...once, name: "Water bill", startDate: "2026-11-03", amount: -4_210 });
-  createPlannedItem(db, { ...once, name: "Internet", startDate: "2026-12-07", amount: -2_990 });
+  createPlannedItem(db, { ...once, name: "Internet", startDate: TODAY, amount: -2_990 });
   createPlannedItem(db, { ...once, name: "Insurance", startDate: "2026-12-10", amount: -6_000 });
   createPlannedItem(db, { ...once, name: "Far away", startDate: "2027-02-10", amount: -9_900 });
 }
@@ -54,12 +55,9 @@ describe("the To pay page", () => {
   it("has one h1, which can take the focus, and its two section headings", async () => {
     const html = await renderDue(seedOccurrences);
 
-    expect(countOf(html, /<h1\b/g)).toBe(1);
+    expect(headings(html, 1)).toEqual(["To pay"]);
     expect(html).toMatch(/<h1 id="to-pay-heading" tabindex="-1"[^>]*>To pay<\/h1>/);
-    expect([...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((match) => match[1])).toEqual([
-      "Due",
-      "Due in the next 7 days",
-    ]);
+    expect(headings(html, 2)).toEqual(["Due", "Due in the next 7 days"]);
   });
 
   it("draws one card per due occurrence, each with its fields and a named button", async () => {
@@ -69,9 +67,9 @@ describe("the To pay page", () => {
     for (const [index, name] of ["Water bill", "Internet", "Insurance"].entries()) {
       const card = cards(html)[index]!;
       expect(card).toContain(name);
-      expect(card).toMatch(new RegExp(`<button[^>]*aria-label="Mark as paid, ${name}, due `));
+      expect(card).toMatch(new RegExp(`<button.*>Mark as paid, ${name}, due .*</button>`));
       expect(card).toContain('data-tip="Mark as paid"');
-      expect(countOf(card, /<form\b/g)).toBe(1);
+      expect(card.match(/<form\b/g)).toHaveLength(1);
     }
     expect(cards(html)[0]).toContain("Current. Due Tue, Nov 3, 2026");
   });

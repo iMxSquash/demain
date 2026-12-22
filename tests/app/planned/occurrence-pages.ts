@@ -24,5 +24,3 @@ export function openSeededDataDir(seed: (db: AppDatabase) => void): () => void {
     rmSync(dataDir, { recursive: true, force: true });
   };
 }
-
-export const countOf = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].length;
