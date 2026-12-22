@@ -1,6 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
+ * Opens a page and waits until its streamed sections have replaced their skeletons. A cleanup that
+ * counts what is left must start here: before that, the count is 0 and the rows stay.
+ */
+export async function openSettled(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("main").locator('[aria-busy="true"]')).toHaveCount(0);
+}
+
+/**
  * Writes a date into the hidden native input of a date picker. Scope it to one form: another input
  * of the same name can be in the page while it streams.
  */

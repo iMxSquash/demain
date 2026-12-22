@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
-import { addAccount } from "./forms";
+import { addAccount, openSettled } from "./forms";
 import { expectNoHorizontalScroll, near, requireBox } from "./layout";
 import { ownerState } from "./owner";
 
@@ -63,7 +63,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async ({ browser }) => {
   const page = await browser.newPage({ storageState: ownerState() });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/transactions");
+  await openSettled(page, "/transactions");
   const ours = page.getByRole("row").filter({ hasText: tag });
   while ((await ours.count()) > 0) {
     const before = await ours.count();

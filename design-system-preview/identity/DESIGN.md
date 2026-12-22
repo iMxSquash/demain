@@ -824,6 +824,8 @@ A column of cards at most 720 px wide, 16 px apart, padding 24 (16 on a phone). 
 - **Keyboard:** reading order is top to bottom, left to right; each Select and date picker follows section 9; the disclosures, the segments, the chips and the checkbox are native inputs; the focus returns to the button that opened a dialog.
 - **Nothing by colour alone:** the sign, the word of a pill, "Error:", "Warning:", and the icon of each type.
 
+**As built** (#327, 22 Dec 2026): `/planned` and `/planned/[id]/edit` use the template and components of [section 25](#25-brume-components-and-inner-pages), which wins over the frame, measures and colours above. Both pages take the default width (960 px), since each holds a table. The list keeps the columns Name, Type, Schedule, Account, Amount and Actions in a `DataTable` that stacks under 560 px, in place of the phone list row; the edit link is a round row action. The create form sits under the list, in one card without group titles. `PlannedAmount` writes every amount: uncoloured, + or − for a direction, no sign for a transfer. "In effect" and "Upcoming" are neutral pills, "Cancelled" is muted. The edit page has one primary button, "Save the change"; the other saves, Cancel and Delete are secondary. Field ids come from `useId`, since a page left behind stays in the document.
+
 ## 18. Calendar
 
 **Brume.** [Section 26](#26-brume-calendar-to-pay-and-link) draws these screens in Brume (B03, #304, awaiting the owner's approval). The layouts, behaviour, copy, grid roles and keyboard model below stay, and so do the measures that section 26 does not restate; the look, the today mark, the phone glyph for below zero and the category dots of the wide cell come from section 26.

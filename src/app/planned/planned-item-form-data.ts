@@ -421,6 +421,18 @@ export type PlannedItemVersionFormValues = Pick<
 
 export type PlannedItemVersionFormField = keyof PlannedItemVersionFormValues;
 
+type SharedField = PlannedItemFormField & PlannedItemVersionFormField;
+
+/** What the fields shared by the create form and the version form need from their form. */
+export interface SharedFieldsProps {
+  /** Starts the id of every field, so that no id repeats on the edit page. */
+  id: string;
+  values: Record<SharedField, string>;
+  errorOf: (field: SharedField) => string | undefined;
+  /** Remounts the selects and the chips after each result of the action, see the forms. */
+  resultCount: number;
+}
+
 export interface PlannedItemVersionFormState {
   field?: PlannedItemVersionFormField;
   message: string;

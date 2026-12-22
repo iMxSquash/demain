@@ -13,6 +13,7 @@ import {
   chooseOption,
   deletePlannedItem,
   deleteTransaction,
+  openSettled,
 } from "./forms";
 import {
   amountsOutsideMarkers,
@@ -46,7 +47,7 @@ async function undoImport(card: Locator, name: string) {
 }
 
 async function deleteRuleIfPresent(page: Page, label: string) {
-  await page.goto("/rules");
+  await openSettled(page, "/rules");
   const remove = page.getByRole("button", { name: `Delete Label equals "${label}"`, exact: true });
   if (!(await remove.isVisible())) return;
   await remove.click();
