@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -35,11 +36,13 @@ def git(*args):
 
 
 def run(cmd, log_path):
-    """Run a command (shell string or argv list), keep its full log on disk, return (ok, last lines)."""
+    """Run a command (shell string or argv list), keep its full log on disk, return (ok, last lines).
+
+    Each stream keeps its own tail: a dev server's stderr traces would push the failed test out of a shared one."""
     proc = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True)
-    output = proc.stdout + proc.stderr
-    Path(log_path).write_text(output)
-    return proc.returncode == 0, "\n".join(output.splitlines()[-TAIL_LINES:])
+    Path(log_path).write_text(proc.stdout + proc.stderr)
+    tail = [line for stream in (proc.stdout, proc.stderr) for line in stream.splitlines()[-TAIL_LINES:]]
+    return proc.returncode == 0, "\n".join(tail)
 
 
 def added_ranges(diff_text):
@@ -210,6 +213,12 @@ def self_test():
                                         {"package": {"name": "b", "version": "2.0"}}]}]}
     assert vulnerabilities(report) == {("a", "GHSA-1"): "1.0"}
     assert vulnerabilities({"results": None}) == {}
+    noisy = f"import sys; print('1 failed'); sys.stderr.write('[WebServer] trace\\n' * {TAIL_LINES + 1}); sys.exit(1)"
+    with tempfile.TemporaryDirectory() as folder:
+        log = Path(folder, "noisy.log")
+        ok, detail = run([sys.executable, "-c", noisy], log)
+        assert not ok and "1 failed" in detail, detail
+        assert len(log.read_text().splitlines()) == TAIL_LINES + 2
     print("self-test OK")
     return 0
 
