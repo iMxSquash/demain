@@ -18,15 +18,6 @@
   }
 }
 
-/* The fill of a hovered row runs to rounded ends. */
-.table tbody :is(td, th):first-child {
-  border-radius: 12px 0 0 12px;
-}
-
-.table tbody :is(td, th):last-child {
-  border-radius: 0 12px 12px 0;
-}
-
 .day + .day {
   margin-block-start: var(--space-6);
 }
@@ -57,11 +48,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .table tbody tr:not([aria-hidden]):hover {
-    background: none;
-  }
-
-  .table tbody tr:hover :is(td, th),
   a.row:hover {
     background: var(--color-control);
   }

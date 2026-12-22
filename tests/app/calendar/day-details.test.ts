@@ -118,7 +118,7 @@ describe("day details", () => {
   it("draws the balance through Amount with quiet decimals, and Below zero in words", () => {
     const html = render();
 
-    expect(html).toMatch(/<span data-amount="">(<span[^>]*>[^<]*<\/span>)+<\/span>/);
+    expect(html).toMatch(/<span data-amount="">[^<]*(<span[^>]*>[^<]*<\/span>[^<]*)+<\/span>/);
     expect(html).toContain('<span class="text-text-dim">.56</span>');
     expect(html).toMatch(/text-negative[^>]*>Below zero</);
   });

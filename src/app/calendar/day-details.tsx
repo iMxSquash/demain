@@ -1,6 +1,7 @@
 import { Amount } from "../../components/amount";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { CategoryDotSlot } from "../../components/category-dot";
+import { SplitAmount } from "../../components/split-amount";
 import { splitAmount } from "../../domain/money";
 import { capitalizeFirst, formatFullCalendarDate } from "../../i18n/dates";
 import type { CalendarDay, CalendarEntry } from "../../ledger/calendar";
@@ -10,6 +11,7 @@ import {
   EntryNotes,
   entryViewOf,
   OccurrenceActions,
+  PLANNED_ITEM_CLASS,
   StatusPill,
   surplusSentence,
   type CalendarEntryText,
@@ -53,13 +55,16 @@ export function DayDetails({
 }: DayDetailsProps) {
   const names = new Map(accounts.map(({ id, name }) => [id, name]));
   const nameOf = (accountId: number) => names.get(accountId) ?? String(accountId);
-  const surplusLines = day.entries.flatMap(
-    (entry) => surplusSentence(entry, nameOf, { locale, text: entryText }) ?? [],
-  );
+  const surplusLines = day.entries.flatMap((entry) => {
+    const line = surplusSentence(entry, nameOf, { locale, text: entryText });
+    return line === null ? [] : [{ id: entry.id, line }];
+  });
 
   return (
     <section
       aria-labelledby={HEADING_ID}
+      // Beside the grid it scrolls: Safari does not make a scroll region focusable by itself.
+      tabIndex={0}
       className={`mt-6 @min-[1180px]:sticky @min-[1180px]:top-4 @min-[1180px]:mt-0 @min-[1180px]:max-h-[calc(100dvh-8rem)] @min-[1180px]:overflow-y-auto ${SURFACE_CARD_CLASS}`}
     >
       <h3 id={HEADING_ID} tabIndex={-1} data-day-heading="" className="text-title">
@@ -71,13 +76,7 @@ export function DayDetails({
       {day.balance === null ? null : (
         <>
           <p className={`mt-4 ${styles.balance}`}>
-            <Amount>
-              {splitAmount(day.balance, currency, locale).map((part, index) => (
-                <span key={index} className={part.isMinor ? "text-text-dim" : undefined}>
-                  {part.text}
-                </span>
-              ))}
-            </Amount>
+            <SplitAmount parts={splitAmount(day.balance, currency, locale)} />
           </p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-caption text-text-muted">
             <span>{text.balance}</span>
@@ -85,8 +84,8 @@ export function DayDetails({
           </p>
         </>
       )}
-      {surplusLines.map((line) => (
-        <p key={line} className="mt-2 text-caption text-warning">
+      {surplusLines.map(({ id, line }) => (
+        <p key={id} className="mt-2 text-caption text-warning">
           <Amount>{line}</Amount>
         </p>
       ))}
@@ -133,7 +132,7 @@ function DayEntry({
   return (
     <li
       className={`${styles.entry} border-t ${
-        view.isPlanned ? "border-dashed border-border-control text-text-muted" : "border-divider"
+        view.isPlanned ? PLANNED_ITEM_CLASS : "border-divider"
       }`}
     >
       <CategoryDotSlot colorKey={view.color} />
@@ -142,7 +141,8 @@ function DayEntry({
           {entry.label}
         </p>
         <p className="text-caption text-text-muted">{view.account}</p>
-        <EntryNotes notes={view.notes} />
+        {/* The surplus is already said under the balance, in the same card. */}
+        <EntryNotes notes={view.notes.filter(({ hasAmount }) => !hasAmount)} />
       </div>
       <div className={styles.meta}>
         <span className={`text-caption ${styles.kind}`}>{view.kind}</span>

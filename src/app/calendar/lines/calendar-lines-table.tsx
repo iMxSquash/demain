@@ -14,6 +14,7 @@ import {
   EntryAmount,
   EntryNotes,
   entryViewOf,
+  PLANNED_ITEM_CLASS,
   OccurrenceActions,
   StatusPill,
   type CalendarEntryText,
@@ -56,7 +57,6 @@ const LIST_CLASS = "@min-[1088px]:hidden";
 
 // The table styles its own rows: `!` is what lets the dashed top border win over its solid hairline.
 const PLANNED_ROW_CLASS = "border-dashed! border-border-control! text-text-muted";
-const PLANNED_ITEM_CLASS = "border-dashed border-border-control text-text-muted";
 
 interface Line {
   entry: CalendarEntry;
@@ -172,7 +172,7 @@ type LinesProps = { lines: Line[] } & Pick<CalendarLinesTableProps, "locale" | "
 function LinesTable({ lines, locale, text, backView }: LinesProps) {
   return (
     <div className={`${TABLE_CLASS} ${styles.table}`}>
-      <DataTable caption={text.caption}>
+      <DataTable caption={text.caption} roundsRows>
         <CalendarLinesHead columns={text.columns} />
         <tbody>
           {lines.map((line) => (

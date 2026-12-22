@@ -6,9 +6,9 @@
   gap: var(--space-2);
 }
 
-/* A button at the left edge of its card opens its tooltip to the right. */
-.actions > [data-tip]:first-child::before,
-.actions > form:first-child [data-tip]::before {
+/* In a list, the first button is at the left edge of its card: its tooltip opens to the right. */
+:not(.table *) > .actions > [data-tip]:first-child::before,
+:not(.table *) > .actions > form:first-child [data-tip]::before {
   --tip-x: 0;
   right: auto;
   left: 0;
@@ -19,13 +19,12 @@
   justify-content: flex-end;
 }
 
-/* The first button of a row aligned to the right has room on both sides, the last one has none on its right. */
-.table .actions > [data-tip]:first-child::before,
-.table .actions > form:first-child [data-tip]::before {
-  --tip-x: -50%;
-  left: 50%;
+/* The surplus step, which takes the place of the button, sets the width of its column. */
+.table .actions > form:not(:has([data-tip])) {
+  min-inline-size: 280px;
 }
 
+/* The last button of a row aligned to the right has no room on its right. */
 .table .actions > [data-tip]:not(:has(~ :is([data-tip], form)))::before,
 .table .actions > form:not(:has(~ [data-tip])) [data-tip]::before {
   --tip-x: 0;
@@ -33,32 +32,13 @@
   left: auto;
 }
 
-/* The fill of a hovered row runs to rounded ends, 12 px out of its text. */
+/* The fill of a hovered row runs 12 px out of its text. */
 .table :is(thead, tbody) :is(td, th):first-child {
   padding-inline-start: var(--space-3);
 }
 
 .table :is(thead, tbody) :is(td, th):last-child {
   padding-inline-end: var(--space-3);
-}
-
-.table tbody :is(td, th):first-child {
-  border-radius: 12px 0 0 12px;
-}
-
-.table tbody :is(td, th):last-child {
-  border-radius: 0 12px 12px 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .table tbody tr:hover {
-    background: none;
-  }
-
-  /* `control`, not `control-hover`: the muted text of a planned row falls under 4.5:1 on it in dark. */
-  .table tbody tr:hover :is(td, th) {
-    background: var(--color-control);
-  }
 }
 
 .entries {
@@ -127,8 +107,15 @@
     justify-content: flex-end;
   }
 
-  .entry > .actions > [data-tip]:not(:has(~ :is([data-tip], form)))::before,
-  .entry > .actions > form:not(:has(~ [data-tip])) [data-tip]::before {
+  /* Aligned to the right, the first button has room on both sides again. */
+  .entry.entry > .actions > [data-tip]:first-child::before,
+  .entry.entry > .actions > form:first-child [data-tip]::before {
+    --tip-x: -50%;
+    left: 50%;
+  }
+
+  .entry.entry > .actions > [data-tip]:not(:has(~ :is([data-tip], form)))::before,
+  .entry.entry > .actions > form:not(:has(~ [data-tip])) [data-tip]::before {
     --tip-x: 0;
     right: 0;
     left: auto;

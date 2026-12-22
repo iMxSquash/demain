@@ -95,6 +95,9 @@ export function entryViewOf(
   };
 }
 
+/** A planned entry in a list: a dashed rule and muted text (DESIGN.md section 26). */
+export const PLANNED_ITEM_CLASS = "border-dashed border-border-control text-text-muted";
+
 /** Uncoloured, with its sign; a move says "X to Y" and has arrows: a sign would claim a direction. */
 export function EntryAmount({ entry, locale }: { entry: CalendarEntry; locale: string }) {
   const { amount, currency } = entry;

@@ -2260,6 +2260,9 @@ These replace the matching rules above.
 - A skipped occurrence shows the restore icon. It opens the same dialog as the pencil, with the choice to restore.
 - The hover of a cell and of a row is `control`, not `control-hover`, which left muted text under 4.5:1.
 - Only a planned transfer shows its two accounts and no sign. A recorded one keeps its sign: a calendar entry does not say that it is a transfer.
+- The day panel is focusable (`tabIndex={0}`, named by its heading): beside the grid it scrolls, and Safari does not let the keyboard reach a scroll region by itself.
+- An unplaced surplus is said once in the card of the day, under the balance; the lines view says it on the row.
+- `DataTable` takes `roundsRows`: the fill of a hovered row is `control` and runs to rounded ends, here and on `/transactions`.
 - With Hide amounts on, the name of a cell leaves the balance out, since a blurred amount must not be read either.
 
 ## 27. Brume: transactions, categories and the add-transaction flow

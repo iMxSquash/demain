@@ -53,7 +53,7 @@ function TransactionTable({ rows, today, isLoading }: TransactionRowsProps) {
 
   return (
     <div className={styles.table}>
-      <DataTable caption={t("caption")} hideCaption>
+      <DataTable caption={t("caption")} hideCaption roundsRows>
         <thead>
           <tr>
             <th scope="col" className="w-22">

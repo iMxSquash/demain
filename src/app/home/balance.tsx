@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import { Fragment } from "react";
 
 import { Amount } from "../../components/amount";
 import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
+import { SplitAmount } from "../../components/split-amount";
 import { formatDisplayAmount, splitAmount } from "../../domain/money";
 import { monthOf } from "../../domain/synthesis";
 import {
@@ -44,17 +44,7 @@ export async function HeroBalance({ variant }: { variant: HomeVariant }) {
 
   return (
     <p className={isLong ? `${styles.balance} ${styles.balanceLong}` : styles.balance}>
-      <Amount>
-        {parts.map((part, index) =>
-          part.isMinor ? (
-            <span key={index} className={home.minor}>
-              {part.text}
-            </span>
-          ) : (
-            <Fragment key={index}>{part.text}</Fragment>
-          ),
-        )}
-      </Amount>
+      <SplitAmount parts={parts} />
     </p>
   );
 }

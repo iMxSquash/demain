@@ -20,6 +20,7 @@ import { Icon } from "../../components/icon";
 import { PageHeader } from "../../components/page-header";
 import { PillLink } from "../../components/pill-link";
 import { roundButtonClass } from "../../components/round-button";
+import { RowActions } from "../../components/row-actions";
 import { Select } from "../../components/select";
 import { addMonths } from "../../domain/calendar-date";
 import { categoryColorOf } from "../../domain/category";
@@ -289,11 +290,13 @@ export function CalendarControls({
             {t("accountHint")}
           </p>
         </div>
-        <div className="row-actions mt-7">
-          <Button type="submit" variant="icon" data-tip={t("show")}>
-            <Icon icon={MagnifyingGlass} />
-            <span className="sr-only">{t("show")}</span>
-          </Button>
+        <div className="mt-7">
+          <RowActions>
+            <Button type="submit" variant="icon" data-tip={t("show")}>
+              <Icon icon={MagnifyingGlass} />
+              <span className="sr-only">{t("show")}</span>
+            </Button>
+          </RowActions>
         </div>
       </form>
     </div>

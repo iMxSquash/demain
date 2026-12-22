@@ -228,7 +228,7 @@ export function MarkPaidButton({
   return (
     <form
       action={formAction}
-      className={state?.status === "surplus" ? "w-full min-w-70 whitespace-normal" : undefined}
+      className={state?.status === "surplus" ? "w-full whitespace-normal" : undefined}
     >
       <TargetFields itemId={itemId} nominalDate={nominalDate} />
       <input type="hidden" name="date" value={values.date} />
