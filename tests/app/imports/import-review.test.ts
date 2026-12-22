@@ -303,7 +303,9 @@ describe("ImportReview", () => {
     expect(panel).toContain('class="text-title">Entries already marked as paid</h3>');
     expect(panel).toMatch(/<span data-amount="">[^<]*12\.50<\/span>/);
     expect(flat(panel.replace(/<span data-amount="">[^<]*<\/span>/g, ""))).not.toContain("€");
-    expect(panel).not.toMatch(/font-medium|border-border-control rounded-control|max-w-prose/);
+    expect(panel).not.toMatch(
+      /font-medium|rounded-control border border-border-control|max-w-prose/,
+    );
   });
 
   it("numbers the files in their order of processing when there are several", () => {
@@ -336,5 +338,14 @@ describe("ReviewHeading", () => {
     expect(markup.match(/<h1/g)).toHaveLength(1);
     expect(markup).toContain('tabindex="-1"');
     expect(markup).toContain("Review the files before importing");
+    expect(markup).not.toContain("Nothing is recorded until you import a file");
+  });
+
+  it("says how the review works once there is a file", () => {
+    const markup = renderWithIntl(
+      createElement(SessionProvider, { initialReview: REVIEW }, createElement(ReviewHeading)),
+    );
+
+    expect(markup).toContain("Nothing is recorded until you import a file");
   });
 });

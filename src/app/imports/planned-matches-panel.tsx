@@ -70,7 +70,10 @@ function ProposedGroup({ group, number, currency, isPending, onConfirm }: Propos
       }}
       className="flex flex-col items-start gap-4"
     >
-      <fieldset aria-describedby={noteIds} className="flex max-w-[72ch] flex-col gap-1">
+      <fieldset
+        aria-describedby={noteIds}
+        className="flex max-w-[72ch] min-w-0 flex-col gap-1 wrap-anywhere"
+      >
         <legend className="mb-1">{t("groupLegend", { number })}</legend>
         {group.options.map((option) => {
           const key = pairKey(option.pair);

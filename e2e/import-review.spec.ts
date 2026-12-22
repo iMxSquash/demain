@@ -81,7 +81,8 @@ test("import review: empty state, wide frame, overflow, entered payments, post-i
   const overflowSavings = `Overflow ${tag}`;
   const category = `Groceries ${tag}`;
   const plannedA = `Shop A ${tag}`;
-  const plannedB = `Shop B ${tag}`;
+  // No space to break at, like a bank reference.
+  const plannedB = `ShopB/REF0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/${tag}`;
   const enteredPlanned = `Market ${tag}`;
   const editedLabel = `Carrefour ${tag}`;
 
@@ -375,6 +376,9 @@ test("import review: empty state, wide frame, overflow, entered payments, post-i
       const plannedPanel = firstCard.getByRole("region", { name: "Planned items" });
       const group = plannedPanel.getByRole("group", { name: "Possible matches, group 1" });
       await expect(group).toBeVisible();
+      await setWidth(page, 375);
+      await expectNoHorizontalScroll(page, 375);
+      await setWidth(page, 1440);
 
       const leaveRadio = group.getByRole("radio", { name: "Leave unmatched" });
       await expect(leaveRadio).toBeChecked();

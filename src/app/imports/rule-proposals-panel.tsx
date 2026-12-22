@@ -85,7 +85,7 @@ export function RuleProposalsPanel({ batchId }: { batchId: number }) {
           className="flex flex-col items-start gap-4"
         >
           <p className="max-w-[72ch] text-text-muted">{t("intro")}</p>
-          <fieldset className="flex max-w-[72ch] flex-col gap-1">
+          <fieldset className="flex max-w-[72ch] min-w-0 flex-col gap-1 wrap-anywhere">
             <legend className={FIELD_LABEL_CLASS}>{t("legend")}</legend>
             {list.map((proposal) => {
               const warningId = `${warningIdPrefix}-${proposal.key}`;

@@ -21,9 +21,9 @@ import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError } from "../form-field";
 import type { ImportAccountOption } from "./import-form-data";
 import { type SelectHandle } from "../../components/select";
 
-/** A field and its button on one line, the button under the field in a narrow card. */
-const INLINE_FORM_CLASS =
-  "grid items-end justify-items-start gap-3 @min-[520px]:grid-cols-[minmax(0,1fr)_auto]";
+/** A field and its button on one line; the button goes under a field it would leave too narrow. */
+const INLINE_FORM_CLASS = "flex flex-wrap items-end gap-3";
+const INLINE_FIELD_CLASS = "flex min-w-0 grow basis-60 flex-col gap-1.5";
 
 interface DemandCardProps {
   demand: OverflowDemand;
@@ -115,7 +115,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
       </p>
       <div className="@container flex flex-col gap-2">
         <div className={INLINE_FORM_CLASS}>
-          <div className="flex w-full min-w-0 flex-col gap-1.5">
+          <div className={INLINE_FIELD_CLASS}>
             <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
               {t("selectLabel", { account: accountName })}
             </label>
@@ -152,7 +152,7 @@ function DemandCard({ demand, accounts, receivingAccountId, isBusy, onChosen }: 
         <fieldset className="flex flex-col gap-2">
           <legend className={`mb-5 ${FIELD_LABEL_CLASS}`}>{t("createLegend")}</legend>
           <div className={INLINE_FORM_CLASS}>
-            <div className="flex w-full min-w-0 flex-col gap-1.5">
+            <div className={INLINE_FIELD_CLASS}>
               <label htmlFor={nameId} className={FIELD_LABEL_CLASS}>
                 {t("nameLabel")}
               </label>
