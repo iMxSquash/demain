@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 
-import { EmptyState } from "../../components/data-display";
 import { SkeletonBlock, SkeletonRegion } from "../../components/skeleton";
 import { formatMonth } from "../../i18n/dates";
 import {
-  CalendarControls,
-  CalendarHeading,
+  CalendarFrame,
   calendarMetadata,
-  loadCalendarPage,
-  MONTH_HEADING_ID,
   viewHref,
+  type CalendarMonthData,
+  type CalendarPageData,
   type SearchParams,
 } from "./calendar-page";
 import { linesTextOf } from "./lines/calendar-lines-text";
@@ -28,12 +24,9 @@ export async function generateMetadata({
 
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="@container mx-auto flex max-w-5xl flex-col gap-4 p-8">
-      <CalendarHeading />
-      <Suspense fallback={<CalendarLoading />}>
-        <CalendarData searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <CalendarFrame view="grid" searchParams={searchParams} loading={<CalendarLoading />}>
+      {(calendar, data) => <CalendarGrid calendar={calendar} data={data} />}
+    </CalendarFrame>
   );
 }
 
@@ -47,12 +40,9 @@ function CalendarLoading() {
   );
 }
 
-async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
-  const [t, data] = await Promise.all([
-    getTranslations("calendar"),
-    loadCalendarPage(searchParams),
-  ]);
-  const { calendar, accountNames, locale, today, month, selectedKey } = data;
+function CalendarGrid({ calendar, data }: { calendar: CalendarMonthData; data: CalendarPageData }) {
+  const t = useTranslations("calendar");
+  const { accountNames, categoryColors, locale, today, month, selectedKey } = data;
 
   const text: MonthGridText = {
     label: formatMonth(month, locale),
@@ -72,26 +62,19 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
   };
 
   return (
-    <section aria-labelledby={MONTH_HEADING_ID} className="flex flex-col gap-4">
-      <CalendarControls view="grid" {...data} />
-      {calendar === null ? (
-        <EmptyState action={{ href: "/accounts", label: t("noCheckingAction") }}>
-          {t("noChecking")}
-        </EmptyState>
-      ) : (
-        <MonthGrid
-          month={calendar}
-          locale={locale}
-          today={today}
-          linesHref={() => viewHref("lines", month, selectedKey)}
-          text={text}
-          details={{
-            accounts: accountNames,
-            lines: linesTextOf(t),
-            text: { balance: t("grid.details.balance"), noEntries: t("grid.details.noEntries") },
-          }}
-        />
-      )}
-    </section>
+    <MonthGrid
+      month={calendar}
+      locale={locale}
+      today={today}
+      linesHref={() => viewHref("lines", month, selectedKey)}
+      categoryColors={categoryColors}
+      amountsHidden={data.amountsHidden}
+      text={text}
+      details={{
+        accounts: accountNames,
+        lines: linesTextOf(t),
+        text: { balance: t("grid.details.balance"), noEntries: t("grid.details.noEntries") },
+      }}
+    />
   );
 }

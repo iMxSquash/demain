@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 
-import { EmptyState } from "../../../components/data-display";
 import { SkeletonDataTable, SkeletonRegion } from "../../../components/skeleton";
 import { formatMonth } from "../../../i18n/dates";
 import {
+  CalendarFrame,
   calendarMetadata,
-  CalendarControls,
-  CalendarHeading,
-  loadCalendarPage,
-  MONTH_HEADING_ID,
+  type CalendarMonthData,
+  type CalendarPageData,
   type SearchParams,
 } from "../calendar-page";
 import { CalendarLinesHead, CalendarLinesTable } from "./calendar-lines-table";
@@ -29,12 +25,9 @@ export async function generateMetadata({
 
 export default function CalendarLinesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="@container mx-auto flex max-w-5xl flex-col gap-4 p-8">
-      <CalendarHeading />
-      <Suspense fallback={<CalendarLoading />}>
-        <CalendarData searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <CalendarFrame view="lines" searchParams={searchParams} loading={<CalendarLoading />}>
+      {(calendar, data) => <CalendarLines calendar={calendar} data={data} />}
+    </CalendarFrame>
   );
 }
 
@@ -54,32 +47,27 @@ function CalendarLoading() {
   );
 }
 
-async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
-  const [t, data] = await Promise.all([
-    getTranslations("calendar"),
-    loadCalendarPage(searchParams),
-  ]);
-  const { calendar, accountNames, locale, month } = data;
+function CalendarLines({
+  calendar,
+  data,
+}: {
+  calendar: CalendarMonthData;
+  data: CalendarPageData;
+}) {
+  const t = useTranslations("calendar");
+  const { accountNames, categoryColors, locale, month } = data;
 
   return (
-    <section aria-labelledby={MONTH_HEADING_ID} className="flex flex-col gap-4">
-      <CalendarControls view="lines" {...data} />
-      {calendar === null ? (
-        <EmptyState action={{ href: "/accounts", label: t("noCheckingAction") }}>
-          {t("noChecking")}
-        </EmptyState>
-      ) : (
-        <CalendarLinesTable
-          month={calendar}
-          accounts={accountNames}
-          locale={locale}
-          text={{
-            ...linesTextOf(t),
-            caption: t("lines.caption", { month: formatMonth(month, locale) }),
-          }}
-          backView="lines"
-        />
-      )}
-    </section>
+    <CalendarLinesTable
+      month={calendar}
+      accounts={accountNames}
+      categoryColors={categoryColors}
+      locale={locale}
+      text={{
+        ...linesTextOf(t),
+        caption: t("lines.caption", { month: formatMonth(month, locale) }),
+      }}
+      backView="lines"
+    />
   );
 }

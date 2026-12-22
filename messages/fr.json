@@ -962,7 +962,7 @@
     "noCheckingAction": "Ajouter un compte",
     "grid": {
       "loadingLabel": "Chargement du calendrier",
-      "legend": "Point plein : écritures réelles. Anneau creux : écritures prévues. Barre : sous zéro.",
+      "legend": "Point plein : écritures réelles. Anneau creux : écritures prévues. Losange : sous zéro.",
       "today": "Aujourd'hui",
       "belowZero": "Sous zéro",
       "unplacedSurplus": "Excédent non placé",

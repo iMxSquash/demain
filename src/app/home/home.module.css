@@ -16,7 +16,6 @@
   white-space: nowrap;
 }
 
-.minor,
 .dim {
   color: var(--color-text-dim);
 }

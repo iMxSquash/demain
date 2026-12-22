@@ -17,6 +17,15 @@ export function CategoryDot({
   );
 }
 
+/** The dot, or its empty place for what has no category, so that the names of a list line up. */
+export function CategoryDotSlot({ colorKey }: { colorKey: CategoryColor | undefined }) {
+  return colorKey === undefined ? (
+    <span className="size-2 flex-none" />
+  ) : (
+    <CategoryDot colorKey={colorKey} />
+  );
+}
+
 /** The ring of what still has no category. Decorative too: the words "To categorize" go with it. */
 export function HollowDot() {
   return (

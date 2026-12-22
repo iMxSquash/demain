@@ -22,5 +22,5 @@ export const block = (html: string, title: string) => {
 /** Amount holds no tag but the runs of the balance, so its spans are removed innermost first. */
 export const withoutHiddenAmounts = (html: string) =>
   html
-    .replace(/<span class="[^"]*minor[^"]*">([^<]*)<\/span>/gi, "$1")
+    .replace(/<span class="text-text-dim">([^<]*)<\/span>/gi, "$1")
     .replace(/<span data-amount=""[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "");

@@ -1,12 +1,14 @@
 "use client";
 
+import { ArrowCounterClockwise, PencilSimple } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
+import { Icon } from "../../components/icon";
 import { DatePicker } from "../../components/date-picker";
 import { AmountInput } from "../amount-input";
-import { FormField } from "../form-field";
+import { FieldError, FormField } from "../form-field";
 import { Modal } from "../modal";
 import { useFocusFirstError } from "../use-focus-first-error";
 import { deleteOccurrenceOverrideAction, saveOccurrenceOverrideAction } from "./actions";
@@ -22,7 +24,7 @@ export interface OccurrenceChangeButtonProps {
   itemId: number;
   /** YYYY-MM-DD: the date the schedule gives the occurrence, which names it. */
   nominalDate: string;
-  /** The visible word of the button, "Change". */
+  /** The word of the button, "Change": a skipped occurrence says "Restore as planned" instead. */
   label: string;
   /** The item and the date, for assistive technology only: "Rent, 5 March 2026". */
   subject: string;
@@ -35,9 +37,11 @@ export interface OccurrenceChangeButtonProps {
   initialValues: OccurrenceOverrideFormValues;
 }
 
-/** The "Change" button of one planned occurrence, and the dialog that skips, moves or restores it. */
+/** The icon button of one planned occurrence, and the dialog that skips, moves or restores it. */
 export function OccurrenceChangeButton(props: OccurrenceChangeButtonProps) {
-  const { label, subject, title } = props;
+  const { subject, title, isSkipped } = props;
+  const t = useTranslations("calendar.occurrenceForm");
+  const label = isSkipped ? t("restore") : props.label;
   const [isOpen, setIsOpen] = useState(false);
   // True from the opening until the native dialog has closed, the exit motion included.
   const isEngagedRef = useRef(false);
@@ -53,14 +57,15 @@ export function OccurrenceChangeButton(props: OccurrenceChangeButtonProps) {
     <>
       <Button
         type="button"
-        variant="secondary"
+        variant="icon"
+        data-tip={label}
         onClick={() => {
           isEngagedRef.current = true;
           setIsOpen(true);
         }}
       >
-        {label}
-        <span className="sr-only">{` ${subject}`}</span>
+        <Icon icon={isSkipped ? ArrowCounterClockwise : PencilSimple} />
+        <span className="sr-only">{`${label} ${subject}`}</span>
       </Button>
       <Modal
         isOpen={isOpen}
@@ -128,7 +133,7 @@ function OccurrenceChangeForms({
 
   return (
     <>
-      <p>{t("onlyThis")}</p>
+      <p className="text-text-muted">{t("onlyThis")}</p>
       {isSkipped ? <p className="text-text-muted">{t("skipped")}</p> : null}
 
       <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-5">
@@ -162,13 +167,11 @@ function OccurrenceChangeForms({
 
         {/* A refusal about the occurrence itself, such as a linked one, has no field to sit on. */}
         {state !== null && state.field === undefined ? (
-          <p role="alert" className="font-medium text-negative">
-            {common("error", { message: state.message })}
-          </p>
+          <FieldError message={state.message} />
         ) : null}
 
         {/* Save comes first: Enter in a field submits with the first button, never with Skip. */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button
             type="submit"
             name="intent"
@@ -199,11 +202,7 @@ function OccurrenceChangeForms({
       {hasOverride ? (
         <form action={restoreAction} className="flex flex-col gap-2 border-t border-divider pt-4">
           {target}
-          {restoreState === null ? null : (
-            <p role="alert" className="font-medium text-negative">
-              {common("error", { message: restoreState.message })}
-            </p>
-          )}
+          {restoreState === null ? null : <FieldError message={restoreState.message} />}
           <Button
             type="submit"
             variant="secondary"

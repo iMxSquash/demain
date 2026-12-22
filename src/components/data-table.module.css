@@ -83,3 +83,23 @@
     }
   }
 }
+
+/* The fill of a hovered row runs to rounded ends. */
+.roundsRows tbody :is(td, th):first-child {
+  border-radius: 12px 0 0 12px;
+}
+
+.roundsRows tbody :is(td, th):last-child {
+  border-radius: 0 12px 12px 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roundsRows tbody tr:not([aria-hidden]):hover {
+    background: none;
+  }
+
+  /* `control`, not `control-hover`: muted text falls under 4.5:1 on it in dark. */
+  .roundsRows tbody tr:hover :is(td, th) {
+    background: var(--color-control);
+  }
+}

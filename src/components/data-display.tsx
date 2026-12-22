@@ -36,6 +36,8 @@ interface DataTableProps {
    * writes `role="row"`, `"columnheader"`, `"rowheader"` and `"cell"` on its rows and cells.
    */
   stacks?: boolean;
+  /** The fill of a hovered row runs to rounded ends. */
+  roundsRows?: boolean;
   children: ReactNode;
   /** Shown in the card under the table, such as the empty state of a list that keeps a fixed row. */
   after?: ReactNode;
@@ -50,6 +52,7 @@ export function DataTable({
   regionLabel = caption,
   hideCaption = false,
   stacks = false,
+  roundsRows = false,
   children,
   after,
 }: DataTableProps) {
@@ -65,7 +68,7 @@ export function DataTable({
       >
         <table
           role={stacks ? "table" : undefined}
-          className={`${TABLE_CLASS} ${stacks ? styles.stacks : ""}`}
+          className={`${TABLE_CLASS} ${stacks ? styles.stacks : ""} ${roundsRows ? styles.roundsRows : ""}`}
         >
           <caption className={hideCaption ? "sr-only" : undefined}>{caption}</caption>
           {children}

@@ -962,7 +962,7 @@
     "noCheckingAction": "Add an account",
     "grid": {
       "loadingLabel": "Loading the calendar",
-      "legend": "Solid dot: real entries. Hollow ring: planned entries. Bar: below zero.",
+      "legend": "Solid dot: real entries. Hollow ring: planned entries. Diamond: below zero.",
       "today": "Today",
       "belowZero": "Below zero",
       "unplacedSurplus": "Unplaced surplus",
