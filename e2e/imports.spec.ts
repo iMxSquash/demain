@@ -380,7 +380,7 @@ test("imports: form, column mapping, review cards and rows, blocked import, undo
         if (route.request().method() === "POST") await held;
         await route.continue();
       });
-      const progress = new RegExp(`^Reading file 3 of 3: ${third}`);
+      const progress = `Reading file 3 of 3: ${third}`;
       await again.getByText("Columns of this file").click();
       // Not `chooseIn`: the list keeps its former value until the file is read.
       await again
