@@ -16,6 +16,8 @@ import type { CalendarBackView } from "../link-params";
 export interface LinkRow {
   id: number;
   date: string;
+  /** For the stacked list: the year only when it is not the current one. */
+  shortDate: string;
   label: string;
   account: string;
   amount: string;
@@ -142,7 +144,7 @@ export function LinkTransactionList({
               key={row.id}
               className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-divider py-3 first:border-t-0 first:pt-0 last:pb-0"
             >
-              <span className="text-caption text-text-muted">{row.date}</span>
+              <span className="row-span-2 text-caption text-text-muted">{row.shortDate}</span>
               <span className="wrap-anywhere">{row.label}</span>
               <Amount>{row.amount}</Amount>
               <span className="col-start-2 text-caption text-text-muted">{row.account}</span>

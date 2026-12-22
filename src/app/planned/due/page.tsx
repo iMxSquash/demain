@@ -59,7 +59,7 @@ export default async function ToPayPage() {
 
 // The height of a card in one column, then in one row.
 const CARD_SKELETON_CLASS =
-  "h-[338px] rounded-card-compact @min-[768px]:h-[122px] @min-[768px]:rounded-card";
+  "h-[328px] rounded-card-compact @min-[768px]:h-[122px] @min-[768px]:rounded-card";
 
 function ToPayLoading() {
   const t = useTranslations("planned.due");

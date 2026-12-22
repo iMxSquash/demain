@@ -17,7 +17,12 @@ import { SkeletonBlock, SkeletonRegion } from "../../../components/skeleton";
 import { formatDisplayAmount } from "../../../domain/money";
 import { TransactionValidationError } from "../../../domain/transaction";
 import { monthOf } from "../../../domain/synthesis";
-import { formatCalendarDate, formatWeekdayFullDate, todayIn } from "../../../i18n/dates";
+import {
+  formatCalendarDate,
+  formatRowDate,
+  formatWeekdayFullDate,
+  todayIn,
+} from "../../../i18n/dates";
 import { getAccount } from "../../../ledger/accounts";
 import {
   listOccurrenceLinkCandidates,
@@ -136,7 +141,8 @@ async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
     getTimeZone(),
     readParams(searchParams),
   ]);
-  const data = await readCandidates(page.ref, todayIn(timeZone, new Date()), page.filters);
+  const today = todayIn(timeZone, new Date());
+  const data = await readCandidates(page.ref, today, page.filters);
   if (data === null) {
     return (
       <div className={SURFACE_CARD_CLASS}>
@@ -156,6 +162,7 @@ async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
     return {
       id: transaction.id,
       date,
+      shortDate: formatRowDate(transaction.date, today, locale),
       label: transaction.label,
       account: accountName,
       amount,
