@@ -62,7 +62,10 @@ function EnteredRow({ match, row, currency, chosen, isBusy, onChoose, noteIds }:
   );
 
   return (
-    <fieldset aria-describedby={`${textId} ${noteIds}`} className="flex flex-col gap-1">
+    <fieldset
+      aria-describedby={`${textId} ${noteIds}`}
+      className="flex max-w-[72ch] flex-col gap-1"
+    >
       <legend className="mb-1">
         {withAmounts(
           t("legend", {

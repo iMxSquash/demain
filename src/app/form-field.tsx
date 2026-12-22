@@ -24,6 +24,10 @@ export const AMOUNT_CONTROL_CLASS = `${CONTROL_CLASS} text-right`;
 export const FIELD_SIGN_CLASS =
   "pointer-events-none absolute top-0 left-4 h-12 items-center text-[1.25rem] leading-none";
 
+/** The currency at the right of an amount field, decorative too. */
+export const FIELD_SUFFIX_CLASS =
+  "pointer-events-none absolute top-0 right-4 flex h-12 items-center text-text-muted";
+
 /** The label of a field, or the legend of a group of radios. */
 export const FIELD_LABEL_CLASS = "text-label text-text";
 export const FIELD_ERROR_CLASS = "flex items-start gap-1.5 text-caption text-negative";

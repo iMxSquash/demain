@@ -291,97 +291,95 @@ function ReviewBody({
       <div role="status" className="sr-only">
         {restagedText}
       </div>
-      <div>
-        <div className="grid max-w-[960px] gap-x-6 gap-y-5 @min-[640px]:grid-cols-2 @min-[640px]:pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={accountSelectId} className={FIELD_LABEL_CLASS}>
-              {t("receivingAccount")}
-            </label>
-            <Select
-              id={accountSelectId}
-              ref={accountSelectRef}
-              value={accountId}
-              disabled={isBusy}
-              aria-describedby={accountHintId}
-              onChange={(event) => onAccountChange(Number(event.currentTarget.value))}
-            >
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </Select>
-            <p id={accountHintId} className="text-caption text-text-muted">
-              {t("receivingAccountHint")}
-            </p>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={savingsSelectId} className={FIELD_LABEL_CLASS}>
-              {t("savingsAccount")}
-            </label>
-            <Select
-              id={savingsSelectId}
-              value={savingsAccountId ?? ""}
-              disabled={isBusy}
-              aria-describedby={savingsHintId}
-              onChange={(event) =>
-                dispatch({
-                  type: "setDefaultSavings",
-                  savingsAccountId: parseOptionalId(event.currentTarget.value),
-                })
-              }
-            >
-              <option value="">{t("noSavingsAccount")}</option>
-              {savingsAccounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </Select>
-            <p id={savingsHintId} className="text-caption text-text-muted">
-              {t("savingsAccountHint")}
-            </p>
-          </div>
+      <div className="grid max-w-[960px] gap-x-6 gap-y-5 @min-[640px]:grid-cols-2 @min-[640px]:pb-2">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={accountSelectId} className={FIELD_LABEL_CLASS}>
+            {t("receivingAccount")}
+          </label>
+          <Select
+            id={accountSelectId}
+            ref={accountSelectRef}
+            value={accountId}
+            disabled={isBusy}
+            aria-describedby={accountHintId}
+            onChange={(event) => onAccountChange(Number(event.currentTarget.value))}
+          >
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </Select>
+          <p id={accountHintId} className="text-caption text-text-muted">
+            {t("receivingAccountHint")}
+          </p>
         </div>
-
-        <OverflowPrompt
-          demands={demands}
-          accounts={accounts}
-          receivingAccountId={accountId}
-          isBusy={isBusy}
-          onChosen={onOverflowChosen}
-        >
-          {state.files.length < 2 ? null : (
-            <PageSection id={orderHeadingId} heading={t("order.heading")} card>
-              <p className="max-w-[72ch] text-text-muted">
-                {t("order.intro")}
-                {order.isReordered ? ` ${t("order.reordered")}` : ""}
-              </p>
-              {/* The role: Safari drops the list, and its positions, when the markers are not its own. */}
-              <ol role="list">
-                {state.files.map((file, index) => (
-                  <li
-                    key={`${file.sourceIndex}-${file.fileName}`}
-                    className="grid min-h-14 grid-cols-[24px_minmax(0,1fr)] items-center gap-3 border-divider wrap-anywhere not-first:border-t"
-                  >
-                    <CountBadge count={index + 1} decorative />
-                    {file.fileName}
-                  </li>
-                ))}
-              </ol>
-              {order.overlapping.length === 0 ? null : (
-                <p className="max-w-[72ch]">
-                  {t("order.overlap", {
-                    names: order.overlapping
-                      .map((position) => state.files[position]?.fileName ?? "")
-                      .join(", "),
-                  })}
-                </p>
-              )}
-            </PageSection>
-          )}
-        </OverflowPrompt>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={savingsSelectId} className={FIELD_LABEL_CLASS}>
+            {t("savingsAccount")}
+          </label>
+          <Select
+            id={savingsSelectId}
+            value={savingsAccountId ?? ""}
+            disabled={isBusy}
+            aria-describedby={savingsHintId}
+            onChange={(event) =>
+              dispatch({
+                type: "setDefaultSavings",
+                savingsAccountId: parseOptionalId(event.currentTarget.value),
+              })
+            }
+          >
+            <option value="">{t("noSavingsAccount")}</option>
+            {savingsAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </Select>
+          <p id={savingsHintId} className="text-caption text-text-muted">
+            {t("savingsAccountHint")}
+          </p>
+        </div>
       </div>
+
+      <OverflowPrompt
+        demands={demands}
+        accounts={accounts}
+        receivingAccountId={accountId}
+        isBusy={isBusy}
+        onChosen={onOverflowChosen}
+      >
+        {state.files.length < 2 ? null : (
+          <PageSection id={orderHeadingId} heading={t("order.heading")} card>
+            <p className="max-w-[72ch] text-text-muted">
+              {t("order.intro")}
+              {order.isReordered ? ` ${t("order.reordered")}` : ""}
+            </p>
+            {/* The role: Safari drops the list, and its positions, when the markers are not its own. */}
+            <ol role="list">
+              {state.files.map((file, index) => (
+                <li
+                  key={`${file.sourceIndex}-${file.fileName}`}
+                  className="grid min-h-14 grid-cols-[24px_minmax(0,1fr)] items-center gap-3 border-divider wrap-anywhere not-first:border-t"
+                >
+                  <CountBadge count={index + 1} decorative />
+                  {file.fileName}
+                </li>
+              ))}
+            </ol>
+            {order.overlapping.length === 0 ? null : (
+              <p className="max-w-[72ch]">
+                {t("order.overlap", {
+                  names: order.overlapping
+                    .map((position) => state.files[position]?.fileName ?? "")
+                    .join(", "),
+                })}
+              </p>
+            )}
+          </PageSection>
+        )}
+      </OverflowPrompt>
 
       {state.files.map((file, index) => {
         const waitIndex = nextFileToSettle(phases, index);

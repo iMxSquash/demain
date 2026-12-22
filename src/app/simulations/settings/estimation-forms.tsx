@@ -11,7 +11,12 @@ import { EmptyState, Pill } from "../../../components/data-display";
 import { currencySymbol } from "../../../domain/money";
 import { ESTIMATION_WINDOWS, type EstimationWindow } from "../../../domain/variable-estimate";
 import { AmountInput } from "../../amount-input";
-import { CONTROL_BOX_CLASS, FIELD_LABEL_CLASS, FieldError } from "../../form-field";
+import {
+  CONTROL_BOX_CLASS,
+  FIELD_LABEL_CLASS,
+  FIELD_SUFFIX_CLASS,
+  FieldError,
+} from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import {
   removeEstimateOverrideAction,
@@ -327,10 +332,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                               aria-invalid={error ? true : undefined}
                               className={`${CONTROL_BOX_CLASS} ${paddingRight} text-right tabular-nums`}
                             />
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute top-0 right-4 flex h-12 items-center text-text-muted"
-                            >
+                            <span aria-hidden="true" className={FIELD_SUFFIX_CLASS}>
                               {symbol}
                             </span>
                           </div>

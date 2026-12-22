@@ -9,6 +9,7 @@ import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
 import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { Icon } from "../../components/icon";
+import { NOTICE_BOX_CLASS } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
 import {
   overflowTargetChoices,
@@ -216,7 +217,7 @@ export function OverflowPrompt({
   return (
     <>
       {children === null && demands.length === 0 ? null : (
-        <div className="mt-6 grid items-start gap-6 *:only:col-span-full max-[761px]:mt-4 max-[761px]:gap-4 @min-[1088px]:grid-cols-2">
+        <div className="grid items-start gap-6 *:only:col-span-full max-[761px]:gap-4 @min-[1088px]:grid-cols-2">
           {children}
           {demands.length === 0 ? null : (
             <div className="flex min-w-0 flex-col gap-4">
@@ -243,10 +244,10 @@ export function OverflowPrompt({
         ref={noticeRef}
         role="status"
         tabIndex={-1}
-        className="rounded-control not-empty:mt-6 max-[761px]:not-empty:mt-4"
+        className="rounded-control empty:-mt-6 max-[761px]:empty:-mt-4"
       >
         {notice === null ? null : (
-          <p className="flex items-start gap-3 rounded-control bg-control px-4 py-3.5">
+          <p className={NOTICE_BOX_CLASS}>
             <span className="mt-px shrink-0">
               <Icon icon={CheckCircle} />
             </span>

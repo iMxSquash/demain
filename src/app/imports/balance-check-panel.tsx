@@ -9,10 +9,11 @@ import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { currencySymbol } from "../../domain/money";
 import { SideSegments } from "../balance-side-field";
 import {
-  CONTROL_CLASS,
+  CONTROL_BOX_CLASS,
   FIELD_ERROR_CLASS,
   FIELD_LABEL_CLASS,
   FIELD_SIGN_CLASS,
+  FIELD_SUFFIX_CLASS,
   FieldErrorContent,
 } from "../form-field";
 import { formatCalendarDate } from "../../i18n/dates";
@@ -100,7 +101,7 @@ export function BalanceCheckPanel({
                 onChange={(event) => setText(event.currentTarget.value)}
                 aria-invalid={isError}
                 aria-describedby={isError ? `${hintId} ${resultId}` : hintId}
-                className={`${CONTROL_CLASS} pr-11! pl-10!`}
+                className={`${CONTROL_BOX_CLASS} pr-11 pl-10! aria-[invalid=true]:pr-10.75 aria-[invalid=true]:pl-9.75!`}
               />
               <span
                 aria-hidden="true"
@@ -114,10 +115,7 @@ export function BalanceCheckPanel({
               >
                 {"\u2212"}
               </span>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-4 flex h-12 items-center text-text-muted"
-              >
+              <span aria-hidden="true" className={FIELD_SUFFIX_CLASS}>
                 {currencySymbol(currency, locale)}
               </span>
             </div>

@@ -14,7 +14,7 @@ type RadioProps = Omit<ComponentPropsWithRef<"input">, "type" | "className" | "c
 
 export function Radio({ label, ...rest }: RadioProps) {
   return (
-    <label className="group/radio flex min-h-11 max-w-[72ch] cursor-pointer items-start gap-3 has-disabled:cursor-not-allowed has-disabled:text-text-muted">
+    <label className="group/radio flex min-h-11 cursor-pointer items-start gap-3 has-disabled:cursor-not-allowed has-disabled:text-text-muted">
       <input {...rest} type="radio" className={RING_CLASS} />
       <span className="py-2.5">{label}</span>
     </label>

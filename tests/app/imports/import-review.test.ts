@@ -15,6 +15,7 @@ import type { EnteredPaymentEntry } from "../../../src/ledger/planned-matching";
 import { ReviewHeading } from "../../../src/app/imports/review/review-heading";
 import { ReviewSessionProvider, type Review } from "../../../src/app/imports/review-session";
 import { loadMessages } from "../../../src/i18n/message-files";
+import { flat } from "../page-text";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined }),
@@ -140,9 +141,6 @@ function render(initialReview: Review | null): string {
   return renderWithIntl(createElement(SessionProvider, { initialReview }, review));
 }
 
-/** The words alone: an amount inside a sentence has its own element. */
-const textOf = (markup: string) => markup.replace(/<[^>]*>/g, "");
-
 describe("ImportReview", () => {
   it("renders the staged file with its rows and the actions of the review", () => {
     const markup = render(REVIEW);
@@ -227,7 +225,7 @@ describe("ImportReview", () => {
     });
 
     expect(markup).toContain("Entries already marked as paid or transferred");
-    expect(textOf(markup)).toContain(
+    expect(flat(markup)).toContain(
       "You marked Synthetic saving of Mar 5, 2026 as transferred on Mar 5, 2026 (€300.00).",
     );
     expect(markup).toContain("Replacing a transfer deletes every leg you entered for it");
@@ -286,10 +284,10 @@ describe("ImportReview", () => {
     expect(markup).toContain(
       "This row may be one of 2 transfers marked as transferred. Choose the one to replace, or keep both.",
     );
-    expect(textOf(markup)).toContain(
+    expect(flat(markup)).toContain(
       "Replace my transfer Synthetic saving A of Mar 5, 2026, transferred on Mar 5, 2026 (€300.00)",
     );
-    expect(textOf(markup)).toContain(
+    expect(flat(markup)).toContain(
       "Replace my transfer Synthetic saving B of Mar 5, 2026, transferred on Mar 5, 2026 (€300.00)",
     );
     expect(markup).toContain(
@@ -304,7 +302,7 @@ describe("ImportReview", () => {
 
     expect(panel).toContain('class="text-title">Entries already marked as paid</h3>');
     expect(panel).toMatch(/<span data-amount="">[^<]*12\.50<\/span>/);
-    expect(textOf(panel.replace(/<span data-amount="">[^<]*<\/span>/g, ""))).not.toContain("€");
+    expect(flat(panel.replace(/<span data-amount="">[^<]*<\/span>/g, ""))).not.toContain("€");
     expect(panel).not.toMatch(/font-medium|border-border-control rounded-control|max-w-prose/);
   });
 
@@ -331,7 +329,9 @@ describe("ImportReview", () => {
 
 describe("ReviewHeading", () => {
   it("is the page heading and can take the focus", () => {
-    const markup = renderWithIntl(createElement(ReviewHeading));
+    const markup = renderWithIntl(
+      createElement(SessionProvider, { initialReview: null }, createElement(ReviewHeading)),
+    );
 
     expect(markup.match(/<h1/g)).toHaveLength(1);
     expect(markup).toContain('tabindex="-1"');

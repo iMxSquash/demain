@@ -9,7 +9,7 @@ import { SkeletonFields, SkeletonRegion } from "../../../components/skeleton";
 import { requireSession } from "../../auth/session";
 import { readImportContext } from "../import-context";
 import { ImportReview } from "../import-review";
-import { ReviewHeading, ReviewIntro } from "./review-heading";
+import { ReviewHeading } from "./review-heading";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("imports.staged");
@@ -19,9 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function ImportReviewPage() {
   return (
     <Page width="wide">
-      <ReviewHeading>
-        <ReviewIntro />
-      </ReviewHeading>
+      <ReviewHeading />
       <Suspense fallback={<ReviewLoading />}>
         <ReviewSection />
       </Suspense>
