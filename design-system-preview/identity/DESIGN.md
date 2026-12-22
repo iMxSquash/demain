@@ -2572,6 +2572,14 @@ The owner approved the section on #306 with these answers, all written above:
 - The form of `/imports` has no section title, on the page as on the mockup, so it is a card without `PageSection`. The hint of the file field stays above its control, as in every field of the app.
 - `TextWithAmounts` (`src/components/amount.tsx`) wraps the amounts of a sentence made elsewhere (a split, the result of an import), and the cells of the first rows that read as an amount are wrapped too.
 
+### As built (#326)
+
+- `/imports/review` uses `Page` wide, so the ten-column table shows from a 1374 px viewport.
+- The overflow status sentence sits under the order card, at the full width: once the demand is gone, the order card is alone and takes the full width too.
+- The assertion table is the shared `DataTable`, which stacks from 560 px of zone, not 640 px; between the two it scrolls inside its own region if it has to.
+- `Radio` (`src/components/radio.tsx`) is the 20 px ring of the planned matches and the entered payments.
+- The date buttons of the rows keep their `label-content-name-mismatch` (axe): this section does not cover them.
+
 ## 29. Brume: simulations and comparison
 
 **Status.** Drawn on [`../redesign/b-simulations.html`](../redesign/b-simulations.html) (B06, #307), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Approved by the owner on 12 Dec 2026, after a first review that approved the menu surface and the estimate signal with changes and had the series colours and the desktop composition redrawn ("Owner decisions (2026-12-12)" below; DECISIONS.md, "Redesign Brume", row "Simulations and comparison"). It covers `/simulations` (form, table, phone list, empty state), `/simulations/[id]` (draft, its two popovers, validated), the modification forms (one-off purchase, savings goal, life event), `/simulations/settings`, `/simulations/[id]/validate` (confirmation and refusal) and `/simulations/compare` (reference plus up to three drafts). It answers point 8 of section 22, "Open", for simulations, and point 1 for these screens.
