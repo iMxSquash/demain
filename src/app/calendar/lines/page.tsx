@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 
-import { Page } from "../../../components/page";
 import { SkeletonDataTable, SkeletonRegion } from "../../../components/skeleton";
 import { formatMonth } from "../../../i18n/dates";
 import {
+  CalendarFrame,
   calendarMetadata,
-  CalendarControls,
-  CalendarHeading,
+  CalendarMonthSection,
   loadCalendarPage,
-  MONTH_HEADING_ID,
-  NoCheckingAccount,
   type SearchParams,
 } from "../calendar-page";
 import { CalendarLinesHead, CalendarLinesTable } from "./calendar-lines-table";
@@ -30,12 +26,9 @@ export async function generateMetadata({
 
 export default function CalendarLinesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Page width="wide">
-      <CalendarHeading />
-      <Suspense fallback={<CalendarLoading />}>
-        <CalendarData searchParams={searchParams} />
-      </Suspense>
-    </Page>
+    <CalendarFrame loading={<CalendarLoading />}>
+      <CalendarData searchParams={searchParams} />
+    </CalendarFrame>
   );
 }
 
@@ -60,14 +53,11 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
     getTranslations("calendar"),
     loadCalendarPage(searchParams),
   ]);
-  const { calendar, accountNames, categoryColors, locale, month } = data;
+  const { accountNames, categoryColors, locale, month } = data;
 
   return (
-    <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
-      <CalendarControls view="lines" {...data} />
-      {calendar === null ? (
-        <NoCheckingAccount />
-      ) : (
+    <CalendarMonthSection view="lines" data={data}>
+      {(calendar) => (
         <CalendarLinesTable
           month={calendar}
           accounts={accountNames}
@@ -80,6 +70,6 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
           backView="lines"
         />
       )}
-    </section>
+    </CalendarMonthSection>
   );
 }

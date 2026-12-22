@@ -11,12 +11,13 @@ import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Button } from "../../components/button";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { EmptyState } from "../../components/data-display";
 import { Icon } from "../../components/icon";
+import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PillLink } from "../../components/pill-link";
 import { roundButtonClass } from "../../components/round-button";
@@ -51,7 +52,7 @@ type CalendarView = "grid" | "lines";
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
-export const MONTH_HEADING_ID = "calendar-month";
+const MONTH_HEADING_ID = "calendar-month";
 const ACCOUNT_FIELD_ID = "calendar-account";
 const ACCOUNT_HINT_ID = `${ACCOUNT_FIELD_ID}-hint`;
 const VIEW_ICONS = { grid: CalendarDots, lines: List } as const;
@@ -156,7 +157,7 @@ async function ToPayLink() {
 }
 
 /** The `h1`, the way to the due occurrences and the way in to the planned items; both views have them. */
-export function CalendarHeading() {
+function CalendarHeading() {
   const t = useTranslations("calendar");
   const navigation = useTranslations("navigation");
 
@@ -177,7 +178,7 @@ export function CalendarHeading() {
 }
 
 /** In place of the grid or the lines when no checking account is active. */
-export function NoCheckingAccount() {
+function NoCheckingAccount() {
   const t = useTranslations("calendar");
 
   return (
@@ -199,7 +200,7 @@ interface CalendarControlsProps {
 }
 
 /** The month navigation, the switch between the views and the account form. */
-export function CalendarControls({
+function CalendarControls({
   view,
   month,
   locale,
@@ -300,5 +301,35 @@ export function CalendarControls({
         </div>
       </form>
     </div>
+  );
+}
+
+/** The frame of the two views: the heading, then the month once the request is known. */
+export function CalendarFrame({ loading, children }: { loading: ReactNode; children: ReactNode }) {
+  return (
+    <Page width="wide">
+      <CalendarHeading />
+      <Suspense fallback={loading}>{children}</Suspense>
+    </Page>
+  );
+}
+
+type CalendarPageData = Awaited<ReturnType<typeof loadCalendarPage>>;
+
+/** The controls, then the month as the view draws it, or what to do without a checking account. */
+export function CalendarMonthSection({
+  view,
+  data,
+  children,
+}: {
+  view: CalendarView;
+  data: CalendarPageData;
+  children: (month: NonNullable<CalendarPageData["calendar"]>) => ReactNode;
+}) {
+  return (
+    <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
+      <CalendarControls view={view} {...data} />
+      {data.calendar === null ? <NoCheckingAccount /> : children(data.calendar)}
+    </section>
   );
 }

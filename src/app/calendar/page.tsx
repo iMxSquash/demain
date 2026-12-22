@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 
-import { Page } from "../../components/page";
 import { SkeletonBlock, SkeletonRegion } from "../../components/skeleton";
 import { formatMonth } from "../../i18n/dates";
 import {
-  CalendarControls,
-  CalendarHeading,
+  CalendarFrame,
   calendarMetadata,
+  CalendarMonthSection,
   loadCalendarPage,
-  MONTH_HEADING_ID,
-  NoCheckingAccount,
   viewHref,
   type SearchParams,
 } from "./calendar-page";
@@ -29,12 +25,9 @@ export async function generateMetadata({
 
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Page width="wide">
-      <CalendarHeading />
-      <Suspense fallback={<CalendarLoading />}>
-        <CalendarData searchParams={searchParams} />
-      </Suspense>
-    </Page>
+    <CalendarFrame loading={<CalendarLoading />}>
+      <CalendarData searchParams={searchParams} />
+    </CalendarFrame>
   );
 }
 
@@ -53,7 +46,7 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
     getTranslations("calendar"),
     loadCalendarPage(searchParams),
   ]);
-  const { calendar, accountNames, categoryColors, locale, today, month, selectedKey } = data;
+  const { accountNames, categoryColors, locale, today, month, selectedKey } = data;
 
   const text: MonthGridText = {
     label: formatMonth(month, locale),
@@ -73,11 +66,8 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
   };
 
   return (
-    <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
-      <CalendarControls view="grid" {...data} />
-      {calendar === null ? (
-        <NoCheckingAccount />
-      ) : (
+    <CalendarMonthSection view="grid" data={data}>
+      {(calendar) => (
         <MonthGrid
           month={calendar}
           locale={locale}
@@ -93,6 +83,6 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
           }}
         />
       )}
-    </section>
+    </CalendarMonthSection>
   );
 }
