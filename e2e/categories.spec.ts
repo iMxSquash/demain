@@ -181,6 +181,8 @@ test("the queue row, the pages and their cards hold at every width, in both them
   const category = `Geo ${tag}`;
   const label = `Row ${tag}`;
   let categoryPath = "";
+  // The page enters with a small move: a box read during it is off by a pixel or two.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   let transactionPath = "";
 
   await page.goto("/accounts");

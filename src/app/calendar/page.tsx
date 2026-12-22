@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
 
 import { SkeletonBlock, SkeletonRegion } from "../../components/skeleton";
 import { formatMonth } from "../../i18n/dates";
 import {
   CalendarFrame,
   calendarMetadata,
-  CalendarMonthSection,
-  loadCalendarPage,
   viewHref,
+  type CalendarMonthData,
+  type CalendarPageData,
   type SearchParams,
 } from "./calendar-page";
 import { linesTextOf } from "./lines/calendar-lines-text";
@@ -25,8 +24,8 @@ export async function generateMetadata({
 
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <CalendarFrame loading={<CalendarLoading />}>
-      <CalendarData searchParams={searchParams} />
+    <CalendarFrame view="grid" searchParams={searchParams} loading={<CalendarLoading />}>
+      {(calendar, data) => <CalendarGrid calendar={calendar} data={data} />}
     </CalendarFrame>
   );
 }
@@ -41,11 +40,8 @@ function CalendarLoading() {
   );
 }
 
-async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
-  const [t, data] = await Promise.all([
-    getTranslations("calendar"),
-    loadCalendarPage(searchParams),
-  ]);
+function CalendarGrid({ calendar, data }: { calendar: CalendarMonthData; data: CalendarPageData }) {
+  const t = useTranslations("calendar");
   const { accountNames, categoryColors, locale, today, month, selectedKey } = data;
 
   const text: MonthGridText = {
@@ -66,23 +62,19 @@ async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
   };
 
   return (
-    <CalendarMonthSection view="grid" data={data}>
-      {(calendar) => (
-        <MonthGrid
-          month={calendar}
-          locale={locale}
-          today={today}
-          linesHref={() => viewHref("lines", month, selectedKey)}
-          categoryColors={categoryColors}
-          amountsHidden={data.amountsHidden}
-          text={text}
-          details={{
-            accounts: accountNames,
-            lines: linesTextOf(t),
-            text: { balance: t("grid.details.balance"), noEntries: t("grid.details.noEntries") },
-          }}
-        />
-      )}
-    </CalendarMonthSection>
+    <MonthGrid
+      month={calendar}
+      locale={locale}
+      today={today}
+      linesHref={() => viewHref("lines", month, selectedKey)}
+      categoryColors={categoryColors}
+      amountsHidden={data.amountsHidden}
+      text={text}
+      details={{
+        accounts: accountNames,
+        lines: linesTextOf(t),
+        text: { balance: t("grid.details.balance"), noEntries: t("grid.details.noEntries") },
+      }}
+    />
   );
 }

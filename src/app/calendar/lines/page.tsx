@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
 
 import { SkeletonDataTable, SkeletonRegion } from "../../../components/skeleton";
 import { formatMonth } from "../../../i18n/dates";
 import {
   CalendarFrame,
   calendarMetadata,
-  CalendarMonthSection,
-  loadCalendarPage,
+  type CalendarMonthData,
+  type CalendarPageData,
   type SearchParams,
 } from "../calendar-page";
 import { CalendarLinesHead, CalendarLinesTable } from "./calendar-lines-table";
@@ -26,8 +25,8 @@ export async function generateMetadata({
 
 export default function CalendarLinesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <CalendarFrame loading={<CalendarLoading />}>
-      <CalendarData searchParams={searchParams} />
+    <CalendarFrame view="lines" searchParams={searchParams} loading={<CalendarLoading />}>
+      {(calendar, data) => <CalendarLines calendar={calendar} data={data} />}
     </CalendarFrame>
   );
 }
@@ -48,28 +47,27 @@ function CalendarLoading() {
   );
 }
 
-async function CalendarData({ searchParams }: { searchParams: SearchParams }) {
-  const [t, data] = await Promise.all([
-    getTranslations("calendar"),
-    loadCalendarPage(searchParams),
-  ]);
+function CalendarLines({
+  calendar,
+  data,
+}: {
+  calendar: CalendarMonthData;
+  data: CalendarPageData;
+}) {
+  const t = useTranslations("calendar");
   const { accountNames, categoryColors, locale, month } = data;
 
   return (
-    <CalendarMonthSection view="lines" data={data}>
-      {(calendar) => (
-        <CalendarLinesTable
-          month={calendar}
-          accounts={accountNames}
-          categoryColors={categoryColors}
-          locale={locale}
-          text={{
-            ...linesTextOf(t),
-            caption: t("lines.caption", { month: formatMonth(month, locale) }),
-          }}
-          backView="lines"
-        />
-      )}
-    </CalendarMonthSection>
+    <CalendarLinesTable
+      month={calendar}
+      accounts={accountNames}
+      categoryColors={categoryColors}
+      locale={locale}
+      text={{
+        ...linesTextOf(t),
+        caption: t("lines.caption", { month: formatMonth(month, locale) }),
+      }}
+      backView="lines"
+    />
   );
 }

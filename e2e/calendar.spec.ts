@@ -60,6 +60,8 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
   const planned = `Planned ${tag}`;
   let accountId = "";
   let today = "";
+  // The page enters with a small move: a box read during it is off by a pixel or two.
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   await page.goto("/accounts");
   await addAccount(page, { name: account, openingDate: OPENING_DATE, openingBalance: "0" });
@@ -241,8 +243,7 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
 
     await test.step("9: no sideways scroll at 375 px and no serious axe violation in both themes", async () => {
       for (const scheme of ["light", "dark"] as const) {
-        // No page fade: axe blends the colours of a page that is still fading in.
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        await page.emulateMedia({ colorScheme: scheme });
         for (const url of [gridUrl, linesUrl]) {
           await resize(page, 375);
           await page.goto(url);
@@ -263,7 +264,6 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
           }
         }
       }
-      await page.emulateMedia({ colorScheme: null, reducedMotion: null });
     });
   } finally {
     await page.emulateMedia({ colorScheme: null, reducedMotion: null });

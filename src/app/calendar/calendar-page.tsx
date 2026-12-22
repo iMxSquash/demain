@@ -123,7 +123,7 @@ async function readCalendar(month: string, today: string, accountKey: string) {
 }
 
 /** The month, the account and the data of the page, once the request is known. */
-export async function loadCalendarPage(searchParams: SearchParams) {
+async function loadCalendarPage(searchParams: SearchParams) {
   const [locale, timeZone, params, cookieStore] = await Promise.all([
     getLocale(),
     getTimeZone(),
@@ -304,32 +304,40 @@ function CalendarControls({
   );
 }
 
-/** The frame of the two views: the heading, then the month once the request is known. */
-export function CalendarFrame({ loading, children }: { loading: ReactNode; children: ReactNode }) {
+export type CalendarPageData = Awaited<ReturnType<typeof loadCalendarPage>>;
+export type CalendarMonthData = NonNullable<CalendarPageData["calendar"]>;
+
+interface CalendarFrameProps {
+  view: CalendarView;
+  searchParams: SearchParams;
+  loading: ReactNode;
+  /** The month as the view draws it, when a checking account is active. */
+  children: (calendar: CalendarMonthData, data: CalendarPageData) => ReactNode;
+}
+
+/** The page of a view: the heading first, then the controls and the month once the request is known. */
+export function CalendarFrame({ loading, ...section }: CalendarFrameProps) {
   return (
     <Page width="wide">
       <CalendarHeading />
-      <Suspense fallback={loading}>{children}</Suspense>
+      <Suspense fallback={loading}>
+        <CalendarMonthSection {...section} />
+      </Suspense>
     </Page>
   );
 }
 
-type CalendarPageData = Awaited<ReturnType<typeof loadCalendarPage>>;
-
-/** The controls, then the month as the view draws it, or what to do without a checking account. */
-export function CalendarMonthSection({
+async function CalendarMonthSection({
   view,
-  data,
+  searchParams,
   children,
-}: {
-  view: CalendarView;
-  data: CalendarPageData;
-  children: (month: NonNullable<CalendarPageData["calendar"]>) => ReactNode;
-}) {
+}: Omit<CalendarFrameProps, "loading">) {
+  const data = await loadCalendarPage(searchParams);
+
   return (
     <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
       <CalendarControls view={view} {...data} />
-      {data.calendar === null ? <NoCheckingAccount /> : children(data.calendar)}
+      {data.calendar === null ? <NoCheckingAccount /> : children(data.calendar, data)}
     </section>
   );
 }
