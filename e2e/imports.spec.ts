@@ -13,10 +13,12 @@ import {
 import {
   amountsOutsideMarkers,
   atLeast,
+  colouredAmounts,
   expectAllAmountsBlurred,
   expectNoHorizontalScroll,
   near,
   nestedCards,
+  primaryActions,
   requireBox,
   stylesOf,
 } from "./layout";
@@ -33,33 +35,6 @@ const csvFile = (name: string, lines: string[]) => ({
 });
 
 const setWidth = (page: Page, width: number) => page.setViewportSize({ width, height: 900 });
-
-/** The text of every button and link of `main` painted as the primary action. */
-async function primaryActions(page: Page) {
-  await page.mouse.move(0, 0);
-  const primary = await tokenColor(page, "--color-primary");
-  return main(page)
-    .locator("button:visible, a:visible")
-    .evaluateAll(
-      (nodes, color) =>
-        nodes
-          .filter((node) => getComputedStyle(node).backgroundColor === color)
-          .map((node) => node.textContent?.trim()),
-      primary,
-    );
-}
-
-/** Amounts painted in another colour than the text around them. */
-const colouredAmounts = (page: Page) =>
-  main(page)
-    .locator("[data-amount]:visible")
-    .evaluateAll((nodes) =>
-      nodes
-        .filter(
-          (node) => getComputedStyle(node).color !== getComputedStyle(node.parentElement!).color,
-        )
-        .map((node) => node.textContent),
-    );
 
 async function expectSoundAtEveryWidth(page: Page, label: string) {
   for (const scheme of SCHEMES) {
@@ -316,12 +291,17 @@ test("imports: form, column mapping, review cards and rows, blocked import, undo
       await selectAll.uncheck();
       await expect(card.getByText("Rows selected: 0")).toBeVisible();
 
-      // The review frame stays too narrow for the table until issue #326: widen it here.
+      await setWidth(page, 1360);
+      const [stackedColumns] = await stylesOf(row, ["grid-template-columns"]);
+      expect(stackedColumns!.split(" "), "1360: five columns").toHaveLength(5);
+      for (const hidden of await notApplicable.all()) await expect(hidden).toBeHidden();
+
+      await setWidth(page, 1390);
+      const [tableColumns] = await stylesOf(row, ["grid-template-columns"]);
+      expect(tableColumns!.split(" "), "1390: ten columns").toHaveLength(10);
+      await expect(notApplicable.first()).toBeVisible();
+
       await setWidth(page, 1440);
-      await main(page).evaluate((node) => {
-        node.style.maxWidth = "none";
-        node.style.padding = "32px";
-      });
       const headers = rows.getByRole("columnheader");
       await expect(headers).toHaveCount(10);
       const centres = [];
@@ -336,7 +316,6 @@ test("imports: form, column mapping, review cards and rows, blocked import, undo
         atLeast((await requireBox(line)).height, 56, "table row height");
       }
       await expect(notApplicable.first()).toBeVisible();
-      await main(page).evaluate((node) => node.removeAttribute("style"));
     });
 
     await test.step("amounts stay in [data-amount], uncoloured, with coloured sign pills and Hide amounts", async () => {
