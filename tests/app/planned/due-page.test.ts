@@ -78,7 +78,9 @@ describe("the To pay page", () => {
     const [late, planned] = cards(await renderDue(seedOccurrences));
 
     expect(late).toMatch(/<span class="[^"]*text-warning[^"]*"><svg[^>]*width="15"[^]*?Overdue/);
-    expect(late).not.toMatch(/<button[^>]*>[^<]*Overdue/);
+    const lateButtons = late!.match(/<button\b.*?<\/button>/gs) ?? [];
+    expect(lateButtons.length).toBeGreaterThan(0);
+    expect(lateButtons.join("")).not.toContain("Overdue");
     expect(planned).not.toContain("text-warning");
     expect(planned).toContain("Planned");
   });

@@ -1,6 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
+
+const SOUND_WIDTHS = [375, 768, 1024, 1440] as const;
+const COLOR_SCHEMES = ["light", "dark"] as const;
 
 export async function requireBox(locator: Locator) {
   const box = await locator.boundingBox();
@@ -27,6 +31,28 @@ export async function expectNoHorizontalScroll(page: Page, width: number) {
     document.documentElement.clientWidth,
   ]);
   expect.soft(sizes[0]!, `${width}: horizontal scroll`).toBeLessThanOrEqual(sizes[1]!);
+}
+
+/**
+ * Checks there is no horizontal scroll and no serious axe violation at four widths in both colour
+ * schemes, with reduced motion so no page fade blends colours during the audit.
+ */
+export async function expectSoundAtEveryWidth(page: Page, label: string) {
+  try {
+    for (const scheme of COLOR_SCHEMES) {
+      // No page fade: axe blends the colours of a page that is still fading in.
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      for (const width of SOUND_WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await expectNoHorizontalScroll(page, width);
+        // The refresh of an earlier Hide amounts click streams the title in again.
+        await expect(page).toHaveTitle(/Demain/);
+        expect(await seriousViolations(page), `${label} ${scheme} ${width}`).toEqual([]);
+      }
+    }
+  } finally {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  }
 }
 
 /** Tabs from the top bar through `main`: every stop in visual order, each with a 2 px ring. */
