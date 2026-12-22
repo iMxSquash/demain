@@ -38,11 +38,11 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 ## Tests
 
 - Unit and integration: `tests/**/*.test.ts` (Vitest, node). Integration tests open a temporary SQLite with `mkdtempSync(path.join(tmpdir(), "demain-test-"))`, `openDatabase(dir)`, `migrateDatabase(db)`, and remove it in `afterEach`. A test that renders a whole page uses `renderPage` (`tests/app/render-page.ts`).
-- E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on port 3100 with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
+- E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on a free port (so several worktrees can run the suite at once) with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
 - Coverage: the gate wants 90% of the changed `.ts` lines of `src/` covered by Vitest. `.tsx` views are out of the report: cover them with a Playwright spec, and keep their logic in `.ts` files that unit tests reach.
 - Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.
 - E2E projects (`playwright.config.ts`): `fresh` runs the specs that need an instance with no account (`setup`, `font`), then `owner.setup.ts` creates the owner once, and every other spec starts signed in with its session. A new spec that needs data signs in for free; never create the owner in a spec.
-- Visual checks: `next start` on :3100 with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
+- Visual checks: `next start` on a free port (3100, or the next free one when another worktree uses it) with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
 
 ## Pitfalls
 

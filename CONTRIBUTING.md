@@ -46,7 +46,7 @@ npm test
 npm run test:e2e
 ```
 
-`npm run test:e2e` builds the app and starts it on port 3100 with a fresh temporary data directory, then runs the Playwright specs of `e2e/` (run `npx playwright install chromium` once). `python3 .claude/ship/gate.py` runs everything the `ship-gate` check of a pull request runs: the commands of `.claude/ship/config.json`, gitleaks, semgrep, osv-scanner when a lockfile changes, jscpd, and diff-cover on `coverage/lcov.info` (it needs `gitleaks`, `semgrep`, `osv-scanner` and `uv` installed).
+`npm run test:e2e` builds the app and starts it on a free port with a fresh temporary data directory, then runs the Playwright specs of `e2e/` (run `npx playwright install chromium` once). Several worktrees can run it at the same time; set `DEMAIN_E2E_PORT` only to force a port. `python3 .claude/ship/gate.py` runs everything the `ship-gate` check of a pull request runs: the commands of `.claude/ship/config.json`, gitleaks, semgrep, osv-scanner when a lockfile changes, jscpd, and diff-cover on `coverage/lcov.info` (it needs `gitleaks`, `semgrep`, `osv-scanner` and `uv` installed).
 
 Run `npm run format` before you push: it formats the code with Prettier, and the CI fails when `npm run format:check` finds a file that is not formatted. Markdown files are not formatted.
 
