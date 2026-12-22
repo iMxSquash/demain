@@ -50,6 +50,7 @@ export function PlannedItemEndDateForm({ action, initialValues }: PlannedItemEnd
 
       <Button
         type="submit"
+        variant="secondary"
         pending={isPending}
         pendingLabel={common("pending")}
         className="self-start"
