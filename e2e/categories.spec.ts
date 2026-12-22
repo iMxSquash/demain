@@ -205,6 +205,9 @@ test("the queue row, the pages and their cards hold at every width, in both them
   try {
     const pages = ["/transactions", transactionPath, "/categories", categoryPath];
 
+    // The page rises as it comes in: boxes read one after the other would be of two positions.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
     await test.step("from a 720 px card the label, amount, select and button share one line", async () => {
       // 784 px of viewport leave the card 720 px wide: the narrowest one-line row.
       for (const width of [784, 1440]) {
