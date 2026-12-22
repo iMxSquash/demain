@@ -52,3 +52,14 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: python3 .claude/ship/gate.py --base "origin/$BASE_REF"
+      # Public like the repository: synthetic test data only, and gitleaks redacts what it finds.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ship-gate-logs
+          path: |
+            test-results/
+            .git/ship-gate/*.log
+          include-hidden-files: true # .git is a hidden folder
+          if-no-files-found: ignore
+          retention-days: 7
