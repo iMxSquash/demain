@@ -1,20 +1,23 @@
-import { CaretLeft } from "@phosphor-icons/react/ssr";
+import { ArrowsLeftRight, MagnifyingGlass, Receipt } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { Button } from "../../../components/button";
-import { EmptyState, Pill } from "../../../components/data-display";
+import { Amount } from "../../../components/amount";
+import { BackLink } from "../../../components/back-link";
+import { SURFACE_CARD_CLASS } from "../../../components/card-class";
+import { EmptyState } from "../../../components/data-display";
 import { DatePicker } from "../../../components/date-picker";
-import { Icon } from "../../../components/icon";
+import { IconSubmit } from "../../../components/icon-submit";
+import { Page } from "../../../components/page";
+import { PageHeader } from "../../../components/page-header";
 import { SkeletonBlock, SkeletonRegion } from "../../../components/skeleton";
-import { formatAmount } from "../../../domain/money";
+import { formatDisplayAmount } from "../../../domain/money";
 import { TransactionValidationError } from "../../../domain/transaction";
 import { monthOf } from "../../../domain/synthesis";
-import { formatCalendarDate, formatFullCalendarDate, todayIn } from "../../../i18n/dates";
+import { formatCalendarDate, formatWeekdayFullDate, todayIn } from "../../../i18n/dates";
 import { getAccount } from "../../../ledger/accounts";
 import {
   listOccurrenceLinkCandidates,
@@ -34,13 +37,12 @@ import {
   shownBound,
   type CalendarBackView,
 } from "../link-params";
+import { OCCURRENCE_CARD_CLASS } from "../occurrence-card-class";
+import { OccurrenceSummary } from "../occurrence-summary";
 import { LINK_ROUTE } from "../routes";
 import { LinkTransactionList } from "./link-transaction-list";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center gap-2 rounded-pill px-2 font-medium hover:bg-control";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("planned.link");
@@ -66,19 +68,29 @@ async function readCandidates(ref: OccurrenceRef, today: string, filters: Requir
 }
 
 /** The back link and the heading come first, so that leaving never means crossing a long list. */
-export default function LinkTransactionPage({ searchParams }: { searchParams: SearchParams }) {
-  const t = useTranslations("planned.link");
+export default async function LinkTransactionPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const t = await getTranslations("planned.link");
 
   return (
-    <main className="@container mx-auto flex max-w-5xl flex-col p-8">
-      <Suspense fallback={<span className="block h-11" />}>
-        <BackLink searchParams={searchParams} />
-      </Suspense>
-      <h1 className="mt-3 text-heading font-medium">{t("title")}</h1>
-      <Suspense fallback={<LinkLoading />}>
-        <LinkContent searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <Page width="wide">
+      <PageHeader
+        title={t("title")}
+        back={
+          <Suspense fallback={<span className="block h-11" />}>
+            <BackToCalendar searchParams={searchParams} />
+          </Suspense>
+        }
+      />
+      <div className="@container">
+        <Suspense fallback={<LinkLoading />}>
+          <LinkContent searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </Page>
   );
 }
 
@@ -86,8 +98,8 @@ function LinkLoading() {
   const t = useTranslations("planned.link");
 
   return (
-    <SkeletonRegion label={t("loadingLabel")} className="mt-4 flex flex-col gap-6">
-      <SkeletonBlock className="h-20 rounded-card" />
+    <SkeletonRegion label={t("loadingLabel")} className="flex flex-col gap-6">
+      <SkeletonBlock className="h-25 rounded-card" />
       <SkeletonBlock className="h-64 rounded-card" />
     </SkeletonRegion>
   );
@@ -107,21 +119,13 @@ async function readParams(searchParams: SearchParams): Promise<PageParams> {
   return { ref, back: parseBackView(params.back), filters: parseLinkFilters(params), params };
 }
 
-async function BackLink({ searchParams }: { searchParams: SearchParams }) {
+async function BackToCalendar({ searchParams }: { searchParams: SearchParams }) {
   const [t, { ref, back }] = await Promise.all([
     getTranslations("planned.link"),
     readParams(searchParams),
   ]);
 
-  return (
-    <Link
-      href={calendarHref(back, monthOf(ref.nominalDate))}
-      className={`${LINK_CLASS} self-start`}
-    >
-      <Icon icon={CaretLeft} />
-      {t("back")}
-    </Link>
-  );
+  return <BackLink href={calendarHref(back, monthOf(ref.nominalDate))}>{t("back")}</BackLink>;
 }
 
 async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
@@ -135,54 +139,51 @@ async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
   const data = await readCandidates(page.ref, todayIn(timeZone, new Date()), page.filters);
   if (data === null) {
     return (
-      <div className="mt-6">
-        <EmptyState>{t("unavailable")}</EmptyState>
+      <div className={SURFACE_CARD_CLASS}>
+        <EmptyState icon={Receipt}>{t("unavailable")}</EmptyState>
       </div>
     );
   }
 
   const { occurrence, range, transactions, accountName } = data;
-  const format = (minorUnits: number) => formatAmount(minorUnits, occurrence.currency, locale);
+  const format = (minorUnits: number) =>
+    formatDisplayAmount(minorUnits, occurrence.currency, locale, "exceptZero");
   const due = formatCalendarDate(occurrence.date, locale);
   const rows = transactions.map((transaction) => {
     const date = formatCalendarDate(transaction.date, locale);
     const amount = format(transaction.amount);
+    const named = { transaction: transaction.label, date, name: occurrence.name, due };
     return {
       id: transaction.id,
       date,
       label: transaction.label,
       account: accountName,
       amount,
-      buttonLabel: t("linkLabel", {
-        transaction: transaction.label,
-        date,
-        amount,
-        name: occurrence.name,
-        due,
-      }),
+      buttonLabel: t("linkLabel", { ...named, amount }),
+      buttonLabelAmountHidden: t("linkLabelAmountHidden", named),
     };
   });
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 rounded-card border border-dashed border-border-control bg-surface p-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{occurrence.name}</span>
-            <Pill tone={occurrence.status === "overdue" ? "warning" : "neutral"}>
-              {statuses(occurrence.status)}
-            </Pill>
-          </div>
-          <p className="mt-1 text-caption text-text-muted">
-            {t("where", {
-              account: accountName,
-              planned: t("plannedFor", { date: formatFullCalendarDate(occurrence.date, locale) }),
-            })}
-          </p>
-        </div>
-        <p className="flex items-baseline gap-3 text-text-muted tabular-nums">
-          <span className="text-caption font-medium">{t("planned")}</span>
-          <span>{format(occurrence.amount)}</span>
+      <div
+        className={`flex flex-col gap-x-6 gap-y-3 border border-dashed border-border-control @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between ${OCCURRENCE_CARD_CLASS}`}
+      >
+        <OccurrenceSummary
+          name={occurrence.name}
+          status={occurrence.status}
+          statusLabel={statuses(occurrence.status)}
+        >
+          {t("where", {
+            account: accountName,
+            planned: t("plannedFor", { date: formatWeekdayFullDate(occurrence.date, locale) }),
+          })}
+        </OccurrenceSummary>
+        <p className="text-text-muted @min-[768px]:text-right">
+          <span className="block text-caption">{t("planned")}</span>
+          <span className="text-amount font-light">
+            <Amount>{format(occurrence.amount)}</Amount>
+          </span>
         </p>
       </div>
 
@@ -191,7 +192,7 @@ async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
         action={LINK_ROUTE}
         role="search"
         aria-label={t("filtersLabel")}
-        className="mt-6 grid grid-cols-1 items-end gap-5 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_176px_auto]"
+        className="mt-6 grid grid-cols-1 items-end gap-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_176px_auto]"
       >
         <input type="hidden" name="item" value={page.ref.plannedItemId} />
         <input type="hidden" name="date" value={page.ref.nominalDate} />
@@ -213,16 +214,16 @@ async function LinkContent({ searchParams }: { searchParams: SearchParams }) {
         <FormField id="link-to" label={t("to")}>
           <DatePicker id="link-to" name="to" defaultValue={shownBound(range.to)} />
         </FormField>
-        <Button type="submit" variant="secondary">
-          {t("show")}
-        </Button>
+        <IconSubmit icon={MagnifyingGlass} label={t("show")} />
       </form>
 
       <p role="status" className="mt-6 mb-3 text-caption text-text-muted">
         {t("count", { count: rows.length })}
       </p>
       {rows.length === 0 ? (
-        <EmptyState>{t("empty")}</EmptyState>
+        <div className={SURFACE_CARD_CLASS}>
+          <EmptyState icon={ArrowsLeftRight}>{t("empty")}</EmptyState>
+        </div>
       ) : (
         <LinkTransactionList
           itemId={page.ref.plannedItemId}

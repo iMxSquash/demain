@@ -1,12 +1,11 @@
 "use client";
 
-import { Check, CircleNotch } from "@phosphor-icons/react/ssr";
+import { Check } from "@phosphor-icons/react/ssr";
 import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
-import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
-import { Icon } from "../../components/icon";
-import { AmountInput } from "../amount-input";
+import { IconSubmit } from "../../components/icon-submit";
+import { CurrencyAmountInput } from "../amount-input";
 import { FieldError, FormField } from "../form-field";
 import { SurplusStep } from "../transactions/surplus-step";
 import { useFocusFirstError } from "../use-focus-first-error";
@@ -17,6 +16,7 @@ import {
   type MarkPaidFormState,
   type MarkPaidFormValues,
 } from "./mark-paid-form-data";
+import { OCCURRENCE_CARD_CLASS } from "./occurrence-card-class";
 
 /** The words of the button of one occurrence, built on the server: its type names it. */
 export interface MarkPaidButtonText {
@@ -71,6 +71,7 @@ function SurplusOr({
       <input type="hidden" name={DECIDED_AMOUNT_FIELD} value={values.amount} />
       <SurplusStep
         choice={step.choice}
+        currency={step.currency}
         sourceName={step.sourceName}
         destinationName={step.destinationName}
         targets={step.targets}
@@ -114,6 +115,7 @@ const CARD_FIELDS = ["date", "amount"] as const;
 interface MarkPaidCardFormProps extends MarkPaidTarget {
   text: MarkPaidButtonText;
   initialValues: MarkPaidFormValues;
+  currency: string;
   /** The visible labels, short: "Date", "Amount" or "Remaining amount". */
   dateLabel: string;
   amountLabel: string;
@@ -128,7 +130,7 @@ interface MarkPaidCardFormProps extends MarkPaidTarget {
 }
 
 /**
- * One card of the "To pay" page (DESIGN section 18): the occurrence, its date and amount, both
+ * One card of the "To pay" page (DESIGN sections 18 and 26): the occurrence, its date and amount, both
  * editable, and the button of its type, which records the transaction with what the fields hold.
  */
 export function MarkPaidCardForm({
@@ -136,6 +138,7 @@ export function MarkPaidCardForm({
   nominalDate,
   text,
   initialValues,
+  currency,
   dateLabel,
   amountLabel,
   fieldSubject,
@@ -159,7 +162,8 @@ export function MarkPaidCardForm({
       ref={formRef}
       action={formAction}
       noValidate
-      className="grid grid-cols-1 items-end gap-5 rounded-card bg-surface p-4 @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_192px]"
+      // With an error under one field, the fields line up at the top, as in `FormRow`.
+      className={`grid grid-cols-1 items-end gap-4 has-[[role=alert]]:items-start @min-[768px]:grid-cols-[minmax(0,1fr)_176px_160px_44px] ${OCCURRENCE_CARD_CLASS}`}
     >
       <TargetFields itemId={itemId} nominalDate={nominalDate} />
       <div className="self-center">{children}</div>
@@ -172,27 +176,25 @@ export function MarkPaidCardForm({
         />
       </FormField>
       <FormField id={`${baseId}-amount`} label={amountLabel} error={errorOf("amount")}>
-        <AmountInput
+        <CurrencyAmountInput
           id={`${baseId}-amount`}
           name="amount"
+          currency={currency}
           aria-label={`${amountLabel} ${fieldSubject}`}
           defaultValue={values.amount}
         />
       </FormField>
-      <div className={state?.status === "surplus" ? "col-span-full" : undefined}>
+      <div className={state?.status === "surplus" ? "col-span-full" : "self-end"}>
         <SurplusOr state={state} isPending={isPending}>
-          <Button
+          <IconSubmit
             ref={buttonRef}
             id={buttonId}
-            type="submit"
-            variant="secondary"
+            icon={Check}
+            label={text.label}
             aria-label={text.ariaLabel}
             pending={isPending}
             pendingLabel={text.pendingLabel}
-            className="w-full"
-          >
-            {text.label}
-          </Button>
+          />
         </SurplusOr>
       </div>
       <div className="col-span-full empty:hidden">
@@ -234,16 +236,14 @@ export function MarkPaidButton({
       <input type="hidden" name="date" value={values.date} />
       <input type="hidden" name="amount" value={values.amount} />
       <SurplusOr state={state} isPending={isPending}>
-        <Button
+        <IconSubmit
           ref={buttonRef}
-          type="submit"
-          variant="icon"
-          aria-label={isPending ? text.pendingLabel : text.ariaLabel}
-          data-tip={text.label}
+          icon={Check}
+          label={text.label}
+          accessibleName={text.ariaLabel}
           pending={isPending}
-        >
-          <Icon icon={isPending ? CircleNotch : Check} />
-        </Button>
+          pendingLabel={text.pendingLabel}
+        />
       </SurplusOr>
       <Refusal state={state} visibleFields={[]} />
     </form>

@@ -302,6 +302,7 @@ function surplusStepOf(
       suggestedAccountId:
         split.suggestedOverflowAccountId === null ? "" : String(split.suggestedOverflowAccountId),
     },
+    currency: source.currency,
     sourceName: source.name,
     destinationName: destination.name,
     // A transfer cannot cross currencies, so only the accounts of the same currency can take the rest.

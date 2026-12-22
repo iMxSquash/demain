@@ -1,10 +1,14 @@
 "use client";
 
+import { Link } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 
-import { Button } from "../../../components/button";
+import { Amount, useAmountsHidden } from "../../../components/amount";
+import { SURFACE_CARD_CLASS } from "../../../components/card-class";
 import { DataTable } from "../../../components/data-display";
+import { IconSubmit } from "../../../components/icon-submit";
+import { Notice } from "../../../components/notice";
 import { linkTransactionToOccurrenceAction } from "../actions";
 import type { CalendarBackView } from "../link-params";
 
@@ -17,6 +21,8 @@ export interface LinkRow {
   amount: string;
   /** "Link, Pharmacy, 21 Nov 2026, -€18.50, to Internet due 20 Nov 2026". */
   buttonLabel: string;
+  /** The same without the amount, while Hide amounts is on. */
+  buttonLabelAmountHidden: string;
 }
 
 export interface LinkTransactionListProps {
@@ -31,7 +37,7 @@ export interface LinkTransactionListProps {
 
 // The 640 px threshold of DESIGN section 18: the table and the stacked list swap at it.
 const TABLE_CLASS = "hidden @min-[640px]:block";
-const LIST_CLASS = "rounded-card bg-surface p-4 @min-[640px]:hidden";
+const LIST_CLASS = `${SURFACE_CARD_CLASS} @min-[640px]:hidden`;
 
 type Hidden = Pick<LinkTransactionListProps, "itemId" | "nominalDate" | "back" | "month">;
 
@@ -43,19 +49,11 @@ interface LinkButtonProps {
   /** Only the button that was pressed says it is linking; every button holds while it runs. */
   isChosen: boolean;
   onChoose: () => void;
-  className?: string;
 }
 
-function LinkButton({
-  row,
-  hidden,
-  formAction,
-  isPending,
-  isChosen,
-  onChoose,
-  className,
-}: LinkButtonProps) {
+function LinkButton({ row, hidden, formAction, isPending, isChosen, onChoose }: LinkButtonProps) {
   const t = useTranslations("planned.link");
+  const isAmountHidden = useAmountsHidden();
 
   return (
     <form action={formAction}>
@@ -63,17 +61,14 @@ function LinkButton({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <input type="hidden" name="transactionId" value={row.id} />
-      <Button
-        type="submit"
-        variant="secondary"
-        aria-label={row.buttonLabel}
+      <IconSubmit
+        icon={Link}
+        label={t("link")}
+        aria-label={isAmountHidden ? row.buttonLabelAmountHidden : row.buttonLabel}
         pending={isPending}
         pendingLabel={isChosen ? t("linkPending") : undefined}
         onClick={onChoose}
-        className={className}
-      >
-        {t("link")}
-      </Button>
+      />
     </form>
   );
 }
@@ -91,10 +86,9 @@ export function LinkTransactionList({
   rows,
 }: LinkTransactionListProps) {
   const t = useTranslations("planned.link");
-  const common = useTranslations("common");
   const [error, formAction, isPending] = useActionState(linkTransactionToOccurrenceAction, null);
   const [chosenId, setChosenId] = useState<number | null>(null);
-  const buttonOf = (row: LinkRow, className?: string) => (
+  const buttonOf = (row: LinkRow) => (
     <LinkButton
       row={row}
       hidden={{ itemId, nominalDate, back, month }}
@@ -102,17 +96,12 @@ export function LinkTransactionList({
       isPending={isPending}
       isChosen={chosenId === row.id}
       onChoose={() => setChosenId(row.id)}
-      className={className}
     />
   );
 
   return (
     <div className="flex flex-col gap-3">
-      {error === null ? null : (
-        <p role="alert" className="font-medium text-negative">
-          {common("error", { message: error })}
-        </p>
-      )}
+      {error === null ? null : <Notice tone="error">{error}</Notice>}
       <div className={TABLE_CLASS}>
         <DataTable caption={caption} hideCaption>
           <thead>
@@ -131,13 +120,15 @@ export function LinkTransactionList({
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td className="tabular-nums">{row.date}</td>
-                <th scope="row" className="font-regular! whitespace-normal!">
+                <td>{row.date}</td>
+                <th scope="row" className="whitespace-normal!">
                   {row.label}
                 </th>
                 <td>{row.account}</td>
-                <td className="text-right tabular-nums">{row.amount}</td>
-                <td className="py-1 text-right">{buttonOf(row)}</td>
+                <td className="text-right">
+                  <Amount>{row.amount}</Amount>
+                </td>
+                <td>{buttonOf(row)}</td>
               </tr>
             ))}
           </tbody>
@@ -147,14 +138,15 @@ export function LinkTransactionList({
         <h2 className="sr-only">{caption}</h2>
         <ul>
           {rows.map((row) => (
-            <li key={row.id} className="border-t border-divider py-3 first:border-t-0 first:pt-0">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="w-18 flex-none text-caption text-text-muted">{row.date}</span>
-                <span className="min-w-0 font-medium">{row.label}</span>
-                <span className="ml-auto tabular-nums">{row.amount}</span>
-              </div>
-              <p className="mt-1 text-caption text-text-muted">{row.account}</p>
-              <div className="mt-3">{buttonOf(row, "w-full")}</div>
+            <li
+              key={row.id}
+              className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-divider py-3 first:border-t-0 first:pt-0 last:pb-0"
+            >
+              <span className="text-caption text-text-muted">{row.date}</span>
+              <span className="wrap-anywhere">{row.label}</span>
+              <Amount>{row.amount}</Amount>
+              <span className="col-start-2 text-caption text-text-muted">{row.account}</span>
+              <div className="col-span-full mt-2">{buttonOf(row)}</div>
             </li>
           ))}
         </ul>

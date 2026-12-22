@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
 import { Notice } from "../../components/notice";
 import { ChoiceChips, type ChipOption } from "../../components/choice-chips";
@@ -14,6 +15,8 @@ const KEEP_IN_SOURCE = "keep";
 interface SurplusStepProps {
   /** What the server found: the split is its computation, the browser never decides what fits. */
   choice: SurplusChoice;
+  /** The currency its amounts are written in. */
+  currency: string;
   sourceName: string;
   destinationName: string;
   /** The accounts that can take the surplus, in display order. */
@@ -31,6 +34,7 @@ interface SurplusStepProps {
  */
 export function SurplusStep({
   choice,
+  currency,
   sourceName,
   destinationName,
   targets,
@@ -65,11 +69,14 @@ export function SurplusStep({
         {t("aboveCeiling")}
       </h4>
       <Notice>
-        {t("surplusWarning", {
-          deposited: choice.depositedText,
-          surplus: choice.surplusText,
-          account: destinationName,
-        })}
+        <TextWithAmounts
+          currency={currency}
+          text={t("surplusWarning", {
+            deposited: choice.depositedText,
+            surplus: choice.surplusText,
+            account: destinationName,
+          })}
+        />
       </Notice>
       {/* Only a surplus sent elsewhere names an account: keeping it posts none. */}
       {target === undefined ? null : (
@@ -94,9 +101,19 @@ export function SurplusStep({
           pending={isPending}
           className="min-h-13 w-full whitespace-normal"
         >
-          {target === undefined
-            ? t("confirmRoomOnly", { deposited: choice.depositedText, account: destinationName })
-            : t("confirmSend", { deposited: choice.depositedText, account: target.name })}
+          <span>
+            <TextWithAmounts
+              currency={currency}
+              text={
+                target === undefined
+                  ? t("confirmRoomOnly", {
+                      deposited: choice.depositedText,
+                      account: destinationName,
+                    })
+                  : t("confirmSend", { deposited: choice.depositedText, account: target.name })
+              }
+            />
+          </span>
         </Button>
         <Button
           type="submit"

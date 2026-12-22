@@ -23,6 +23,7 @@ export type MarkPaidFormField = keyof MarkPaidFormValues | "surplusAccountId";
 /** A planned transfer above the ceiling of its destination: what the surplus step shows. */
 export interface MarkPaidSurplusStep {
   choice: SurplusChoice;
+  currency: string;
   sourceName: string;
   destinationName: string;
   /** The accounts that can take the surplus, in display order. */

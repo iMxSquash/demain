@@ -8,15 +8,9 @@ import chartStyles from "../../../charts/simulation-chart.module.css";
 import { Button } from "../../../components/button";
 import { ChoiceChips, type ChipOption } from "../../../components/choice-chips";
 import { EmptyState, Pill } from "../../../components/data-display";
-import { currencySymbol } from "../../../domain/money";
 import { ESTIMATION_WINDOWS, type EstimationWindow } from "../../../domain/variable-estimate";
-import { AmountInput } from "../../amount-input";
-import {
-  CONTROL_BOX_CLASS,
-  FIELD_LABEL_CLASS,
-  FIELD_SUFFIX_CLASS,
-  FieldError,
-} from "../../form-field";
+import { CurrencyAmountInput } from "../../amount-input";
+import { FIELD_LABEL_CLASS, FieldError } from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import {
   removeEstimateOverrideAction,
@@ -238,11 +232,6 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                     .filter(Boolean)
                     .join(" ");
                   const estimateMuted = row.notEnoughHistory && !row.overridden;
-                  const symbol = currencySymbol(row.currency, locale);
-                  const paddingRight =
-                    symbol.length > 2
-                      ? "pr-14 aria-[invalid=true]:pr-13.75"
-                      : "pr-11 aria-[invalid=true]:pr-10.75";
 
                   return (
                     <tr
@@ -323,19 +312,14 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                           >
                             {t("overrideHint")}
                           </p>
-                          <div className="relative">
-                            <AmountInput
-                              id={inputId}
-                              name={row.fieldName}
-                              defaultValue={value}
-                              aria-describedby={describedBy}
-                              aria-invalid={error ? true : undefined}
-                              className={`${CONTROL_BOX_CLASS} ${paddingRight} text-right tabular-nums`}
-                            />
-                            <span aria-hidden="true" className={FIELD_SUFFIX_CLASS}>
-                              {symbol}
-                            </span>
-                          </div>
+                          <CurrencyAmountInput
+                            id={inputId}
+                            name={row.fieldName}
+                            currency={row.currency}
+                            defaultValue={value}
+                            aria-describedby={describedBy}
+                            aria-invalid={error ? true : undefined}
+                          />
                           {error ? <FieldError id={errorId} message={error} /> : null}
                         </div>
                       </td>

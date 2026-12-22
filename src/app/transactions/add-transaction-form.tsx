@@ -783,10 +783,11 @@ export function AddTransactionForm({
             </Disclosure>
           )}
 
-          {choice !== undefined && destinationId !== null ? (
+          {choice !== undefined && destinationId !== null && currency !== undefined ? (
             <SurplusStep
               key={`surplus-${resultCount}`}
               choice={choice}
+              currency={currency}
               sourceName={nameOf(sourceId)}
               destinationName={nameOf(destinationId)}
               targets={surplusTargets({ accountIds, sourceId, destinationId }).map((id) => ({

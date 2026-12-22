@@ -1,11 +1,18 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
 
 import { checkAmountSyntax, isAmountDraft, stripAmountSpaces } from "../domain/amount-syntax";
 import { type MessageRef, messageRef } from "../domain/message";
-import { AMOUNT_CONTROL_CLASS, FIELD_ERROR_CLASS, FieldErrorContent } from "./form-field";
+import { currencySymbol } from "../domain/money";
+import {
+  AMOUNT_CONTROL_CLASS,
+  CONTROL_BOX_CLASS,
+  FIELD_ERROR_CLASS,
+  FIELD_SUFFIX_CLASS,
+  FieldErrorContent,
+} from "./form-field";
 
 type AmountInputProps = Omit<
   ComponentPropsWithoutRef<"input">,
@@ -117,6 +124,25 @@ export function AmountInput({
           t(message.ref.key, message.ref.values)
         )}
       </p>
+    </div>
+  );
+}
+
+/** `AmountInput` with the symbol of a known currency at its end (DESIGN.md section 25, "Fields"). */
+export function CurrencyAmountInput({
+  currency,
+  ...input
+}: Omit<AmountInputProps, "className"> & { currency: string }) {
+  const symbol = currencySymbol(currency, useLocale());
+  const paddingRight =
+    symbol.length > 2 ? "pr-14 aria-[invalid=true]:pr-13.75" : "pr-11 aria-[invalid=true]:pr-10.75";
+
+  return (
+    <div className="relative">
+      <AmountInput {...input} className={`${CONTROL_BOX_CLASS} ${paddingRight} text-right`} />
+      <span aria-hidden="true" className={FIELD_SUFFIX_CLASS}>
+        {symbol}
+      </span>
     </div>
   );
 }
