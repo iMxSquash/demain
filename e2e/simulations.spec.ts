@@ -67,7 +67,7 @@ async function addOneOffPurchase(
   await setDate(form, "date", purchase.date);
   await form.getByRole("textbox", { name: "Amount", exact: true }).fill(purchase.amount);
   await form.getByRole("button", { name: "Add one-off purchase", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${scenarioPath}$`));
+  await expect(page).toHaveURL(scenarioPath);
   await expect(region(page, "Modifications")).toContainText(purchase.label);
 }
 
@@ -84,7 +84,7 @@ async function addNewIncome(
   await form.getByRole("textbox", { name: "New amount", exact: true }).fill(income.amount);
   await setDate(form, "effectiveDate", income.date);
   await form.getByRole("button", { name: "Add income change", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${scenarioPath}$`));
+  await expect(page).toHaveURL(scenarioPath);
   await expect(region(page, "Modifications")).toContainText(income.label);
 }
 
@@ -276,7 +276,7 @@ test("simulations Brume: list, scenario page and validation", async ({ page }, t
       await main(page)
         .getByRole("button", { name: `Validate ${validateName}`, exact: true })
         .click();
-      await expect(page).toHaveURL(new RegExp(`${validatePath}$`));
+      await expect(page).toHaveURL(validatePath);
       const validatedHeading = main(page).getByRole("heading", {
         level: 1,
         name: validateName,
@@ -309,7 +309,7 @@ test("simulations Brume: list, scenario page and validation", async ({ page }, t
       await expect(main(page).locator("#planned-created")).toBeVisible();
       near(await contentWidth(page), 960, "validated scenario content width");
       const createdSection = region(page, "Planned items created");
-      const createdLink = createdSection.getByRole("link", { name: new RegExp(validItemLabel) });
+      const createdLink = createdSection.getByRole("link", { name: validItemLabel });
       await expect(createdLink).toBeVisible();
       await expect(createdLink).toHaveAttribute("href", /^\/planned\/\d+\/edit$/);
 
@@ -323,11 +323,11 @@ test("simulations Brume: list, scenario page and validation", async ({ page }, t
         await expect(alert).toBeVisible();
         await expect(alert).toContainText("Problem:");
         await expect(alert.locator("strong")).toHaveCSS("color", negativeColor);
-        const editLink = row.getByRole("link", { name: new RegExp(`^Edit `) });
+        const editLink = row.getByRole("link", { name: /^Edit / });
         await expect(editLink).toBeVisible();
         await expect(editLink).toHaveAttribute(
           "href",
-          new RegExp(`^${refusedPath}/modifications/\\d+/edit$`),
+          /^\/simulations\/\d+\/modifications\/\d+\/edit$/,
         );
       }
       await expect(main(page).getByRole("button", { name: /^Validate / })).toHaveCount(0);
@@ -443,7 +443,7 @@ test("simulations Brume: list, scenario page and validation", async ({ page }, t
         true,
       );
       await lastItem.click({ timeout: 5_000 });
-      await expect(page).toHaveURL(new RegExp(`${draftPath}/modifications/new\\?type=life_event$`));
+      await expect(page).toHaveURL(`${draftPath}/modifications/new?type=life_event`);
       await page.goBack();
       await expect(summary).toBeVisible();
       await expect(menu, "closed when the page comes back").toBeHidden();

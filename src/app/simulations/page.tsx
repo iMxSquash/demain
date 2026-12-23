@@ -59,6 +59,13 @@ export default async function SimulationsPage() {
   );
 }
 
+const HEAD_COLUMNS = [
+  ["name", undefined],
+  ["status", undefined],
+  ["modifications", COUNT_CELL_CLASS],
+  ["actions", "text-right"],
+] as const;
+
 // Shared with the skeleton, so the column headings cannot drift apart.
 function ScenarioHead() {
   const t = useTranslations("simulations");
@@ -66,18 +73,11 @@ function ScenarioHead() {
   return (
     <thead>
       <tr role="row">
-        <th role="columnheader" scope="col">
-          {t("columns.name")}
-        </th>
-        <th role="columnheader" scope="col">
-          {t("columns.status")}
-        </th>
-        <th role="columnheader" scope="col" className={COUNT_CELL_CLASS}>
-          {t("columns.modifications")}
-        </th>
-        <th role="columnheader" scope="col" className="text-right">
-          {t("columns.actions")}
-        </th>
+        {HEAD_COLUMNS.map(([key, className]) => (
+          <th key={key} role="columnheader" scope="col" className={className}>
+            {t(`columns.${key}`)}
+          </th>
+        ))}
       </tr>
     </thead>
   );
