@@ -57,7 +57,9 @@ export function PageHeader({
           {title}
         </h1>
         {iconAction ? <div className="row-actions">{iconAction}</div> : null}
-        {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-3 max-[761px]:w-full">{actions}</div>
+        ) : null}
       </div>
       {children}
     </header>

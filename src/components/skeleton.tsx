@@ -194,7 +194,8 @@ interface SkeletonDataTableProps {
   /** Static text, never data. */
   caption: string;
   regionLabel?: string;
-  /** As the loaded table. */
+  /** As the loaded table, like `stacks`. */
+  hideCaption?: boolean;
   stacks?: boolean;
   /**
    * The real `thead` of the table: the page renders the same element for the loaded table, so the
@@ -210,13 +211,19 @@ interface SkeletonDataTableProps {
 export function SkeletonDataTable({
   caption,
   regionLabel,
+  hideCaption,
   stacks,
   head,
   columns,
   rows,
 }: SkeletonDataTableProps) {
   return (
-    <DataTable caption={caption} regionLabel={regionLabel} stacks={stacks}>
+    <DataTable
+      caption={caption}
+      regionLabel={regionLabel}
+      hideCaption={hideCaption}
+      stacks={stacks}
+    >
       {head}
       <SkeletonTableBody className="skeleton-card" columns={columns} rows={rows} />
     </DataTable>

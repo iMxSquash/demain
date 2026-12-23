@@ -1,6 +1,9 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { Pill } from "../../../components/data-display";
+import { PageSection } from "../../../components/page-section";
 import type { ModificationProblem } from "../../../domain/modification";
 import { MAX_LIFE_EVENT_CHILDREN } from "../../../domain/modification-parameters";
 import { formatAmount } from "../../../domain/money";
@@ -31,6 +34,8 @@ export interface ModificationRow {
   /** The type in words: "One-off purchase". */
   typeText: string;
   summary: string | null;
+  /** The currencies the amounts of the summary can be in. */
+  currencies: readonly string[];
   /** The text after "Problem:" of each problem (D6). */
   problems: string[];
   /** Null while the type has no form. */
@@ -59,6 +64,11 @@ function problemText(
   );
 }
 
+/** Each currency once. */
+export const distinctCurrencies = (items: readonly { currency: string }[]): string[] => [
+  ...new Set(items.map(({ currency }) => currency)),
+];
+
 /** The rows of the scenario's list by position, the children of a life event under it. */
 export function modificationRows({
   scenario,
@@ -81,6 +91,7 @@ export function modificationRows({
     t,
     locale,
   };
+  const currencies = distinctCurrencies(accounts);
   const childrenOf = Map.groupBy(
     scenario.modifications.filter(({ parentId }) => parentId !== null),
     ({ parentId }) => parentId,
@@ -100,6 +111,7 @@ export function modificationRows({
           : form === undefined || !modification.valid
             ? null
             : form.summary(modification.parameters, context),
+      currencies,
       problems: problems
         .filter(({ modificationId }) => modificationId === modification.id)
         .map((problem) => problemText(problem, modification, children.length, t, locale)),
@@ -185,22 +197,19 @@ export function alsoChangedTexts(
 
 /**
  * The planned items a validated scenario created, each a link to its edit page (D14), then what
- * else the validation changed, under a hairline, when there is something.
+ * else the validation changed, under a rule, when there is something.
  */
 export function PlannedItemsCreated({
   items,
   alsoChanged,
 }: {
   items: readonly CreatedItem[];
-  alsoChanged: readonly string[];
+  alsoChanged: readonly ReactNode[];
 }) {
   const t = useTranslations("simulations.editor");
 
   return (
-    <section aria-labelledby="planned-created" className={CARD_CLASS}>
-      <h2 id="planned-created" className="mb-2 text-title font-medium">
-        {t("plannedHeading")}
-      </h2>
+    <PageSection id="planned-created" heading={t("plannedHeading")} card>
       {items.length === 0 ? (
         <p className="text-text-muted">{t("plannedNone")}</p>
       ) : (
@@ -209,9 +218,9 @@ export function PlannedItemsCreated({
             <li key={item.id} className="border-t border-divider first:border-t-0">
               <Link
                 href={`/planned/${item.id}/edit`}
-                className="flex min-h-11 flex-col justify-center py-3 underline-offset-3 hover:underline"
+                className="grid min-h-14 content-center gap-0.5 rounded-[4px] py-2.5 hover-fine:[&>span:first-child]:decoration-2"
               >
-                <span className="font-medium">{item.name}</span>
+                <span className="underline decoration-1 underline-offset-4">{item.name}</span>
                 <span className="text-caption text-text-muted">{item.detail}</span>
               </Link>
             </li>
@@ -219,15 +228,32 @@ export function PlannedItemsCreated({
         </ul>
       )}
       {alsoChanged.length === 0 ? null : (
-        <div className="mt-4 border-t border-divider pt-4 text-caption">
-          <h3 className="text-body font-medium">{t("alsoChangedHeading")}</h3>
-          {alsoChanged.map((text, index) => (
-            <p key={index} className="mb-1">
-              {text}
-            </p>
-          ))}
-        </div>
+        <SideNotes heading={t("alsoChangedHeading")} notes={alsoChanged} />
       )}
-    </section>
+    </PageSection>
+  );
+}
+
+/** Sentences under a rule at the end of a card: what else a validation changes, or does not turn. */
+export function SideNotes({ heading, notes }: { heading: string; notes: readonly ReactNode[] }) {
+  return (
+    <div className="grid gap-2 border-t border-divider pt-5">
+      <h3 className="text-body">{heading}</h3>
+      {notes.map((note, index) => (
+        <p key={index} className="text-caption text-text-muted">
+          {note}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** The line under the name of a scenario: its status, then a detail in words. */
+export function ScenarioMeta({ status, children }: { status: string; children?: ReactNode }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-text-muted">
+      <Pill>{status}</Pill>
+      {children}
+    </p>
   );
 }

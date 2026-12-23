@@ -359,26 +359,41 @@ export function formatDisplayAmount(...args: Parameters<typeof splitAmount>): st
     .join("");
 }
 
-// A private use character stands for the symbol, which varies with the currency and the locale.
-const SYMBOL_MARK = "\uE000";
+// A private use character stands for each symbol, which varies with the currency and the locale.
+const FIRST_SYMBOL_MARK = 0xe000;
+const SYMBOL_MARKS = /[\uE000-\uF8FF]/g;
 const MARKED_AMOUNT_PATTERN =
-  /([+\-−]?\uE000\s?[+\-−]?\d+(?:[\s.,’]\d+)*|[+\-−]?\d+(?:[\s.,’]\d+)*\s?\uE000)/;
+  /([+\-−]?[\uE000-\uF8FF]\s?[+\-−]?\d+(?:[\s.,’]\d+)*|[+\-−]?\d+(?:[\s.,’]\d+)*\s?[\uE000-\uF8FF])/;
 
 /**
  * Cuts a sentence that already holds formatted amounts ("€100.00 to Savings") into runs of amount
- * and of other text. An amount is a figure with the symbol of `currency` next to it.
+ * and of other text. An amount is a figure with the symbol of `currency`, or of one of them, next to it.
  */
 export function splitAmountsInText(
   text: string,
-  currency: string,
+  currency: string | readonly string[],
   locale: string,
 ): { text: string; isAmount: boolean }[] {
-  const symbol = currencySymbol(currency, locale);
+  const currencies = typeof currency === "string" ? [currency] : currency;
+  // The longest first: "CA$" holds "$".
+  const symbols = currencies
+    .map((code) => currencySymbol(code, locale))
+    .sort((a, b) => b.length - a.length);
+  const marked = symbols.reduce(
+    (marking, symbol, index) =>
+      marking.replaceAll(symbol, String.fromCharCode(FIRST_SYMBOL_MARK + index)),
+    text,
+  );
   // With one capturing group, `split` puts the matches at the odd places.
-  return text
-    .replaceAll(symbol, SYMBOL_MARK)
+  return marked
     .split(MARKED_AMOUNT_PATTERN)
-    .map((run, index) => ({ text: run.replaceAll(SYMBOL_MARK, symbol), isAmount: index % 2 === 1 }))
+    .map((run, index) => ({
+      text: run.replace(
+        SYMBOL_MARKS,
+        (mark) => symbols[mark.charCodeAt(0) - FIRST_SYMBOL_MARK] ?? mark,
+      ),
+      isAmount: index % 2 === 1,
+    }))
     .filter((run) => run.text !== "");
 }
 

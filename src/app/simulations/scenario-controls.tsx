@@ -49,54 +49,62 @@ export function NewScenarioForm() {
   const formRef = useFocusFirstError(state);
 
   return (
-    <form
-      ref={formRef}
-      action={formAction}
-      noValidate
-      className="grid gap-5 rounded-card bg-surface p-4 @min-[640px]:grid-cols-[minmax(0,1fr)_auto] @min-[640px]:items-end @min-[640px]:p-6"
-    >
-      <FormField
-        id="new-scenario"
-        label={t("newName")}
-        hint={t("newHint")}
-        error={state?.field === "name" ? state.message : undefined}
-      >
-        <NameInput id="new-scenario" defaultValue={state?.name ?? ""} />
-      </FormField>
-      <Button type="submit" pending={isPending} pendingLabel={common("pending")}>
-        {t("create")}
-      </Button>
+    <form ref={formRef} action={formAction} noValidate className="group @container">
+      <div className="grid gap-4 @min-[520px]:grid-cols-[minmax(0,1fr)_auto] @min-[520px]:items-end">
+        <FormField
+          id="new-scenario"
+          label={t("newName")}
+          hint={t("newHint")}
+          error={state?.field === "name" ? state.message : undefined}
+        >
+          <NameInput id="new-scenario" defaultValue={state?.name ?? ""} />
+        </FormField>
+        <Button
+          type="submit"
+          pending={isPending}
+          pendingLabel={common("pending")}
+          // Centred on the 48 px field, above the line of an error when there is one.
+          className="@min-[520px]:mb-0.5 @min-[520px]:group-has-[[role=alert]]:mb-6.5"
+        >
+          {t("create")}
+        </Button>
+      </div>
     </form>
   );
 }
 
-// Full width on a phone, stacked above the icon buttons (DESIGN 19).
-const PAGE_BUTTON_CLASS = "w-full @min-[640px]:mr-2 @min-[640px]:w-auto";
+// Full width on a phone, stacked above the icon buttons (DESIGN 29).
+const PAGE_BUTTON_CLASS = `${buttonClass("secondary")} max-[761px]:w-full`;
 
 type IconButtonProps = Omit<ComponentPropsWithoutRef<"button">, "className" | "children"> & {
   icon: PhosphorIcon;
+  /** Its name: the action and what it acts on. */
   label: string;
+  /** The verb alone. */
+  tip: string;
   tone?: "neutral" | "negative";
 };
 
-/** A plain round icon button of DESIGN section 25; its label names the action and the scenario. */
-export function IconButton({ icon, label, tone = "neutral", ...rest }: IconButtonProps) {
+/** A plain round icon button with its tooltip (DESIGN section 25, "Row actions"). */
+export function IconButton({ icon, label, tip, tone = "neutral", ...rest }: IconButtonProps) {
   return (
-    <button {...rest} aria-label={label} className={roundButtonClass("plain", tone)}>
+    <button {...rest} aria-label={label} data-tip={tip} className={roundButtonClass("plain", tone)}>
       <Icon icon={icon} />
     </button>
   );
 }
 
 /** Ignores a second click while the duplicate runs, so one press makes one copy. */
-function DuplicateButton({ label }: { label: string }) {
+function DuplicateButton({ name }: { name: string }) {
+  const t = useTranslations("simulations");
   const { pending } = useFormStatus();
 
   return (
     <IconButton
       type="submit"
       icon={Copy}
-      label={label}
+      label={t("duplicateLabel", { name })}
+      tip={t("duplicate")}
       aria-busy={pending ? true : undefined}
       onClick={(event) => {
         if (pending) event.preventDefault();
@@ -147,7 +155,7 @@ function RenameForm({ id, name, onDone }: { id: number; name: string; onDone: ()
       >
         <NameInput id={fieldId} defaultValue={state?.name ?? name} />
       </FormField>
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-3">
         <KeepItButton onClick={onDone} />
         <Button type="submit" pending={isPending} pendingLabel={common("pending")}>
           {t("rename")}
@@ -163,8 +171,6 @@ export interface ScenarioActionsProps {
   isDraft: boolean;
   /** The sentence of the delete dialog, written on the server with the counts. */
   deleteMessage: string;
-  /** Right-aligned in the table, left-aligned in the phone rows and on the scenario page. */
-  align: "start" | "end";
   /** On the page of the scenario: a delete goes back to the list. */
   leaveOnDelete?: boolean;
 }
@@ -172,70 +178,87 @@ export interface ScenarioActionsProps {
 type OpenDialog = "rename" | "delete" | null;
 
 /**
- * "Compare" (drafts only, D11), "Validate" on the draft page, then Rename (drafts only), Duplicate and Delete. "Compare" is a
- * link button in the list and a secondary button on the scenario page (DESIGN 19). In the table, the place of Rename stays empty on a
- * validated row, so the other icons keep their column from row to row (DESIGN 19).
+ * "Compare" (drafts only, D11), "Validate" on the draft page, then Rename (drafts only), Duplicate
+ * and Delete. "Compare" is a link button in the list and a secondary button in the title row of the
+ * scenario page (DESIGN 29). In the table, the place of Rename stays empty on a validated row, so
+ * the other icons keep their column from row to row.
  */
 export function ScenarioActions({
   id,
   name,
   isDraft,
   deleteMessage,
-  align,
   leaveOnDelete = false,
 }: ScenarioActionsProps) {
   const t = useTranslations("simulations");
   const [open, setOpen] = useState<OpenDialog>(null);
   const close = () => setOpen(null);
 
-  return (
-    // Only the page header wraps: in the table the actions stay on one line, so the rows keep their height.
-    <div
-      className={`flex gap-1 ${leaveOnDelete ? "flex-wrap" : ""} ${align === "end" ? "justify-end" : "justify-start"}`}
-    >
-      {isDraft ? (
-        <Link
-          href={`${COMPARE_PATH}?s=${id}`}
-          aria-label={t("compareLabel", { name })}
-          // Only the scenario page leaves on delete, and there "Compare" is a secondary button.
-          className={
-            leaveOnDelete ? `${buttonClass("secondary")} ${PAGE_BUTTON_CLASS}` : buttonClass("link")
-          }
-        >
-          {t("compareAction")}
-        </Link>
-      ) : null}
-      {isDraft && leaveOnDelete ? (
-        // On the draft page only: the list leads to the comparison first (DESIGN section 20).
-        <Link
-          href={validatePath(id)}
-          aria-label={t("validateLabel", { name })}
-          className={`${buttonClass("secondary")} ${PAGE_BUTTON_CLASS}`}
-        >
-          {t("validateAction")}
-        </Link>
-      ) : null}
+  const icons = (
+    <>
       {isDraft ? (
         <IconButton
           type="button"
           icon={PencilSimple}
           label={t("renameLabel", { name })}
+          tip={t("rename")}
           onClick={() => setOpen("rename")}
         />
-      ) : align === "end" ? (
-        // Only the table keeps the place, so the icons stay in their columns (DESIGN 19).
-        <span aria-hidden="true" className="size-11 flex-none" />
-      ) : null}
+      ) : leaveOnDelete ? null : (
+        <span aria-hidden="true" className="size-11 flex-none @max-[561px]:hidden" />
+      )}
       <form action={duplicateScenarioAction.bind(null, id)}>
-        <DuplicateButton label={t("duplicateLabel", { name })} />
+        <DuplicateButton name={name} />
       </form>
       <IconButton
         type="button"
         icon={Trash}
         tone="negative"
         label={t("deleteLabel", { name })}
+        tip={t("delete")}
         onClick={() => setOpen("delete")}
       />
+    </>
+  );
+  const compareLink = isDraft ? (
+    <Link
+      href={`${COMPARE_PATH}?s=${id}`}
+      aria-label={t("compareLabel", { name })}
+      className={
+        leaveOnDelete
+          ? PAGE_BUTTON_CLASS
+          : // 12 px on the left once stacked: the cell is pulled by the padding of an icon button.
+            `${buttonClass("link")} mr-2 @max-[561px]:ml-3`
+      }
+    >
+      {t("compareAction")}
+    </Link>
+  ) : null;
+
+  return (
+    <>
+      {leaveOnDelete ? (
+        <>
+          {compareLink}
+          {isDraft ? (
+            // On the draft page only: the list leads to the comparison first (DESIGN section 20).
+            <Link
+              href={validatePath(id)}
+              aria-label={t("validateLabel", { name })}
+              className={PAGE_BUTTON_CLASS}
+            >
+              {t("validateAction")}
+            </Link>
+          ) : null}
+          {/* On a phone the first icon lines up with the text: 12 px of its 44 px are around it. */}
+          <div className="row-actions max-[761px]:-ml-3">{icons}</div>
+        </>
+      ) : (
+        <div className="row-actions items-center">
+          {compareLink}
+          {icons}
+        </div>
+      )}
 
       <Modal isOpen={open === "rename"} onClose={close} title={t("renameLabel", { name })}>
         <RenameForm id={id} name={name} onDone={close} />
@@ -250,6 +273,6 @@ export function ScenarioActions({
           </ConfirmationBody>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

@@ -34,14 +34,21 @@ export function Amount({ children }: { children: ReactNode }) {
   );
 }
 
-/** A sentence already written with its amounts, such as one from the server: each goes through `Amount`. */
-export function TextWithAmounts({ text, currency }: { text: string; currency: string }) {
+/** A sentence already written with its amounts, such as one from the server: each goes through `Amount`, with a true minus sign (U+2212). */
+export function TextWithAmounts({
+  text,
+  currency,
+}: {
+  text: string;
+  /** Several for a sentence that can hold any currency of the accounts. */
+  currency: string | readonly string[];
+}) {
   const locale = useLocale();
   return splitAmountsInText(text, currency, locale).map((run, index) =>
     run.isAmount ? (
       // A line never breaks between the minus sign and the figure.
       <span key={index} className="whitespace-nowrap">
-        <Amount>{run.text}</Amount>
+        <Amount>{run.text.replace("-", "\u2212")}</Amount>
       </span>
     ) : (
       run.text
