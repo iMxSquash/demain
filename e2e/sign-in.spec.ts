@@ -86,8 +86,7 @@ test("sign in works with the keyboard alone, after a refused password", async ({
   });
 });
 
-test("nothing moves on sign in with reduced motion", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("sign in fades in, and nothing moves with reduced motion", async ({ page }) => {
   // Sampled on every frame from the first one: an entrance is over before a later read.
   await page.addInitScript(() => {
     const seen = new Set<string>();
@@ -104,14 +103,23 @@ test("nothing moves on sign in with reduced motion", async ({ page }) => {
     };
     sample();
   });
-  await page.goto("/login");
-  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
-  // Two frames after the page is usable, so the sampler has seen what hydration started.
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
-  const moving = await page.evaluate(() => [
-    ...(window as unknown as { movingAnimations: Set<string> }).movingAnimations,
-  ]);
-  expect(moving).toEqual([]);
+  // The first case proves that the sampler sees the entrance.
+  for (const [reducedMotion, expected] of [
+    ["no-preference", ["motion-enter 200 ms"]],
+    ["reduce", []],
+  ] as const) {
+    await test.step(`reduced motion: ${reducedMotion}`, async () => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/login");
+      await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+      // Two frames after the page is usable, so the sampler has seen what hydration started.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      const moving = await page.evaluate(() => [
+        ...(window as unknown as { movingAnimations: Set<string> }).movingAnimations,
+      ]);
+      expect(moving).toEqual(expected);
+    });
+  }
 });
