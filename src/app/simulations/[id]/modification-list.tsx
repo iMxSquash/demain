@@ -7,13 +7,15 @@ import { useEffect, useRef, useState } from "react";
 
 import { TextWithAmounts } from "../../../components/amount";
 import { Button, buttonClass } from "../../../components/button";
+import { renderedElement } from "../../../components/focus-after-removal";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
 import { FLOATING_SURFACE_CLASS } from "../../../components/picker-class";
-import { roundButtonClass } from "../../../components/round-button";
+import { RowActionLink } from "../../../components/row-actions";
 import { afterSubmit, ConfirmationBody, Modal } from "../../modal";
 import { IconButton, KeepItButton } from "../scenario-controls";
 import { deleteModificationAction, moveModificationAction } from "./modification-actions";
+import { ModificationName } from "./modification-name";
 import type { MenuItem, ModificationRow } from "./scenario-view";
 
 type Direction = "up" | "down";
@@ -68,16 +70,6 @@ function MoveButton({
   );
 }
 
-/** The label of a modification, then its type. */
-export function ModificationName({ label, typeText }: Pick<ModificationRow, "label" | "typeText">) {
-  return (
-    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span className="min-w-0 break-words">{label}</span>{" "}
-      <span className="text-text-muted">{typeText}</span>
-    </p>
-  );
-}
-
 function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "isDraft">) {
   const t = useTranslations("simulations.editor");
   const simulations = useTranslations("simulations");
@@ -92,14 +84,12 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
       {row.editHref === null ? (
         <Slot />
       ) : (
-        <Link
+        <RowActionLink
           href={row.editHref}
-          aria-label={t("edit", { label: row.label })}
-          data-tip={t("editAction")}
-          className={roundButtonClass("plain")}
-        >
-          <Icon icon={PencilSimple} />
-        </Link>
+          icon={PencilSimple}
+          label={t("editAction")}
+          subject={row.label}
+        />
       )}
       <IconButton
         type="button"
@@ -234,7 +224,7 @@ export function ModificationList({
     pending.current = null;
     const place = placeOf(rows, action.id);
     if (action.kind === "delete") {
-      if (place === null) document.querySelector<HTMLElement>("#add-modification")?.focus();
+      if (place === null) renderedElement("#add-modification")?.focus();
       return;
     }
     // A refused move leaves the row where it was: nothing to announce.
@@ -250,16 +240,23 @@ export function ModificationList({
 
   return (
     <>
-      <Rows
-        rows={rows}
-        isDraft={isDraft}
-        onMove={(id, direction) => {
-          pending.current = { kind: "move", id, direction, index: placeOf(rows, id)?.index ?? -1 };
-        }}
-        onDelete={(id) => {
-          pending.current = { kind: "delete", id };
-        }}
-      />
+      {rows.length === 0 ? null : (
+        <Rows
+          rows={rows}
+          isDraft={isDraft}
+          onMove={(id, direction) => {
+            pending.current = {
+              kind: "move",
+              id,
+              direction,
+              index: placeOf(rows, id)?.index ?? -1,
+            };
+          }}
+          onDelete={(id) => {
+            pending.current = { kind: "delete", id };
+          }}
+        />
+      )}
       {/* Present and empty from the first render: a polite region created with its text is often
           not announced. */}
       <p role="status" className="sr-only">
@@ -289,7 +286,8 @@ export function AddModificationMenu({
   useEffect(() => {
     const closeOutside = ({ target }: PointerEvent) => {
       const details = detailsRef.current;
-      if (details?.open && !details.contains(target as Node)) details.open = false;
+      if (details?.open && !details.contains(target instanceof Node ? target : null))
+        details.open = false;
     };
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
@@ -304,6 +302,11 @@ export function AddModificationMenu({
         if (event.key !== "Escape" || details === null || !details.open) return;
         details.open = false;
         details.querySelector("summary")?.focus();
+      }}
+      // Tab past the last link: the open surface would cover the focused controls under it.
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (relatedTarget !== null && !currentTarget.contains(relatedTarget))
+          currentTarget.open = false;
       }}
     >
       {/* The focus target after a delete: only the menu of the page carries it. */}
@@ -333,6 +336,10 @@ export function AddModificationMenu({
           <li key={item.href}>
             <Link
               href={item.href}
+              // Next.js keeps the page hidden: it would come back with its menu open.
+              onClick={() => {
+                if (detailsRef.current !== null) detailsRef.current.open = false;
+              }}
               // The description takes the full text tone on the hover fill, where muted is under 4.5:1.
               className="grid min-h-11 content-center gap-0.5 rounded-option px-3 py-2.5 hover-fine:bg-control-fill-hover hover-fine:[&>span:last-child]:text-text"
             >

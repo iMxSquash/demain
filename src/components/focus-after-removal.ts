@@ -11,3 +11,10 @@ export function removalTarget(
   if (removedAt === -1) return null;
   return { next: previous.slice(removedAt + 1).find((id) => kept.has(id)) ?? null };
 }
+
+/** The rendered element of a selector: Next keeps the previous pages in the document, hidden. Browser only. */
+export function renderedElement(selector: string): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>(selector)].find(
+    (candidate) => candidate.getClientRects().length > 0,
+  );
+}

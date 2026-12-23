@@ -7,6 +7,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
 import { DataTable, EmptyState, Pill } from "../../components/data-display";
+import { FocusKeeper } from "../../components/focus-keeper";
 import { Icon } from "../../components/icon";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
@@ -49,7 +50,7 @@ export default async function SimulationsPage() {
       <PageSection id="new-scenario-heading" heading={t("newHeading")} card>
         <NewScenarioForm />
       </PageSection>
-      <PageSection id="scenarios" heading={t("listHeading")} card>
+      <PageSection id="scenarios" heading={t("listHeading")} takesFocus card>
         <Suspense fallback={<ScenarioListLoading />}>
           <ScenarioList />
         </Suspense>
@@ -166,35 +167,39 @@ async function ScenarioList() {
   const items = [reference, ...rows.map(toItem)];
 
   return (
-    <DataTable
-      caption={t("caption")}
-      hideCaption
-      stacks
-      after={rows.length === 0 ? <EmptyState icon={ChartLine}>{t("empty")}</EmptyState> : undefined}
-    >
-      <ScenarioHead />
-      <tbody>
-        {items.map((item) => (
-          <tr key={item.key} role="row">
-            <th role="rowheader" scope="row">
-              {/* A long name wraps instead of pushing the actions out of the card. */}
-              <span className="break-words whitespace-normal">{item.name}</span>
-            </th>
-            <td role="cell">
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Pill>{item.status}</Pill>
-                <span className={COUNT_LINE_CLASS}>{item.summary}</span>
-              </span>
-            </td>
-            <td role="cell" className={COUNT_CELL_CLASS}>
-              {item.count}
-            </td>
-            <td role="cell" data-cell="actions">
-              {item.actions}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </DataTable>
+    <FocusKeeper ids={rows.map(({ id }) => String(id))} headingId="scenarios">
+      <DataTable
+        caption={t("caption")}
+        hideCaption
+        stacks
+        after={
+          rows.length === 0 ? <EmptyState icon={ChartLine}>{t("empty")}</EmptyState> : undefined
+        }
+      >
+        <ScenarioHead />
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.key} role="row">
+              <th role="rowheader" scope="row">
+                {/* A long name wraps instead of pushing the actions out of the card. */}
+                <span className="break-words whitespace-normal">{item.name}</span>
+              </th>
+              <td role="cell">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <Pill>{item.status}</Pill>
+                  <span className={COUNT_LINE_CLASS}>{item.summary}</span>
+                </span>
+              </td>
+              <td role="cell" className={COUNT_CELL_CLASS}>
+                {item.count}
+              </td>
+              <td role="cell" data-cell="actions">
+                {item.actions}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </FocusKeeper>
   );
 }

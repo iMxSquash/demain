@@ -141,11 +141,9 @@ async function Scenario({ params }: { params: Promise<{ id: string }> }) {
 
       <PageSection id="modifications" heading={t("modificationsHeading")} card>
         <div className="@container flex flex-col gap-5">
-          {rows.length === 0 ? (
-            <EmptyState>{t("empty")}</EmptyState>
-          ) : (
-            <ModificationList rows={rows} isDraft={isDraft} />
-          )}
+          {rows.length === 0 ? <EmptyState>{t("empty")}</EmptyState> : null}
+          {/* Mounted without rows too: it moves the focus after the last one is deleted. */}
+          <ModificationList rows={rows} isDraft={isDraft} />
           {isDraft ? <AddModificationMenu items={addMenuItems(id, translate)} /> : null}
         </div>
       </PageSection>

@@ -165,13 +165,13 @@ function RenameForm({ id, name, onDone }: { id: number; name: string; onDone: ()
   );
 }
 
-export interface ScenarioActionsProps {
+interface ScenarioActionsProps {
   id: number;
   name: string;
   isDraft: boolean;
   /** The sentence of the delete dialog, written on the server with the counts. */
   deleteMessage: string;
-  /** On the page of the scenario: a delete goes back to the list. */
+  /** On the page of the scenario: its buttons and layout, and a delete goes back to the list. */
   leaveOnDelete?: boolean;
 }
 

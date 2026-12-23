@@ -20,7 +20,7 @@ import { requireSession } from "../../../auth/session";
 import { validateScenarioAction } from "../../actions";
 import { readScenarioPage, readValidationPreview } from "../../data";
 import { scenarioPath } from "../../scenario-name";
-import { ModificationName } from "../modification-list";
+import { ModificationName } from "../modification-name";
 import { distinctCurrencies, ScenarioMeta, SideNotes } from "../scenario-view";
 import { ValidateButton } from "./validate-button";
 import { changeRows, looseTranslator, noteTexts, refusalRows } from "./validation-view";
@@ -63,7 +63,7 @@ function ValidateLoading() {
       <PageHeaderSkeleton
         back={
           <div className="flex min-h-11 items-center">
-            <SkeletonLine width="1/4" />
+            <SkeletonLine width="1/4" className="w-full" />
           </div>
         }
       />
