@@ -146,9 +146,16 @@ export async function expectAllAmountsBlurred(page: Page, label: string) {
   // The visible ones: a list keeps its other layout in the page, hidden.
   const amounts = page.locator("main [data-amount]:visible");
   await expect(amounts.first(), `${label}: has amounts`).toBeVisible();
-  for (const amount of await amounts.all()) {
-    await expect(amount, label).toHaveCSS("filter", "blur(7px)");
-  }
+  // Read in one call: the synthesis has a figure per account and per month, archived ones included.
+  await expect
+    .poll(
+      () =>
+        amounts.evaluateAll((nodes) => [
+          ...new Set(nodes.map((node) => getComputedStyle(node).filter)),
+        ]),
+      { message: label },
+    )
+    .toEqual(["blur(7px)"]);
   expect(await amountsOutsideMarkers(page), `${label}: amounts outside [data-amount]`).toEqual([]);
 }
 
