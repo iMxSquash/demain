@@ -275,3 +275,50 @@ export async function deleteScenarioIfPresent(page: Page, name: string) {
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(button).toHaveCount(0);
 }
+
+/** An uploaded CSV file written by the spec itself. */
+export const csvFile = (name: string, lines: string[]) => ({
+  name,
+  mimeType: "text/csv",
+  buffer: Buffer.from(lines.join("\n")),
+});
+
+/** Chooses the account and the files on the import page, then waits for their review. */
+export async function openImportReview(
+  page: Page,
+  account: string,
+  files: Parameters<Locator["setInputFiles"]>[0],
+) {
+  await page.goto("/imports");
+  const form = page.getByRole("main").locator("form");
+  await chooseOption(form, "accountId", account);
+  await form.locator('input[type="file"]').setInputFiles(files);
+  await form.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/imports\/review$/);
+}
+
+/** Undoes every recent import of an account, so that it leaves no movement behind. */
+export async function undoRecentImports(page: Page, account: string) {
+  await openSettled(page, "/imports");
+  const rows = page
+    .getByRole("region", { name: "Last imports" })
+    .getByRole("listitem")
+    .filter({ hasText: account });
+  for (let left = await rows.count(); left > 0; left--) {
+    await rows
+      .first()
+      .getByRole("button", { name: /^Undo this import/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Remove the movements of this file" })
+      .click();
+    await expect(rows).toHaveCount(left - 1);
+  }
+}
+
+/** Unfolds a file of the review: it is already open when one of its rows is to check. */
+export async function openFile(page: Page, name: string) {
+  const summary = page.getByRole("main").locator("summary").filter({ hasText: name });
+  if ((await summary.locator("..").getAttribute("open")) === null) await summary.click();
+}

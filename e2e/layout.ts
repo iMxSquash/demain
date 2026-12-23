@@ -299,3 +299,34 @@ export async function expectSignInCard(
     }
   }
 }
+
+/**
+ * The controls of `main` under 44 by 44 px. A radio or a checkbox is measured by its label, and the
+ * sign of a savings row is the one documented exception (44 by 32 px).
+ */
+export function smallTargets(page: Page) {
+  return page.getByRole("main").evaluate((root) =>
+    [...root.querySelectorAll<HTMLElement>("a[href], button, input, summary, [role=combobox]")]
+      .map((node) =>
+        node.matches('input[type="radio"], input[type="checkbox"], input[type="file"]')
+          ? // A file field has two labels, its name and its button: the tallest is the target.
+            ([...((node as HTMLInputElement).labels ?? [])].sort(
+              (a, b) => b.offsetHeight - a.offsetHeight,
+            )[0] ?? node)
+          : node,
+      )
+      .filter(
+        (node) =>
+          node.checkVisibility({ visibilityProperty: true }) &&
+          node.closest('[aria-hidden="true"], .segmented') === null,
+      )
+      .map((node) => ({ node, box: node.getBoundingClientRect() }))
+      // Visually hidden controls, such as the native select behind a combobox, are not targets.
+      .filter(({ box }) => box.width > 1 && box.height > 1)
+      .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+      .map(
+        ({ node, box }) =>
+          `${node.tagName.toLowerCase()} "${node.textContent?.trim()}" ${box.width}x${box.height}`,
+      ),
+  );
+}
