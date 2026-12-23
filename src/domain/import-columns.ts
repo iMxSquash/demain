@@ -238,6 +238,7 @@ function issuesOf(role: VocabularyRole, found: VocabularyColumn | null): ColumnI
 const TYPE_HEADER_WORDS = ["type"];
 const PAYMENT_MODE_HEADER_WORDS = ["paiement", "payment"];
 const CATEGORY_HEADER_WORDS = ["categor", "rubrique"];
+const CURRENCY_HEADER_WORDS = ["devise", "currency"];
 const DESCRIPTION_HEADER_WORDS = ["description", "note", "comment", "memo", "detail", "remarque"];
 
 /** The first column whose header names the role, among those not `unavailable`. */
@@ -308,7 +309,9 @@ export function detectColumnRoles(
         ? null
         : vocabularyColumnAt(rows, firstLine, readPaymentMode, chosenPaymentMode);
 
-  const taken = [...claimed];
+  // The currency repeats on every row like a category, and is none.
+  const currencyColumn = columnNamed(headers, CURRENCY_HEADER_WORDS, mappedColumns);
+  const taken = [...claimed, ...(currencyColumn === null ? [] : [currencyColumn])];
   if (type !== null) taken.push(type.column);
   if (paymentMode !== null) taken.push(paymentMode.column);
   const namedCategory =

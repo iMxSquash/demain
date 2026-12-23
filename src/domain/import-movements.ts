@@ -6,6 +6,7 @@
  * is reported with its line, never dropped. See DOMAIN, section Importing files.
  */
 
+import { readBankLabel } from "./bank-label";
 import { readPaymentMode, type ColumnChoices } from "./import-columns";
 import { analyzeCsvFile, type AnalysisIssue, type CsvAnalysis } from "./import-analysis";
 import {
@@ -132,6 +133,21 @@ function readLine(
   return { line, cells, imported, labelFromCategory };
 }
 
+/**
+ * Some banks give the label twice: cut to a few letters, then whole. The whole one is the label
+ * when every description starts with the label beside it, and at least one says more.
+ */
+function descriptionsExtendLabels(lines: readonly ReadLine[], analysis: CsvAnalysis): boolean {
+  const pairs = lines.map(({ cells, imported }) => ({
+    label: imported.label,
+    description: cellAt(cells, analysis.descriptionColumn),
+  }));
+  return (
+    pairs.every(({ label, description }) => description.startsWith(label)) &&
+    pairs.some(({ label, description }) => description.length > label.length)
+  );
+}
+
 export function readMovementFile(text: string, options: MovementFileOptions): MovementFileReading {
   const year = options.year ?? yearFromFileName(options.source);
   const file = parseCsvFile(text, options.delimiter);
@@ -163,15 +179,20 @@ export function readMovementFile(text: string, options: MovementFileOptions): Mo
     vocabulary: options.vocabulary ?? DEFAULT_TYPE_VOCABULARY,
     history: options.history ?? new Map(),
   };
+  const isLabelCut = descriptionsExtendLabels(lines, analysis);
   const rows = lines.map(({ line, cells, imported, labelFromCategory }): MovementRow => {
     const typeCell = analysis.typeColumn === null ? null : cellAt(cells, analysis.typeColumn);
     const category = orNull(cellAt(cells, analysis.categoryColumn));
     const paymentMode = orNull(cellAt(cells, analysis.paymentModeColumn));
+    const description = orNull(cellAt(cells, analysis.descriptionColumn));
+    const fullLabel = isLabelCut && description !== null ? description : imported.label;
+    const operation = readBankLabel(fullLabel);
+    const label = operation?.label ?? fullLabel;
     return {
       source: options.source,
       line,
       date: imported.date,
-      label: imported.label,
+      label,
       amount: imported.amount,
       typeCell,
       type: guessMovementType(
@@ -180,13 +201,17 @@ export function readMovementFile(text: string, options: MovementFileOptions): Mo
           direction: isSigned ? (imported.amount < 0 ? "out" : "in") : null,
           directionSource: mapping.amount.kind === "split" ? "debitCredit" : "sign",
           category,
-          label: imported.label,
+          label,
         },
         context,
       ),
       category,
-      paymentMode: paymentMode === null ? null : readPaymentMode(paymentMode),
-      description: orNull(cellAt(cells, analysis.descriptionColumn)),
+      paymentMode:
+        (paymentMode === null ? null : readPaymentMode(paymentMode)) ??
+        operation?.paymentMode ??
+        null,
+      // The operation text is kept whole beside the short label: nothing the bank says is lost.
+      description: label === fullLabel ? (isLabelCut ? null : description) : fullLabel,
       labelFromCategory,
     };
   });
