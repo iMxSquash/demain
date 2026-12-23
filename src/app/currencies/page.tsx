@@ -1,4 +1,4 @@
-import { Trash } from "@phosphor-icons/react/ssr";
+import { CurrencyCircleDollar, Trash } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
@@ -13,6 +13,7 @@ import {
   listExchangeRates,
 } from "../../ledger/exchange-rates";
 import { withDatabase } from "../../storage/with-database";
+import { AddDialog } from "../add-dialog";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 import { Amount } from "../../components/amount";
@@ -26,7 +27,6 @@ import { RowActions } from "../../components/row-actions";
 import {
   SkeletonBlock,
   SkeletonDataTable,
-  SkeletonFields,
   SkeletonLine,
   SkeletonRegion,
 } from "../../components/skeleton";
@@ -41,6 +41,7 @@ import {
 import { EcbPanel } from "./ecb-panel";
 import { RateForm } from "./rate-form";
 import { ReferenceCurrencyForm } from "./reference-currency-form";
+import { FormLoading } from "../form-loading";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("currencies");
@@ -82,15 +83,8 @@ export default async function CurrenciesPage() {
         </Suspense>
       </PageSection>
 
-      <PageSection id="new-heading" heading={t("ratesHeading")} card>
+      <PageSection id="list-heading" heading={t("ratesHeading")} control={<AddRate />} card>
         <p className={CARD_INTRO_CLASS}>{t("ratesIntro")}</p>
-        <h3 className="text-body">{t("addRateHeading")}</h3>
-        <Suspense fallback={<FormLoading count={4} />}>
-          <NewRate />
-        </Suspense>
-      </PageSection>
-
-      <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<RateListLoading />}>
           <RateList />
         </Suspense>
@@ -106,16 +100,6 @@ export default async function CurrenciesPage() {
   );
 }
 
-function FormLoading({ count }: { count: number }) {
-  const loading = useTranslations("loading");
-
-  return (
-    <SkeletonRegion label={loading("form")}>
-      <SkeletonFields count={count} />
-    </SkeletonRegion>
-  );
-}
-
 async function ReferenceCurrency() {
   const { referenceCurrency } = await readCurrencies();
 
@@ -124,6 +108,19 @@ async function ReferenceCurrency() {
       action={saveReferenceCurrencyAction}
       currentCurrency={referenceCurrency}
     />
+  );
+}
+
+/** "Add a rate" and its dialog. */
+function AddRate() {
+  const t = useTranslations("currencies");
+
+  return (
+    <AddDialog label={t("addRateHeading")}>
+      <Suspense fallback={<FormLoading count={4} />}>
+        <NewRate />
+      </Suspense>
+    </AddDialog>
   );
 }
 
@@ -190,7 +187,7 @@ async function RateList() {
 
   if (rates.length === 0) {
     return (
-      <EmptyState action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState icon={CurrencyCircleDollar} action={<AddRate />}>
         {t("empty")}
       </EmptyState>
     );

@@ -32,7 +32,8 @@
       "legend": "Sens du solde",
       "credit": "Crédit",
       "debit": "Débit"
-    }
+    },
+    "close": "Fermer"
   },
   "loading": {
     "table": "Chargement du tableau",
@@ -213,7 +214,7 @@
     "metaTitle": "Comptes | Demain",
     "title": "Comptes",
     "activeHeading": "Comptes actifs",
-    "empty": "Aucun compte pour l'instant. Ajoutez votre premier compte ci-dessous.",
+    "empty": "Aucun compte pour l'instant. Ajoutez votre premier compte.",
     "addHeading": "Ajouter un compte",
     "addSubmit": "Ajouter le compte",
     "archivedHeading": "Comptes archivés",
@@ -251,19 +252,16 @@
     },
     "balances": "Soldes",
     "activeCaption": "Comptes actifs avec leur solde et leur plafond de dépôt",
-    "archivedCaption": "Comptes archivés, conservés pour leur historique",
-    "emptyAction": "Ajouter un compte"
+    "archivedCaption": "Comptes archivés, conservés pour leur historique"
   },
   "planned": {
     "metaTitle": "Éléments planifiés | Demain",
     "title": "Éléments planifiés",
     "listHeading": "Éléments planifiés en cours",
-    "addHeading": "Nouvel élément planifié",
+    "addHeading": "Ajouter un élément planifié",
     "listCaption": "Éléments planifiés avec leur échéancier et leur montant",
     "empty": "Aucun élément planifié pour l'instant. Ajoutez une dépense ou un revenu récurrent, il apparaîtra ici.",
-    "emptyAction": "Ajouter un élément planifié",
     "noAccount": "Ajoutez un compte avant de planifier un élément.",
-    "noAccountAction": "Ajouter un compte",
     "columns": {
       "name": "Nom",
       "kind": "Type",
@@ -486,7 +484,7 @@
     },
     "modificationSummary": "{count, plural, =0 {Aucune modification} one {# modification} other {# modifications}}",
     "referenceSummary": "Aucune modification. Toujours comparé en premier.",
-    "empty": "Aucun scénario pour l'instant. Nommez-en un ci-dessus pour essayer un changement sans toucher à votre plan.",
+    "empty": "Aucun scénario pour l'instant. Créez-en un pour essayer un changement sans toucher à votre plan.",
     "copyName": "{name} (copie)",
     "keepIt": "Le garder",
     "renameLabel": "Renommer {name}",
@@ -510,7 +508,6 @@
       "summary": "Le rythme constant et {count, plural, one {# brouillon} other {# brouillons}}, du {from} au {to}.",
       "chooseFirst": "Choisissez 1 à 3 brouillons et un horizon pour voir la comparaison.",
       "empty": "Aucun brouillon à comparer pour l'instant. Créez un scénario, puis comparez-le au rythme constant.",
-      "emptyAction": "Simulations",
       "form": {
         "heading": "Que comparer",
         "drafts": "Simulations",
@@ -968,7 +965,6 @@
     "accountOption": "{name}, {currency}",
     "show": "Afficher",
     "noChecking": "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien.",
-    "noCheckingAction": "Ajouter un compte",
     "grid": {
       "loadingLabel": "Chargement du calendrier",
       "legend": "Point plein : écritures réelles. Anneau creux : écritures prévues. Losange : sous zéro.",
@@ -1055,7 +1051,6 @@
     "regionLabel": "Soldes constatés, tableau défilable",
     "caption": "Soldes enregistrés pour {name}, du plus récent au plus ancien",
     "submit": "Enregistrer le solde",
-    "submitPending": "Enregistrement…",
     "form": {
       "date": "Date",
       "dateHint": "Fin de journée.",
@@ -1082,22 +1077,20 @@
     "archivedNote": "Ce compte est archivé : ses soldes enregistrés sont conservés tels quels et ne peuvent plus être remplacés ni supprimés.",
     "allMetaTitle": "Soldes constatés de tous les comptes | Demain",
     "allTitle": "Soldes constatés de tous les comptes",
-    "allIntro": "Tous les soldes enregistrés pour vos comptes, comptes archivés compris. Enregistrez-en un nouveau ci-dessous ; enregistrer un jour qui a déjà un solde le remplace.",
-    "allEmpty": "Aucun solde enregistré pour l'instant. Utilisez le formulaire ci-dessus pour en enregistrer un.",
-    "allEmptyNoAccount": "Aucun solde enregistré pour l'instant.",
+    "allIntro": "Tous les soldes enregistrés pour vos comptes, comptes archivés compris. Enregistrer un jour qui a déjà un solde le remplace.",
+    "allEmpty": "Aucun solde enregistré pour l'instant.",
+    "allEmptyNoAccount": "Ajoutez un compte avant d'enregistrer un solde.",
     "allCaption": "Soldes enregistrés pour tous les comptes, du plus récent au plus ancien",
     "accountColumn": "Compte",
-    "accountsLink": "Pour enregistrer un solde, ajoutez d'abord un compte.",
     "chooseAccount": "Choisir un compte",
-    "summaryLink": "Enregistrer les soldes de l'onglet Summary",
-    "emptyAction": "Ajouter un solde"
+    "summaryLink": "Enregistrer les soldes de l'onglet Summary"
   },
   "summaryBalances": {
     "metaTitle": "Soldes du Summary | Demain",
     "title": "Enregistrer les soldes de l'onglet Summary",
     "intro": "Le solde réel du compte de chaque mois de l'onglet Summary, exporté en CSV, devient un solde constaté au dernier jour du mois. Le fichier est lu sur ce serveur et ne va nulle part ailleurs. Rien n'est écrit tant que vous n'avez pas confirmé l'aperçu.",
     "backToBalances": "Retour aux soldes constatés",
-    "noAccount": "Aucun compte actif. Créez d'abord le compte.",
+    "noAccount": "Ajoutez un compte avant d'enregistrer ses soldes.",
     "fileLabel": "Onglet Summary",
     "fileHint": "Fichier CSV, un seul, {size} Ko au plus. Le séparateur est détecté.",
     "accountLabel": "Compte qui porte ces soldes",
@@ -1206,7 +1199,7 @@
     "listHeading": "Toutes les transactions",
     "empty": "Aucune transaction pour l'instant.",
     "addHeading": "Nouvelle transaction",
-    "needAccountBefore": "Ajoutez un compte sur la <link>page des comptes</link> avant de saisir des transactions.",
+    "needAccountBefore": "Ajoutez un compte avant de saisir des transactions.",
     "editMetaTitle": "Modifier la transaction | Demain",
     "editTitle": "Modifier {label}",
     "backToTransactions": "Retour aux transactions",
@@ -1300,8 +1293,7 @@
       "editLabel": "Modifier le libellé et la catégorie",
       "keypad": "Pavé numérique du montant",
       "keypadDecimal": "Séparateur décimal",
-      "keypadBackspace": "Effacer",
-      "close": "Fermer"
+      "keypadBackspace": "Effacer"
     },
     "plannedLink": {
       "heading": "Élément prévu",
@@ -1340,7 +1332,7 @@
     "queueHeading": "À catégoriser",
     "queueEmpty": "Rien à catégoriser : chaque transaction a une catégorie.",
     "listHeading": "Catégories actives",
-    "empty": "Aucune catégorie pour l'instant. Ajoutez la première ci-dessous.",
+    "empty": "Aucune catégorie pour l'instant. Ajoutez la première.",
     "archivedHeading": "Catégories archivées ({count})",
     "archivedIntro": "Une catégorie archivée reste sur les transactions qui l'ont déjà. Réactivez-la pour pouvoir la choisir à nouveau et pour que les règles qui y mènent s'appliquent de nouveau.",
     "reactivate": "Réactiver",
@@ -1399,10 +1391,9 @@
     "title": "Règles de catégorisation",
     "intro": "À chaque import, une transaction prend la catégorie de la première règle qui correspond à son libellé, de haut en bas. Une règle ne modifie jamais les transactions déjà enregistrées.",
     "listHeading": "Règles dans l'ordre",
-    "empty": "Aucune règle pour l'instant. Ajoutez-en une ci-dessous, ou cochez l'option de règle en catégorisant une transaction.",
+    "empty": "Aucune règle pour l'instant. Ajoutez-en une, ou cochez l'option de règle en catégorisant une transaction.",
     "addHeading": "Ajouter une règle",
     "addSubmit": "Ajouter la règle",
-    "addSubmitPending": "Ajout…",
     "operator": "Condition",
     "operators": {
       "contains": "Le libellé contient",
@@ -1464,18 +1455,17 @@
       "word": "Mot",
       "wordHint": "Un seul mot, sans espace, 40 caractères au plus. Les accents et les majuscules ne comptent pas. Ajouter un mot qui existe déjà change son type.",
       "type": "Type",
-      "addSubmit": "Enregistrer le mot",
-      "addSubmitPending": "Enregistrement…"
+      "addSubmit": "Enregistrer le mot"
     },
     "caption": "Règles de catégorisation, dans l'ordre",
-    "emptyAction": "Ajouter une règle"
+    "noCategory": "Ajoutez une catégorie avant de créer une règle."
   },
   "synthesis": {
     "metaTitle": "Synthèse mensuelle | Demain",
     "title": "Synthèse mensuelle",
     "monthsHeading": "Mois par mois",
     "unconverted": "Les comptes et les flux en {currencies} n'ont pas de taux de change à leur date : ils sont écartés des chiffres qui en ont besoin. Saisissez un taux sur la page des devises.",
-    "empty": "Rien à afficher pour l'instant. Ajoutez d'abord un compte sur la <link>page des comptes</link>.",
+    "empty": "Rien à afficher pour l'instant. Ajoutez d'abord un compte.",
     "regionLabel": "Tableau de la synthèse mensuelle",
     "caption": "Net, épargne, cumuls et soldes de fin de mois, mois par mois, en {currency} sauf mention contraire.",
     "archivedSuffix": "(archivé)",
@@ -1499,13 +1489,11 @@
     "referenceSubmitPending": "Enregistrement…",
     "ratesHeading": "Taux de change",
     "ratesIntro": "Une unité de la devise de base vaut le taux dans la devise cotée. Un taux s'applique à partir de sa date jusqu'à ce qu'un plus récent soit saisi, dans les deux sens de la paire. Une devise sans taux est écartée des chiffres qui en ont besoin, et signalée.",
-    "addRateHeading": "Saisir un taux",
-    "listHeading": "Taux enregistrés",
+    "addRateHeading": "Ajouter un taux",
     "empty": "Aucun taux de change enregistré pour l'instant.",
     "regionLabel": "Taux de change, tableau défilant",
     "caption": "Taux de change enregistrés, par paire de devises puis par date",
     "rateSubmit": "Enregistrer le taux",
-    "rateSubmitPending": "Enregistrement…",
     "form": {
       "date": "Date de validité",
       "base": "Devise de base",
@@ -1535,8 +1523,7 @@
     "ecbEnable": "Activer la récupération BCE",
     "ecbDisable": "Désactiver la récupération BCE",
     "ecbFetch": "Récupérer les taux de la BCE maintenant",
-    "ecbFetchPending": "Récupération…",
-    "emptyAction": "Ajouter un taux"
+    "ecbFetchPending": "Récupération…"
   },
   "imports": {
     "metaTitle": "Import | Demain",
@@ -1544,7 +1531,7 @@
     "intro": "Importez un fichier CSV ou OFX exporté par votre banque. Le fichier est lu sur ce serveur et ne va nulle part ailleurs. Importer deux fois le même fichier n'ajoute rien.",
     "accountLabel": "Compte",
     "chooseAccount": "Choisir un compte",
-    "noAccount": "Aucun compte actif pour l'instant. Ajoutez un compte avant d'importer.",
+    "noAccount": "Ajoutez un compte avant d'importer un relevé.",
     "fileLabel": "Fichiers",
     "fileHint": "CSV ou OFX, 20 Mo au plus chacun.",
     "previewSubmit": "Prévisualiser",

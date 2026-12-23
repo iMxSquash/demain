@@ -8,10 +8,11 @@ import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/sk
 import { formatDisplayAmount } from "../../domain/money";
 import type { OutflowRow } from "../../domain/month-figures";
 import { formatMonthName } from "../../i18n/dates";
-import home from "../home/home.module.css";
+import { EmptyBlock } from "../home/empty-block";
 import { MonthFigures, MonthFiguresSkeleton, MonthTitle } from "../home/month-figures";
 import { readRequestDay } from "../home/request-day";
 import { readMonthOverview } from "../month-figures-data";
+import { AddTransactionLink } from "../transactions/add-transaction-link";
 import { CardHeading } from "./card-heading";
 import styles from "./dashboard.module.css";
 import { barSegments } from "./view";
@@ -45,7 +46,15 @@ async function Outflows() {
   const [t, overview] = await Promise.all([getTranslations("dashboard"), readMonthOverview(today)]);
   const rows = overview.outflowsByCategory;
 
-  if (rows.length === 0) return <p className={home.emptyText}>{t("outflowsEmpty")}</p>;
+  if (rows.length === 0) {
+    // Without any transaction, the card of the recent ones already asks for the first.
+    const hasTransactions = overview.recentTransactions.length > 0;
+    return (
+      <EmptyBlock action={hasTransactions ? <AddTransactionLink /> : null}>
+        {t("outflowsEmpty")}
+      </EmptyBlock>
+    );
+  }
 
   return (
     <>

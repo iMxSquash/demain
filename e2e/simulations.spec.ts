@@ -7,8 +7,10 @@ import {
   addOneOffPurchase,
   archiveAccount,
   chooseOption,
+  createScenario,
   deletePlannedItem,
   deleteScenarioIfPresent,
+  openAddDialog,
   openSettled,
   setDate,
 } from "./forms";
@@ -47,13 +49,9 @@ async function contentWidth(page: Page) {
 }
 
 async function createScenarioFromList(page: Page, name: string) {
-  await openSettled(page, "/simulations");
-  const form = region(page, "New scenario");
-  await form.getByLabel("Name of the new scenario", { exact: true }).fill(name);
-  await form.getByRole("button", { name: "Create scenario", exact: true }).click();
-  await expect(page).toHaveURL(/\/simulations\/\d+$/);
+  const id = await createScenario(page, name);
   await expect(main(page).getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
-  return new URL(page.url()).pathname;
+  return `/simulations/${id}`;
 }
 
 async function addNewIncome(
@@ -194,9 +192,10 @@ test("simulations Brume: list, scenario page and validation", async ({ page }, t
       await openSettled(page, "/simulations");
       await expect(main(page).getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(main(page).locator("#scenarios")).toBeVisible();
-      await expect(main(page).locator("#new-scenario-heading")).toBeVisible();
       await expect(main(page).locator(".row-actions").first()).toBeVisible();
-      await expect(region(page, "New scenario")).toBeVisible();
+      await expect(
+        main(page).getByRole("button", { name: "New scenario", exact: true }).first(),
+      ).toBeVisible();
       await expect(region(page, "Scenarios")).toBeVisible();
       near(await contentWidth(page), 960, "/simulations content width");
 
@@ -507,6 +506,22 @@ test("simulations Brume: list, scenario page and validation", async ({ page }, t
         "list Delete",
       );
       await expectSoundAtEveryWidth(page, "/simulations");
+
+      for (const scheme of SCHEMES) {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        for (const width of [375, 1440] as const) {
+          await page.setViewportSize({ width, height: 900 });
+          const dialog = await openAddDialog(page, "New scenario");
+          await expectNoHorizontalScroll(page, width);
+          expect(await seriousViolations(page), `new scenario dialog ${scheme} ${width}`).toEqual(
+            [],
+          );
+          await page.keyboard.press("Escape");
+          await expect(dialog).toBeHidden();
+        }
+      }
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+      await page.setViewportSize({ width: 1440, height: 900 });
 
       await openSettled(page, draftPath);
       await expectIconAction(

@@ -1,4 +1,4 @@
-import { ArrowsLeftRight } from "@phosphor-icons/react/ssr";
+import { ArrowsLeftRight, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
@@ -15,12 +15,13 @@ import { PillLink } from "../../components/pill-link";
 import { SkeletonBlock, SkeletonRegion, SkeletonRows } from "../../components/skeleton";
 import { readUncategorizedCount } from "../categories/uncategorized-count";
 import { readAddTransactionData } from "./add-transaction-entry";
-import { ADD_TRANSACTION_PATH } from "./add-transaction-layout";
+import { AddTransactionLink } from "./add-transaction-link";
 import { TransactionList } from "./transaction-list";
 import { readTransactionPage } from "./transaction-list-data";
 import styles from "./transaction-list.module.css";
 import { parseShownCount, TRANSACTION_BATCH } from "./transaction-list-view";
 import { TransactionRows } from "./transaction-rows";
+import { AddAccount } from "../accounts/add-account";
 import { requireSession } from "../auth/session";
 import { isDocumentRequest } from "../document-request";
 
@@ -147,15 +148,15 @@ async function TransactionListSection({ searchParams }: { searchParams: SearchPa
   ]);
 
   if (page.rows.length === 0) {
+    if (accounts.every((account) => account.archived)) {
+      return (
+        <EmptyState icon={Wallet} action={<AddAccount />}>
+          {t("needAccountBefore")}
+        </EmptyState>
+      );
+    }
     return (
-      <EmptyState
-        icon={ArrowsLeftRight}
-        action={
-          accounts.every((account) => account.archived)
-            ? undefined
-            : { href: ADD_TRANSACTION_PATH, label: t("emptyAction") }
-        }
-      >
+      <EmptyState icon={ArrowsLeftRight} action={<AddTransactionLink />}>
         {t("empty")}
       </EmptyState>
     );

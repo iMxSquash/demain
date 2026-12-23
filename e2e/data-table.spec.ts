@@ -1,15 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { addAccount } from "./forms";
+import { addAccount, openAddDialog } from "./forms";
 import { expectNoHorizontalScroll, near, requireBox, stylesOf } from "./layout";
 
 const OPENING_DATE = "2026-01-01";
 
-/** Records a rate through the form of the currencies page, which must be open. */
+/** Records a rate through the dialog of the currencies page, which must be open. */
 async function addRate(page: Page, quote: string) {
-  await page.getByLabel("Quote currency", { exact: true }).fill(quote);
-  await page.getByLabel("Rate", { exact: true }).fill("1.5");
-  await page.getByRole("button", { name: "Save rate" }).click();
+  const dialog = await openAddDialog(page, "Add a rate");
+  await dialog.getByLabel("Quote currency", { exact: true }).fill(quote);
+  await dialog.getByLabel("Rate", { exact: true }).fill("1.5");
+  await dialog.getByRole("button", { name: "Save rate" }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("row").filter({ hasText: quote })).toBeVisible();
 }
 
@@ -32,7 +34,7 @@ test("a data table takes the Brume sizes and scrolls inside its card", async ({ 
     const table = page.getByRole("table").filter({ hasText: quote });
     const region = page.getByRole("region").filter({ has: table }).last();
     const card = page.locator("div:has(> [role=region])").filter({ has: table });
-    const section = page.getByRole("region", { name: "Recorded rates", exact: true });
+    const section = page.getByRole("region", { name: "Exchange rates", exact: true });
 
     for (const width of [375, 768, 1024, 1440]) {
       await test.step(`${width}: card, caption, headings, rows and figures`, async () => {

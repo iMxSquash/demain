@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
-import { addAccount, archiveAccount, chooseOption } from "./forms";
+import {
+  addAccount,
+  archiveAccount,
+  chooseOption,
+  openAddDialog,
+  openSettled,
+  setDate,
+} from "./forms";
 import {
   amountsOutsideMarkers,
   atLeast,
@@ -31,6 +38,147 @@ async function editAccount(page: Page, name: string, change: (page: Page) => Pro
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/accounts$/);
 }
+
+// Runs first in the chromium project, right after owner.setup.ts creates the owner, while the
+// shared instance has no account and no planned item yet.
+test("empty /planned prompts for an account in a dialog, keeps focus, handles Escape, errors, phone width and axe", async ({
+  page,
+}, testInfo) => {
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `First ${tag}`;
+  let created = false;
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSettled(page, "/planned");
+
+  try {
+    await test.step("empty /planned shows a single Add an account prompt and no Add a planned item button", async () => {
+      await expect(page.getByText("Add an account before planning an item.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Add an account", exact: true })).toHaveCount(
+        1,
+      );
+      await expect(page.getByRole("button", { name: "Add a planned item" })).toHaveCount(0);
+    });
+
+    await test.step("Escape closes the add dialog and gives the focus back to its button", async () => {
+      const addButton = page.getByRole("button", { name: "Add an account", exact: true });
+      const dialog = await openAddDialog(page, "Add an account");
+      await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(addButton).toBeFocused();
+    });
+
+    await test.step("at 390 px phone width the dialog fills the screen without horizontal overflow and passes axe", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const scheme of SCHEMES) {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        const dialog = await openAddDialog(page, "Add an account");
+        const box = await requireBox(dialog);
+        near(box.width, 390, `${scheme} 390: full-width dialog`);
+        await expectNoHorizontalScroll(page, 390);
+        expect(await seriousViolations(page), `${scheme} /planned add dialog 390`).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+      }
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+
+    await test.step("a server error stays visible in the dialog, then saving switches the empty state to Add a planned item without losing focus", async () => {
+      const dialog = await openAddDialog(page, "Add an account");
+      await dialog.getByRole("button", { name: "Add account" }).click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("alert").first()).toBeVisible();
+      await expect(dialog.getByLabel("Name", { exact: true })).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+
+      await dialog.getByLabel("Name", { exact: true }).fill(account);
+      await setDate(dialog, "openingDate", OPENING_DATE);
+      await dialog.getByLabel("Opening balance", { exact: true }).fill("0");
+      await dialog.getByRole("button", { name: "Add account" }).click();
+      created = true;
+
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Add an account before planning an item.")).toHaveCount(0);
+      await expect(
+        page.getByText(
+          "No planned item yet. Add a bill or an income that comes back, and it will show here.",
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Add a planned item", exact: true }).first(),
+      ).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement !== document.body))
+        .toBe(true);
+    });
+  } finally {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    if (created) {
+      await openSettled(page, "/accounts");
+      if ((await activeSection(page).getByRole("row").filter({ hasText: account }).count()) > 0) {
+        await archiveAccount(page, account);
+      }
+    }
+  }
+});
+
+// Still no active account here: the test above archives the one it adds.
+test("without an account, the add-transaction dialog adds one, then shows the transaction form", async ({
+  page,
+}, testInfo) => {
+  const account = `Flow ${testInfo.workerIndex}-${Date.now()}`;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSettled(page, "/");
+  await page.getByRole("link", { name: "Add transaction", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New transaction", exact: true });
+  await expect(dialog.getByText("Add an account before entering transactions.")).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Add an account", exact: true }).click();
+  await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
+  await dialog.getByLabel("Name", { exact: true }).fill(account);
+  await setDate(dialog, "openingDate", OPENING_DATE);
+  await dialog.getByRole("button", { name: "Add account", exact: true }).click();
+
+  await expect(dialog.getByRole("textbox", { name: "Amount" })).toBeFocused();
+  await expect(dialog.getByRole("group", { name: "Account" }).getByText(account)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+
+  await archiveAccount(page, account);
+});
+
+test("a save answered after Escape does not close the dialog opened since", async ({
+  page,
+}, testInfo) => {
+  const account = `Slow ${testInfo.workerIndex}-${Date.now()}`;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await openSettled(page, "/accounts");
+  const first = await openAddDialog(page, "Add an account");
+  await first.getByLabel("Name", { exact: true }).fill(account);
+  await setDate(first, "openingDate", OPENING_DATE);
+  await page.route("**/accounts", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+
+  await first.getByRole("button", { name: "Add account", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(first).toBeHidden();
+  const second = await openAddDialog(page, "Add an account");
+  await second.getByLabel("Name", { exact: true }).fill("Typed since");
+  answer();
+
+  await expect(rowOf(page, account)).toHaveCount(1);
+  await expect(second.getByLabel("Name", { exact: true })).toHaveValue("Typed since");
+
+  await page.keyboard.press("Escape");
+  await archiveAccount(page, account);
+});
 
 test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amounts and accessibility", async ({
   page,
@@ -96,8 +244,10 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
       await expect(
         page.getByRole("heading", { level: 1, name: `Balance assertions: ${renamed}` }),
       ).toBeVisible();
-      await page.getByLabel("Balance shown by the bank").fill("25.50");
-      await page.getByRole("button", { name: "Record balance" }).click();
+      const dialog = await openAddDialog(page, "Record a balance");
+      await dialog.getByLabel("Balance shown by the bank").fill("25.50");
+      await dialog.getByRole("button", { name: "Record balance" }).click();
+      await expect(dialog).toBeHidden();
       await expect(page.getByRole("row").filter({ hasText: "25.50" })).toBeVisible();
 
       await page.goto("/balances");
@@ -105,17 +255,18 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
       await expect(row).toContainText("25.50");
     });
 
-    await test.step("the anchors #new-heading, #active-heading and #list-heading exist on their pages", async () => {
+    await test.step("the anchors #active-heading and #list-heading exist and add buttons open their dialogs", async () => {
       await page.goto("/accounts");
-      await expect(page.locator("#new-heading")).toHaveText("Add an account");
       await expect(page.locator("#active-heading")).toHaveText("Active accounts");
-      await page.getByRole("link", { name: "Add an account" }).first().click();
-      await expect(page).toHaveURL(/#new-heading$/);
-      await expect(page.locator("#new-heading")).toBeInViewport();
+      const accountDialog = await openAddDialog(page, "Add an account");
+      await page.keyboard.press("Escape");
+      await expect(accountDialog).toBeHidden();
       for (const path of ["/balances", `/accounts/${accountId}/balances`]) {
         await page.goto(path);
-        await expect(page.locator("#new-heading")).toHaveText("Record a balance");
         await expect(page.locator("#list-heading")).toHaveText("Recorded balances");
+        const balanceDialog = await openAddDialog(page, "Record a balance");
+        await page.keyboard.press("Escape");
+        await expect(balanceDialog).toBeHidden();
       }
     });
 
@@ -166,24 +317,25 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
 
     await test.step("the tooltip and the sign control do not move under reduced motion", async () => {
       const edit = page.getByRole("link", { name: `Edit ${renamed}`, exact: true });
-      const read = async () => {
-        const tip = await edit.evaluate(
-          (node) => getComputedStyle(node, "::before").transitionDuration,
-        );
-        const sign = await page
+      const readTip = () =>
+        edit.evaluate((node) => getComputedStyle(node, "::before").transitionDuration);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      expect(await readTip()).not.toMatch(NO_DURATION);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      expect(await readTip()).toMatch(NO_DURATION);
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const dialog = await openAddDialog(page, "Add an account");
+      const readSign = () =>
+        dialog
           .locator(".segmented.sign")
           .first()
           .evaluate((node) => getComputedStyle(node, "::before").transitionDuration);
-        return { tip, sign };
-      };
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      const moving = await read();
-      expect(moving.tip).not.toMatch(NO_DURATION);
-      expect(moving.sign).not.toMatch(NO_DURATION);
+      expect(await readSign()).not.toMatch(NO_DURATION);
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const still = await read();
-      expect(still.tip).toMatch(NO_DURATION);
-      expect(still.sign).toMatch(NO_DURATION);
+      expect(await readSign()).toMatch(NO_DURATION);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
       await page.emulateMedia({ reducedMotion: "no-preference" });
     });
 
@@ -256,14 +408,17 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/accounts");
       near((await requireBox(page.getByRole("main"))).width, 1024, "default page width");
+      const dialog = await openAddDialog(page, "Add an account");
       const side = async () => {
-        const currency = await requireBox(page.getByLabel("Currency", { exact: true }));
-        const date = await requireBox(page.getByRole("button", { name: /^Opening date/ }));
+        const currency = await requireBox(dialog.getByLabel("Currency", { exact: true }));
+        const date = await requireBox(dialog.getByRole("button", { name: /^Opening date/ }));
         return { sameRow: Math.abs(currency.y - date.y) < 30, beside: date.x > currency.x };
       };
       expect(await side()).toEqual({ sameRow: true, beside: true });
       await page.setViewportSize({ width: 375, height: 900 });
       expect((await side()).sameRow).toBe(false);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
 
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/accounts/${reserveId}/edit`);
@@ -286,6 +441,13 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
           await page.goto(path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           expect(await seriousViolations(page), `${scheme} ${path}`).toEqual([]);
+          if (path === "/accounts" || path === "/balances") {
+            const label = path === "/accounts" ? "Add an account" : "Record a balance";
+            const dialog = await openAddDialog(page, label);
+            expect(await seriousViolations(page), `${scheme} ${path} dialog`).toEqual([]);
+            await page.keyboard.press("Escape");
+            await expect(dialog).toBeHidden();
+          }
         }
       }
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });

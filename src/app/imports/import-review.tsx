@@ -2,8 +2,10 @@
 
 import { UploadSimple } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { buttonClass } from "../../components/button-class";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { EmptyState } from "../../components/data-display";
 import { withOverflowChoice, type OverflowTarget } from "../../domain/import-overflow";
@@ -37,7 +39,11 @@ export function ImportReview({
       <div className={SURFACE_CARD_CLASS}>
         <EmptyState
           icon={UploadSimple}
-          action={{ href: IMPORT_PATH, label: t("staged.backToImport") }}
+          action={
+            <Link href={IMPORT_PATH} className={buttonClass("secondary")}>
+              {t("staged.backToImport")}
+            </Link>
+          }
         >
           {t("staged.nothingToReview")}
         </EmptyState>

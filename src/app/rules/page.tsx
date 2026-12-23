@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react/ssr";
+import { ArrowDown, ArrowUp, ListChecks, Tag, Trash } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -13,12 +13,14 @@ import { Page } from "../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
 import { RowActions } from "../../components/row-actions";
-import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
+import { SkeletonBlock, SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
 import { listRules } from "../../ledger/categorization-rules";
 import { withDatabase } from "../../storage/with-database";
+import { AddDialog, type AddDialogVariant } from "../add-dialog";
 import { requireSession } from "../auth/session";
+import { AddCategory } from "../categories/add-category";
 import { tagDataRead } from "../data-cache";
 import { ConfirmActionButton } from "../confirm-action-button";
 import { deleteRuleAction, createRuleAction, moveRuleAction } from "./actions";
@@ -57,19 +59,21 @@ export default async function RulesPage() {
 
   return (
     <Page>
-      <PageHeader title={t("title")} back={<BackLink href="/">{common("backToHome")}</BackLink>}>
+      <PageHeader
+        title={t("title")}
+        back={<BackLink href="/">{common("backToHome")}</BackLink>}
+        actions={
+          <Suspense fallback={<SkeletonBlock className="h-11 w-40 rounded-pill" />}>
+            <AddAction />
+          </Suspense>
+        }
+      >
         <p className={INTRO_CLASS}>{t("intro")}</p>
       </PageHeader>
 
       <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<RuleListLoading />}>
           <RuleList />
-        </Suspense>
-      </PageSection>
-
-      <PageSection id="new-heading" heading={t("addHeading")} card>
-        <Suspense fallback={<RuleFormLoading />}>
-          <NewRule />
         </Suspense>
       </PageSection>
 
@@ -127,8 +131,15 @@ async function RuleList() {
   );
 
   if (rules.length === 0) {
+    if (categories.every((category) => category.archived)) {
+      return (
+        <EmptyState icon={Tag} action={<AddCategory />}>
+          {t("noCategory")}
+        </EmptyState>
+      );
+    }
     return (
-      <EmptyState action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState icon={ListChecks} action={<AddRule />}>
         {t("empty")}
       </EmptyState>
     );
@@ -198,24 +209,27 @@ async function RuleList() {
   );
 }
 
-function RuleFormLoading() {
-  const loading = useTranslations("loading");
+/**
+ * "Add a rule" and its dialog. A rule gives a category: without one, the button adds the category
+ * first. Without anything the list holds the only button.
+ */
+async function AddAction() {
+  const { rules, categories } = await readRules();
 
-  return (
-    <SkeletonRegion label={loading("form")}>
-      <SkeletonFields count={4} />
-    </SkeletonRegion>
-  );
+  if (categories.some((category) => !category.archived)) return <AddRule variant="primary" />;
+  return rules.length === 0 ? null : <AddCategory variant="primary" />;
 }
 
-async function NewRule() {
-  const { accounts, categories } = await readRules();
+async function AddRule({ variant }: { variant?: AddDialogVariant }) {
+  const [t, { accounts, categories }] = await Promise.all([getTranslations("rules"), readRules()]);
 
   return (
-    <RuleForm
-      action={createRuleAction}
-      accounts={accounts.filter((account) => !account.archived)}
-      categories={categories.filter((category) => !category.archived)}
-    />
+    <AddDialog label={t("addHeading")} variant={variant}>
+      <RuleForm
+        action={createRuleAction}
+        accounts={accounts.filter((account) => !account.archived)}
+        categories={categories.filter((category) => !category.archived)}
+      />
+    </AddDialog>
   );
 }

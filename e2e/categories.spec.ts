@@ -7,6 +7,7 @@ import {
   addTransaction,
   archiveCategory,
   deleteTransaction,
+  openAddDialog,
 } from "./forms";
 import {
   atLeast,
@@ -286,6 +287,15 @@ test("the queue row, the pages and their cards hold at every width, in both them
           for (const width of [375, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             expect(await seriousViolations(page), `${scheme} ${path} ${width}`).toEqual([]);
+            if (path === "/categories") {
+              const dialog = await openAddDialog(page, "Add a category");
+              expect(
+                await seriousViolations(page),
+                `${scheme} /categories add dialog ${width}`,
+              ).toEqual([]);
+              await page.keyboard.press("Escape");
+              await expect(dialog).toBeHidden();
+            }
           }
         }
       }
@@ -306,7 +316,7 @@ test("the queue row, the pages and their cards hold at every width, in both them
       const controls = [
         queueRow(page, label).getByRole("button", { name: `Categorize ${label}` }),
         page.getByRole("link", { name: `Edit ${category}`, exact: true }),
-        page.getByRole("button", { name: "Add category" }),
+        page.getByRole("button", { name: "Add a category", exact: true }).first(),
       ];
       for (const [mode, expected] of [
         ["no-preference", PRESSED],

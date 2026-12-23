@@ -1,8 +1,7 @@
-import { Scales } from "@phosphor-icons/react/ssr";
+import { Scales, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
@@ -12,15 +11,15 @@ import { Page } from "../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
 import { PillLink } from "../../components/pill-link";
-import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
-import { todayIn } from "../../i18n/dates";
+import { SkeletonBlock, SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
 import { listAllBalanceAssertions } from "../../ledger/balance-assertions";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 import { saveBalanceAssertionForChosenAccountAction } from "../accounts/[id]/balances/actions";
-import { BalanceAssertionForm } from "../accounts/[id]/balances/balance-assertion-form";
+import { AddAccount } from "../accounts/add-account";
+import { AddBalance } from "./add-balance";
 import { BalanceAssertionsHead, BalanceAssertionsTable } from "./balance-assertions-table";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("allMetaTitle") };
 }
 
-// One read for the whole request: both sections ask for it and get the same answer.
+// One read for the whole request: the title row and the list ask for it and get the same answer.
 const readBalances = cache(async () => {
   // Inside the `Suspense` of each section, so the page itself joins the prefetched App Shell (ADR-023).
   await requireSession();
@@ -56,16 +55,17 @@ export default async function AllBalanceAssertionsPage() {
       <PageHeader
         title={t("allTitle")}
         back={<BackLink href="/">{common("backToHome")}</BackLink>}
-        actions={<PillLink href="/balances/summary">{t("summaryLink")}</PillLink>}
+        actions={
+          <>
+            <PillLink href="/balances/summary">{t("summaryLink")}</PillLink>
+            <Suspense fallback={<SkeletonBlock className="h-11 w-48 rounded-pill" />}>
+              <AddAction />
+            </Suspense>
+          </>
+        }
       >
         <p className={INTRO_CLASS}>{t("allIntro")}</p>
       </PageHeader>
-
-      <PageSection id="new-heading" heading={t("addHeading")} card>
-        <Suspense fallback={<AssertionFormLoading />}>
-          <NewAssertion />
-        </Suspense>
-      </PageSection>
 
       <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<AssertionListLoading />}>
@@ -76,45 +76,20 @@ export default async function AllBalanceAssertionsPage() {
   );
 }
 
-function AssertionFormLoading() {
-  const loading = useTranslations("loading");
+/** What can be added now. Without anything the list holds the only button: an account comes first. */
+async function AddAction() {
+  const { assertions, activeAccounts } = await readBalances();
 
-  return (
-    <SkeletonRegion label={loading("form")}>
-      <SkeletonFields count={4} />
-    </SkeletonRegion>
-  );
-}
-
-async function NewAssertion() {
-  const [t, timeZone, { activeAccounts }] = await Promise.all([
-    getTranslations("balances"),
-    getTimeZone(),
-    readBalances(),
-  ]);
-
-  if (activeAccounts.length === 0) {
+  if (activeAccounts.length > 0) {
     return (
-      <p>
-        <Link href="/accounts" className="underline">
-          {t("accountsLink")}
-        </Link>
-      </p>
+      <AddBalance
+        variant="primary"
+        action={saveBalanceAssertionForChosenAccountAction}
+        accounts={activeAccounts}
+      />
     );
   }
-  return (
-    <BalanceAssertionForm
-      action={saveBalanceAssertionForChosenAccountAction}
-      accounts={activeAccounts}
-      initialValues={{
-        accountId: "",
-        date: todayIn(timeZone, new Date()),
-        amount: "",
-        side: "credit",
-        note: "",
-      }}
-    />
-  );
+  return assertions.length === 0 ? null : <AddAccount variant="primary" />;
 }
 
 function AssertionListLoading() {
@@ -142,12 +117,23 @@ async function AssertionList() {
   ]);
 
   if (assertions.length === 0) {
-    // Without an active account the page shows no form to point at.
     if (activeAccounts.length === 0) {
-      return <EmptyState icon={Scales}>{t("allEmptyNoAccount")}</EmptyState>;
+      return (
+        <EmptyState icon={Wallet} action={<AddAccount />}>
+          {t("allEmptyNoAccount")}
+        </EmptyState>
+      );
     }
     return (
-      <EmptyState icon={Scales} action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState
+        icon={Scales}
+        action={
+          <AddBalance
+            action={saveBalanceAssertionForChosenAccountAction}
+            accounts={activeAccounts}
+          />
+        }
+      >
         {t("allEmpty")}
       </EmptyState>
     );

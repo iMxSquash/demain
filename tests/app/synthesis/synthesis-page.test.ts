@@ -122,9 +122,9 @@ describe("the monthly synthesis page", () => {
     expect(html).toMatch(/<div role="status">.*Warning:.*Accounts and flows in USD have no/);
   });
 
-  it("leads to the accounts when there is nothing to show", async () => {
+  it("offers to add an account when there is nothing to show", async () => {
     const html = await render();
-    expect(html).toMatch(/<a [^>]*href="\/accounts"[^>]*>accounts page<\/a>/);
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?Add an account<\/button>/);
     expect(html).not.toContain("<table");
   });
 });

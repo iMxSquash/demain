@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
-import { Button } from "../../components/button";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
-import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
+import { useSavedAction } from "../add-dialog";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { RuleFormField, RuleFormState } from "./rule-form-data";
 import { Select } from "../../components/select";
@@ -19,7 +19,7 @@ interface RuleFormProps {
 
 export function RuleForm({ action, accounts, categories }: RuleFormProps) {
   const t = useTranslations("rules");
-  const [state, formAction, isPending] = useActionState(action, null);
+  const [state, formAction, isPending] = useActionState(useSavedAction(action), null);
   const formRef = useFocusFirstError(state);
   const values = state?.values;
   const errorOf = (field: RuleFormField) => (state?.field === field ? state.message : undefined);
@@ -79,14 +79,12 @@ export function RuleForm({ action, accounts, categories }: RuleFormProps) {
         </FormField>
       </FormRow>
 
-      <Button
-        type="submit"
-        pending={isPending}
-        pendingLabel={t("addSubmitPending")}
-        className="self-start"
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
       >
         {t("addSubmit")}
-      </Button>
+      </FormFooter>
     </form>
   );
 }

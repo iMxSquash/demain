@@ -1,40 +1,41 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { addAccount } from "./forms";
+import { addAccount, openAddDialog } from "./forms";
 
 const COLOURS = ["Peach", "Blue", "Aqua", "Rose", "Sand", "Sky", "Neutral"];
 const TARGET_MIN_PX = 44;
 
-const colourGroup = (page: Page) => page.getByRole("group", { name: /^Colour/ });
-const colourRadio = (page: Page, name: string) =>
-  colourGroup(page).getByRole("radio", { name, exact: true });
+const colourGroup = (scope: Page | Locator) => scope.getByRole("group", { name: /^Colour/ });
+const colourRadio = (scope: Page | Locator, name: string) =>
+  colourGroup(scope).getByRole("radio", { name, exact: true });
 
 // The radio is visually hidden: the label around it is the target.
-const colourLabel = (page: Page, name: string) =>
-  colourRadio(page, name).locator("xpath=ancestor::label");
+const colourLabel = (scope: Page | Locator, name: string) =>
+  colourRadio(scope, name).locator("xpath=ancestor::label");
 
 test("a category colour is chosen in the form, kept on edit and on a refused form", async ({
   page,
 }) => {
   await page.goto("/categories");
+  const dialog = await openAddDialog(page, "Add a category");
 
   await test.step("the form offers seven native radios, Neutral checked, each a 44 px target", async () => {
-    await expect(colourGroup(page)).toBeVisible();
-    const radios = colourGroup(page).getByRole("radio");
+    await expect(colourGroup(dialog)).toBeVisible();
+    const radios = colourGroup(dialog).getByRole("radio");
     await expect(radios).toHaveCount(COLOURS.length);
     for (const colour of COLOURS) {
-      const radio = colourRadio(page, colour);
+      const radio = colourRadio(dialog, colour);
       await expect(radio).toHaveAttribute("name", "color");
-      const box = await colourLabel(page, colour).boundingBox();
-      // The page still moves in: its transform leaves a float error on the box (43.99994).
+      const box = await colourLabel(dialog, colour).boundingBox();
+      // The dialog still moves in: its transform leaves a float error on the box (43.99994).
       expect(Number(box!.width.toFixed(2))).toBeGreaterThanOrEqual(TARGET_MIN_PX);
       expect(Number(box!.height.toFixed(2))).toBeGreaterThanOrEqual(TARGET_MIN_PX);
     }
-    await expect(colourRadio(page, "Neutral")).toBeChecked();
+    await expect(colourRadio(dialog, "Neutral")).toBeChecked();
   });
 
   await test.step("each swatch takes its token in the light and the dark theme", async () => {
-    const swatch = colourLabel(page, "Peach").locator("span[aria-hidden]");
+    const swatch = colourLabel(dialog, "Peach").locator("span[aria-hidden]");
     const fill = () => swatch.evaluate((node) => getComputedStyle(node).backgroundColor);
     // The build turns light-dark() into lab() values: compare the themes with each other.
     await page.emulateMedia({ colorScheme: "light" });
@@ -52,18 +53,19 @@ test("a category colour is chosen in the form, kept on edit and on a refused for
   });
 
   await test.step("a colour is chosen by click and by the arrow keys", async () => {
-    await colourLabel(page, "Sky").click();
-    await expect(colourRadio(page, "Sky")).toBeChecked();
-    await expect(colourRadio(page, "Sky")).toBeFocused();
+    await colourLabel(dialog, "Sky").click();
+    await expect(colourRadio(dialog, "Sky")).toBeChecked();
+    await expect(colourRadio(dialog, "Sky")).toBeFocused();
     await page.keyboard.press("ArrowLeft");
-    await expect(colourRadio(page, "Sand")).toBeChecked();
+    await expect(colourRadio(dialog, "Sand")).toBeChecked();
     await page.keyboard.press("ArrowRight");
-    await expect(colourRadio(page, "Sky")).toBeChecked();
+    await expect(colourRadio(dialog, "Sky")).toBeChecked();
   });
 
   await test.step("the colour of a created category is the one on its edit page, and can change", async () => {
-    await page.getByLabel("Name", { exact: true }).fill("Colour sky");
-    await page.getByRole("button", { name: "Add category" }).click();
+    await dialog.getByLabel("Name", { exact: true }).fill("Colour sky");
+    await dialog.getByRole("button", { name: "Add category" }).click();
+    await expect(dialog).toBeHidden();
     const edit = page.getByRole("link", { name: "Edit Colour sky" });
     await edit.click();
     await expect(page).toHaveURL(/\/categories\/\d+\/edit$/);
@@ -80,10 +82,11 @@ test("a category colour is chosen in the form, kept on edit and on a refused for
 
   await test.step("the choice survives a refused form", async () => {
     await page.goto("/categories");
-    await colourLabel(page, "Peach").click();
-    await page.getByRole("button", { name: "Add category" }).click();
-    await expect(page.getByText("The category name is required")).toBeVisible();
-    await expect(colourRadio(page, "Peach")).toBeChecked();
+    const retryDialog = await openAddDialog(page, "Add a category");
+    await colourLabel(retryDialog, "Peach").click();
+    await retryDialog.getByRole("button", { name: "Add category" }).click();
+    await expect(retryDialog.getByText("The category name is required")).toBeVisible();
+    await expect(colourRadio(retryDialog, "Peach")).toBeChecked();
   });
 });
 

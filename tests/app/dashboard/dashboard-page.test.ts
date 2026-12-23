@@ -39,6 +39,19 @@ vi.mock("next-intl/server", () => ({
       },
     }),
 }));
+// Server components that call the hook run here outside a React render.
+vi.mock("next-intl", async (importOriginal) => {
+  const original = await importOriginal<typeof import("next-intl")>();
+  return {
+    ...original,
+    useTranslations: (namespace: string) =>
+      original.createTranslator({
+        locale: request.locale,
+        messages: loadMessages(request.locale),
+        namespace,
+      }),
+  };
+});
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
 describe("the Overview page", () => {
@@ -212,7 +225,28 @@ describe("the Overview page", () => {
 
     expect(flat(html)).toContain("Aucune sortie ce mois-ci.");
     expect(flat(html)).toContain("Aucune transaction pour l'instant.");
+    expect(html).toMatch(/<a[^>]*href="\/transactions\/new"[^>]*>.*?Ajouter une transaction<\/a>/);
     expect(html).not.toContain("Répartition des sorties");
+  });
+
+  it("offers one transaction button per overview, in the card that lacks something", async () => {
+    const addLinks = (html: string) =>
+      [...html.matchAll(/<a[^>]*href="\/transactions\/new"/g)].length;
+    migrate(seedAccounts);
+    expect(addLinks(await render())).toBe(1);
+
+    // A transaction, but no outflow this month: the breakdown asks for one.
+    migrate((db) => {
+      const { checking, savings } = seedAccounts(db);
+      createTransfer(db, {
+        sourceId: checking,
+        destinationId: savings,
+        date: "2026-12-09",
+        amount: 10_000,
+        label: "TO SAVINGS",
+      });
+    });
+    expect(addLinks(await render())).toBe(1);
   });
 
   it("shows five upcoming rows, then how many are left, without a link", async () => {

@@ -57,10 +57,7 @@ function describeArchiveFailure(error: unknown): MessageRef {
   return messageRef("accountNotArchived");
 }
 
-export async function createAccountAction(
-  _previous: AccountFormState | null,
-  formData: FormData,
-): Promise<AccountFormState | null> {
+async function saveNewAccount(formData: FormData): Promise<AccountFormState | null> {
   await requireSession();
   const translate = await getTranslator();
   const parsed = parseAccountForm(formData, translate);
@@ -73,8 +70,27 @@ export async function createAccountAction(
   }
 
   refreshData();
-  await flashSuccess("accountCreated");
   return null;
+}
+
+export async function createAccountAction(
+  _previous: AccountFormState | null,
+  formData: FormData,
+): Promise<AccountFormState | null> {
+  const state = await saveNewAccount(formData);
+  if (state === null) await flashSuccess("accountCreated");
+  return state;
+}
+
+/**
+ * From the dialog of the add-transaction flow: no toast, since the toast region sits under the open
+ * dialog. The transaction form takes the place of the account form instead (DESIGN.md section 27).
+ */
+export async function createQuietAccountAction(
+  _previous: AccountFormState | null,
+  formData: FormData,
+): Promise<AccountFormState | null> {
+  return saveNewAccount(formData);
 }
 
 export async function updateAccountAction(

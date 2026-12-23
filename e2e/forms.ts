@@ -35,6 +35,36 @@ export async function chooseIn(combobox: Locator, label: string) {
   await expect(combobox).toHaveText(label);
 }
 
+/**
+ * Opens an add dialog by clicking its button (or pressing Enter with the keyboard), retried in case
+ * the first attempt landed before hydration, without opening it twice.
+ */
+export async function openAddDialog(
+  page: Page,
+  name: string,
+  options?: { byKeyboard?: boolean },
+): Promise<Locator> {
+  const trigger = page.getByRole("button", { name, exact: true }).first();
+  const dialog = page.getByRole("dialog", { name, exact: true });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) {
+      if (options?.byKeyboard) {
+        await trigger.focus();
+        await page.keyboard.press("Enter");
+      } else {
+        await trigger.click();
+      }
+    }
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(dialog.locator('[aria-busy="true"]')).toHaveCount(0);
+  // Wait for the entrance fade and rise to settle so contrast and geometry checks read final pixels.
+  const panel = dialog.locator("xpath=./div[1]");
+  await expect(panel).toHaveCSS("opacity", "1");
+  await expect(panel).toHaveCSS("transform", "none");
+  return dialog;
+}
+
 interface NewAccount {
   name: string;
   openingDate: string;
@@ -43,19 +73,20 @@ interface NewAccount {
   depositCeiling?: string;
 }
 
-/** Adds an account through the form of the accounts page, which must be open. */
+/** Adds an account through the dialog of the accounts page, which must be open. */
 export async function addAccount(page: Page, account: NewAccount) {
-  const form = page.getByRole("region", { name: "Add an account" });
-  await form.getByLabel("Name", { exact: true }).fill(account.name);
-  await setDate(form, "openingDate", account.openingDate);
+  const dialog = await openAddDialog(page, "Add an account");
+  await dialog.getByLabel("Name", { exact: true }).fill(account.name);
+  await setDate(dialog, "openingDate", account.openingDate);
   if (account.openingBalance !== undefined) {
-    await form.getByLabel("Opening balance", { exact: true }).fill(account.openingBalance);
+    await dialog.getByLabel("Opening balance", { exact: true }).fill(account.openingBalance);
   }
   if (account.depositCeiling !== undefined) {
-    await chooseOption(form, "kind", "Savings");
-    await form.getByLabel(/^Deposit ceiling/).fill(account.depositCeiling);
+    await chooseOption(dialog, "kind", "Savings");
+    await dialog.getByLabel(/^Deposit ceiling/).fill(account.depositCeiling);
   }
-  await form.getByRole("button", { name: "Add account" }).click();
+  await dialog.getByRole("button", { name: "Add account" }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByText(account.name).first()).toBeVisible();
 }
 
@@ -139,19 +170,20 @@ export async function deleteTransaction(page: Page, label: string) {
   await expect(row).toHaveCount(0);
 }
 
-/** Adds a one-off planned expense through the form of the planned page. */
+/** Adds a one-off planned expense through the dialog of the planned page. */
 export async function addPlannedExpense(
   page: Page,
   item: { name: string; account: string; date: string; amount: string },
 ) {
   await page.goto("/planned");
-  const form = page.getByRole("region", { name: "New planned item" });
-  await form.getByRole("textbox", { name: "Name" }).fill(item.name);
-  await chooseOption(form, "accountId", `${item.account} (EUR)`);
-  await chooseOption(form, "repetition", "Does not repeat");
-  await setDate(form, "startDate", item.date);
-  await form.getByRole("textbox", { name: "Amount", exact: true }).fill(item.amount);
-  await form.getByRole("button", { name: "Add planned expense" }).click();
+  const dialog = await openAddDialog(page, "Add a planned item");
+  await dialog.getByRole("textbox", { name: "Name" }).fill(item.name);
+  await chooseOption(dialog, "accountId", `${item.account} (EUR)`);
+  await chooseOption(dialog, "repetition", "Does not repeat");
+  await setDate(dialog, "startDate", item.date);
+  await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill(item.amount);
+  await dialog.getByRole("button", { name: "Add planned expense" }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("rowheader", { name: item.name })).toBeVisible();
 }
 
@@ -163,14 +195,13 @@ export async function deletePlannedItem(page: Page, name: string) {
   await expect(page.getByRole("rowheader", { name })).toHaveCount(0);
 }
 
-/** Adds a category through the form of the categories page. */
+/** Adds a category through the dialog of the categories page. */
 export async function addCategory(page: Page, name: string) {
   await page.goto("/categories");
-  await page
-    .getByRole("region", { name: "Add a category" })
-    .getByLabel("Name", { exact: true })
-    .fill(name);
-  await page.getByRole("button", { name: "Add category" }).click();
+  const dialog = await openAddDialog(page, "Add a category");
+  await dialog.getByLabel("Name", { exact: true }).fill(name);
+  await dialog.getByRole("button", { name: "Add category" }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toBeVisible();
 }
 
@@ -192,9 +223,11 @@ export async function typeInto(field: Locator, text: string) {
 /** Creates a scenario from `/simulations` and gives its id. */
 export async function createScenario(page: Page, name: string): Promise<string> {
   await page.goto("/simulations");
-  await page.getByLabel("Name of the new scenario").fill(name);
-  await page.getByRole("button", { name: "Create scenario" }).click();
+  const dialog = await openAddDialog(page, "New scenario");
+  await dialog.getByLabel("Name of the new scenario").fill(name);
+  await dialog.getByRole("button", { name: "Create scenario" }).click();
   await expect(page).toHaveURL(/\/simulations\/\d+$/);
+  await expect(dialog).toBeHidden();
   const match = /\/simulations\/(\d+)$/.exec(page.url());
   expect(match?.[1]).toBeTruthy();
   return match![1]!;

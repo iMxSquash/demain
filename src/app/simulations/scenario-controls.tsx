@@ -9,7 +9,8 @@ import { useFormStatus } from "react-dom";
 import { Button, buttonClass } from "../../components/button";
 import { IconButton } from "../../components/icon-button";
 import { MAX_LABEL_LENGTH } from "../../domain/modification-label";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { AddDialog, type AddDialogVariant } from "../add-dialog";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter } from "../form-field";
 import { afterSubmit, ConfirmationBody, Modal } from "../modal";
 import { useFocusFirstError } from "../use-focus-first-error";
 import {
@@ -39,34 +40,38 @@ function NameInput(props: Omit<ComponentPropsWithoutRef<"input">, "name" | "clas
   );
 }
 
-/** The one primary of the page (DESIGN 19). Creating opens the new draft. */
-export function NewScenarioForm() {
+/** "New scenario" and its dialog. Creating opens the new draft. */
+export function AddScenario({ variant }: { variant?: AddDialogVariant }) {
   const t = useTranslations("simulations");
-  const common = useTranslations("common");
+
+  return (
+    <AddDialog label={t("newHeading")} variant={variant}>
+      <NewScenarioForm />
+    </AddDialog>
+  );
+}
+
+function NewScenarioForm() {
+  const t = useTranslations("simulations");
   const [state, formAction, isPending] = useActionState(createScenarioAction, null);
   const formRef = useFocusFirstError(state);
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="group @container">
-      <div className="grid gap-4 @min-[520px]:grid-cols-[minmax(0,1fr)_auto] @min-[520px]:items-end">
-        <FormField
-          id="new-scenario"
-          label={t("newName")}
-          hint={t("newHint")}
-          error={state?.field === "name" ? state.message : undefined}
-        >
-          <NameInput id="new-scenario" defaultValue={state?.name ?? ""} />
-        </FormField>
-        <Button
-          type="submit"
-          pending={isPending}
-          pendingLabel={common("pending")}
-          // Centred on the 48 px field, above the line of an error when there is one.
-          className="@min-[520px]:mb-0.5 @min-[520px]:group-has-[[role=alert]]:mb-6.5"
-        >
-          {t("create")}
-        </Button>
-      </div>
+    <form ref={formRef} action={formAction} noValidate className={FORM_CLASS}>
+      <FormField
+        id="new-scenario"
+        label={t("newName")}
+        hint={t("newHint")}
+        error={state?.field === "name" ? state.message : undefined}
+      >
+        <NameInput id="new-scenario" defaultValue={state?.name ?? ""} />
+      </FormField>
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
+      >
+        {t("create")}
+      </FormFooter>
     </form>
   );
 }

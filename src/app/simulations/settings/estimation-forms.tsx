@@ -17,7 +17,7 @@ import { useFormStatus } from "react-dom";
 import { TextWithAmounts } from "../../../components/amount";
 import { Button } from "../../../components/button";
 import { ChoiceChips, type ChipOption } from "../../../components/choice-chips";
-import { EmptyState, Pill } from "../../../components/data-display";
+import { Pill } from "../../../components/data-display";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
 import { ESTIMATION_WINDOWS, type EstimationWindow } from "../../../domain/variable-estimate";
@@ -183,195 +183,182 @@ export function EstimateLinesForm({ rows }: { rows: readonly EstimateRowText[] }
       noValidate
       className="@container"
     >
-      {rows.length === 0 ? (
-        <EmptyState>{t("empty")}</EmptyState>
-      ) : (
-        <>
-          {/* Enter in a field submits the first submit button of the form: this one saves, not a Reset. */}
-          <button type="submit" tabIndex={-1} aria-hidden="true" className="sr-only" />
-          <div
-            role="region"
-            aria-label={t("tableCaption")}
-            tabIndex={0}
-            className="relative @min-[640px]:overflow-x-auto"
-          >
-            <table className="block w-full border-collapse text-left @min-[640px]:table">
-              <caption className="sr-only">{t("tableCaption")}</caption>
-              <thead className="hidden @min-[640px]:table-header-group">
-                <tr>
-                  <th scope="col" className={TH_CLASS}>
-                    {t("columns.account")}
-                  </th>
-                  <th scope="col" className={TH_CLASS}>
-                    {t("columns.category")}
-                  </th>
-                  <th scope="col" className={TH_CLASS}>
-                    {t("columns.monthsUsed")}
-                  </th>
-                  <th scope="col" className={`${TH_CLASS} text-right`}>
-                    {t("columns.average")}
-                  </th>
-                  <th scope="col" className={`${TH_CLASS} text-right`}>
-                    {t("columns.estimate")}
-                  </th>
-                  <th scope="col" className={`${TH_CLASS} text-right`}>
-                    {t("columns.override")}
-                  </th>
-                  <th scope="col" className={TH_CLASS}>
-                    <span className="sr-only">{t("columns.reset")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="block @min-[640px]:table-row-group">
-                {rows.map((row) => {
-                  const inputId = `estimate-override-${row.key}`;
-                  const hintId = `${inputId}-hint`;
-                  const errorId = `${inputId}-error`;
-                  const value = state?.values[row.fieldName] ?? row.overrideValue;
-                  const error = state?.fields[row.fieldName];
-                  const describedBy = [hintId, error ? errorId : undefined]
-                    .filter(Boolean)
-                    .join(" ");
-                  const estimateMuted = row.notEnoughHistory && !row.overridden;
+      {/* Enter in a field submits the first submit button of the form: this one saves, not a Reset. */}
+      <button type="submit" tabIndex={-1} aria-hidden="true" className="sr-only" />
+      <div
+        role="region"
+        aria-label={t("tableCaption")}
+        tabIndex={0}
+        className="relative @min-[640px]:overflow-x-auto"
+      >
+        <table className="block w-full border-collapse text-left @min-[640px]:table">
+          <caption className="sr-only">{t("tableCaption")}</caption>
+          <thead className="hidden @min-[640px]:table-header-group">
+            <tr>
+              <th scope="col" className={TH_CLASS}>
+                {t("columns.account")}
+              </th>
+              <th scope="col" className={TH_CLASS}>
+                {t("columns.category")}
+              </th>
+              <th scope="col" className={TH_CLASS}>
+                {t("columns.monthsUsed")}
+              </th>
+              <th scope="col" className={`${TH_CLASS} text-right`}>
+                {t("columns.average")}
+              </th>
+              <th scope="col" className={`${TH_CLASS} text-right`}>
+                {t("columns.estimate")}
+              </th>
+              <th scope="col" className={`${TH_CLASS} text-right`}>
+                {t("columns.override")}
+              </th>
+              <th scope="col" className={TH_CLASS}>
+                <span className="sr-only">{t("columns.reset")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="block @min-[640px]:table-row-group">
+            {rows.map((row) => {
+              const inputId = `estimate-override-${row.key}`;
+              const hintId = `${inputId}-hint`;
+              const errorId = `${inputId}-error`;
+              const value = state?.values[row.fieldName] ?? row.overrideValue;
+              const error = state?.fields[row.fieldName];
+              const describedBy = [hintId, error ? errorId : undefined].filter(Boolean).join(" ");
+              const estimateMuted = row.notEnoughHistory && !row.overridden;
 
-                  return (
-                    <tr
-                      key={row.key}
-                      className="block border-t border-divider py-3 first:border-t-0 first:pt-0 @min-[640px]:table-row @min-[640px]:border-t @min-[640px]:py-0 @min-[640px]:first:border-t @min-[640px]:hover-fine:bg-control-hover"
-                    >
-                      <td className={`block ${TD_CLASS}`}>
-                        <span className="hidden @min-[640px]:inline">{row.account}</span>
-                        <div className="@min-[640px]:hidden">
-                          <p>
-                            {t("phoneLineTitle", {
-                              category: row.category,
-                              account: row.account,
+              return (
+                <tr
+                  key={row.key}
+                  className="block border-t border-divider py-3 first:border-t-0 first:pt-0 @min-[640px]:table-row @min-[640px]:border-t @min-[640px]:py-0 @min-[640px]:first:border-t @min-[640px]:hover-fine:bg-control-hover"
+                >
+                  <td className={`block ${TD_CLASS}`}>
+                    <span className="hidden @min-[640px]:inline">{row.account}</span>
+                    <div className="@min-[640px]:hidden">
+                      <p>
+                        {t("phoneLineTitle", {
+                          category: row.category,
+                          account: row.account,
+                        })}
+                      </p>
+                      <p className="text-caption text-text-muted">
+                        {row.notEnoughHistory ? (
+                          t("phoneNotEnoughHistory", { monthsUsed: row.monthsUsed })
+                        ) : (
+                          <TextWithAmounts
+                            text={t("phoneAverage", {
+                              monthsUsed: row.monthsUsed,
+                              average: row.average,
                             })}
-                          </p>
-                          <p className="text-caption text-text-muted">
-                            {row.notEnoughHistory ? (
-                              t("phoneNotEnoughHistory", { monthsUsed: row.monthsUsed })
-                            ) : (
-                              <TextWithAmounts
-                                text={t("phoneAverage", {
-                                  monthsUsed: row.monthsUsed,
-                                  average: row.average,
-                                })}
-                                currency={row.currency}
-                              />
-                            )}
-                          </p>
-                        </div>
-                      </td>
+                            currency={row.currency}
+                          />
+                        )}
+                      </p>
+                    </div>
+                  </td>
 
-                      <td className={`hidden ${TD_CLASS}`}>{row.category}</td>
+                  <td className={`hidden ${TD_CLASS}`}>{row.category}</td>
 
-                      <td className={`hidden ${TD_CLASS}`}>{row.monthsUsed}</td>
+                  <td className={`hidden ${TD_CLASS}`}>{row.monthsUsed}</td>
 
-                      <td
-                        className={`hidden text-right tabular-nums ${TD_CLASS} ${
-                          row.notEnoughHistory
-                            ? "text-text-muted"
-                            : "@min-[640px]:whitespace-nowrap"
-                        }`}
+                  <td
+                    className={`hidden text-right tabular-nums ${TD_CLASS} ${
+                      row.notEnoughHistory ? "text-text-muted" : "@min-[640px]:whitespace-nowrap"
+                    }`}
+                  >
+                    <TextWithAmounts text={row.average} currency={row.currency} />
+                  </td>
+
+                  <td
+                    className={`mt-2 mb-3 flex items-center justify-between gap-3 @min-[640px]:my-0 ${TD_CLASS} @min-[640px]:text-right @min-[640px]:whitespace-nowrap`}
+                  >
+                    <span className="text-caption text-text-muted @min-[640px]:hidden">
+                      {t("columns.estimate")}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-2 tabular-nums ${
+                        estimateMuted ? "text-text-muted" : ""
+                      }`}
+                    >
+                      {row.overridden ? <Pill>{t("overridePill")}</Pill> : null}
+                      <span>
+                        <TextWithAmounts text={row.estimate} currency={row.currency} />
+                      </span>
+                    </span>
+                  </td>
+
+                  <td className={`block ${TD_CLASS} @min-[640px]:py-2`}>
+                    <div className="flex flex-col gap-1.5 @min-[640px]:ml-auto @min-[640px]:w-34">
+                      <label
+                        htmlFor={inputId}
+                        className={`${FIELD_LABEL_CLASS} @min-[640px]:sr-only`}
                       >
-                        <TextWithAmounts text={row.average} currency={row.currency} />
-                      </td>
-
-                      <td
-                        className={`mt-2 mb-3 flex items-center justify-between gap-3 @min-[640px]:my-0 ${TD_CLASS} @min-[640px]:text-right @min-[640px]:whitespace-nowrap`}
-                      >
-                        <span className="text-caption text-text-muted @min-[640px]:hidden">
-                          {t("columns.estimate")}
+                        <span className="hidden @min-[640px]:inline">
+                          {t("overrideFieldLabel", {
+                            account: row.account,
+                            category: row.category,
+                          })}
                         </span>
-                        <span
-                          className={`inline-flex items-center gap-2 tabular-nums ${
-                            estimateMuted ? "text-text-muted" : ""
-                          }`}
-                        >
-                          {row.overridden ? <Pill>{t("overridePill")}</Pill> : null}
-                          <span>
-                            <TextWithAmounts text={row.estimate} currency={row.currency} />
+                        <span className="@min-[640px]:hidden">
+                          {t("overrideFieldPhoneLabel")}{" "}
+                          <span className="text-text-muted">{common("optional")}</span>
+                          <span className="sr-only">
+                            , {row.account}, {row.category}
                           </span>
                         </span>
-                      </td>
+                      </label>
+                      <p id={hintId} className="text-caption text-text-muted @min-[640px]:hidden">
+                        {t("overrideHint")}
+                      </p>
+                      <CurrencyAmountInput
+                        id={inputId}
+                        name={row.fieldName}
+                        currency={row.currency}
+                        defaultValue={value}
+                        aria-describedby={describedBy}
+                        aria-invalid={error ? true : undefined}
+                      />
+                      {error ? <FieldError id={errorId} message={error} /> : null}
+                    </div>
+                  </td>
 
-                      <td className={`block ${TD_CLASS} @min-[640px]:py-2`}>
-                        <div className="flex flex-col gap-1.5 @min-[640px]:ml-auto @min-[640px]:w-34">
-                          <label
-                            htmlFor={inputId}
-                            className={`${FIELD_LABEL_CLASS} @min-[640px]:sr-only`}
-                          >
-                            <span className="hidden @min-[640px]:inline">
-                              {t("overrideFieldLabel", {
-                                account: row.account,
-                                category: row.category,
-                              })}
-                            </span>
-                            <span className="@min-[640px]:hidden">
-                              {t("overrideFieldPhoneLabel")}{" "}
-                              <span className="text-text-muted">{common("optional")}</span>
-                              <span className="sr-only">
-                                , {row.account}, {row.category}
-                              </span>
-                            </span>
-                          </label>
-                          <p
-                            id={hintId}
-                            className="text-caption text-text-muted @min-[640px]:hidden"
-                          >
-                            {t("overrideHint")}
-                          </p>
-                          <CurrencyAmountInput
-                            id={inputId}
-                            name={row.fieldName}
-                            currency={row.currency}
-                            defaultValue={value}
-                            aria-describedby={describedBy}
-                            aria-invalid={error ? true : undefined}
-                          />
-                          {error ? <FieldError id={errorId} message={error} /> : null}
-                        </div>
-                      </td>
+                  <td
+                    className={
+                      row.overridden
+                        ? `mt-1 block @min-[640px]:mt-0 ${TD_CLASS} @min-[640px]:whitespace-nowrap`
+                        : `hidden ${TD_CLASS}`
+                    }
+                  >
+                    {row.overridden ? (
+                      <ResetOverrideButton
+                        rowKey={row.key}
+                        label={t("reset")}
+                        ariaLabel={t("resetLabel", {
+                          account: row.account,
+                          category: row.category,
+                        })}
+                      />
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-                      <td
-                        className={
-                          row.overridden
-                            ? `mt-1 block @min-[640px]:mt-0 ${TD_CLASS} @min-[640px]:whitespace-nowrap`
-                            : `hidden ${TD_CLASS}`
-                        }
-                      >
-                        {row.overridden ? (
-                          <ResetOverrideButton
-                            rowKey={row.key}
-                            label={t("reset")}
-                            ariaLabel={t("resetLabel", {
-                              account: row.account,
-                              category: row.category,
-                            })}
-                          />
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-5">
-            <Button
-              id={SAVE_ID}
-              type="submit"
-              pending={isPending}
-              pendingLabel={common("pending")}
-              className="w-full @min-[520px]:w-auto"
-            >
-              {t("saveOverrides")}
-            </Button>
-          </div>
-        </>
-      )}
+      <div className="mt-5">
+        <Button
+          id={SAVE_ID}
+          type="submit"
+          pending={isPending}
+          pendingLabel={common("pending")}
+          className="w-full @min-[520px]:w-auto"
+        >
+          {t("saveOverrides")}
+        </Button>
+      </div>
     </form>
   );
 }

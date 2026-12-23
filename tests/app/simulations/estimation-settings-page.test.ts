@@ -108,6 +108,14 @@ it("puts the window and the total in one card, and the lines in the other", asyn
 });
 
 it("says that there is nothing to estimate yet, with a total of zero without a sign", async () => {
+  createAccount(db, {
+    name: "Current account",
+    kind: "checking",
+    currency: "EUR",
+    openingDate: "2026-01-01",
+    openingBalance: 0,
+  });
+
   const html = await renderSettings();
 
   expect(block(html, "Window")).toContain('<span data-amount="">€0.00</span>');

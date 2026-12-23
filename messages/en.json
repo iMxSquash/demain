@@ -32,7 +32,8 @@
       "legend": "Side of the balance",
       "credit": "Credit",
       "debit": "Debit"
-    }
+    },
+    "close": "Close"
   },
   "loading": {
     "table": "Loading the table",
@@ -213,7 +214,7 @@
     "metaTitle": "Accounts | Demain",
     "title": "Accounts",
     "activeHeading": "Active accounts",
-    "empty": "No account yet. Add your first account below.",
+    "empty": "No account yet. Add your first account.",
     "addHeading": "Add an account",
     "addSubmit": "Add account",
     "archivedHeading": "Archived accounts",
@@ -251,19 +252,16 @@
     },
     "balances": "Balances",
     "activeCaption": "Active accounts with their balance and deposit ceiling",
-    "archivedCaption": "Archived accounts, kept for their history",
-    "emptyAction": "Add an account"
+    "archivedCaption": "Archived accounts, kept for their history"
   },
   "planned": {
     "metaTitle": "Planned items | Demain",
     "title": "Planned items",
     "listHeading": "Current planned items",
-    "addHeading": "New planned item",
+    "addHeading": "Add a planned item",
     "listCaption": "Planned items with their schedule and amount",
     "empty": "No planned item yet. Add a bill or an income that comes back, and it will show here.",
-    "emptyAction": "Add a planned item",
     "noAccount": "Add an account before planning an item.",
-    "noAccountAction": "Add an account",
     "columns": {
       "name": "Name",
       "kind": "Type",
@@ -486,7 +484,7 @@
     },
     "modificationSummary": "{count, plural, =0 {No modification} one {# modification} other {# modifications}}",
     "referenceSummary": "No modification. Always compared first.",
-    "empty": "No scenario yet. Name one above to try a change without touching your plan.",
+    "empty": "No scenario yet. Create one to try a change without touching your plan.",
     "copyName": "{name} (copy)",
     "keepIt": "Keep it",
     "renameLabel": "Rename {name}",
@@ -510,7 +508,6 @@
       "summary": "The constant pace and {count, plural, one {# draft} other {# drafts}}, from {from} to {to}.",
       "chooseFirst": "Choose 1 to 3 drafts and a horizon to see the comparison.",
       "empty": "No draft to compare yet. Create a scenario, then compare it with the constant pace.",
-      "emptyAction": "Simulations",
       "form": {
         "heading": "What to compare",
         "drafts": "Simulations",
@@ -968,7 +965,6 @@
     "accountOption": "{name}, {currency}",
     "show": "Show",
     "noChecking": "No active checking account. Add one to see its daily balance.",
-    "noCheckingAction": "Add an account",
     "grid": {
       "loadingLabel": "Loading the calendar",
       "legend": "Solid dot: real entries. Hollow ring: planned entries. Diamond: below zero.",
@@ -1055,7 +1051,6 @@
     "regionLabel": "Balance assertions, scrollable table",
     "caption": "Balances recorded for {name}, most recent first",
     "submit": "Record balance",
-    "submitPending": "Recording…",
     "form": {
       "date": "Date",
       "dateHint": "End of day.",
@@ -1082,22 +1077,20 @@
     "archivedNote": "This account is archived: its recorded balances are kept as they are and can no longer be replaced or deleted.",
     "allMetaTitle": "Balance assertions of all accounts | Demain",
     "allTitle": "Balance assertions of all accounts",
-    "allIntro": "Every balance recorded for your accounts, archived accounts included. Record a new one below; recording a day that already has one replaces it.",
-    "allEmpty": "No balance recorded yet. Use the form above to record one.",
-    "allEmptyNoAccount": "No balance recorded yet.",
+    "allIntro": "Every balance recorded for your accounts, archived accounts included. Recording a day that already has one replaces it.",
+    "allEmpty": "No balance recorded yet.",
+    "allEmptyNoAccount": "Add an account before recording a balance.",
     "allCaption": "Balances recorded for all accounts, most recent first",
     "accountColumn": "Account",
-    "accountsLink": "To record a balance, add an account first.",
     "chooseAccount": "Choose an account",
-    "summaryLink": "Record the balances of the Summary tab",
-    "emptyAction": "Add a balance"
+    "summaryLink": "Record the balances of the Summary tab"
   },
   "summaryBalances": {
     "metaTitle": "Balances from the Summary | Demain",
     "title": "Record the balances of the Summary tab",
     "intro": "The real account balance of each month of the Summary tab, exported as CSV, becomes a balance check at the last day of the month. The file is read on this server and goes nowhere else. Nothing is written until you confirm the preview.",
     "backToBalances": "Back to balance checks",
-    "noAccount": "No active account yet. Create the account first.",
+    "noAccount": "Add an account before recording its balances.",
     "fileLabel": "Summary tab",
     "fileHint": "CSV file, one only, {size} KB at most. The separator is detected.",
     "accountLabel": "Account that holds these balances",
@@ -1206,7 +1199,7 @@
     "listHeading": "All transactions",
     "empty": "No transactions yet.",
     "addHeading": "New transaction",
-    "needAccountBefore": "Add an account on the <link>accounts page</link> before entering transactions.",
+    "needAccountBefore": "Add an account before entering transactions.",
     "editMetaTitle": "Edit transaction | Demain",
     "editTitle": "Edit {label}",
     "backToTransactions": "Back to transactions",
@@ -1300,8 +1293,7 @@
       "editLabel": "Edit label and category",
       "keypad": "Amount keypad",
       "keypadDecimal": "Decimal separator",
-      "keypadBackspace": "Backspace",
-      "close": "Close"
+      "keypadBackspace": "Backspace"
     },
     "plannedLink": {
       "heading": "Planned item",
@@ -1340,7 +1332,7 @@
     "queueHeading": "To categorize",
     "queueEmpty": "Nothing to categorize: every transaction has a category.",
     "listHeading": "Active categories",
-    "empty": "No category yet. Add your first category below.",
+    "empty": "No category yet. Add your first category.",
     "archivedHeading": "Archived categories ({count})",
     "archivedIntro": "An archived category is kept on the transactions that already have it. Reactivate it to pick it again, and to apply again the rules that point to it.",
     "reactivate": "Reactivate",
@@ -1399,10 +1391,9 @@
     "title": "Categorization rules",
     "intro": "At each import, a transaction takes the category of the first rule that matches its label, from top to bottom. A rule never changes transactions already recorded.",
     "listHeading": "Rules in order",
-    "empty": "No rule yet. Add one below, or tick the rule option when you categorize a transaction.",
+    "empty": "No rule yet. Add one, or tick the rule option when you categorize a transaction.",
     "addHeading": "Add a rule",
     "addSubmit": "Add rule",
-    "addSubmitPending": "Adding…",
     "operator": "Condition",
     "operators": {
       "contains": "Label contains",
@@ -1464,18 +1455,17 @@
       "word": "Word",
       "wordHint": "One word, without spaces, 40 characters at most. Accents and capitals do not matter. Adding a word that already exists changes its type.",
       "type": "Type",
-      "addSubmit": "Save the word",
-      "addSubmitPending": "Saving…"
+      "addSubmit": "Save the word"
     },
     "caption": "Categorization rules, in order",
-    "emptyAction": "Add a rule"
+    "noCategory": "Add a category before creating a rule."
   },
   "synthesis": {
     "metaTitle": "Monthly synthesis | Demain",
     "title": "Monthly synthesis",
     "monthsHeading": "Month by month",
     "unconverted": "Accounts and flows in {currencies} have no exchange rate for their date: they are left out of the figures that need one. Enter a rate on the currencies page.",
-    "empty": "Nothing to show yet. Add an account on the <link>accounts page</link> first.",
+    "empty": "Nothing to show yet. Add an account first.",
     "regionLabel": "Monthly synthesis table",
     "caption": "Net, savings, cumulative figures and end-of-month balances, month by month, in {currency} unless stated.",
     "archivedSuffix": "(archived)",
@@ -1499,13 +1489,11 @@
     "referenceSubmitPending": "Saving…",
     "ratesHeading": "Exchange rates",
     "ratesIntro": "One unit of the base currency is worth the rate in the quote currency. A rate applies from its date until a more recent one is entered, in either direction of the pair. A currency without a rate is left out of the figures that need one, and reported.",
-    "addRateHeading": "Enter a rate",
-    "listHeading": "Recorded rates",
+    "addRateHeading": "Add a rate",
     "empty": "No exchange rate recorded yet.",
     "regionLabel": "Exchange rates, scrollable table",
     "caption": "Recorded exchange rates, by currency pair then date",
     "rateSubmit": "Save rate",
-    "rateSubmitPending": "Saving…",
     "form": {
       "date": "Date of validity",
       "base": "Base currency",
@@ -1535,8 +1523,7 @@
     "ecbEnable": "Enable ECB fetch",
     "ecbDisable": "Disable ECB fetch",
     "ecbFetch": "Fetch the ECB rates now",
-    "ecbFetchPending": "Fetching…",
-    "emptyAction": "Add a rate"
+    "ecbFetchPending": "Fetching…"
   },
   "imports": {
     "metaTitle": "Import | Demain",
@@ -1544,7 +1531,7 @@
     "intro": "Import a CSV or OFX file exported by your bank. The file is read on this server and goes nowhere else. Importing the same file twice adds nothing.",
     "accountLabel": "Account",
     "chooseAccount": "Choose an account",
-    "noAccount": "No active account yet. Add an account before importing.",
+    "noAccount": "Add an account before importing a statement.",
     "fileLabel": "Files",
     "fileHint": "CSV or OFX, 20 MB each at most.",
     "previewSubmit": "Preview",

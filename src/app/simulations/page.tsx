@@ -17,7 +17,7 @@ import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { formatCalendarDate } from "../../i18n/dates";
 import { requireSession } from "../auth/session";
 import { readScenarioRows, type ScenarioRow } from "./data";
-import { NewScenarioForm, ScenarioActions } from "./scenario-controls";
+import { AddScenario, ScenarioActions } from "./scenario-controls";
 import { scenarioPath } from "./scenario-name";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,15 +41,15 @@ export default async function SimulationsPage() {
       <PageHeader
         title={t("title")}
         actions={
-          <PillLink href={SETTINGS_PATH}>
-            <Icon icon={SlidersHorizontal} size={18} />
-            {t("settingsLink")}
-          </PillLink>
+          <>
+            <PillLink href={SETTINGS_PATH}>
+              <Icon icon={SlidersHorizontal} size={18} />
+              {t("settingsLink")}
+            </PillLink>
+            <AddScenario variant="primary" />
+          </>
         }
       />
-      <PageSection id="new-scenario-heading" heading={t("newHeading")} card>
-        <NewScenarioForm />
-      </PageSection>
       <PageSection id="scenarios" heading={t("listHeading")} takesFocus card>
         <Suspense fallback={<ScenarioListLoading />}>
           <ScenarioList />
@@ -173,7 +173,11 @@ async function ScenarioList() {
         hideCaption
         stacks
         after={
-          rows.length === 0 ? <EmptyState icon={ChartLine}>{t("empty")}</EmptyState> : undefined
+          rows.length === 0 ? (
+            <EmptyState icon={ChartLine} action={<AddScenario />}>
+              {t("empty")}
+            </EmptyState>
+          ) : undefined
         }
       >
         <ScenarioHead />

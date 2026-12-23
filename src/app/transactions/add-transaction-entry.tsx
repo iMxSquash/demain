@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
 import { cache } from "react";
 
@@ -13,9 +12,12 @@ import { getLastUsedAccountId, listLabelSuggestions } from "../../ledger/transac
 import { withDatabase } from "../../storage/with-database";
 import { addDays } from "../../components/date-picker-keyboard";
 import { SkeletonFields, SkeletonRegion } from "../../components/skeleton";
+import { createQuietAccountAction } from "../accounts/actions";
+import { NewAccount } from "../accounts/add-account";
 import { requireSession } from "../auth/session";
 import { createQuietCategoryAction } from "../categories/actions";
 import { tagDataRead } from "../data-cache";
+import { AccountFirst } from "./account-first";
 import { createTransactionAction, createTransferAction } from "./actions";
 import { AddTransactionForm } from "./add-transaction-form";
 import { addTransactionDefaults } from "./add-transaction-defaults";
@@ -67,23 +69,23 @@ export function AddTransactionLoading() {
 export async function AddTransactionEntry() {
   const [
     t,
+    accountText,
     timeZone,
     { accounts, categories, labelSuggestions, lastAccountId, defaultPaymentMode },
-  ] = await Promise.all([getTranslations("transactions"), getTimeZone(), readAddTransactionData()]);
+  ] = await Promise.all([
+    getTranslations("transactions"),
+    getTranslations("accounts"),
+    getTimeZone(),
+    readAddTransactionData(),
+  ]);
   const active = accounts.filter((account) => !account.archived);
   const today = todayIn(timeZone, new Date());
 
   if (active.length === 0) {
     return (
-      <p>
-        {t.rich("needAccountBefore", {
-          link: (chunks) => (
-            <Link href="/accounts" className="underline">
-              {chunks}
-            </Link>
-          ),
-        })}
-      </p>
+      <AccountFirst message={t("needAccountBefore")} addLabel={accountText("addHeading")}>
+        <NewAccount action={createQuietAccountAction} />
+      </AccountFirst>
     );
   }
 

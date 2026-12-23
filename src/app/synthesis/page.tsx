@@ -1,7 +1,7 @@
+import { Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -20,6 +20,7 @@ import { listAccounts } from "../../ledger/accounts";
 import { getReferenceCurrency } from "../../ledger/exchange-rates";
 import { getMonthlySynthesis } from "../../ledger/synthesis";
 import { withDatabase } from "../../storage/with-database";
+import { AddAccount } from "../accounts/add-account";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 
@@ -98,14 +99,8 @@ async function Synthesis() {
       ) : null}
 
       {months.length === 0 ? (
-        <EmptyState>
-          {t.rich("empty", {
-            link: (chunks) => (
-              <Link href="/accounts" className="underline">
-                {chunks}
-              </Link>
-            ),
-          })}
+        <EmptyState icon={Wallet} action={<AddAccount />}>
+          {t("empty")}
         </EmptyState>
       ) : (
         <DataTable

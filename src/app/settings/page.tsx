@@ -21,7 +21,6 @@ import { Icon } from "../../components/icon";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
-import { SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { todayIn } from "../../i18n/dates";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { withDatabase } from "../../storage/with-database";
@@ -33,6 +32,7 @@ import { TO_PAY_ROUTE } from "../planned/routes";
 import { LocaleSwitcher } from "../locale/locale-switcher";
 import { ThemeSwitcher } from "../theme/theme-switcher";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
+import { FormLoading } from "../form-loading";
 
 const MORE_LINKS = [
   { href: "/imports", key: "imports", icon: TrayArrowDown },
@@ -97,11 +97,7 @@ async function ToPayCount() {
 }
 
 export default async function SettingsPage() {
-  const [t, tAuth, loading] = await Promise.all([
-    getTranslations("settings"),
-    getTranslations("auth"),
-    getTranslations("loading"),
-  ]);
+  const [t, tAuth] = await Promise.all([getTranslations("settings"), getTranslations("auth")]);
 
   return (
     <Page width="narrow">
@@ -116,13 +112,7 @@ export default async function SettingsPage() {
         <LocaleSwitcher />
       </PageSection>
       <PageSection id="payment-mode-heading" heading={t("defaultPaymentMode")} card>
-        <Suspense
-          fallback={
-            <SkeletonRegion label={loading("form")}>
-              <SkeletonFields count={1} />
-            </SkeletonRegion>
-          }
-        >
+        <Suspense fallback={<FormLoading count={1} />}>
           <DefaultPaymentMode />
         </Suspense>
       </PageSection>

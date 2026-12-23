@@ -13,6 +13,7 @@ import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import { getVocabularyOverview } from "../../ledger/type-vocabulary";
 import { withDatabase } from "../../storage/with-database";
+import { AddDialog } from "../add-dialog";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 import {
@@ -27,14 +28,23 @@ import { Select } from "../../components/select";
 /**
  * The words of a category that give the type of an imported row, with where
  * each one comes from written out: the origin is never carried by color alone.
- * The explanation and the form to add a word do not depend on the data and show
- * at once; the table of words and the removed ones wait for the database.
+ * The explanation and the button to add a word do not depend on the data and
+ * show at once; the table of words and the removed ones wait for the database.
  */
 export async function VocabularySection() {
   const t = await getTranslations("rules.vocabulary");
 
   return (
-    <PageSection id="vocabulary-heading" heading={t("heading")} card>
+    <PageSection
+      id="vocabulary-heading"
+      heading={t("heading")}
+      control={
+        <AddDialog label={t("addHeading")}>
+          <VocabularyForm action={addVocabularyWordAction} />
+        </AddDialog>
+      }
+      card
+    >
       <p className={CARD_INTRO_CLASS}>{t("intro")}</p>
       <ul className={`list-disc pl-6 ${INTRO_CLASS}`}>
         <li>
@@ -51,9 +61,6 @@ export async function VocabularySection() {
       <Suspense fallback={<VocabularyWordsLoading />}>
         <VocabularyWords />
       </Suspense>
-
-      <h3 className="text-body">{t("addHeading")}</h3>
-      <VocabularyForm action={addVocabularyWordAction} />
     </PageSection>
   );
 }

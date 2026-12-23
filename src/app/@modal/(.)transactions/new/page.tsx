@@ -12,7 +12,7 @@ export default async function AddTransactionModal() {
   const t = await getTranslations("transactions");
 
   return (
-    <AddTransactionDialog title={t("addHeading")} closeLabel={t("add.close")}>
+    <AddTransactionDialog title={t("addHeading")}>
       <Suspense fallback={<AddTransactionLoading />}>
         <AddTransactionEntry />
       </Suspense>

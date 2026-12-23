@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
-import { addAccount as createAccount } from "./forms";
+import { addAccount as createAccount, openAddDialog } from "./forms";
 import { whilePressed } from "./layout";
 
 const TARGET_PX = 44;
@@ -24,7 +24,8 @@ test("the Brume actions have their shape, press, focus ring and today mark", asy
   browser,
 }) => {
   await page.goto("/accounts");
-  const addAccount = page.getByRole("button", { name: "Add account" });
+  const dialog = await openAddDialog(page, "Add an account");
+  const addAccount = dialog.getByRole("button", { name: "Add account" });
 
   await test.step("a primary button is a 44 px pill", async () => {
     await expect(addAccount).toHaveCSS("height", `${TARGET_PX}px`);
@@ -45,11 +46,14 @@ test("the Brume actions have their shape, press, focus ring and today mark", asy
   });
 
   await test.step("the keyboard focus of a button is a 2 px ring, 2 px away", async () => {
-    await page.getByRole("combobox", { name: /^Overflow account/ }).focus();
+    await dialog.getByRole("combobox", { name: /^Overflow account/ }).focus();
     await page.keyboard.press("Tab");
     await expect(addAccount).toBeFocused();
     await expectFocusRing(addAccount);
   });
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 
   // An account, so that the add flow shows its chips.
   await createAccount(page, { name: "Actions account", openingDate: "2026-01-01" });

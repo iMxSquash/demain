@@ -1,9 +1,7 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Warning } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { buttonClass } from "./button-class";
 import { SURFACE_CARD_CLASS } from "./card-class";
 import styles from "./data-table.module.css";
 import { Icon } from "./icon";
@@ -138,8 +136,8 @@ interface EmptyStateProps {
   children: ReactNode;
   /** The icon of the page, in a circle above the text. */
   icon?: PhosphorIcon;
-  /** The one secondary action. Absent when there is nothing to do about it. */
-  action?: { href: string; label: string };
+  /** The one secondary action, which adds what is missing. Absent when there is nothing to add. */
+  action?: ReactNode;
 }
 
 /** Nothing to show (DESIGN section 25, "Empty state"): no fill of its own, it sits in a card. */
@@ -152,11 +150,7 @@ export function EmptyState({ children, icon, action }: EmptyStateProps) {
         </span>
       )}
       <p className="max-w-[36ch]">{children}</p>
-      {action === undefined ? null : (
-        <Link href={action.href} className={buttonClass("secondary")}>
-          {action.label}
-        </Link>
-      )}
+      {action}
     </div>
   );
 }

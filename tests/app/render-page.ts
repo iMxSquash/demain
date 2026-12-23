@@ -9,8 +9,14 @@ import {
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { AccountForm } from "../../src/app/accounts/account-form";
+import { AddDialog } from "../../src/app/add-dialog";
+import { PlannedItemForm } from "../../src/app/planned/planned-item-form";
 import { Amount } from "../../src/components/amount";
 import { loadMessages } from "../../src/i18n/message-files";
+
+// The empty state of any page can hold them, in its closed dialog.
+const ADD_FORMS = [AccountForm, PlannedItemForm];
 
 type AnyComponent = (props: Record<string, unknown>) => ReactNode | Promise<ReactNode>;
 
@@ -43,7 +49,13 @@ export async function renderPage(
   clientComponents: readonly unknown[] = [],
   locale: "en" | "fr" = "en",
 ): Promise<string> {
-  const resolved = await resolve(page, [Link, Amount, ...clientComponents]);
+  const resolved = await resolve(page, [
+    Link,
+    Amount,
+    AddDialog,
+    ...ADD_FORMS,
+    ...clientComponents,
+  ]);
   return renderToStaticMarkup(
     createElement(
       NextIntlClientProvider,
@@ -53,4 +65,16 @@ export async function renderPage(
       resolved,
     ),
   );
+}
+
+/** The label of each control that has a name, read through the `for` of the label. */
+export function labelsByName(html: string): Record<string, string> {
+  const names = new Map<string, string>();
+  for (const [tag] of html.matchAll(/<(?:input|select|textarea)[^>]*>/g)) {
+    const id = / id="([^"]+)"/.exec(tag)?.[1];
+    const name = / name="([^"]+)"/.exec(tag)?.[1];
+    if (id !== undefined && name !== undefined) names.set(id, name);
+  }
+  const labelled = [...html.matchAll(/<label[^>]*for="([^"]+)"[^>]*>([^<]*)/g)];
+  return Object.fromEntries(labelled.map(([, id, text]) => [names.get(id!) ?? id, text]));
 }

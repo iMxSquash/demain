@@ -10,6 +10,7 @@ import {
   chooseOption,
   deletePlannedItem,
   deleteTransaction,
+  openAddDialog,
   openSettled,
   setDate,
   typeInto,
@@ -39,7 +40,6 @@ const MINUS = "\u2212";
 
 const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const listSection = (page: Page) => region(page, "Current planned items");
-const createSection = (page: Page) => region(page, "New planned item");
 const listRow = (page: Page, name: string) =>
   listSection(page).getByRole("row").filter({ hasText: name });
 const toast = (page: Page, text: string) => page.getByRole("status").getByText(text);
@@ -111,7 +111,7 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
 
     await test.step("keyboard: creates a monthly expense shown in the list with its signed amount", async () => {
       await page.goto("/planned");
-      const form = createSection(page);
+      const form = await openAddDialog(page, "Add a planned item", { byKeyboard: true });
       await typeInto(form.getByRole("textbox", { name: "Name" }), rent);
       await chooseOption(form, "accountId", `${main} (EUR)`);
       await setDate(form, "startDate", "2025-01-05");
@@ -121,6 +121,7 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
       await form.getByRole("button", { name: "Add planned expense" }).focus();
       await page.keyboard.press("Enter");
 
+      await expect(form).toBeHidden();
       await expect(toast(page, "Planned item created.")).toBeVisible();
       const row = listRow(page, rent);
       await expect(row).toBeVisible();
@@ -131,7 +132,7 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
     });
 
     await test.step("a refused form keeps every choice, links the error to its field and focuses it", async () => {
-      const form = createSection(page);
+      const form = await openAddDialog(page, "Add a planned item");
       await typeInto(form.getByRole("textbox", { name: "Name" }), `Refused ${tag}`);
       await chooseOption(form, "accountId", `${reserve} (EUR)`);
       await setDate(form, "startDate", "2025-01-05");
@@ -143,6 +144,7 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
       await typeInto(amount, "0");
       await page.keyboard.press("Enter");
 
+      await expect(form).toBeVisible();
       await expect(form.getByRole("alert")).toHaveCount(1);
       await expect(amount).toBeFocused();
       await expect(amount).toHaveAttribute("aria-invalid", "true");
@@ -155,11 +157,12 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
         form.getByRole("combobox", { name: "If the date falls on a weekend" }),
       ).toHaveText("Previous business day");
       await expect(form.getByRole("radio", { name: "Rolling average" })).toBeChecked();
-      await page.reload();
+      await page.keyboard.press("Escape");
+      await expect(form).toBeHidden();
     });
 
     await test.step("keyboard: creates a provision with the provision checkbox", async () => {
-      const form = createSection(page);
+      const form = await openAddDialog(page, "Add a planned item", { byKeyboard: true });
       await typeInto(form.getByRole("textbox", { name: "Name" }), groceries);
       await chooseOption(form, "accountId", `${main} (EUR)`);
       await setDate(form, "startDate", "2025-01-01");
@@ -176,6 +179,7 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
       await form.getByRole("button", { name: "Add planned expense" }).focus();
       await page.keyboard.press("Enter");
 
+      await expect(form).toBeHidden();
       await expect(listRow(page, groceries)).toBeVisible();
       groceriesEditPath = await openEditByKeyboard(page, groceries);
       await expect(region(page, "Summary")).toContainText(
@@ -291,26 +295,35 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
 
     await test.step("signs and amount styling: + for income, minus for expense, no sign for transfer, all in [data-amount] and uncoloured", async () => {
       await page.goto("/planned");
-      const form = createSection(page);
-      await typeInto(form.getByRole("textbox", { name: "Name" }), salary);
-      await form.getByRole("group", { name: "Type" }).getByText("In", { exact: true }).click();
-      await chooseOption(form, "accountId", `${main} (EUR)`);
-      await setDate(form, "startDate", "2025-01-25");
-      await chooseOption(form, "repetition", "Monthly on a given day");
-      await typeInto(form.getByRole("textbox", { name: "Day of the month" }), "25");
-      await typeInto(form.getByRole("textbox", { name: "Amount", exact: true }), "2450");
-      await form.getByRole("button", { name: "Add planned income" }).click();
+      const incomeDialog = await openAddDialog(page, "Add a planned item");
+      await typeInto(incomeDialog.getByRole("textbox", { name: "Name" }), salary);
+      await incomeDialog
+        .getByRole("group", { name: "Type" })
+        .getByText("In", { exact: true })
+        .click();
+      await chooseOption(incomeDialog, "accountId", `${main} (EUR)`);
+      await setDate(incomeDialog, "startDate", "2025-01-25");
+      await chooseOption(incomeDialog, "repetition", "Monthly on a given day");
+      await typeInto(incomeDialog.getByRole("textbox", { name: "Day of the month" }), "25");
+      await typeInto(incomeDialog.getByRole("textbox", { name: "Amount", exact: true }), "2450");
+      await incomeDialog.getByRole("button", { name: "Add planned income" }).click();
+      await expect(incomeDialog).toBeHidden();
       await expect(listRow(page, salary)).toBeVisible();
 
-      await typeInto(form.getByRole("textbox", { name: "Name" }), saving);
-      await form.getByRole("group", { name: "Type" }).getByText("Move", { exact: true }).click();
-      await chooseOption(form, "accountId", `${main} (EUR)`);
-      await chooseOption(form, "destinationAccountId", `${reserve} (EUR)`);
-      await setDate(form, "startDate", "2025-01-10");
-      await chooseOption(form, "repetition", "Monthly on a given day");
-      await typeInto(form.getByRole("textbox", { name: "Day of the month" }), "10");
-      await typeInto(form.getByRole("textbox", { name: "Amount", exact: true }), "300");
-      await form.getByRole("button", { name: "Add planned transfer" }).click();
+      const transferDialog = await openAddDialog(page, "Add a planned item");
+      await typeInto(transferDialog.getByRole("textbox", { name: "Name" }), saving);
+      await transferDialog
+        .getByRole("group", { name: "Type" })
+        .getByText("Move", { exact: true })
+        .click();
+      await chooseOption(transferDialog, "accountId", `${main} (EUR)`);
+      await chooseOption(transferDialog, "destinationAccountId", `${reserve} (EUR)`);
+      await setDate(transferDialog, "startDate", "2025-01-10");
+      await chooseOption(transferDialog, "repetition", "Monthly on a given day");
+      await typeInto(transferDialog.getByRole("textbox", { name: "Day of the month" }), "10");
+      await typeInto(transferDialog.getByRole("textbox", { name: "Amount", exact: true }), "300");
+      await transferDialog.getByRole("button", { name: "Add planned transfer" }).click();
+      await expect(transferDialog).toBeHidden();
       await expect(listRow(page, saving)).toBeVisible();
 
       await expect(listRow(page, rent).locator("[data-amount]")).toHaveText(`${MINUS}€650.00`);
@@ -336,7 +349,8 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await nestedCards(page), "/planned").toEqual([]);
 
-      const createForm = createSection(page).locator("form");
+      const dialog = await openAddDialog(page, "Add a planned item");
+      const createForm = dialog.locator("form");
       await expect(createForm.getByRole("heading")).toHaveCount(0);
       const innerBoxes = await createForm.evaluate((form) =>
         [...form.querySelectorAll<HTMLElement>("section, fieldset, details, div:not(.segmented)")]
@@ -354,6 +368,8 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
           .map((node) => `${node.tagName.toLowerCase()}.${node.className}`),
       );
       expect(innerBoxes, "inner boxes in create form").toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
 
       await page.goto(rentEditPath);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -398,7 +414,7 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
 
             const cards =
               path === "/planned"
-                ? [listSection(page), createSection(page)]
+                ? [listSection(page)]
                 : [region(page, "Summary"), region(page, "Versions")];
             for (const card of cards) {
               expect
@@ -448,34 +464,6 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
               atLeast((await requireBox(dataRow)).height, 56, `${label}: table row height`);
             }
 
-            const fields =
-              path === "/planned"
-                ? [
-                    createSection(page).getByRole("textbox", { name: "Name" }),
-                    createSection(page).getByRole("combobox", { name: "Account" }),
-                    createSection(page).getByRole("button", { name: /^First date/ }),
-                    createSection(page).getByRole("textbox", { name: "Amount", exact: true }),
-                  ]
-                : [
-                    region(page, "Change from a date").getByRole("button", {
-                      name: /^Effective from/,
-                    }),
-                    region(page, "Change from a date").getByRole("textbox", {
-                      name: "Amount",
-                      exact: true,
-                    }),
-                    region(page, "Details").getByRole("textbox", { name: "Name" }),
-                  ];
-            for (const field of fields) {
-              near((await requireBox(field)).height, 48, `${label}: field height`);
-              expect
-                .soft(
-                  await stylesOf(field, ["border-top-left-radius", "background-color"]),
-                  `${label}: field style`,
-                )
-                .toEqual(["16px", control]);
-            }
-
             if (path === "/planned") {
               const editAction = listRow(page, rent).getByRole("link", {
                 name: `Edit ${rent}`,
@@ -484,11 +472,52 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
               const editBox = await requireBox(editAction);
               atLeast(editBox.width, 44, `${label}: edit action width`);
               atLeast(editBox.height, 44, `${label}: edit action height`);
-              const submit = createSection(page).getByRole("button", {
-                name: "Add planned expense",
-              });
+              const addTrigger = page
+                .getByRole("button", { name: "Add a planned item", exact: true })
+                .first();
+              near((await requireBox(addTrigger)).height, 44, `${label}: add button height`);
+
+              const dialog = await openAddDialog(page, "Add a planned item");
+              await expectNoHorizontalScroll(page, width);
+              const fields = [
+                dialog.getByRole("textbox", { name: "Name" }),
+                dialog.getByRole("combobox", { name: "Account" }),
+                dialog.getByRole("button", { name: /^First date/ }),
+                dialog.getByRole("textbox", { name: "Amount", exact: true }),
+              ];
+              for (const field of fields) {
+                near((await requireBox(field)).height, 48, `${label}: field height`);
+                expect
+                  .soft(
+                    await stylesOf(field, ["border-top-left-radius", "background-color"]),
+                    `${label}: field style`,
+                  )
+                  .toEqual(["16px", control]);
+              }
+              const submit = dialog.getByRole("button", { name: "Add planned expense" });
               near((await requireBox(submit)).height, 44, `${label}: submit button height`);
+              await page.keyboard.press("Escape");
+              await expect(dialog).toBeHidden();
             } else {
+              const fields = [
+                region(page, "Change from a date").getByRole("button", {
+                  name: /^Effective from/,
+                }),
+                region(page, "Change from a date").getByRole("textbox", {
+                  name: "Amount",
+                  exact: true,
+                }),
+                region(page, "Details").getByRole("textbox", { name: "Name" }),
+              ];
+              for (const field of fields) {
+                near((await requireBox(field)).height, 48, `${label}: field height`);
+                expect
+                  .soft(
+                    await stylesOf(field, ["border-top-left-radius", "background-color"]),
+                    `${label}: field style`,
+                  )
+                  .toEqual(["16px", control]);
+              }
               const back = page.getByRole("link", { name: "Back to planned items" });
               atLeast((await requireBox(back)).height, 44, `${label}: back link height`);
               const buttons = [
@@ -562,33 +591,35 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/planned");
       const edit = listRow(page, rent).getByRole("link", { name: `Edit ${rent}`, exact: true });
-      const submit = createSection(page).getByRole("button", { name: "Add planned expense" });
-      const read = async () => {
-        const tip = await edit.evaluate(
-          (node) => getComputedStyle(node, "::before").transitionDuration,
-        );
-        const segmented = await createSection(page)
+      const readTip = () =>
+        edit.evaluate((node) => getComputedStyle(node, "::before").transitionDuration);
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      expect(await readTip()).not.toMatch(NO_DURATION);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      expect(await readTip()).toMatch(NO_DURATION);
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const dialog = await openAddDialog(page, "Add a planned item");
+      const submit = dialog.getByRole("button", { name: "Add planned expense" });
+      const readSegmented = () =>
+        dialog
           .locator(".segmented")
           .first()
           .evaluate((node) => getComputedStyle(node, "::before").transitionDuration);
-        return { tip, segmented };
-      };
 
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      const moving = await read();
-      expect(moving.tip).not.toMatch(NO_DURATION);
-      expect(moving.segmented).not.toMatch(NO_DURATION);
+      expect(await readSegmented()).not.toMatch(NO_DURATION);
       await whilePressed(page, submit, () => expect(submit).toHaveCSS("transform", PRESSED));
 
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const still = await read();
-      expect(still.tip).toMatch(NO_DURATION);
-      expect(still.segmented).toMatch(NO_DURATION);
+      expect(await readSegmented()).toMatch(NO_DURATION);
       await whilePressed(page, submit, () => expect(submit).toHaveCSS("transform", "none"));
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
       await page.emulateMedia({ reducedMotion: "no-preference" });
     });
 
-    await test.step("axe: no serious accessibility violation on both pages, in both themes, at 375 and 1440, and with the cancel dialog open", async () => {
+    await test.step("axe: no serious accessibility violation on both pages, in both themes, at 375 and 1440, and with add and cancel dialogs open", async () => {
       for (const scheme of SCHEMES) {
         // No page fade: axe blends the colours of a page that is still fading in.
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
@@ -597,6 +628,13 @@ test("planned items: journeys, zones, Brume measures, tab order, amounts, Hide a
           await page.goto("/planned");
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           expect(await seriousViolations(page), `${scheme} /planned ${width}`).toEqual([]);
+
+          const addDialog = await openAddDialog(page, "Add a planned item");
+          expect(await seriousViolations(page), `${scheme} /planned add dialog ${width}`).toEqual(
+            [],
+          );
+          await page.keyboard.press("Escape");
+          await expect(addDialog).toBeHidden();
 
           await page.goto(rentEditPath);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -78,7 +78,7 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
     "src/app/password-input.tsx",
     "src/components/icon-button.tsx",
     "src/app/theme/theme-toggle.tsx",
-    "src/app/transactions/add-transaction-dialog.tsx",
+    "src/app/modal.tsx",
   ];
 
   function sourcesWithButtons(dir: string): string[] {

@@ -396,8 +396,8 @@ Open `components.html` next to this section: every state below is drawn there in
   - title in `text-title`, actions on the right: Cancel (secondary, focused first), then the confirming action;
   - Escape closes it.
 
-  This is `ConfirmActionButton` restyled.
-- **Not a dialog:** work that needs more room than 420 px is a page of its own, never a wide dialog. The review of an imported file becomes a page (owner, 12 Nov 2026), reached from the import and left by its own Cancel and Import actions.
+  This is `ConfirmActionButton` restyled. Under Brume, confirmation dialogs keep the 420 px limit, while add forms use the wider Add dialog of [section 25](#25-brume-components-and-inner-pages) ("Add dialog") and the add-transaction flow uses the intercepted-route dialog of [section 27](#27-brume-transactions-categories-and-the-add-transaction-flow).
+- **Not a dialog:** heavier workflows that need a full workspace stay pages of their own, not wide dialogs: edit pages and the review of an imported file (owner, 12 Nov 2026), reached from the import and left by its own Cancel and Import actions.
 
 ### Data display
 
@@ -739,7 +739,7 @@ The screens that manage planned items (DOMAIN, "Planned item and versions"): the
 - **Ended and cancelled:** the same disclosure, with the same rows and the words "Ended" or "Cancelled" in place of the next date.
 
 **Empty state**
-- The inner-surface block of section 8, centred, padding 32 x 16: "No planned item yet. Add a bill or an income that comes back, and the calendar will show it ahead." and one secondary action, "Add planned item". The header keeps its primary button.
+- The inner-surface block of section 8, centred, padding 32 x 16: "No planned item yet. Add a bill or an income that comes back, and the calendar will show it ahead." and one secondary action, "Add planned item". Under Brume ([section 25](#25-brume-components-and-inner-pages), "Add dialog" and "Empty state"), the action opens the Add dialog; when no active account exists, the empty state asks for an account first and the header hides its button until an account exists.
 
 ### The create form
 
@@ -830,7 +830,7 @@ A column of cards at most 720 px wide, 16 px apart, padding 24 (16 on a phone). 
 - **Keyboard:** reading order is top to bottom, left to right; each Select and date picker follows section 9; the disclosures, the segments, the chips and the checkbox are native inputs; the focus returns to the button that opened a dialog.
 - **Nothing by colour alone:** the sign, the word of a pill, "Error:", "Warning:", and the icon of each type.
 
-**As built** (#327, 22 Dec 2026): `/planned` and `/planned/[id]/edit` use the template and components of [section 25](#25-brume-components-and-inner-pages), which wins over the frame, measures and colours above. Both pages take the default width (960 px), since each holds a table. The list keeps the columns Name, Type, Schedule, Account, Amount and Actions in a `DataTable` that stacks under 560 px, in place of the phone list row; the edit link is a round row action. The create form sits under the list, in one card without group titles. `PlannedAmount` writes every amount: uncoloured, + or − for a direction, no sign for a transfer. "In effect" and "Upcoming" are neutral pills, "Cancelled" is muted. The edit page has one primary button, "Save the change"; the other saves, Cancel and Delete are secondary. Field ids come from `useId`, since a page left behind stays in the document.
+**As built** (#327, 22 Dec 2026): `/planned` and `/planned/[id]/edit` use the template and components of [section 25](#25-brume-components-and-inner-pages), which wins over the frame, measures and colours above. Both pages take the default width (960 px), since each holds a table. The list keeps the columns Name, Type, Schedule, Account, Amount and Actions in a `DataTable` that stacks under 560 px, in place of the phone list row; the edit link is a round row action. The create form opens in an Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog") from the title row or the empty state, without group titles; when no active account exists, the empty state offers "Add an account" first. `PlannedAmount` writes every amount: uncoloured, + or − for a direction, no sign for a transfer. "In effect" and "Upcoming" are neutral pills, "Cancelled" is muted. The edit page has one primary button, "Save the change"; the other saves, Cancel and Delete are secondary. Field ids come from `useId`, since a page left behind stays in the document.
 
 ## 18. Calendar
 
@@ -1165,7 +1165,7 @@ The references use one synthetic today, **29 Nov 2026**, so that every "after to
 
 **Wide (container of 640 px and more)**
 - **Header:** `h1` "Simulations" on the left and the link "Estimation settings" (a link button of 44 px) on the right, 24 px above the first card.
-- **New scenario** (card, padding 24): one field "Name of the new scenario", hint "1 to 80 characters. For example Buy a car.", and the primary "Create scenario" (44 px) on the same row, aligned on the bottom of the field (a grid of `1fr auto`, 16 px apart). It is the one primary of the page. Creating opens the new draft.
+- **New scenario** (under Brume, [section 25](#25-brume-components-and-inner-pages), "Add dialog"): "New scenario" is the primary button in the title row and opens an Add dialog holding the name field ("Name of the new scenario", hint "1 to 80 characters. For example Buy a car.") and "Create scenario"; the inline card of the earlier mockup is gone. Creating opens the new draft.
 - **Scenarios** (card, padding 24): a table of section 8, 48 px rows, caption visually hidden ("Simulations"). Columns: Name, Status, Modifications (right-aligned, tabular), Actions (right-aligned).
   - **Name:** a link in ink, 44 px tall, as in section 17. It is the "Open" action: the row itself is not a target, and a second "Open" button would be a second tab stop to the same place.
   - **Status, in words, in a neutral pill:** "Reference", "Draft", "Validated on 12 Nov 2026".
@@ -1178,12 +1178,11 @@ The references use one synthetic today, **29 Nov 2026**, so that every "after to
 - **Delete** opens the native dialog: title "Delete Buy a car?", one sentence, "Keep it" (focused first) and the red "Delete". For a draft: "The scenario and its 3 modifications are deleted. Nothing real changes." For a validated scenario: "The scenario and its 4 modifications are deleted. The 3 planned items it created stay, without a link to the scenario." (D14). The dismiss button never says "Cancel", as in section 17.
 
 **Phone (under 640 px)**
-- **Header:** `h1`, then the link "Estimation settings" under it, 8 px apart.
-- **New scenario:** the field and the button stacked, the button full width.
+- **Header:** `h1`, then the link "Estimation settings" and the primary "New scenario" button under it.
 - **Scenarios:** a list of rows with hairlines, padding 12 0. Line 1: the name link (medium). Line 2: the status pill and, in 13 px `text-muted`, "3 modifications" (the pill has its own line because "Validated on 12 Nov 2026" next to a long name would wrap inside the pill). Line 3: "Compare" on a draft, then the icon buttons of the wide list, in the same order as the wide table, wrapping. A row is not one link, unlike section 17, because it holds its actions. The reference row has no line 3, and line 2 says "No modification. Always compared first."
 
 **Empty state**
-- The reference row stays (the constant pace is always there), and an inner-surface block of section 8 follows it inside the card, 16 px below: "No scenario yet. Name one above to try a change without touching your plan." No action in the block: the form is already on the page.
+- The reference row stays (the constant pace is always there), and an empty state follows it inside the card: "No scenario yet. Create one to try a change without touching your plan." with the secondary "New scenario" button opening the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog").
 
 ### Estimation settings
 
@@ -1385,7 +1384,7 @@ A card (`h2` "What to compare"), a GET form, two columns from 640 px of containe
 - **Savings at** (date picker field): hint "A date in the horizon, from 29 Nov 2026 to 30 Nov 2028. Empty means its last day." Bounded by the range. A date left outside a new horizon is refused, never moved (DOMAIN, #220): the field shows "Error: choose a date from 29 Nov 2026 to 31 Mar 2027, inside the horizon." and the comparison is not drawn until it is fixed.
 - **Update comparison** (secondary, 44 px), under both columns, left-aligned (full width on a phone). Changes apply on this button only, with or without JavaScript (proposed): one evaluation per decision, and ticking a box never redraws four charts under the reader's eyes.
 
-**States.** A rate missing for a currency (`missingRates`) is a notice above the cards: "Problem: no rate from USD to EUR is known, so US account is left out of every total, curve and cost." Without any draft, the page shows the inner-surface block of section 8: "No draft to compare yet. Create a scenario, then compare it with the constant pace." with a secondary link "Simulations". While it loads, each chart keeps its full size and each table its rows (section 11).
+**States.** A rate missing for a currency (`missingRates`) is a notice above the cards: "Problem: no rate from USD to EUR is known, so US account is left out of every total, curve and cost." Without any draft, the page shows an empty state with `ChartLine`, "No draft to compare yet. Create a scenario, then compare it with the constant pace." and the secondary "New scenario" button opening the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog"). While it loads, each chart keeps its full size and each table its rows (section 11).
 
 ### Diagram 1, month-end balances
 
@@ -1916,7 +1915,7 @@ Listed in section 21 and in the open questions of `docs/ROADMAP.md`. Each open p
 
 **Accessibility.** One h1, an h2 per block, `header`, `nav` and `main`, a skip link, `aria-pressed` on the two toggles, a name on every icon button, the chart label and table of section 22. A meter is `role="img"` with its words ("Ceiling 37 % full", "Full"); the words are also written next to it. The two-tone sentence has no accessible name of its own: a paragraph cannot be named, and its visible words read well.
 
-**As built** (#316, 15 Dec 2026): `src/app/page.tsx` and `src/app/home/`. Each block reads its own cached figures behind its own `Suspense`, so the titles paint first. `splitAmount` (`src/domain/money.ts`) cuts the balance into its whole and minor parts from `Intl.NumberFormat.formatToParts`. The h2 share the `section-title` utility with the Home variant of the month-end chart. The currencies without a rate are named under the month-end sentence (rate of today) and under the month figures (rate of the date of each flow), only when there are any: the two lists can differ, so they are not merged. An amount never wraps and is never cut: from 12 characters the balance goes down to 5.5 % of the width (10 % under 761 px), which also keeps its last figures out of the mist, and the four month figures share one fluid size, 40 px at most, smaller when one of them is that long. Without an open account, the list gives way to one sentence and a link to `/accounts`. Overview reuses these blocks with the `overview` variant (section 24).
+**As built** (#316, 15 Dec 2026): `src/app/page.tsx` and `src/app/home/`. Each block reads its own cached figures behind its own `Suspense`, so the titles paint first. `splitAmount` (`src/domain/money.ts`) cuts the balance into its whole and minor parts from `Intl.NumberFormat.formatToParts`. The h2 share the `section-title` utility with the Home variant of the month-end chart. The currencies without a rate are named under the month-end sentence (rate of today) and under the month figures (rate of the date of each flow), only when there are any: the two lists can differ, so they are not merged. An amount never wraps and is never cut: from 12 characters the balance goes down to 5.5 % of the width (10 % under 761 px), which also keeps its last figures out of the mist, and the four month figures share one fluid size, 40 px at most, smaller when one of them is that long. Without an open account, the list gives way to one sentence and the secondary "Add an account" button opening the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog"). When upcoming items are empty and at least one open account exists, the upcoming list offers the secondary "Add a planned item" button; without an account it shows text only, since the accounts list already asks for one. Overview reuses these blocks with the `overview` variant (section 24).
 
 ## 24. Overview (`/dashboard`)
 
@@ -1959,7 +1958,7 @@ From 851 to 1100 px: 24 px edges, spans of 7 and 5, 7 and 5, then 6 and 6; the b
 
 **Accessibility.** As Home: one h1, an h2 per card and an h3 for the breakdown, `aria-current="page"` on the Overview item, a name on every round link, the chart label and table, no information by colour alone (every category is named, every share written).
 
-**As built** (#317, 17 Dec 2026): `src/app/dashboard/`, on the blocks of `src/app/home/`. `src/app/home/variant.ts` gives each block the stylesheet of its page: both define the same sized classes. The balance card has an h2 "Balance" for screen readers only: the mockup starts on the Today marker and shows no title. Upcoming shows five rows, then how many are left until the month end, in words and without a link. The bar takes its widths from the amounts, not from the rounded shares, and its 2 px gaps are lines of the `surface` colour over the boundaries, because the content security policy refuses a style attribute. "To categorize" follows the rule of the queue: a transfer has no category and never waits for one. The mist fades to the left and the bottom through a mask, and takes the medium opacity from 761 to 1100 px and under 361 px: without it, the cents, the lowest point and the first shortcut fell under the AA contrast in dark. The closed "See the values" (#301 answer 4), which the mockup does not have, keeps its 48 px target but takes 20 px of the card padding: the bottom of row 2 is at 809 px with three accounts at 1440 x 900, 839 px when the chart names a currency without a rate. Its amounts stay uncoloured (#301 answer 7) and the page has no entrance fade (answer 5).
+**As built** (#317, 17 Dec 2026): `src/app/dashboard/`, on the blocks of `src/app/home/`. `src/app/home/variant.ts` gives each block the stylesheet of its page: both define the same sized classes. The balance card has an h2 "Balance" for screen readers only: the mockup starts on the Today marker and shows no title. Upcoming shows five rows, then how many are left until the month end, in words and without a link. The bar takes its widths from the amounts, not from the rounded shares, and its 2 px gaps are lines of the `surface` colour over the boundaries, because the content security policy refuses a style attribute. "To categorize" follows the rule of the queue: a transfer has no category and never waits for one. The mist fades to the left and the bottom through a mask, and takes the medium opacity from 761 to 1100 px and under 361 px: without it, the cents, the lowest point and the first shortcut fell under the AA contrast in dark. The closed "See the values" (#301 answer 4), which the mockup does not have, keeps its 48 px target but takes 20 px of the card padding: the bottom of row 2 is at 809 px with three accounts at 1440 x 900, 839 px when the chart names a currency without a rate. Its amounts stay uncoloured (#301 answer 7) and the page has no entrance fade (answer 5). Empty lists follow [section 25](#25-brume-components-and-inner-pages): Accounts offers "Add an account", Upcoming offers "Add a planned item" when an account exists, and Recent transactions offers "Add a transaction" (opening `/transactions/new`) when an account exists; without an account, only Accounts shows an add button.
 
 ## 25. Brume: components and inner pages
 
@@ -2038,7 +2037,7 @@ Home and Overview keep their own sizes (section 22, "Typography").
 
 ### Radii
 
-`radius-control` 16 px for fields, lists, pickers, notices, toasts and tiles. A full pill for buttons, chips, segments and tags. A circle for round buttons and icon chips. `radius-big` 28 px for cards and dialogs (24 px under 761 px). A checkbox 6 px, a list option 10 px.
+`radius-control` 16 px for fields, lists, pickers, notices, toasts and tiles. A full pill for buttons, chips, segments and tags. A circle for round buttons and icon chips. `radius-big` 28 px for cards and dialogs (24 px under 761 px; an Add dialog becomes a full-screen sheet with no radius under 761 px). A checkbox 6 px, a list option 10 px.
 
 ### Components
 
@@ -2065,8 +2064,17 @@ Every state below is drawn on `b-components.html`; forced states carry an `is-ho
 - **Field error.** 13 px `negative`, `WarningCircle` 16 px, under the field.
 - **Toasts.** `surface-float`, `border-glass` border, radius 16 px, 420 px at most, padding 8 8 8 16 px. A 20 px icon with no disc: `CheckCircle` in `text`, `WarningCircle` in `negative`; "Succès." or "Erreur." at 500; a plain 44 px close button. The region sits 92 px above the bottom (capsule 24 + 56 + 12; 16 + 64 + 12 under 761 px). In: fade and 8 px rise, 200 ms; out: fade, 140 ms. The region is `aria-live="polite"`: a success toast is announced from it and leaves after 8 s (the timer pauses on hover and focus and starts again after); an error toast has `role="alert"` and stays.
 - **Confirmation dialog.** A native `<dialog>`, its title naming the item, solid `surface`, radius 28 px, padding 28 px, 420 px at most, over `backdrop`. Title in `title`, text in `text-muted`, actions at the right: Cancel (focused first), then the destructive action. In: fade and 8 px rise, 200 ms. Escape closes it and focus returns to its opener.
+- **Add dialog.** One shared client component (`AddDialog`, `src/app/add-dialog.tsx`) combining the trigger button (`Plus` icon, `aria-haspopup="dialog"`) and the form variant of the native `<dialog>` (`Modal` with `isForm`, `src/app/modal.tsx`). An add form is never displayed inline on a list page, nor further down the page.
+  - **Box:** solid `surface` over `backdrop`, radius 28 px, at most 696 px wide (`max-w-174`, wide enough for a 640 px two-column form plus 28 px side padding) and `calc(100dvh - 2rem)` tall, scrolling inside (`overscroll-contain`). Under 761 px it becomes a full-screen sheet (`h-full w-full`, no radius, 16 px side padding).
+  - **Header and body:** a sticky `surface` header holding the title in `title` (the same words as the button) and a plain 44 px close button (`X`, `DialogCloseButton`, tooltip "Close" placed below its right edge so it stays inside the scrolling dialog), then the form (`px-7 pt-1 pb-7`, `px-4 pb-6` under 761 px). The form is mounted only while the dialog is open, so each opening starts afresh and no hidden Motion state stays in the document.
+  - **Placement:** `primary` in the title row of a page (`/accounts`, `/accounts/[id]/balances`, `/balances`, `/categories`, `/planned`, `/rules`, `/simulations`), and `secondary` in a card heading (`PageSection` `control`, on `/currencies` and in the vocabulary section of `/rules`) or in an empty state.
+  - **Saving, errors and focus:** on open, focus moves to the first visible field of the form (`focusFirstField`), skipping the close button and hidden native fallbacks behind custom pickers. A successful server action closes the dialog (`useSavedAction`, which closes on a `null` result; creating a scenario navigates directly to the new draft). Field errors and general errors (`FormFooter`) stay in the dialog and keep it open. On close (close button, Escape or save), the native dialog returns focus to the button that opened it; when saving replaces an empty state and removes that button, focus moves to `#content` (`focusContentIfLost`, `preventScroll: true`) instead of falling back to `document.body`.
+  - **Motion:** same 200 ms fade and 8 px rise on enter, 140 ms fade on exit, instant under `prefers-reduced-motion: reduce`.
+  - **Exceptions:** adding a transaction stays the intercepted route `/transactions/new` ([section 27](#27-brume-transactions-categories-and-the-add-transaction-flow)); without an active account, that dialog replaces its empty state in place with the account form (`AccountFirst`), then switches to the transaction form once the account is saved, with no dialog over a dialog. Editing forms keep their own pages. The nested "New category" dialog inside the add-transaction flow is unchanged. Adding a modification to a scenario keeps its menu and its pages ([section 29](#29-brume-simulations-and-comparison)).
 - **Disclosure.** A native `<details>` between two `divider` rules, a 48 px summary in 15 px, `CaretDown` 20 px turning 180 degrees in 200 ms; the content fades in, 200 ms.
-- **Empty state.** Inside the card, no fill of its own: a 48 px circle bordered `border-glass` with the page icon, 15 px `text-muted` at 36 characters a line at most, one secondary action.
+- **Empty state.** Inside the card, no fill of its own: a 48 px circle bordered `border-glass` with the page icon (or the icon of the missing prerequisite, such as `Wallet` for an account or `Tag` for a category), 15 px `text-muted` at 36 characters a line at most, and one optional secondary action (`action?: ReactNode`).
+  - An empty list always offers the button that adds what is missing, opening its Add dialog (or `/transactions/new` for a transaction). Empty states with nothing to add (an empty to-categorize queue, "Nothing to pay", an empty Link search, an archived account's balances) show no action.
+  - **One message at a time:** when a prerequisite is missing (no active account for planned items, balances, Summary balances, imports, transactions, synthesis or the calendar; no active category for categorization rules), the page shows a single empty state with the button for the prerequisite, and hides the title-row add button while the list is empty. The button for the item itself appears once the prerequisite exists.
 - **Skeletons.** The card and its title stay; only the data become `control` pill blocks (12 px for a line, 20 px for an amount) at the size of the content, in the real markup for a table. A `control-fill-hover` band, 1500 ms, the only repeating motion; none under reduced motion. On the page ground the blocks are `surface`; a field becomes a 48 px block at radius 16, a button a 44 px pill.
 - **Wide table.** Caption 13 px `text-muted` above; headers 13 px `text-muted`, 40 px, sentence case; rows 56 px between `divider` rules, hover `control-hover`; figures right aligned, tabular, uncoloured; actions as the icon buttons of "Row actions". The table scrolls inside its card, never the page. Under a 560 px card each row stacks: name and balance on top, then one label and value pair per column in 13 px, then the actions. The stacked table keeps explicit `table`, `row`, `columnheader` and `cell` roles, since `display: block` removes them.
 - **List in a card.** Rows of 64 px between `divider` rules, the last with none; name 15 px, detail 13 px `text-muted`; amount in `amount` or 15 px; a status tag at the end. Under 521 px the tag moves under the amount. Money in is `positive` on the transaction screens only; money out stays `text` with the minus sign U+2212; an internal transfer has no sign and `ArrowsLeftRight`.
@@ -2086,7 +2094,7 @@ Motion follows section 22 and `animate`: hover tone changes only under `(hover: 
 - **Sections.** `surface` cards, the h2 in `title` with the round link at the right when it leads elsewhere, 24 px between cards (16 px under 761 px). A list section uses 64 px rows; a form section uses fields 20 px apart, two columns from a 640 px card, the primary button at the end.
 - **Bottom clearance:** 120 px under the last block (100 px under 761 px), for the capsule.
 - **Motion:** no fade of its own per section; the whole page fades in 200 ms (section 22).
-- **Sample:** `/accounts` drawn wide (1440 px) and on a phone (375 px): the title row with "Ajouter un compte", the active accounts as a list card, the add form in a second card.
+- **Sample:** `/accounts` drawn wide (1440 px) and on a phone (375 px) on `b-components.html`: the title row with "Ajouter un compte" and the active accounts as a list card. The mockup drew the add form in a second card; in the app, every list page opens its add form in an Add dialog instead ("Add dialog" above).
 
 ### System pages
 
@@ -2098,6 +2106,7 @@ Motion follows section 22 and `animate`: hover tone changes only under `(hover: 
 - **As built** (#335, 23 Dec 2026): `/login`, `/login/totp` and `/setup` share `src/app/auth/sign-in-page.tsx`, which renders the `main`, the logo, the card and the h1. Measures of the sample: 24 px between the logo and the card, 20 px between the blocks of the card, a 16 px gutter. The compact radius is 24 px, as for every card. No mist behind the card (section 22: behind the balance only). The words above the form are `text-muted`. A refusal stays in the error toast, tied to no field: the server never says which part was wrong.
 - **As built** (#333, 23 Dec 2026): `/settings`, `/security` and `/backup` are narrow pages (640 px) with a card per section; their forms stay 448 px wide at most. The theme choice stays in Settings, Appearance, beside the Light or Dark button of the top bar. The More list is a list in a card (64 px rows). `/backup` has one primary button, the encrypted snapshot: the JSON export and the restore are secondary, and the destructive button is in the restore dialog. The restore warning is a `Notice` in the attention tone. The enrolment of the second factor shows a link and a key in text, no QR code. `CARD_INTRO_CLASS` (`page-section.tsx`) is the introduction of a card.
 - **As built** (#334, 23 Dec 2026): `/rules` and `/currencies` take the default 960 px width, `/synthesis` the wide one, its table in a "Month by month" card. Their tables scroll in their named region at every width and do not stack. `IconButton` (`src/components/icon-button.tsx`) is the plain round button of a row, with `IconButtonSlot` where a move is not possible. "Remove" on a vocabulary word is neutral with `X` and asks nothing, since the word can be restored below. The hint of the rate field keeps its example readable with Hide amounts on.
+- **As built (Add dialogs):** `AddDialog` and `useSavedAction` (`src/app/add-dialog.tsx`), `Modal` with `isForm`, `DialogCloseButton` and `focusFirstField` (`src/app/modal.tsx`), and `focusContentIfLost` (`src/app/content-focus.ts`) replace inline add forms on `/accounts`, `/accounts/[id]/balances`, `/balances`, `/categories`, `/currencies` (where the rates form and table merge into one "Exchange rates" card), `/planned`, `/rules` (and its vocabulary section) and `/simulations`. `EmptyState` (`src/components/data-display.tsx`) takes `action?: ReactNode` so an empty state can render an `AddDialog` or a secondary link directly, including `/balances/summary`, `/imports` and `/synthesis`. See ADR-026.
 
 ### Copy
 
@@ -2184,11 +2193,11 @@ Words drawn on the page. Those marked new are not in `messages/` yet; the others
 
 - **Wide** (page column of 880 px and more): one card, radius 28 px, padding 28 px, holding the wide table of section 25: the caption "Lignes de décembre 2026" (13 px `text-muted`), headers of 40 px in 13 px `text-muted`, rows of 56 px. Columns and widths of section 18; the description has its category dot 12 px before the name. A real row has a `divider` top border; a planned row a dashed `border-control` one and `text-muted` text, except the balance, which stays `text`. The balance sits on the last row of a day only, with "Sous zéro" (13 px `negative`) under it. The action row of section 18 stays: a cell over the seven columns, the secondary buttons right aligned, 8 px apart, 12 px under them, no top border. A cancelled row strikes its name, carries the tag "Annulé" and only "Rétablir comme prévu".
 - **Stacked** (under 880 px): in the same card, the caption becomes an h2 of 13 px `text-muted`, then a list. Each entry, 12 px of vertical padding under its rule (dashed when planned), on `8px minmax(0,1fr) auto`: the dot; the date (13 px `text-muted`) and the name; the amount at the right; under them in 13 px `text-muted`, the kind word, the account and the tag; on the last entry of a day, "Solde en fin de journée" and the figure in `text`, "Sous zéro" 8 px after it; then the actions, left aligned.
-- **Empty month:** the empty state of section 25 in the card, the `List` icon and "Aucune ligne ce mois-ci."
+- **Empty month:** the empty state of section 25 in the card, the `List` icon, "Aucune ligne ce mois-ci." and the secondary "Add a transaction" button (`AddTransactionLink`) opening `/transactions/new`.
 
 ### No checking account
 
-When no checking account is active, the header stays and the grid or the table is replaced by one card with the empty state of section 25: the 48 px circle bordered `border-glass` with `Wallet`, "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien." (15 px `text-muted`, 36 characters a line at most) and the secondary button "Ajouter un compte".
+When no checking account is active, the header stays and the grid or the table is replaced by one card with the empty state of section 25: the 48 px circle bordered `border-glass` with `Wallet`, "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien." (15 px `text-muted`, 36 characters a line at most) and the secondary button "Ajouter un compte", which opens the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog").
 
 ### To pay
 
@@ -2312,6 +2321,7 @@ The "Ajouter une transaction" button of the top bar, on every page, is a link to
 - **From 888 px:** the wide layout of section 10, `min(920px, 100vw - 64px)`, padding 32 px: at 888 px the content is 760 px, the threshold of section 10. Its height is at most `100dvh - 48px`; past it the dialog scrolls inside, the header stays.
 - **The current list.** The `#new-heading` form under the list and the button shown under 900 px go away: the top bar button is the one way in.
 - The new-category dialog of section 10 opens over the flow (top layer). On save the new tile is chosen and takes the focus, with no toast: the toast region sits under the open dialog and would be neither seen nor announced. On cancel the focus returns to the "Nouvelle catégorie" tile.
+- **No active account:** the dialog shows an empty state (`Wallet`) with the secondary "Add an account" button (`AccountFirst`, `src/app/transactions/account-first.tsx`). Clicking it replaces the message in place with the account form (no dialog over a dialog) and focuses its first field; once saved, the refreshed dialog shows the transaction form. The account is saved without a toast (`createQuietAccountAction`), since the toast region sits under the open dialog.
 
 ### `/transactions`
 
@@ -2326,7 +2336,7 @@ The "Ajouter une transaction" button of the top bar, on every page, is a link to
   - A transfer row is not a link (no edit page, see "Transfers") and keeps its 44 px `Trash` button.
   - Rows are separated by 1 px `line` hairlines; hover fills `control` with a 12 px radius.
 - **Delete** keeps the confirmation dialog and copy of today (Escape cancels it) ("Supprimer {libellé} ?", the balance sentence, Annuler with the focus, Supprimer in `danger`). After it, the toast "Transaction supprimée." and the focus on the card heading.
-- **Empty:** the empty state of section 25 with `ArrowsLeftRight`, "Aucune transaction pour l'instant." and the secondary button "Ajouter une transaction", which opens the flow. The sentence loses "Ajoutez la première ci-dessous": the form is no longer below.
+- **Empty:** when an active account exists, the empty state of section 25 with `ArrowsLeftRight`, "Aucune transaction pour l'instant." and the secondary button "Ajouter une transaction", which opens the flow. The sentence loses "Ajoutez la première ci-dessous": the form is no longer below. When no active account exists, the empty state shows `Wallet`, the prerequisite message and the secondary "Add an account" button opening the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog").
 - **Loading more:** the list loads by infinite scroll, below.
 
 ### Loading more transactions (infinite scroll)
@@ -2361,11 +2371,10 @@ The owner's answer on #305 (12 Dec 2026): a transfer that has happened is fixed,
 
 ### `/categories`
 
-- **Width:** default (960 px). Cards in this order, 24 px apart (16 px under 761 px):
+- **Width:** default (960 px). The title row holds the primary "Ajouter une catégorie" button opening an Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog"); there is no inline add-category card. Cards in this order, 24 px apart (16 px under 761 px):
   1. **"À catégoriser"** with a count badge, then one row per transaction.
-  2. **"Catégories actives".**
+  2. **"Catégories actives"** (when empty, the empty state of section 25 with `Tag` and the secondary "Ajouter une catégorie" Add dialog button).
   3. **"Catégories archivées (n)"**, a closed disclosure in its own card, shown only when there is one.
-  4. **"Ajouter une catégorie".**
 - **Queue row, from a 720 px card:** a grid `minmax(0,1fr) 128px 260px 44px`, 16 px apart: the label over its 13 px detail ("11 déc. · Compte courant"), the amount (right aligned), the select "Choisir une catégorie" (48 px, named "Catégorie pour {libellé}"), and a 44 px secondary icon button `Check` "Catégoriser {libellé}" (tooltip "Catégoriser"). Rows are separated by hairlines, 16 px of padding.
 - **The rule** sits under the row, full width: the checkbox "Créer une règle pour les prochains imports". Checked, it shows Condition and "Texte à rechercher" (pre-filled with the label) side by side, at most 608 px. The current "Créer aussi une règle" disclosure is merged into the checkbox: one control instead of two.
 - **Queue row, under a 720 px card:** label and amount on one line, then the select with the check button beside it, then the rule.
@@ -2374,7 +2383,7 @@ The owner's answer on #305 (12 Dec 2026): a transfer that has happened is fixed,
 - **Empty queue:** the empty state of section 25 with `Check` and today's sentence, "Rien à catégoriser : chaque transaction a une catégorie." The issue calls this state "Tout est catégorisé"; it is the state, not new copy.
 - **Category row:** at least 64 px, `8px 32px minmax(0,1fr) auto`, 12 px apart: the 8 px dot in the category colour, a 32 px disc with its icon (18 px), the name over its colour name in 13 px `text-muted`, then `PencilSimple` "Modifier {name}" and `Archive` in `negative` "Archiver {name}". Archive keeps its dialog ("Archiver {name} ?", "Archiver la catégorie").
 - **Archived rows** have the name in `text-muted` and one action, `ArrowCounterClockwise` "Réactiver {name}". The intro sentence of today opens the disclosure.
-- **Category form** (the new-category card, the edit page and the dialog of the flow): Nom, Icône (the 20 icon chips of section 25, 44 px, five per row in the dialog and as many as fit elsewhere, each with its name as tooltip and accessible name), Couleur (below), then "Ajouter la catégorie" or "Enregistrer les modifications".
+- **Category form** (the Add dialog, the edit page and the nested dialog of the flow): Nom, Icône (the 20 icon chips of section 25, 44 px, five per row in the dialog and as many as fit elsewhere, each with its name as tooltip and accessible name), Couleur (below), then "Ajouter la catégorie" or "Enregistrer les modifications".
 
 ### Colour picker of a category
 
@@ -2470,7 +2479,7 @@ The list, the edit page, the categories and the queue are built. What differs fr
 The add-transaction flow is built. What differs from the text above, or what it does not say:
 
 - **Route:** `/transactions/new` is a page of its own (`src/app/transactions/new/`). The top bar link is intercepted by the `@modal` slot of the root layout (`src/app/@modal/(.)transactions/new/`), so with a script the flow opens in a dialog over the current page, which keeps its scroll and its state. The add form and its phone button leave `/transactions`; the empty list links to the route.
-- **Dialog:** `AddTransactionDialog` follows the route: Close, Escape and Back all go back in the history, and the native dialog gives the focus back to the top bar button. Each opening starts a fresh form with the defaults of section 10. A save that returns no notice closes the dialog, so its toast is seen; a ceiling notice keeps it open. From 888 px the focus starts on the amount, below on the step heading.
+- **Dialog:** `AddTransactionDialog` follows the route: Close (using the shared `DialogCloseButton` of `src/app/modal.tsx`), Escape and Back all go back in the history, and the native dialog gives the focus back to the top bar button. Each opening starts a fresh form with the defaults of section 10. A save that returns no notice closes the dialog, so its toast is seen; a ceiling notice keeps it open. From 888 px the focus starts on the amount, below on the step heading. When no active account exists, `AccountFirst` shows the account form in place inside the same dialog before switching to the transaction form on save.
 - **Ids:** the flow and the category form take their ids from `useId`: the dialog opens over pages whose own forms hold an `amount`, a `date` or a `name`, `/transactions/new` included, which Next.js can keep hidden in the document. The first focus and the focus of an error are looked for inside the dialog or by these ids.
 - **New category:** created by `createQuietCategoryAction`, without the toast, which would sit under the dialog. The new tile is chosen and takes the focus once the category dialog has closed; Cancel gives the focus back to the "New category" tile.
 - **Reduced motion:** the 200 ms opacity fade without movement applies to the steps and to the flow dialog only; the shared `Modal` keeps the instant change of section 6.
@@ -2545,7 +2554,7 @@ The owner approved the section on #305 with these retouches, all written above:
 
 ### Empty and no-account states
 
-- **No active account** on `/imports`: the empty state of section 25 with `Wallet`, the current sentence, no action (accounts are created elsewhere).
+- **No active account** on `/imports`: the empty state of section 25 with `Wallet`, the prerequisite sentence and the secondary "Add an account" button opening the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog").
 - **Nothing to review:** a card with the empty state, `UploadSimple`, the current sentence and a secondary link "Retour à l'import".
 
 ### Density at 1440 px
@@ -2632,7 +2641,7 @@ The owner approved the section on #306 with these answers, all written above:
 ### Rules for every screen
 
 - **Amounts are not coloured** on these screens: balances, deltas and per-month figures stay in `text`, signed with U+2212.
-- **One primary per screen:** "Créer le scénario", "Ajouter une modification", "Enregistrer", "Valider ce scénario". The comparison has none: it updates on change. Save buttons are the kit's 44 px (52 px in section 19).
+- **One primary per screen:** "Nouveau scénario" (opening the Add dialog, whose submit button is "Créer le scénario"), "Ajouter une modification", "Enregistrer", "Valider ce scénario". The comparison has none: it updates on change. Save buttons are the kit's 44 px (52 px in section 19).
 - **Row actions** of the scenario table and of the modifications list are the kit's plain icon buttons (44 px, `data-tip` tooltip, accessible name in words); delete is `danger`. Move up and move down are plain icon buttons; the first row has no move up and the last no move down, an empty 44 px slot keeping the columns aligned.
 - **Status pill:** the kit tag (26 px): "Référence", "Brouillon", "Validé le {date}".
 - **Date fields:** the calendar icon of every date field opens the date picker of section 25 under its field (332 px, right-aligned to the field, `surface-float`, 44 px round days, the today mark, "Aujourd'hui" in the foot). The focus goes to the chosen day (or today); arrows move by a day or a week, Page Up and Page Down by a month, Home and End to the week edges, Enter picks, Escape closes; the focus returns to the icon. Picking fires the field's change.
@@ -2766,6 +2775,7 @@ The modification forms and the estimation settings are built. What differs from 
 - **Forms:** no `PageSection`: neither the page nor the mockup has a section title. Cancel stays beside Save, as in section 19.
 - **Type picker:** it lives in `modification-list.tsx` and is restyled with the scenario page (B29, #330).
 - **Hide amounts** does not blur the amounts written in the options of a native select, as on Link.
+- **Empty estimate lines:** when there are no lines yet, the empty state shows `ArrowsLeftRight` and the secondary "Add a transaction" link to `/transactions/new`. Without an active account, it shows `Wallet` and the secondary "Add an account" button instead.
 
 ### As built (#332)
 
@@ -2780,6 +2790,7 @@ The modification forms and the estimation settings are built. What differs from 
 - **Zoom:** the shared range is `month-window.ts`; the pinch keeps its proportional step. A plot clips its drawing sideways.
 - **Hide amounts** also blurs the amounts of the axes of these charts.
 - **Shared pieces:** `SplitColumns` (`src/components/split-columns.tsx`) is the rail and the main column, here and on the settings; `PageSection` takes a `control` at the end of its heading row; `LineSample` (`src/charts/line-sample.tsx`) is the only drawing of a line and its marker.
+- **No drafts:** the empty state shows `ChartLine` and opens the "New scenario" Add dialog directly (`AddScenario`).
 
 ### Owner decisions (2026-12-12)
 
@@ -2806,3 +2817,4 @@ The owner reviewed the first pass on #307 and approved the second ("approuve, a 
 - No estimate signal here: this section places it in the settings, the goal form and the charts, and none of these three pages shows an estimated figure as such.
 - Amounts in the summaries keep the sign the app gives them, with a true minus; the mockup shows some without a sign. The hint of the name field stays above its control, as in every field of the app.
 - `TextWithAmounts` takes several currencies, since the modifications of one scenario can use accounts in different ones.
+- On `/simulations`, "New scenario" (`AddScenario`) opens in an Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog") from the primary button of the title row and from the empty state under the constant-pace row, with no inline form card.

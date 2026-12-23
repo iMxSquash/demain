@@ -4,7 +4,10 @@ import { Meter } from "../../components/meter";
 import { Amount } from "../../components/amount";
 import { CategoryDot } from "../../components/category-dot";
 import { formatDisplayAmount } from "../../domain/money";
+import { readHomeFigures } from "../home-figures-data";
 import { readMonthOverview } from "../month-figures-data";
+import { AddPlannedItem } from "../planned/add-planned-item";
+import { EmptyBlock } from "./empty-block";
 import { EventRow } from "./event-row";
 import home from "./home.module.css";
 import { readRequestDay } from "./request-day";
@@ -17,7 +20,13 @@ export async function UpcomingList({ variant }: { variant: HomeVariant }) {
   const [t, overview] = await Promise.all([getTranslations("home"), readMonthOverview(today)]);
 
   if (overview.upcomingToMonthEnd.length === 0) {
-    return <p className={home.emptyText}>{t("upcomingEmpty")}</p>;
+    const { accounts } = await readHomeFigures(today);
+    return (
+      // Without an account, the list of the accounts already asks for one.
+      <EmptyBlock action={accounts.length === 0 ? null : <AddPlannedItem />}>
+        {t("upcomingEmpty")}
+      </EmptyBlock>
+    );
   }
   const { rows, more } =
     variant === "overview"
