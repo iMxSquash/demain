@@ -225,6 +225,24 @@ describe("the scenario editor", () => {
     ]);
   });
 
+  it("draws the amount of a summary through Amount, signed and uncoloured (#330)", () => {
+    purchase("Sofa");
+
+    const markup = render(createElement(ModificationList, { isDraft: true, rows: rowsOf() }));
+
+    expect(markup).toMatch(/<span data-amount="">\u2212€[\d,.]+<\/span><\/span> on /);
+    expect(markup).not.toMatch(/text-(negative|positive)/);
+  });
+
+  it("the add menu is a solid floating surface without shadow (#330)", () => {
+    const markup = render(
+      createElement(AddModificationMenu, { items: addMenuItems(scenarioId, t) }),
+    );
+
+    expect(markup).toContain("rounded-control border border-border-glass bg-surface-float");
+    expect(markup).not.toContain("shadow-");
+  });
+
   it("refuses a purchase dated today on its field", async () => {
     const typed = {
       label: "Sofa",
@@ -384,7 +402,7 @@ describe("the scenario editor", () => {
         "Savings A interest is not converted: it stays an estimate in simulations.",
       ]);
       const markup = renderCard(texts);
-      expect(markup).toContain('<h3 class="text-body font-medium">Also changed</h3>');
+      expect(markup).toContain('<h3 class="text-body">Also changed</h3>');
       expect(markup).toContain("Streaming ends on Jan 4, 2027.");
       expect(markup).toContain("No planned item from this scenario is left.");
     });

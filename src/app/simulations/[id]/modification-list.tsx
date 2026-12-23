@@ -5,13 +5,17 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { TextWithAmounts } from "../../../components/amount";
 import { Button, buttonClass } from "../../../components/button";
+import { renderedElement } from "../../../components/focus-after-removal";
 import { Icon } from "../../../components/icon";
 import { Notice } from "../../../components/notice";
-import { roundButtonClass } from "../../../components/round-button";
+import { FLOATING_SURFACE_CLASS } from "../../../components/picker-class";
+import { RowActionLink } from "../../../components/row-actions";
 import { afterSubmit, ConfirmationBody, Modal } from "../../modal";
 import { IconButton, KeepItButton } from "../scenario-controls";
 import { deleteModificationAction, moveModificationAction } from "./modification-actions";
+import { ModificationName } from "./modification-name";
 import type { MenuItem, ModificationRow } from "./scenario-view";
 
 type Direction = "up" | "down";
@@ -59,6 +63,7 @@ function MoveButton({
         id={moveButtonId(row.id, direction)}
         icon={direction === "up" ? ArrowUp : ArrowDown}
         label={t(direction === "up" ? "moveUp" : "moveDown", { label: row.label })}
+        tip={t(direction === "up" ? "moveUpAction" : "moveDownAction")}
         onClick={() => onMove(row.id, direction)}
       />
     </form>
@@ -72,33 +77,28 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
   const close = () => setIsDeleteOpen(false);
 
   return (
-    <div className="mt-2 flex flex-wrap gap-1 @min-[640px]:mt-0">
-      {row.addItems === null ? null : (
-        <AddModificationMenu items={row.addItems} event={row.label} />
-      )}
-      {/* The icons stay together, in columns, when the menu takes a line of its own. */}
-      <span className="flex gap-1">
-        {isFirst ? <Slot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
-        {isLast ? <Slot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
-        {row.editHref === null ? (
-          <Slot />
-        ) : (
-          <Link
-            href={row.editHref}
-            aria-label={t("edit", { label: row.label })}
-            className={roundButtonClass("plain")}
-          >
-            <Icon icon={PencilSimple} />
-          </Link>
-        )}
-        <IconButton
-          type="button"
-          icon={Trash}
-          tone="negative"
-          label={t("delete", { label: row.label })}
-          onClick={() => setIsDeleteOpen(true)}
+    // On a phone the first icon lines up with the text: 12 px of its 44 px are around it.
+    <div className="row-actions justify-start! @max-[640px]:-ml-3">
+      {isFirst ? <Slot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
+      {isLast ? <Slot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
+      {row.editHref === null ? (
+        <Slot />
+      ) : (
+        <RowActionLink
+          href={row.editHref}
+          icon={PencilSimple}
+          label={t("editAction")}
+          subject={row.label}
         />
-      </span>
+      )}
+      <IconButton
+        type="button"
+        icon={Trash}
+        tone="negative"
+        label={t("delete", { label: row.label })}
+        tip={simulations("delete")}
+        onClick={() => setIsDeleteOpen(true)}
+      />
       <Modal isOpen={isDeleteOpen} onClose={close} title={t("deleteTitle", { label: row.label })}>
         <form action={deleteModificationAction.bind(null, row.id)}>
           <ConfirmationBody message={row.deleteMessage}>
@@ -125,22 +125,14 @@ function Row({ row, isDraft, isFirst, isLast, onMove, onDelete }: RowProps) {
 
   return (
     <li className="border-t border-divider py-3 first:border-t-0 first:pt-0 last:pb-0">
-      <div className="@min-[640px]:grid @min-[640px]:grid-cols-[minmax(0,1fr)_auto] @min-[640px]:gap-x-4">
-        <div className="min-w-0">
-          <p>
-            <span className="font-medium">{row.label}</span>{" "}
-            <span className="text-text-muted">{row.typeText}</span>
-          </p>
+      <div className="grid gap-x-4 gap-y-1 @min-[640px]:grid-cols-[minmax(0,1fr)_auto] @min-[640px]:items-start">
+        <div className="grid min-w-0 gap-1">
+          <ModificationName label={row.label} typeText={row.typeText} />
           {row.summary === null ? null : (
-            <p className="text-caption text-text-muted">{row.summary}</p>
+            <p className="max-w-[60ch] text-caption text-text-muted">
+              <TextWithAmounts text={row.summary} currency={row.currencies} />
+            </p>
           )}
-          {isDraft
-            ? row.problems.map((problem) => (
-                <Notice key={problem} label={t("problemLabel")} className="mt-2">
-                  {problem} {t("problemEffect")}
-                </Notice>
-              ))
-            : null}
         </div>
         {isDraft ? (
           <RowActions
@@ -152,15 +144,27 @@ function Row({ row, isDraft, isFirst, isLast, onMove, onDelete }: RowProps) {
           />
         ) : null}
       </div>
+      {isDraft
+        ? row.problems.map((problem) => (
+            <Notice key={problem} label={t("problemLabel")} className="mt-3">
+              {problem} {t("problemEffect")}
+            </Notice>
+          ))
+        : null}
       {row.children.length === 0 ? null : (
         <Rows
           rows={row.children}
           isDraft={isDraft}
           onMove={onMove}
           onDelete={onDelete}
-          className="mt-3 border-l border-divider pl-4 @min-[640px]:ml-0 @min-[640px]:pl-6"
+          className="mt-3 border-l border-divider pl-4 @min-[640px]:pl-6"
         />
       )}
+      {isDraft && row.addItems !== null ? (
+        <div className="mt-3">
+          <AddModificationMenu items={row.addItems} event={row.label} />
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -220,7 +224,7 @@ export function ModificationList({
     pending.current = null;
     const place = placeOf(rows, action.id);
     if (action.kind === "delete") {
-      if (place === null) document.querySelector<HTMLElement>("#add-modification")?.focus();
+      if (place === null) renderedElement("#add-modification")?.focus();
       return;
     }
     // A refused move leaves the row where it was: nothing to announce.
@@ -236,16 +240,23 @@ export function ModificationList({
 
   return (
     <>
-      <Rows
-        rows={rows}
-        isDraft={isDraft}
-        onMove={(id, direction) => {
-          pending.current = { kind: "move", id, direction, index: placeOf(rows, id)?.index ?? -1 };
-        }}
-        onDelete={(id) => {
-          pending.current = { kind: "delete", id };
-        }}
-      />
+      {rows.length === 0 ? null : (
+        <Rows
+          rows={rows}
+          isDraft={isDraft}
+          onMove={(id, direction) => {
+            pending.current = {
+              kind: "move",
+              id,
+              direction,
+              index: placeOf(rows, id)?.index ?? -1,
+            };
+          }}
+          onDelete={(id) => {
+            pending.current = { kind: "delete", id };
+          }}
+        />
+      )}
       {/* Present and empty from the first render: a polite region created with its text is often
           not announced. */}
       <p role="status" className="sr-only">
@@ -256,9 +267,9 @@ export function ModificationList({
 }
 
 /**
- * The primary of the page, or "Add to this event" in the row of a life event: a native disclosure
- * holding one link per type whose form exists, so that it works without JavaScript; Escape closes
- * it and returns the focus (DESIGN 19).
+ * The primary of the page, or "Add to this event" under a life event: a native disclosure holding
+ * one link per type whose form exists, so that it works without JavaScript. Escape closes it and
+ * returns the focus, a press outside closes it (DESIGN 29).
  */
 export function AddModificationMenu({
   items,
@@ -272,21 +283,36 @@ export function AddModificationMenu({
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const isPageMenu = event === undefined;
 
+  useEffect(() => {
+    const closeOutside = ({ target }: PointerEvent) => {
+      const details = detailsRef.current;
+      if (details?.open && !details.contains(target instanceof Node ? target : null))
+        details.open = false;
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+
   return (
     <details
       ref={detailsRef}
-      className={isPageMenu ? "relative mt-4" : "relative w-full @min-[640px]:w-auto"}
+      className="group relative @min-[520px]:w-max"
       onKeyDown={(event) => {
         const details = detailsRef.current;
         if (event.key !== "Escape" || details === null || !details.open) return;
         details.open = false;
         details.querySelector("summary")?.focus();
       }}
+      // Tab past the last link: the open surface would cover the focused controls under it.
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (relatedTarget !== null && !currentTarget.contains(relatedTarget))
+          currentTarget.open = false;
+      }}
     >
       {/* The focus target after a delete: only the menu of the page carries it. */}
       <summary
         id={isPageMenu ? "add-modification" : undefined}
-        className={`${buttonClass(isPageMenu ? "primary" : "secondary")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+        className={`${buttonClass(isPageMenu ? "primary" : "secondary")} w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >
         {isPageMenu ? (
           t("add")
@@ -296,21 +322,28 @@ export function AddModificationMenu({
             <span className="sr-only">{t("addToEventName", { label: event })}</span>
           </>
         )}
-        <Icon icon={CaretDown} />
+        <span
+          aria-hidden="true"
+          className="transition-transform [transition-duration:var(--motion-duration-enter)] group-open:rotate-180"
+        >
+          <Icon icon={CaretDown} />
+        </span>
       </summary>
       <ul
-        // On the right of the button of an event once the actions sit on the right of the row.
-        className={`absolute left-0 z-10 mt-1.5 w-full rounded-control border border-divider bg-surface p-1.5 shadow-overlay @min-[640px]:w-80 ${
-          isPageMenu ? "" : "@min-[640px]:right-0 @min-[640px]:left-auto"
-        }`}
+        className={`absolute top-full left-0 z-10 mt-1.5 grid w-full gap-0.5 p-1.5 @min-[520px]:w-80 ${FLOATING_SURFACE_CLASS}`}
       >
         {items.map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
-              className="flex min-h-11 flex-col justify-center rounded-control px-3 py-2 hover:bg-control"
+              // Next.js keeps the page hidden: it would come back with its menu open.
+              onClick={() => {
+                if (detailsRef.current !== null) detailsRef.current.open = false;
+              }}
+              // The description takes the full text tone on the hover fill, where muted is under 4.5:1.
+              className="grid min-h-11 content-center gap-0.5 rounded-option px-3 py-2.5 hover-fine:bg-control-fill-hover hover-fine:[&>span:last-child]:text-text"
             >
-              <span className="font-medium">{item.name}</span>
+              <span>{item.name}</span>
               <span className="text-caption text-text-muted">{item.description}</span>
             </Link>
           </li>

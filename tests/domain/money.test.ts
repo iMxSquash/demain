@@ -474,6 +474,19 @@ describe("splitAmountsInText", () => {
     expect(amountsOf(`${amount} vers le compte Livret`, "EUR", "fr")).toEqual([amount]);
   });
 
+  it("finds the amounts of several currencies, one symbol inside another included", () => {
+    const text = "-€50.00 then CA$12.00 and $3.50, from Checking";
+
+    const runs = splitAmountsInText(text, ["USD", "EUR", "CAD"], "en");
+
+    expect(runs.filter((run) => run.isAmount).map((run) => run.text)).toEqual([
+      "-€50.00",
+      "CA$12.00",
+      "$3.50",
+    ]);
+    expect(runs.map((run) => run.text).join("")).toBe(text);
+  });
+
   it("keeps the number that ends an account name out of the next amount", () => {
     const amount = formatAmount(500, "EUR", "fr");
 

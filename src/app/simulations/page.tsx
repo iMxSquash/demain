@@ -1,3 +1,4 @@
+import { ChartLine, SlidersHorizontal } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,6 +7,12 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
 import { DataTable, EmptyState, Pill } from "../../components/data-display";
+import { FocusKeeper } from "../../components/focus-keeper";
+import { Icon } from "../../components/icon";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
+import { PageSection } from "../../components/page-section";
+import { PillLink } from "../../components/pill-link";
 import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { formatCalendarDate } from "../../i18n/dates";
 import { requireSession } from "../auth/session";
@@ -19,35 +26,45 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const SETTINGS_PATH = "/simulations/settings";
-// The 640 px threshold of DESIGN section 19: the table and the stacked rows swap at it.
-const TABLE_CLASS = "hidden @min-[640px]:block";
-const LIST_CLASS = "rounded-card bg-surface p-4 @min-[640px]:hidden";
 const NAME_LINK_CLASS =
-  "inline-flex min-h-11 items-center font-medium text-text underline-offset-3 hover:underline";
+  "inline-flex min-h-11 items-center rounded-[4px] underline decoration-1 underline-offset-4 hover-fine:decoration-2";
+// The two forms of the count: a column of the table, a line beside the status once the rows are
+// stacked, under 561 px (`stacks` of `DataTable`, whose own `display` these must win over).
+const COUNT_CELL_CLASS = "text-right @max-[561px]:hidden!";
+const COUNT_LINE_CLASS = "text-caption text-text-muted @min-[561px]:hidden";
 
 export default async function SimulationsPage() {
   const t = await getTranslations("simulations");
 
   return (
-    <main className="@container mx-auto flex max-w-224 flex-col p-4 sm:p-8">
-      <div className="mb-4 flex flex-col items-start gap-2 @min-[640px]:mb-6 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between @min-[640px]:gap-4">
-        <h1 className="text-heading font-medium">{t("title")}</h1>
-        <Link
-          href={SETTINGS_PATH}
-          className="inline-flex min-h-11 items-center px-2 font-medium underline underline-offset-3 hover:decoration-2"
-        >
-          {t("settingsLink")}
-        </Link>
-      </div>
-      <div className="flex flex-col gap-4">
+    <Page>
+      <PageHeader
+        title={t("title")}
+        actions={
+          <PillLink href={SETTINGS_PATH}>
+            <Icon icon={SlidersHorizontal} size={18} />
+            {t("settingsLink")}
+          </PillLink>
+        }
+      />
+      <PageSection id="new-scenario-heading" heading={t("newHeading")} card>
         <NewScenarioForm />
+      </PageSection>
+      <PageSection id="scenarios" heading={t("listHeading")} takesFocus card>
         <Suspense fallback={<ScenarioListLoading />}>
           <ScenarioList />
         </Suspense>
-      </div>
-    </main>
+      </PageSection>
+    </Page>
   );
 }
+
+const HEAD_COLUMNS = [
+  ["name", undefined],
+  ["status", undefined],
+  ["modifications", COUNT_CELL_CLASS],
+  ["actions", "text-right"],
+] as const;
 
 // Shared with the skeleton, so the column headings cannot drift apart.
 function ScenarioHead() {
@@ -55,15 +72,12 @@ function ScenarioHead() {
 
   return (
     <thead>
-      <tr>
-        <th scope="col">{t("columns.name")}</th>
-        <th scope="col">{t("columns.status")}</th>
-        <th scope="col" className="text-right">
-          {t("columns.modifications")}
-        </th>
-        <th scope="col" className="text-right">
-          {t("columns.actions")}
-        </th>
+      <tr role="row">
+        {HEAD_COLUMNS.map(([key, className]) => (
+          <th key={key} role="columnheader" scope="col" className={className}>
+            {t(`columns.${key}`)}
+          </th>
+        ))}
       </tr>
     </thead>
   );
@@ -77,6 +91,8 @@ function ScenarioListLoading() {
     <SkeletonRegion label={loading("table")}>
       <SkeletonDataTable
         caption={t("caption")}
+        hideCaption
+        stacks
         head={<ScenarioHead />}
         columns={["start", "start", "end", "end"]}
         rows={3}
@@ -92,10 +108,10 @@ interface ListItem {
   status: string;
   /** The table cell: "3", "None". */
   count: string;
-  /** The phone line: "3 modifications". */
+  /** The line of a stacked row: "3 modifications". */
   summary: string;
   /** Null for the reference, which has no action. */
-  actions: ((align: "start" | "end") => ReactNode) | null;
+  actions: ReactNode;
 }
 
 async function ScenarioList() {
@@ -113,7 +129,7 @@ async function ScenarioList() {
   // The constant pace is always there and not stored (D14): its name leads nowhere yet, so it is text.
   const reference: ListItem = {
     key: "reference",
-    name: <span className="inline-flex min-h-11 items-center font-medium">{t("reference")}</span>,
+    name: <span className="inline-flex min-h-11 items-center">{t("reference")}</span>,
     status: t("status.reference"),
     count: common("none"),
     summary: t("referenceSummary"),
@@ -132,9 +148,8 @@ async function ScenarioList() {
         : t("status.validated", { date: formatCalendarDate(row.validatedAt, locale) }),
     count: row.modificationCount === 0 ? common("none") : String(row.modificationCount),
     summary: t("modificationSummary", { count: row.modificationCount }),
-    actions: (align) => (
+    actions: (
       <ScenarioActions
-        align={align}
         id={row.id}
         name={row.name}
         isDraft={row.status === "draft"}
@@ -150,47 +165,41 @@ async function ScenarioList() {
     ),
   });
   const items = [reference, ...rows.map(toItem)];
-  const empty =
-    rows.length === 0 ? (
-      <div className="mt-4">
-        <EmptyState>{t("empty")}</EmptyState>
-      </div>
-    ) : null;
 
   return (
-    <>
-      <div className={TABLE_CLASS}>
-        <DataTable caption={t("caption")} hideCaption after={empty}>
-          <ScenarioHead />
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.key}>
-                <th scope="row">{item.name}</th>
-                <td>
-                  <Pill>{item.status}</Pill>
-                </td>
-                <td className="text-right tabular-nums">{item.count}</td>
-                <td>{item.actions?.("end")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </DataTable>
-      </div>
-      <div className={LIST_CLASS}>
-        <ul>
+    <FocusKeeper ids={rows.map(({ id }) => String(id))} headingId="scenarios">
+      <DataTable
+        caption={t("caption")}
+        hideCaption
+        stacks
+        after={
+          rows.length === 0 ? <EmptyState icon={ChartLine}>{t("empty")}</EmptyState> : undefined
+        }
+      >
+        <ScenarioHead />
+        <tbody>
           {items.map((item) => (
-            <li key={item.key} className="border-t border-divider py-3 first:border-t-0 first:pt-0">
-              {item.name}
-              <p className="flex flex-wrap items-center gap-2">
-                <Pill>{item.status}</Pill>
-                <span className="text-caption text-text-muted">{item.summary}</span>
-              </p>
-              {item.actions === null ? null : <div className="mt-1">{item.actions("start")}</div>}
-            </li>
+            <tr key={item.key} role="row">
+              <th role="rowheader" scope="row">
+                {/* A long name wraps instead of pushing the actions out of the card. */}
+                <span className="break-words whitespace-normal">{item.name}</span>
+              </th>
+              <td role="cell">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <Pill>{item.status}</Pill>
+                  <span className={COUNT_LINE_CLASS}>{item.summary}</span>
+                </span>
+              </td>
+              <td role="cell" className={COUNT_CELL_CLASS}>
+                {item.count}
+              </td>
+              <td role="cell" data-cell="actions">
+                {item.actions}
+              </td>
+            </tr>
           ))}
-        </ul>
-        {empty}
-      </div>
-    </>
+        </tbody>
+      </DataTable>
+    </FocusKeeper>
   );
 }

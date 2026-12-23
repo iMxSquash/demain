@@ -2761,3 +2761,13 @@ The owner reviewed the first pass on #307 and approved the second ("approuve, a 
 9. **Choices like the window:** saved on change, with a status and an error case.
 10. **Band after Today:** kept (second pass, "a garde").
 11. **Overrides of the settings:** keep their save button (second pass, "b bouton").
+
+### As built (#330)
+
+- `/simulations`, `/simulations/[id]` and `/simulations/[id]/validate`. The comparison, the settings and the modification form keep their former look until their own issues (B30, B31).
+- The scenarios are one `DataTable` that stacks under 560 px, in place of a table and a separate phone list. The modification count leaves its column and joins the name there.
+- `AddModificationMenu` is a native `details` with links, not an ARIA menu: Tab goes through the entries, Escape closes it and gives the focus back to the button.
+- On the validation page a refused modification uses the error tone, as #330 asks, where the mockup draws the warning one. On the scenario page, still a draft, the same problem stays a warning.
+- No estimate signal here: this section places it in the settings, the goal form and the charts, and none of these three pages shows an estimated figure as such.
+- Amounts in the summaries keep the sign the app gives them, with a true minus; the mockup shows some without a sign. The hint of the name field stays above its control, as in every field of the app.
+- `TextWithAmounts` takes several currencies, since the modifications of one scenario can use accounts in different ones.

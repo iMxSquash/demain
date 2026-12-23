@@ -1,15 +1,17 @@
-import { CaretLeft } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { EmptyState, Pill } from "../../../components/data-display";
-import { Icon } from "../../../components/icon";
-import { SkeletonLine, SkeletonRegion, SkeletonRows } from "../../../components/skeleton";
+import { TextWithAmounts } from "../../../components/amount";
+import { BackLink } from "../../../components/back-link";
+import { EmptyState } from "../../../components/data-display";
+import { Page } from "../../../components/page";
+import { PageHeader, PageHeaderSkeleton } from "../../../components/page-header";
+import { PageSection } from "../../../components/page-section";
+import { SkeletonRegion, SkeletonRows } from "../../../components/skeleton";
 import { formatCalendarDate, todayIn } from "../../../i18n/dates";
 import { requireSession } from "../../auth/session";
 import { accountTextOf, scheduleText } from "../../planned/planned-item-view";
@@ -20,9 +22,10 @@ import { AddModificationMenu, ModificationList } from "./modification-list";
 import {
   addMenuItems,
   alsoChangedTexts,
-  CARD_CLASS,
+  distinctCurrencies,
   modificationRows,
   PlannedItemsCreated,
+  ScenarioMeta,
 } from "./scenario-view";
 
 // A static title: the name would need the database before the session is checked.
@@ -34,37 +37,34 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The comparison that reports the problems of a draft: the default horizon (D12). */
 const PROBLEM_HORIZON = { kind: "months", months: 12 } as const;
 
-export default async function ScenarioPage({ params }: { params: Promise<{ id: string }> }) {
-  const t = await getTranslations("simulations.editor");
-
+export default function ScenarioPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className="@container mx-auto flex max-w-224 flex-col p-4 sm:p-8">
-      <div className="mb-2 -ml-2">
-        <Link
-          href="/simulations"
-          className="inline-flex min-h-11 items-center gap-1 rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2"
-        >
-          <Icon icon={CaretLeft} />
-          {t("back")}
-        </Link>
-      </div>
+    <Page>
       <Suspense fallback={<ScenarioLoading />}>
         <Scenario params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
+function BackToSimulations() {
+  const t = useTranslations("simulations.editor");
+  return <BackLink href="/simulations">{t("back")}</BackLink>;
+}
+
 function ScenarioLoading() {
+  const t = useTranslations("simulations.editor");
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("table")} className="flex flex-col gap-4">
-      <SkeletonLine size="heading" width="1/3" />
-      <div className={`skeleton-card ${CARD_CLASS}`}>
-        <SkeletonRows columns={2} rows={3} rowClassName="h-16 border-t border-divider" />
-      </div>
-    </SkeletonRegion>
+    <>
+      <PageHeaderSkeleton back={<BackToSimulations />} />
+      <PageSection id="modifications-loading" heading={t("modificationsHeading")} card>
+        <SkeletonRegion label={loading("table")}>
+          <SkeletonRows columns={2} rows={3} rowClassName="h-16 border-t border-divider" />
+        </SkeletonRegion>
+      </PageSection>
+    </>
   );
 }
 
@@ -99,60 +99,66 @@ async function Scenario({ params }: { params: Promise<{ id: string }> }) {
   const { scenario } = data;
   const rows = modificationRows({ ...data, problems, t: translate, locale });
   const count = scenario.modifications.length;
+  // Those of the record: its accounts can be gone.
+  const recordCurrencies = distinctCurrencies(
+    (scenario.validationRecord ?? []).filter((entry) => "currency" in entry),
+  );
+
+  const header = {
+    title: scenario.name,
+    back: <BackToSimulations />,
+    actions: (
+      <ScenarioActions
+        leaveOnDelete
+        id={scenario.id}
+        name={scenario.name}
+        isDraft={isDraft}
+        deleteMessage={
+          isDraft
+            ? simulations("deleteDraft", { count })
+            : simulations("deleteValidated", { count, planned: data.plannedItems.length })
+        }
+      />
+    ),
+    children: (
+      <ScenarioMeta
+        status={
+          scenario.validatedAt === null
+            ? simulations("status.draft")
+            : simulations("status.validated", {
+                date: formatCalendarDate(scenario.validatedAt, locale),
+              })
+        }
+      >
+        {isDraft ? simulations("modificationSummary", { count }) : t("readOnly")}
+      </ScenarioMeta>
+    ),
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-2">
-        {isDraft ? (
-          <h1 className="text-heading font-medium">{scenario.name}</h1>
-        ) : (
-          <FocusedHeading>{scenario.name}</FocusedHeading>
-        )}
-        <p className="flex flex-wrap items-center gap-2">
-          <Pill>
-            {scenario.validatedAt === null
-              ? simulations("status.draft")
-              : simulations("status.validated", {
-                  date: formatCalendarDate(scenario.validatedAt, locale),
-                })}
-          </Pill>
-          <span className="text-caption text-text-muted">
-            {isDraft ? simulations("modificationSummary", { count }) : t("readOnly")}
-          </span>
-        </p>
-        <ScenarioActions
-          align="start"
-          leaveOnDelete
-          id={scenario.id}
-          name={scenario.name}
-          isDraft={isDraft}
-          deleteMessage={
-            isDraft
-              ? simulations("deleteDraft", { count })
-              : simulations("deleteValidated", { count, planned: data.plannedItems.length })
-          }
-        />
-      </header>
+    <>
+      {isDraft ? <PageHeader {...header} /> : <FocusedHeading {...header} />}
 
-      <section aria-labelledby="modifications" className={CARD_CLASS}>
-        <h2 id="modifications" className="mb-2 text-title font-medium">
-          {t("modificationsHeading")}
-        </h2>
-        {rows.length === 0 ? (
-          <EmptyState>{t("empty")}</EmptyState>
-        ) : (
+      <PageSection id="modifications" heading={t("modificationsHeading")} card>
+        <div className="@container flex flex-col gap-5">
+          {rows.length === 0 ? <EmptyState>{t("empty")}</EmptyState> : null}
+          {/* Mounted without rows too: it moves the focus after the last one is deleted. */}
           <ModificationList rows={rows} isDraft={isDraft} />
-        )}
-        {isDraft ? <AddModificationMenu items={addMenuItems(id, translate)} /> : null}
-      </section>
+          {isDraft ? <AddModificationMenu items={addMenuItems(id, translate)} /> : null}
+        </div>
+      </PageSection>
 
       {isDraft ? null : (
         <PlannedItemsCreated
           items={createdItems(data, t, planned, locale, today)}
-          alsoChanged={alsoChangedTexts(scenario.validationRecord, translate, locale)}
+          alsoChanged={alsoChangedTexts(scenario.validationRecord, translate, locale).map(
+            (text, index) => (
+              <TextWithAmounts key={index} text={text} currency={recordCurrencies} />
+            ),
+          )}
         />
       )}
-    </div>
+    </>
   );
 }
 
