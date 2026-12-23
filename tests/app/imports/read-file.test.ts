@@ -24,6 +24,23 @@ async function refusalOf(buffer: ArrayBuffer): Promise<string> {
   return "read";
 }
 
+/** A document of blank pages. Its cross-reference table is left out: the reader rebuilds it. */
+function blankPdf(pageCount: number): ArrayBuffer {
+  const pages = Array.from({ length: pageCount }, (_, index) => index + 3);
+  return bytesOf(
+    [
+      "%PDF-1.7",
+      "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+      `2 0 obj << /Type /Pages /Count ${pageCount} /Kids [${pages.map((page) => `${page} 0 R`).join(" ")}] >> endobj`,
+      ...pages.map(
+        (page) => `${page} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >> endobj`,
+      ),
+      "trailer << /Root 1 0 R >>",
+      "%%EOF",
+    ].join("\n"),
+  );
+}
+
 describe("readImportFile", () => {
   it("reads the movements of a PDF statement over its pages, and its two balances", async () => {
     const { format, text, balances } = await readImportFile(fixture("statement.pdf"));
@@ -64,5 +81,10 @@ describe("readImportFile", () => {
     expect(await refusalOf(fixture("scanned.pdf"))).toBe("importPdfNoText");
     expect(await refusalOf(bytesOf("%PDF-1.7\nnot really"))).toBe("importPdfUnreadable");
     expect(await refusalOf(bytesOf("PK\u0003\u0004 a workbook"))).toBe("importXlsxUnsupported");
+  });
+
+  it("refuses a PDF with too many pages instead of reading part of it", async () => {
+    expect(await refusalOf(blankPdf(100))).toBe("importPdfNoText");
+    expect(await refusalOf(blankPdf(101))).toBe("importPdfTooLong");
   });
 });

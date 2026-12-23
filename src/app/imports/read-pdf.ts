@@ -13,8 +13,11 @@ export async function readPdfTexts(bytes: Uint8Array): Promise<PdfText[][]> {
   const loading = getDocument({ data: bytes.slice(), disableFontFace: true, verbosity: 0 });
   try {
     const document = await loading.promise;
+    if (document.numPages > MAX_PAGES) {
+      throw importParseError("The PDF has too many pages", "importPdfTooLong");
+    }
     const pages: PdfText[][] = [];
-    for (let number = 1; number <= Math.min(document.numPages, MAX_PAGES); number += 1) {
+    for (let number = 1; number <= document.numPages; number += 1) {
       const { items } = await (await document.getPage(number)).getTextContent();
       pages.push(
         items.flatMap((item) => {

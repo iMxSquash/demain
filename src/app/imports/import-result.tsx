@@ -75,7 +75,8 @@ export function ImportResult({
       headingRef={headingRef}
       card
     >
-      {bank === null ? null : (
+      {/* A file left to import would make the account look wrong. */}
+      {bank === null || !isLast ? null : (
         <BankBalanceCheck
           key={bank.file.outcome.batchId}
           batchId={bank.file.outcome.batchId}
