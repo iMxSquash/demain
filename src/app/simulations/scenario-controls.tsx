@@ -1,6 +1,5 @@
 "use client";
 
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Copy, PencilSimple, Trash } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -8,8 +7,7 @@ import { useActionState, useState, type ComponentPropsWithoutRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button, buttonClass } from "../../components/button";
-import { Icon } from "../../components/icon";
-import { roundButtonClass } from "../../components/round-button";
+import { IconButton } from "../../components/icon-button";
 import { MAX_LABEL_LENGTH } from "../../domain/modification-label";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { afterSubmit, ConfirmationBody, Modal } from "../modal";
@@ -75,24 +73,6 @@ export function NewScenarioForm() {
 
 // Full width on a phone, stacked above the icon buttons (DESIGN 29).
 const PAGE_BUTTON_CLASS = `${buttonClass("secondary")} max-[761px]:w-full`;
-
-type IconButtonProps = Omit<ComponentPropsWithoutRef<"button">, "className" | "children"> & {
-  icon: PhosphorIcon;
-  /** Its name: the action and what it acts on. */
-  label: string;
-  /** The verb alone. */
-  tip: string;
-  tone?: "neutral" | "negative";
-};
-
-/** A plain round icon button with its tooltip (DESIGN section 25, "Row actions"). */
-export function IconButton({ icon, label, tip, tone = "neutral", ...rest }: IconButtonProps) {
-  return (
-    <button {...rest} aria-label={label} data-tip={tip} className={roundButtonClass("plain", tone)}>
-      <Icon icon={icon} />
-    </button>
-  );
-}
 
 /** Ignores a second click while the duplicate runs, so one press makes one copy. */
 function DuplicateButton({ name }: { name: string }) {

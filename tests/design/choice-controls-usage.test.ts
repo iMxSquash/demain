@@ -76,7 +76,7 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
     "src/app/confirm-action-button.tsx",
     "src/app/feedback/toast-provider.tsx",
     "src/app/password-input.tsx",
-    "src/app/simulations/scenario-controls.tsx",
+    "src/components/icon-button.tsx",
     "src/app/theme/theme-toggle.tsx",
     "src/app/transactions/add-transaction-dialog.tsx",
   ];
