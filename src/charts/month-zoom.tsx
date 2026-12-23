@@ -38,9 +38,9 @@ import { fillTemplate, type SimulationReading, type TextPart } from "./trajector
 
 /**
  * The month axis of a comparison chart, zoomed and read by month (DESIGN.md section 20, "Zoom
- * and pan" and "Reading", and section 29, "Charts"), shared by its diagrams 1 and 2. The chart owns the months shown and
- * the month read (`useMonthView`), draws its geometry from them, then hands the geometry to
- * `useMonthReading` for the keyboard, the pointer and the wheel.
+ * and pan" and "Reading", and section 29, "Charts"), shared by its diagrams 1 and 2. The chart owns
+ * the months shown and the month read (`useMonthView`), draws its geometry from them, then hands the
+ * geometry to `useMonthReading` for the keyboard, the pointer and the wheel.
  */
 
 export interface ZoomText {
@@ -92,8 +92,15 @@ export function useMonthView(count: number) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [gliding, setGliding] = useState<MonthWindow | null>(null);
   const frame = useRef(0);
-  // Stops with the chart, and when its months change under it.
-  useEffect(() => () => cancelAnimationFrame(frame.current), [count]);
+  // Stops with the chart, when its months change under it, and when its page is hidden: shown again,
+  // the page keeps its state, which must not be a window between two months.
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      setGliding(null);
+    },
+    [count],
+  );
 
   // A new range (another horizon) starts again on every month.
   const [shownCount, setShownCount] = useState(count);
@@ -299,6 +306,8 @@ export function useMonthReading({
   };
 
   return {
+    view,
+    plotRef,
     zoomed,
     announced,
     panning,

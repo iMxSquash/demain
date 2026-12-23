@@ -1,6 +1,7 @@
 /**
  * The months a comparison chart shows when it is zoomed on its month axis (DESIGN.md sections 20,
- * "Zoom and pan", and 29, "Charts"). Pure, so the zoom is tested without a DOM. A window is inclusive at both ends.
+ * "Zoom and pan", and 29, "Charts"). Pure, so the zoom is tested without a DOM. A window is
+ * inclusive at both ends.
  */
 
 export interface MonthWindow {
