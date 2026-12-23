@@ -1,6 +1,5 @@
 import { Scales, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
@@ -11,7 +10,7 @@ import { Page } from "../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
 import { PillLink } from "../../components/pill-link";
-import { SkeletonBlock, SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
+import { SkeletonBlock } from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
 import { listAllBalanceAssertions } from "../../ledger/balance-assertions";
 import { withDatabase } from "../../storage/with-database";
@@ -20,7 +19,7 @@ import { tagDataRead } from "../data-cache";
 import { saveBalanceAssertionForChosenAccountAction } from "../accounts/[id]/balances/actions";
 import { AddAccount } from "../accounts/add-account";
 import { AddBalance } from "./add-balance";
-import { BalanceAssertionsHead, BalanceAssertionsTable } from "./balance-assertions-table";
+import { BalanceAssertionsTable, BalanceAssertionsTableLoading } from "./balance-assertions-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("balances");
@@ -68,7 +67,7 @@ export default async function AllBalanceAssertionsPage() {
       </PageHeader>
 
       <PageSection id="list-heading" heading={t("listHeading")} card>
-        <Suspense fallback={<AssertionListLoading />}>
+        <Suspense fallback={<BalanceAssertionsTableLoading />}>
           <AssertionList />
         </Suspense>
       </PageSection>
@@ -90,24 +89,6 @@ async function AddAction() {
     );
   }
   return assertions.length === 0 ? null : <AddAccount variant="primary" />;
-}
-
-function AssertionListLoading() {
-  const t = useTranslations("balances");
-  const loading = useTranslations("loading");
-
-  return (
-    <SkeletonRegion label={loading("table")}>
-      <SkeletonDataTable
-        caption={t("allCaption")}
-        regionLabel={t("regionLabel")}
-        stacks
-        head={<BalanceAssertionsHead showAccount />}
-        columns={["start", "start", "end", "end", "start", "start", "end"]}
-        rows={3}
-      />
-    </SkeletonRegion>
-  );
 }
 
 async function AssertionList() {

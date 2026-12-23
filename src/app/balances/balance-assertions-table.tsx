@@ -6,6 +6,7 @@ import { Amount } from "../../components/amount";
 import { DataTable, Pill } from "../../components/data-display";
 import { Icon } from "../../components/icon";
 import { RowActions } from "../../components/row-actions";
+import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { gapDirection } from "../../domain/balance-assertion";
 import { formatDisplayAmount } from "../../domain/money";
 import type { AccountBalanceAssertion } from "../../ledger/balance-assertions";
@@ -25,7 +26,7 @@ interface BalanceAssertionsTableProps {
 }
 
 /** The same `thead` for the loaded table and for its skeleton. */
-export function BalanceAssertionsHead({ showAccount }: { showAccount: boolean }) {
+function BalanceAssertionsHead({ showAccount }: { showAccount: boolean }) {
   const t = useTranslations("balances");
 
   return (
@@ -56,6 +57,25 @@ export function BalanceAssertionsHead({ showAccount }: { showAccount: boolean })
         </th>
       </tr>
     </thead>
+  );
+}
+
+/** The skeleton of the table that lists every account. */
+export function BalanceAssertionsTableLoading() {
+  const t = useTranslations("balances");
+  const loading = useTranslations("loading");
+
+  return (
+    <SkeletonRegion label={loading("table")}>
+      <SkeletonDataTable
+        caption={t("allCaption")}
+        regionLabel={t("regionLabel")}
+        stacks
+        head={<BalanceAssertionsHead showAccount />}
+        columns={["start", "start", "end", "end", "start", "start", "end"]}
+        rows={3}
+      />
+    </SkeletonRegion>
   );
 }
 

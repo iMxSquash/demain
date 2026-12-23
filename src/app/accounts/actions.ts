@@ -57,14 +57,18 @@ function describeArchiveFailure(error: unknown): MessageRef {
   return messageRef("accountNotArchived");
 }
 
-async function saveNewAccount(formData: FormData): Promise<AccountFormState | null> {
+/** Null once `write` has stored the account of the form, the state to show again otherwise. */
+async function saveAccount(
+  formData: FormData,
+  write: typeof createAccount,
+): Promise<AccountFormState | null> {
   await requireSession();
   const translate = await getTranslator();
   const parsed = parseAccountForm(formData, translate);
   if (!parsed.ok) return parsed.error;
 
   try {
-    withDatabase((db) => createAccount(db, parsed.input));
+    withDatabase((db) => write(db, parsed.input));
   } catch (error) {
     return await toFormState(error, formData, translate);
   }
@@ -77,7 +81,7 @@ export async function createAccountAction(
   _previous: AccountFormState | null,
   formData: FormData,
 ): Promise<AccountFormState | null> {
-  const state = await saveNewAccount(formData);
+  const state = await saveAccount(formData, createAccount);
   if (state === null) await flashSuccess("accountCreated");
   return state;
 }
@@ -90,7 +94,7 @@ export async function createQuietAccountAction(
   _previous: AccountFormState | null,
   formData: FormData,
 ): Promise<AccountFormState | null> {
-  return saveNewAccount(formData);
+  return saveAccount(formData, createAccount);
 }
 
 export async function updateAccountAction(
@@ -98,20 +102,10 @@ export async function updateAccountAction(
   _previous: AccountFormState | null,
   formData: FormData,
 ): Promise<AccountFormState | null> {
-  await requireSession();
-  const translate = await getTranslator();
-  const parsed = parseAccountForm(formData, translate);
-  if (!parsed.ok) return parsed.error;
+  const state = await saveAccount(formData, (db, input) => updateAccount(db, id, input));
+  if (state !== null) return state;
 
-  try {
-    withDatabase((db) => updateAccount(db, id, parsed.input));
-  } catch (error) {
-    return await toFormState(error, formData, translate);
-  }
-
-  refreshData();
   await flashSuccess("accountUpdated");
-  // redirect throws, so it stays outside the try block.
   redirect(ACCOUNTS_PATH);
 }
 
