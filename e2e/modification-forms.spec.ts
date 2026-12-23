@@ -6,8 +6,11 @@ import {
   addTransaction,
   archiveAccount,
   chooseOption,
+  createScenario,
   deleteTransaction,
   openSettled,
+  setDate,
+  typeInto,
 } from "./forms";
 import {
   amountsOutsideMarkers,
@@ -15,9 +18,11 @@ import {
   expectAllAmountsBlurred,
   expectSoundAtEveryWidth,
   expectTabOrder,
+  hideButton,
   near,
   nestedCards,
   requireBox,
+  showButton,
   stylesOf,
 } from "./layout";
 
@@ -40,9 +45,6 @@ const MODIFICATION_TYPES = [
 ] as const;
 
 const visibleMain = (page: Page) => page.locator("main").filter({ visible: true });
-const banner = (page: Page) => page.getByRole("banner");
-const hideButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
-const showButton = (page: Page) => banner(page).getByRole("button", { name: "Show amounts" });
 const region = (page: Page, name: string) =>
   visibleMain(page).getByRole("region", { name, exact: true });
 
@@ -51,32 +53,6 @@ function shiftMonthDate(monthOffset: number, day: number): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthOffset, day))
     .toISOString()
     .slice(0, 10);
-}
-
-async function typeInto(field: Locator, text: string) {
-  await expect(field).toBeVisible();
-  await field.focus();
-  await field.page().keyboard.press("ControlOrMeta+A");
-  await field.page().keyboard.type(text);
-}
-
-/** Sets a date input and dispatches change so live previews and controlled pickers react. */
-async function setDateAndNotify(form: Locator, name: string, value: string) {
-  await form.locator(`input[name="${name}"]`).evaluate((input: HTMLInputElement, date: string) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, date);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }, value);
-}
-
-async function createScenario(page: Page, name: string): Promise<string> {
-  await page.goto("/simulations");
-  await page.getByLabel("Name of the new scenario").fill(name);
-  await page.getByRole("button", { name: "Create scenario" }).click();
-  await expect(page).toHaveURL(/\/simulations\/\d+$/);
-  const match = /\/simulations\/(\d+)$/.exec(page.url());
-  expect(match?.[1]).toBeTruthy();
-  return match![1]!;
 }
 
 async function openNewModificationByKeyboard(
@@ -298,7 +274,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       await chooseOption(form, "target", "New subscription");
       await chooseOption(form, "accountId", checking);
       await typeInto(form.getByRole("textbox", { name: "Amount", exact: true }), "15");
-      await setDateAndNotify(form, "startDate", firstFuture);
+      await setDate(form, "startDate", firstFuture);
       await submitByKeyboard(page, "Add subscription change");
       await expectBackOnScenario(subLabel);
 
@@ -312,7 +288,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       form = visibleMain(page).locator("form");
       await typeInto(form.getByRole("textbox", { name: "Label", exact: true }), purchaseLabel);
       await chooseOption(form, "accountId", checking);
-      await setDateAndNotify(form, "date", firstFuture);
+      await setDate(form, "date", firstFuture);
       await typeInto(form.getByRole("textbox", { name: "Amount", exact: true }), "450");
       await submitByKeyboard(page, "Add one-off purchase");
       await expectBackOnScenario(purchaseLabel);
@@ -324,7 +300,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       await typeInto(form.getByRole("textbox", { name: "Principal" }), "1200");
       await typeInto(form.getByRole("textbox", { name: "Duration, in months" }), "12");
       await typeInto(form.getByRole("textbox", { name: "Annual rate, in percent" }), "4.5");
-      await setDateAndNotify(form, "receivedOn", firstFuture);
+      await setDate(form, "receivedOn", firstFuture);
       await chooseOption(form, "accountId", checking);
       await submitByKeyboard(page, "Add loan");
       await expectBackOnScenario(loanLabel);
@@ -341,7 +317,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       await chooseOption(form, "target", "New income");
       await chooseOption(form, "accountId", checking);
       await typeInto(form.getByRole("textbox", { name: "New amount" }), "300");
-      await setDateAndNotify(form, "effectiveDate", firstFuture);
+      await setDate(form, "effectiveDate", firstFuture);
       await submitByKeyboard(page, "Add income change");
       await expectBackOnScenario(incomeLabel);
 
@@ -356,13 +332,13 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       await typeInto(form.getByRole("textbox", { name: "Label", exact: true }), goalLabel);
       await chooseOption(form, "sourceAccountId", checking);
       await chooseOption(form, "savingsAccountId", savings);
-      await setDateAndNotify(form, "firstTransferDate", firstFuture);
+      await setDate(form, "firstTransferDate", firstFuture);
       const monthlyRadio = form.getByRole("radio", { name: "Monthly amount", exact: true });
       await monthlyRadio.focus();
       await page.keyboard.press("ArrowRight");
       await expect(form.getByRole("radio", { name: "Target", exact: true })).toBeChecked();
       await typeInto(form.getByRole("textbox", { name: "Target amount" }), "1400");
-      await setDateAndNotify(form, "targetDate", laterFuture);
+      await setDate(form, "targetDate", laterFuture);
       await expect(form.locator("[data-estimate]")).toBeVisible();
       await submitByKeyboard(page, "Add savings goal");
       await expectBackOnScenario(goalLabel);
@@ -378,7 +354,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       await typeInto(form.getByRole("textbox", { name: "Label", exact: true }), interestLabel);
       await chooseOption(form, "accountId", savings);
       await typeInto(form.getByRole("textbox", { name: "Annual rate, in percent" }), "3");
-      await setDateAndNotify(form, "startDate", firstFuture);
+      await setDate(form, "startDate", firstFuture);
       await submitByKeyboard(page, "Add interest projection");
       await expectBackOnScenario(interestLabel);
 
@@ -452,7 +428,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       form = visibleMain(page).locator("form");
       await typeInto(form.getByRole("textbox", { name: "Label", exact: true }), childPurchaseLabel);
       await chooseOption(form, "accountId", checking);
-      await setDateAndNotify(form, "date", firstFuture);
+      await setDate(form, "date", firstFuture);
       await typeInto(form.getByRole("textbox", { name: "Amount", exact: true }), "180");
       await submitByKeyboard(page, "Add one-off purchase");
       await expectBackOnScenario(childPurchaseLabel);
@@ -470,7 +446,7 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
         `Refused ${tag}`,
       );
       await chooseOption(purchaseForm, "accountId", checking);
-      await setDateAndNotify(purchaseForm, "date", firstFuture);
+      await setDate(purchaseForm, "date", firstFuture);
       await submitByKeyboard(page, "Add one-off purchase");
 
       const purchaseAmount = purchaseForm.getByRole("textbox", { name: "Amount", exact: true });

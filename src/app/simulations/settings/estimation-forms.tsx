@@ -46,7 +46,6 @@ const WINDOW_OPTIONS: readonly ChipOption[] = ESTIMATION_WINDOWS.map((choice) =>
   label: String(choice),
 }));
 
-const WINDOW_HINT_ID = "estimation-window-hint";
 /** How long "Saved" stays (DESIGN section 29, "Saving on change"). */
 const SAVED_STATUS_MS = 4000;
 
@@ -98,11 +97,8 @@ export function EstimationWindowForm({ stored }: { stored: EstimationWindow }) {
         onChange={save}
         options={WINDOW_OPTIONS}
         layout="row"
-        describedBy={WINDOW_HINT_ID}
+        hint={t("windowHint")}
       />
-      <p id={WINDOW_HINT_ID} className="mt-1.5 text-caption text-text-muted">
-        {t("windowHint")}
-      </p>
       {/* Present and of one height from the first render: its text is announced, and nothing moves. */}
       <p
         role="status"

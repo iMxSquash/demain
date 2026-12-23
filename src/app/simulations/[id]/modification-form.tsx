@@ -37,6 +37,7 @@ import {
   FIELD_LABEL_CLASS,
   FieldError,
   FORM_CLASS,
+  FORM_ROW_FULL_CLASS,
   FormField,
   FormRow,
 } from "../../form-field";
@@ -114,11 +115,8 @@ interface FormResult {
   resultCount: number;
 }
 
-// Across the two columns of `FormRow`.
-const FULL_WIDTH_CLASS = "@min-[584px]:col-span-2";
 // A live region is there from the first render: empty, it takes back the 20 px gap of its row.
-const LIVE_REGION_CLASS = `${FULL_WIDTH_CLASS} empty:-mt-5`;
-const HINT_CLASS = "mt-2 text-caption text-text-muted";
+const LIVE_REGION_CLASS = `${FORM_ROW_FULL_CLASS} empty:-mt-5`;
 
 interface ModificationFormProps {
   action: (
@@ -187,7 +185,7 @@ export function ModificationForm({
     >
       <FormRow>
         <FieldContext value={{ formId, values, live, state, resultCount }}>
-          <div className={FULL_WIDTH_CLASS}>
+          <div className={FORM_ROW_FULL_CLASS}>
             <FormField
               id={`${formId}label`}
               label={t("label")}
@@ -350,7 +348,7 @@ function TargetFields({
 
   return (
     <>
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <FormField id={field.control.id} label={label} error={field.error}>
           <Select
             key={field.key}
@@ -429,11 +427,12 @@ export function SubscriptionChangeFields(props: FieldsProps) {
         target={target}
         onTargetChange={setTarget}
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={modeField.key}
           id={modeField.control.id}
           legend={t("becomes")}
+          hint={t("becomesHint")}
           name="mode"
           value={mode}
           onChange={setMode}
@@ -441,7 +440,6 @@ export function SubscriptionChangeFields(props: FieldsProps) {
           layout="row"
           error={modeField.error}
         />
-        <p className={HINT_CLASS}>{t("becomesHint")}</p>
       </div>
       {/* Hidden for None, not disabled: there is nothing to enter, and the hint above says why. */}
       {mode !== "none" || !isHydrated ? (
@@ -476,11 +474,12 @@ export function IncomeChangeFields(props: FieldsProps) {
           if (next === NEW_TARGET) setChange("amount");
         }}
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={changeField.key}
           id={changeField.control.id}
           legend={t("change")}
+          hint={isNew ? t("newIncomeHint") : undefined}
           name="change"
           value={change}
           onChange={setChange}
@@ -488,7 +487,6 @@ export function IncomeChangeFields(props: FieldsProps) {
           layout="row"
           error={changeField.error}
         />
-        {isNew ? <p className={HINT_CLASS}>{t("newIncomeHint")}</p> : null}
       </div>
       {change !== "end" || !isHydrated ? (
         <AmountField label={t("newAmount")} hint={t("incomeAmountHint")} />
@@ -547,7 +545,7 @@ function LoanPayment({ lookups, today }: FieldsProps) {
   const last = schedule.at(-1);
 
   return (
-    <div aria-live="polite" className={FULL_WIDTH_CLASS}>
+    <div aria-live="polite" className={FORM_ROW_FULL_CLASS}>
       <p className={FIELD_LABEL_CLASS}>{t("regularPayment")}</p>
       {terms.ok && first !== undefined && last !== undefined ? (
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 tabular-nums">
@@ -617,7 +615,7 @@ export function LoanFields(props: FieldsProps) {
         accountLabel={t("form.paidFrom")}
         categoryLabel={t("form.paymentsCategory")}
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <Checkbox
           key={arrivesField.key}
           id={arrivesField.control.id}
@@ -672,11 +670,12 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
         isDraft={isTolerancePercentDraft}
         refusalMessage="percentCharacterRefused"
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={frequencyField.key}
           id={frequencyField.control.id}
           legend={t("form.credited")}
+          hint={t("form.creditedHint")}
           name="frequency"
           value={frequency}
           onChange={setFrequency}
@@ -687,10 +686,11 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
           layout="row"
           error={frequencyField.error}
         />
-        <p className={HINT_CLASS}>{t("form.creditedHint")}</p>
       </div>
       <DateField name="startDate" label={t("form.startDate")} hint={t("form.dateHint")} />
-      <p className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>{t("form.interestHint")}</p>
+      <p className={`${FORM_ROW_FULL_CLASS} text-caption text-text-muted`}>
+        {t("form.interestHint")}
+      </p>
     </>
   );
 }
@@ -700,7 +700,9 @@ export function LifeEventFields() {
   const t = useTranslations("simulations.editor");
 
   return (
-    <p className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>{t("form.lifeEventHint")}</p>
+    <p className={`${FORM_ROW_FULL_CLASS} text-caption text-text-muted`}>
+      {t("form.lifeEventHint")}
+    </p>
   );
 }
 
@@ -827,7 +829,7 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
           ))}
         </Select>
       </FormField>
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={changeField.key}
           id={changeField.control.id}
@@ -922,7 +924,10 @@ function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: strin
   });
   if (mode === "monthly")
     return (
-      <EstimateBlock title={t("goalLeftOver")} figure={withAmounts(format(result.unplacedTotal))}>
+      <EstimateBlock
+        title={t("goalLeftOver")}
+        figure={<Amount>{format(result.unplacedTotal)}</Amount>}
+      >
         <p>
           {t("goalLeftOverText", {
             transfers,
@@ -1043,14 +1048,14 @@ export function SavingsGoalFields(props: FieldsProps) {
           {options(savingsAccounts, savings, archivedName)}
         </Select>
       </FormField>
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <DateField
           name="firstTransferDate"
           label={t("form.firstTransfer")}
           hint={t("form.firstTransferHint")}
         />
       </div>
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={modeField.key}
           id={modeField.control.id}

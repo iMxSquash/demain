@@ -6,6 +6,12 @@ import { tokenColor } from "./colors";
 const SOUND_WIDTHS = [375, 768, 1024, 1440] as const;
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
+const banner = (page: Page) => page.getByRole("banner");
+export const hideButton = (page: Page) =>
+  banner(page).getByRole("button", { name: "Hide amounts" });
+export const showButton = (page: Page) =>
+  banner(page).getByRole("button", { name: "Show amounts" });
+
 export async function requireBox(locator: Locator) {
   const box = await locator.boundingBox();
   expect(box).not.toBeNull();

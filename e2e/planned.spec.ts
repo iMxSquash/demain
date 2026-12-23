@@ -12,6 +12,7 @@ import {
   deleteTransaction,
   openSettled,
   setDate,
+  typeInto,
 } from "./forms";
 import {
   amountsOutsideMarkers,
@@ -19,9 +20,11 @@ import {
   expectAllAmountsBlurred,
   expectNoHorizontalScroll,
   expectTabOrder,
+  hideButton,
   near,
   nestedCards,
   requireBox,
+  showButton,
   stylesOf,
   whilePressed,
 } from "./layout";
@@ -34,21 +37,12 @@ const PRESSED = "matrix(0.97, 0, 0, 0.97, 0, 0)";
 const NO_DURATION = /^0s(, 0s)*$/;
 const MINUS = "\u2212";
 
-const banner = (page: Page) => page.getByRole("banner");
-const hideButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
-const showButton = (page: Page) => banner(page).getByRole("button", { name: "Show amounts" });
 const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const listSection = (page: Page) => region(page, "Current planned items");
 const createSection = (page: Page) => region(page, "New planned item");
 const listRow = (page: Page, name: string) =>
   listSection(page).getByRole("row").filter({ hasText: name });
 const toast = (page: Page, text: string) => page.getByRole("status").getByText(text);
-
-async function typeInto(field: Locator, text: string) {
-  await field.focus();
-  await field.page().keyboard.press("ControlOrMeta+A");
-  await field.page().keyboard.type(text);
-}
 
 async function openEditByKeyboard(page: Page, name: string) {
   const edit = listRow(page, name).getByRole("link", { name: `Edit ${name}`, exact: true });

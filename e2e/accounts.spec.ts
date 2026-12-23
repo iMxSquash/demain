@@ -7,8 +7,10 @@ import {
   atLeast,
   expectAllAmountsBlurred,
   expectNoHorizontalScroll,
+  hideButton,
   near,
   requireBox,
+  showButton,
 } from "./layout";
 
 const OPENING_DATE = "2020-01-01";
@@ -17,9 +19,6 @@ const SCHEMES = ["light", "dark"] as const;
 // Every transitioned property of the pseudo-element lasts 0 s.
 const NO_DURATION = /^0s(, 0s)*$/;
 
-const banner = (page: Page) => page.getByRole("banner");
-const hideButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
-const showButton = (page: Page) => banner(page).getByRole("button", { name: "Show amounts" });
 const activeSection = (page: Page) =>
   page.getByRole("region", { name: "Active accounts", exact: true });
 const rowOf = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });

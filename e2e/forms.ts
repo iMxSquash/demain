@@ -10,12 +10,14 @@ export async function openSettled(page: Page, path: string) {
 }
 
 /**
- * Writes a date into the hidden native input of a date picker. Scope it to one form: another input
- * of the same name can be in the page while it streams.
+ * Writes a date into the hidden native input of a date picker and says so, as the picker does. Scope
+ * it to one form: another input of the same name can be in the page while it streams.
  */
 export async function setDate(form: Locator, name: string, value: string) {
   await form.locator(`input[name="${name}"]`).evaluate((input: HTMLInputElement, date: string) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, date);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
   }, value);
 }
 
@@ -88,11 +90,7 @@ export async function addTransaction(page: Page, transaction: NewTransaction) {
   if (date !== undefined) {
     // Wait for hydration so the controlled DatePicker receives the dispatched change event.
     await expect(form.getByRole("group", { name: "When" })).toBeVisible();
-    await form.locator('input[name="date"]').evaluate((input: HTMLInputElement, value: string) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    }, date);
+    await setDate(form, "date", date);
   } else {
     await form.getByRole("group", { name: "When" }).getByText(when).click();
   }
@@ -178,4 +176,23 @@ export async function archiveCategory(page: Page, name: string) {
   await page.getByRole("button", { name: `Archive ${name}`, exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Archive category" }).click();
   await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toHaveCount(0);
+}
+
+/** Replaces the text of a field with the keyboard. */
+export async function typeInto(field: Locator, text: string) {
+  await expect(field).toBeVisible();
+  await field.focus();
+  await field.page().keyboard.press("ControlOrMeta+A");
+  await field.page().keyboard.type(text);
+}
+
+/** Creates a scenario from `/simulations` and gives its id. */
+export async function createScenario(page: Page, name: string): Promise<string> {
+  await page.goto("/simulations");
+  await page.getByLabel("Name of the new scenario").fill(name);
+  await page.getByRole("button", { name: "Create scenario" }).click();
+  await expect(page).toHaveURL(/\/simulations\/\d+$/);
+  const match = /\/simulations\/(\d+)$/.exec(page.url());
+  expect(match?.[1]).toBeTruthy();
+  return match![1]!;
 }
