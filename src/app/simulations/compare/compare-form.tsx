@@ -70,14 +70,14 @@ export function CompareForm({
   const formRef = useRef<HTMLFormElement>(null);
   // The choice shows at once, and the page follows when the server has compared.
   const [form, setForm] = useOptimistic(values);
-  const [updatedNames, setUpdatedNames] = useState<string | null>(null);
+  const [isUpdated, setIsUpdated] = useState(false);
   const [isLastRefused, setIsLastRefused] = useState(false);
 
   useEffect(() => {
-    if (updatedNames === null) return;
-    const timer = setTimeout(() => setUpdatedNames(null), STATUS_MS);
+    if (!isUpdated) return;
+    const timer = setTimeout(() => setIsUpdated(false), STATUS_MS);
     return () => clearTimeout(timer);
-  }, [updatedNames]);
+  }, [isUpdated]);
 
   const date = (value: string) => formatCalendarDate(value, locale);
   const endBounds = customEndBounds(today);
@@ -96,23 +96,23 @@ export function CompareForm({
       return;
     }
     setIsLastRefused(false);
-    setUpdatedNames(null);
-    const names = [t("reference"), ...chosen.map(({ name }) => name)];
+    setIsUpdated(false);
     startTransition(() => {
       setForm(next);
       router.replace(compareHref(next, bars), { scroll: false });
       // Said with the new diagrams, not before them.
-      setUpdatedNames(names.join(", "));
+      setIsUpdated(true);
     });
   }
 
   const applyEarlyChoice = useEffectEvent(() => {
     const data = new FormData(formRef.current!);
-    const text = (name: string) => String(data.get(name) ?? "");
+    // A refused value has no radio checked, or no date in the native input: it stays, with its error.
+    const text = (name: "h" | "end" | "at") => String(data.get(name) || values[name]);
     const early = {
       scenarioIds: data.getAll("s").map(Number),
       h: text("h"),
-      end: text("h") === "custom" ? text("end") : values.end,
+      end: text("end"),
       at: text("at"),
     };
     if (compareHref(early, bars) !== compareHref(values, bars)) apply(early);
@@ -120,6 +120,11 @@ export function CompareForm({
   // React keeps a control changed before hydration, without a change event: it is applied here.
   useEffect(() => applyEarlyChoice(), []);
 
+  // Of the diagrams drawn, whatever was asked since.
+  const drawnNames = [
+    t("reference"),
+    ...drafts.filter(({ id }) => values.scenarioIds.includes(id)).map(({ name }) => name),
+  ];
   const scenariosError = isLastRefused ? t("lastDraft") : errors.scenarios;
   const balanceOf = (key: string) => {
     const amount = finalBalances?.amounts[key];
@@ -232,14 +237,16 @@ export function CompareForm({
           onChange={(event) => apply({ at: event.target.value })}
         />
       </FormField>
-      {/* Present and of one height from the first render: its text is announced, and nothing moves. */}
-      <p role="status" className="flex min-h-5 items-start gap-1.5 text-caption text-text-muted">
-        {updatedNames !== null && Object.keys(errors).length === 0 ? (
+      {/* Present from the first render, so its text is announced, with the room of two lines. */}
+      <p role="status" className="flex min-h-9 items-start gap-1.5 text-caption text-text-muted">
+        {isUpdated && Object.keys(errors).length === 0 ? (
           <>
             <span className="mt-px shrink-0">
               <Icon icon={Check} size={16} />
             </span>
-            <span className="min-w-0 wrap-anywhere">{t("updated", { names: updatedNames })}</span>
+            <span className="min-w-0 wrap-anywhere">
+              {t("updated", { names: drawnNames.join(", ") })}
+            </span>
           </>
         ) : null}
       </p>

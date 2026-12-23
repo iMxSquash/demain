@@ -197,30 +197,26 @@ async function Introduction({ searchParams }: { searchParams: Promise<CompareQue
 
 /**
  * The final balance of the reference and of every draft, ticked or not, so the rail says what a
- * draft changes before it is compared. Those the comparison leaves out are compared apart, as many
- * at a time as a comparison holds; a refused group has no balance.
+ * draft changes before it is compared. As many drafts at a time as a comparison holds, in groups
+ * that do not depend on the ticks: a change of tick then reads them from the cache.
  */
-async function loadFinalBalances({ comparison, drafts, form, today }: CompareData) {
-  const compared = comparison?.simulations ?? [];
+async function loadFinalBalances({ drafts, form, today }: CompareData) {
   const horizon = parseHorizon({ h: form.h, end: form.end === "" ? undefined : form.end }, today);
   if (!horizon.ok) return null;
-  const others = drafts
-    .map(({ id }) => id)
-    .filter((id) => compared.every(({ scenarioId }) => scenarioId !== id));
   const groups = Array.from(
-    { length: Math.ceil(others.length / MAX_COMPARED_SCENARIOS) },
+    { length: Math.ceil(drafts.length / MAX_COMPARED_SCENARIOS) },
     (_, index) =>
-      others.slice(index * MAX_COMPARED_SCENARIOS, (index + 1) * MAX_COMPARED_SCENARIOS),
+      drafts.slice(index * MAX_COMPARED_SCENARIOS, (index + 1) * MAX_COMPARED_SCENARIOS),
   );
   const results = await Promise.all(
-    groups.map((scenarioIds) => readComparison({ scenarioIds, choice: horizon.choice, today })),
+    groups.map((group) =>
+      readComparison({ scenarioIds: group.map(({ id }) => id), choice: horizon.choice, today }),
+    ),
   );
   return {
     date: horizonRange(horizon.choice, today).to,
-    simulations: [
-      ...compared,
-      ...results.flatMap((result) => (result.ok ? result.comparison.simulations : [])),
-    ],
+    // A draft validated or deleted since the list was read: its group has no balance.
+    simulations: results.flatMap((result) => (result.ok ? result.comparison.simulations : [])),
   };
 }
 
@@ -702,7 +698,10 @@ interface ProblemNotice {
 const noticeId = (simulation: string, modificationId: number, index: number) =>
   `problem-${simulation}-${modificationId}-${index}`;
 
-/** Diagram 4 (D10): one column per simulation, in the order of the curves, then "Validate": validating comes after comparing (journey 5). */
+/**
+ * Diagram 4 (D10): one column per simulation, in the order of the curves, then "Validate":
+ * validating comes after comparing (journey 5).
+ */
 async function Indicators({
   comparison,
   pages,

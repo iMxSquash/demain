@@ -134,6 +134,14 @@ describe("the comparison query", () => {
     }
   });
 
+  it("asks for no draft yet when only the horizon is chosen", () => {
+    const parsed = parseCompareQuery({ h: "24" }, TODAY, scenarios);
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.request).toBeNull();
+    expect(parsed.form.h).toBe("24");
+  });
+
   it("compares a scenario repeated in the query once", () => {
     const parsed = parseCompareQuery({ s: ["12", "12", "15"] }, TODAY, scenarios);
 

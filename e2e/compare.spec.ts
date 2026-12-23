@@ -29,11 +29,7 @@ const charts = (page: Page) => region(page, "Charts");
 const status = (page: Page) => rail(page).getByRole("status");
 const draft = (page: Page, name: string) => rail(page).getByRole("checkbox", { name, exact: true });
 const show = (page: Page, segment: string) =>
-  charts(page)
-    .getByRole("radiogroup")
-    .locator("label")
-    .filter({ hasText: new RegExp(`^${segment}$`) })
-    .click();
+  charts(page).getByRole("radiogroup").getByText(segment, { exact: true }).click();
 /** One property of the shapes drawn: a flat line has no height, which Playwright takes for hidden. */
 const painted = (page: Page, selector: string, property: string) =>
   charts(page)
@@ -182,7 +178,7 @@ test("the comparison page: composition, charts, change at once, zoom, amounts an
       expect(patterns).toEqual(expect.arrayContaining(["striped", "dotted"]));
 
       await nav.getByRole("link", { name: bike, exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`bars=${ids[bike]}`));
+      await expect(page).toHaveURL((url) => url.searchParams.get("bars") === String(ids[bike]));
       await expect(nav.getByRole("link", { name: bike, exact: true })).toHaveAttribute(
         "aria-current",
         "true",
@@ -217,7 +213,9 @@ test("the comparison page: composition, charts, change at once, zoom, amounts an
 
       await draft(page, trip).focus();
       await page.keyboard.press("Space");
-      await expect(page).toHaveURL(new RegExp(`s=${ids[trip]}&s=${ids[bike]}&s=${ids[sofa]}&h=12`));
+      await expect(page).toHaveURL((url) =>
+        url.search.includes(`s=${ids[trip]}&s=${ids[bike]}&s=${ids[sofa]}&h=12`),
+      );
       await expect(status(page)).toHaveText(
         `Comparison updated: Constant pace, ${trip}, ${bike}, ${sofa}.`,
       );
@@ -250,7 +248,7 @@ test("the comparison page: composition, charts, change at once, zoom, amounts an
         });
       }).toPass();
       await expect(draft(page, bike)).toBeChecked();
-      await expect(page).toHaveURL(new RegExp(`s=${ids[bike]}&h=12$`));
+      await expect(page).toHaveURL((url) => url.search.endsWith(`s=${ids[bike]}&h=12`));
       await draft(page, sofa).click();
       await expect(rail(page).getByRole("alert")).toHaveCount(0);
     });
@@ -259,6 +257,10 @@ test("the comparison page: composition, charts, change at once, zoom, amounts an
       await openSettled(page, `/simulations/compare?s=${ids[bike]}&h=5`);
       await expect(rail(page).getByRole("alert")).toContainText("choose 6, 12 or 24 months");
       await expect(charts(page)).toHaveCount(0);
+      // Interactive (the date picker replaces the native input), the page keeps the refused address.
+      await expect(rail(page).getByRole("button", { name: /^Savings at/ })).toBeVisible();
+      await expect(rail(page).getByRole("alert")).toBeVisible();
+      await expect(page).toHaveURL(/h=5$/);
       await rail(page).locator("label").filter({ hasText: "6 months" }).click();
       await expect(charts(page)).toBeVisible();
       await expect(rail(page).getByRole("alert")).toHaveCount(0);
