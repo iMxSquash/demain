@@ -24,9 +24,9 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** One icon button that stays at the right of the title at every width. */
   iconAction?: ReactNode;
-  /** A page split in two columns: 20 px under the row (DESIGN.md section 29). */
+  /** A page split in two columns: the introduction beside the title, 20 px under the row (DESIGN.md section 29). */
   isCompact?: boolean;
-  /** Under the title row, such as an introduction. */
+  /** Under the title row, or beside the title when `isCompact`, such as an introduction. */
   children?: ReactNode;
 }
 
@@ -51,7 +51,7 @@ export function PageHeader({
     <header className={`${ROW_CLASS} ${isCompact ? COMPACT_CLASS : ""}`}>
       {back}
       <div
-        className={`flex justify-between gap-x-6 gap-y-4 ${iconAction ? "items-center" : "flex-wrap items-end max-[761px]:flex-col max-[761px]:items-start"}`}
+        className={`flex gap-x-6 ${isCompact ? "flex-wrap items-baseline gap-y-2" : `justify-between gap-y-4 ${iconAction ? "items-center" : "flex-wrap items-end max-[761px]:flex-col max-[761px]:items-start"}`}`}
       >
         <h1
           id={id}
@@ -65,8 +65,9 @@ export function PageHeader({
         {actions ? (
           <div className="flex flex-wrap items-center gap-3 max-[761px]:w-full">{actions}</div>
         ) : null}
+        {isCompact ? children : null}
       </div>
-      {children}
+      {isCompact ? null : children}
     </header>
   );
 }

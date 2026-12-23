@@ -12,6 +12,7 @@ export function PageSection({
   id,
   heading,
   badge,
+  control,
   takesFocus = false,
   card = false,
   children,
@@ -20,6 +21,8 @@ export function PageSection({
   heading: string;
   /** Right after the heading, such as a `CountBadge`. */
   badge?: ReactNode;
+  /** At the far end of the heading row, or under the heading when it does not fit beside it. */
+  control?: ReactNode;
   /** The heading receives the focus when the control that had it leaves the page. */
   takesFocus?: boolean;
   /**
@@ -35,7 +38,9 @@ export function PageSection({
       data-card={card ? "" : undefined}
       className={`flex min-w-0 flex-col gap-5 ${card ? `skeleton-card ${SURFACE_CARD_CLASS}` : ""}`}
     >
-      <div className="flex items-center gap-3">
+      <div
+        className={`flex items-center gap-3 ${control === undefined ? "" : "flex-wrap justify-between"}`}
+      >
         <h2
           id={id}
           tabIndex={takesFocus ? -1 : undefined}
@@ -44,6 +49,7 @@ export function PageSection({
           {heading}
         </h2>
         {badge}
+        {control}
       </div>
       {children}
     </section>

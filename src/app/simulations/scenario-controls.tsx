@@ -20,7 +20,7 @@ import {
   duplicateScenarioAction,
   renameScenarioAction,
 } from "./actions";
-import { COMPARE_PATH } from "./compare/compare-form";
+import { COMPARE_PATH } from "./compare/view";
 import { validatePath, type ScenarioNameState } from "./scenario-name";
 
 /**
