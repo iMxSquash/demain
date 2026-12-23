@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 
-import { Button } from "../../components/button";
 import { ACCOUNT_KINDS, type AccountField } from "../../domain/account";
+import { useSavedAction } from "../add-dialog";
 import { AmountInput } from "../amount-input";
 import { BalanceSideField } from "../balance-side-field";
-import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { AccountFormState, AccountFormValues } from "./account-form-data";
 import { DatePicker } from "../../components/date-picker";
@@ -38,19 +38,21 @@ export function AccountForm({
 }: AccountFormProps) {
   const t = useTranslations("accounts");
   const common = useTranslations("common");
-  const [state, formAction, isPending] = useActionState(action, null);
+  const [state, formAction, isPending] = useActionState(useSavedAction(action), null);
   const formRef = useFocusFirstError(state);
   // After a failed submit the typed values come back with the error.
   const values = state?.values ?? initialValues;
 
+  // Unique ids: the form opens in a dialog over pages that can hold their own `name` field.
+  const id = useId();
   const errorOf = (field: AccountField) => (state?.field === field ? state.message : undefined);
   const controlProps = (field: AccountField) => ({
-    id: field,
+    id: `${id}${field}`,
     name: field,
     defaultValue: values[field],
   });
   const fieldProps = (field: AccountField, label: string) => ({
-    id: field,
+    id: `${id}${field}`,
     label,
     error: errorOf(field),
   });
@@ -130,14 +132,12 @@ export function AccountForm({
         </FormField>
       </FormRow>
 
-      <Button
-        type="submit"
-        pending={isPending}
-        pendingLabel={common("pending")}
-        className="self-start"
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
       >
         {submitLabel}
-      </Button>
+      </FormFooter>
     </form>
   );
 }

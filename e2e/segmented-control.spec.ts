@@ -1,5 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 
+import { openAddDialog } from "./forms";
+
 const thumb = (control: Locator, property: string) =>
   control.evaluate(
     (node, name) => getComputedStyle(node, "::before").getPropertyValue(name),
@@ -73,7 +75,8 @@ test("the segmented control slides its pill to the chosen segment", async ({ pag
 
 test("the balance side keeps its choice in the segmented control", async ({ page }) => {
   await page.goto("/accounts");
-  const side = page.getByRole("region", { name: "Add an account" }).locator(".segmented").first();
+  const dialog = await openAddDialog(page, "Add an account");
+  const side = dialog.locator(".segmented").first();
   // The segments show + and −; the words Credit and Debit are only the names of the radios.
   await side.locator("label").filter({ hasText: "−" }).click();
   await expect(side.getByRole("radio", { name: "Debit", exact: true })).toBeChecked();

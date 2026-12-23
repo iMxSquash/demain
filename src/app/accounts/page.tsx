@@ -1,17 +1,14 @@
-import { Archive, PencilSimple, Plus, Scales, Wallet } from "@phosphor-icons/react/ssr";
+import { Archive, PencilSimple, Scales, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { connection } from "next/server";
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 
 import type { AccountKind } from "../../domain/account";
 import { formatDisplayAmount } from "../../domain/money";
 import type { SavingsFill } from "../../domain/month-figures";
-import { overflowTargetsOf } from "../../domain/overflow";
-import { listAccounts, listOverflowAccounts, type Account } from "../../ledger/accounts";
-import { withDatabase } from "../../storage/with-database";
+import type { Account } from "../../ledger/accounts";
 import { Amount } from "../../components/amount";
 import { buttonClass } from "../../components/button-class";
 import { DataTable, EmptyState } from "../../components/data-display";
@@ -20,49 +17,19 @@ import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
 import { RowActionLink, RowActions } from "../../components/row-actions";
-import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
+import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { ConfirmActionButton } from "../confirm-action-button";
 import { FillMeter, formatAccountDetail } from "../home/account-list";
 import { readRequestDay } from "../home/request-day";
 import { savingsDetail } from "../home/view";
 import { readMonthOverview } from "../month-figures-data";
-import { AccountForm } from "./account-form";
-import { archiveAccountAction, createAccountAction } from "./actions";
-import { requireSession } from "../auth/session";
-import { tagDataRead } from "../data-cache";
+import { readAccounts } from "./accounts-data";
+import { archiveAccountAction } from "./actions";
+import { AddAccount } from "./add-account";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("accounts");
   return { title: t("metaTitle") };
-}
-
-const NEW_ACCOUNT_DEFAULTS = {
-  name: "",
-  kind: "checking",
-  currency: "EUR",
-  openingDate: "",
-  openingBalance: "0",
-  openingBalanceSide: "credit",
-  depositCeiling: "",
-  overflowAccountId: "",
-};
-
-// One read for the whole request: every section below asks for it and gets the same answer.
-const readAccounts = cache(async () => {
-  // Inside the `Suspense` of each section, so the page itself joins the prefetched App Shell (ADR-023).
-  await requireSession();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
-  return readAccountsFromDatabase();
-});
-
-async function readAccountsFromDatabase() {
-  "use cache";
-  tagDataRead();
-  return withDatabase((db) => ({
-    all: listAccounts(db, { includeArchived: true }),
-    balances: new Map(listOverflowAccounts(db).map((account) => [account.id, account.balance])),
-  }));
 }
 
 // The sections show their heading at once and hold only the data in a `Suspense`, so a slow read
@@ -80,10 +47,7 @@ export default async function AccountsPage() {
               <Icon icon={Scales} />
               {t("balances")}
             </Link>
-            <Link href="#new-heading" className={buttonClass("primary")}>
-              <Icon icon={Plus} />
-              {t("addHeading")}
-            </Link>
+            <AddAccount variant="primary" />
           </>
         }
       />
@@ -91,12 +55,6 @@ export default async function AccountsPage() {
       <PageSection id="active-heading" heading={t("activeHeading")} card>
         <Suspense fallback={<ActiveAccountsLoading />}>
           <ActiveAccounts />
-        </Suspense>
-      </PageSection>
-
-      <PageSection id="new-heading" heading={t("addHeading")} card>
-        <Suspense fallback={<NewAccountLoading />}>
-          <NewAccount />
         </Suspense>
       </PageSection>
 
@@ -167,7 +125,7 @@ async function ActiveAccounts() {
 
   if (active.length === 0) {
     return (
-      <EmptyState icon={Wallet} action={{ href: "#new-heading", label: t("emptyAction") }}>
+      <EmptyState icon={Wallet} action={<AddAccount />}>
         {t("empty")}
       </EmptyState>
     );
@@ -179,29 +137,6 @@ async function ActiveAccounts() {
       allAccounts={all}
       balances={balances}
       fills={new Map(overview.savingsFill.map(({ accountId, fill }) => [accountId, fill]))}
-    />
-  );
-}
-
-function NewAccountLoading() {
-  const loading = useTranslations("loading");
-
-  return (
-    <SkeletonRegion label={loading("form")}>
-      <SkeletonFields count={7} />
-    </SkeletonRegion>
-  );
-}
-
-async function NewAccount() {
-  const [t, { all }] = await Promise.all([getTranslations("accounts"), readAccounts()]);
-
-  return (
-    <AccountForm
-      action={createAccountAction}
-      initialValues={NEW_ACCOUNT_DEFAULTS}
-      overflowOptions={overflowTargetsOf(all.filter((account) => !account.archived))}
-      submitLabel={t("addSubmit")}
     />
   );
 }

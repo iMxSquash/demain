@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 import { rgbaOf, tokenColor } from "./colors";
 import { openSettled } from "./forms";
@@ -85,9 +85,7 @@ test("settings, security and backup follow the Brume inner page", async ({ page 
       near((await requireBox(row.getByRole("link"))).height, 64, `link ${index}`);
       near((await requireBox(row)).height, index === count - 1 ? 64 : 65, `row ${index}`);
     }
-    for (const name of ["Apply payment mode", "Sign out"]) {
-      await expectPill(main(page).getByRole("button", { name }));
-    }
+    await expectPill(main(page).getByRole("button", { name: "Sign out" }));
   });
 
   await test.step("the fields, buttons and notice of /security and /backup have the Brume measures", async () => {
@@ -136,37 +134,139 @@ test("settings, security and backup follow the Brume inner page", async ({ page 
     await expect(card.getByText("Two-factor authentication is off.")).toBeVisible();
   });
 
-  await test.step("the default payment mode is changed and applied with the keyboard", async () => {
+  await test.step("the default payment mode is saved by the arrow keys, without a button", async () => {
     await openSettled(page, "/settings");
-    const group = main(page).getByRole("group", {
-      name: "Preselected for each transaction you enter",
-    });
-    const checked = group.getByRole("radio", { checked: true });
+    const card = region(page, "Default payment mode");
+    const checked = card.getByRole("radio", { checked: true });
+    const status = card.getByRole("status");
     const initial = await checked.getAttribute("value");
-    const apply = main(page).getByRole("button", { name: "Apply payment mode" });
-    const applyMode = async (key: "ArrowRight" | "ArrowLeft") => {
-      await checked.focus();
-      await page.keyboard.press(key);
-      const chosen = await checked.getAttribute("value");
-      await page.keyboard.press("Tab");
-      await expect(apply).toBeFocused();
-      const saved = page.waitForResponse((response) => response.request().method() === "POST");
-      await page.keyboard.press("Enter");
-      await (await saved).finished();
-      return chosen;
-    };
-    let chosen: string | null = initial;
+    const isSettings = (url: URL) => url.pathname === "/settings";
+    const abortPost = (route: Route) =>
+      route.request().method() === "POST" ? route.abort("failed") : route.continue();
+    await expect(card.getByRole("button")).toHaveCount(0);
+
+    await checked.focus();
+    await page.keyboard.press("ArrowRight");
     try {
-      chosen = await applyMode("ArrowRight");
-      expect(chosen).not.toBe(initial);
+      await expect(status).toHaveText("Saved.");
+      await expect(checked).not.toHaveValue(initial!);
+      await expect(checked).toBeFocused();
+      const chosen = await checked.getAttribute("value");
       await openSettled(page, "/settings");
       await expect(checked).toHaveValue(chosen!);
+
+      // A refused save puts the stored choice back and says so.
+      await page.route(isSettings, abortPost);
+      await checked.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(card.getByRole("alert")).toHaveText(
+        "Error: the choice was not saved. The previous one is back. Try again.",
+      );
+      await expect(checked).toHaveValue(chosen!);
+
+      // The page is kept while another one is open: its error does not wait for the way back.
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Accounts" })
+        .click();
+      await expect(page).toHaveURL(/\/accounts$/);
+      await page.goBack();
+      await expect(checked).toHaveValue(chosen!);
+      await expect(card.getByRole("alert")).toHaveCount(0);
     } finally {
-      if (chosen !== initial) {
-        await applyMode("ArrowLeft");
-        await openSettled(page, "/settings");
-        await expect(checked).toHaveValue(initial!);
-      }
+      await page.unroute(isSettings, abortPost);
+      await checked.focus();
+      await page.keyboard.press("ArrowLeft");
+      await expect(status).toHaveText("Saved.");
+      await openSettled(page, "/settings");
+      await expect(checked).toHaveValue(initial!);
+    }
+  });
+
+  await test.step("the appearance applies as soon as it is chosen, and keeps the focus", async () => {
+    await openSettled(page, "/settings");
+    const card = region(page, "Appearance");
+    const html = page.locator("html");
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await expect(card.getByRole("radio", { name: "System" })).toBeChecked();
+
+    await card.getByText("Dark", { exact: true }).click();
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(card.getByRole("status")).toHaveText("Saved.");
+    await expect(card.getByRole("radio", { name: "Dark" })).toBeFocused();
+
+    // Two quick choices: the last one wins.
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(html).not.toHaveAttribute("data-theme");
+    await expect(card.getByRole("radio", { name: "System" })).toBeFocused();
+    await openSettled(page, "/settings");
+    await expect(card.getByRole("radio", { name: "System" })).toBeChecked();
+  });
+
+  await test.step("a reload shows the stored choice, never the one the browser remembers", async () => {
+    await openSettled(page, "/settings");
+    const card = region(page, "Appearance");
+    await card.getByText("Dark", { exact: true }).click();
+    await expect(card.getByRole("status")).toHaveText("Saved.");
+    const other = await page.context().newPage();
+    try {
+      await openSettled(other, "/settings");
+      await region(other, "Appearance").getByText("Light", { exact: true }).click();
+      await expect(region(other, "Appearance").getByRole("status")).toHaveText("Saved.");
+
+      await page.reload({ waitUntil: "networkidle" });
+      await expect(card.getByRole("radio", { name: "Light" })).toBeChecked();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    } finally {
+      await other.close();
+      await page.context().clearCookies({ name: "theme" });
+    }
+  });
+
+  await test.step("a language chosen before the scripts arrive is saved once they are there", async () => {
+    let releaseScripts = () => {};
+    const scriptsHeld = new Promise<void>((resolve) => (releaseScripts = resolve));
+    const isScript = (url: URL) => url.pathname.endsWith(".js");
+    const holdScript = async (route: Route) => {
+      await scriptsHeld;
+      await route.continue();
+    };
+    await page.route(isScript, holdScript);
+    try {
+      await page.goto("/settings", { waitUntil: "commit" });
+      await main(page).locator("select[name=locale]").selectOption("fr");
+      releaseScripts();
+      await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+      await expect(main(page).getByRole("combobox")).toHaveText("français");
+    } finally {
+      releaseScripts();
+      await page.unroute(isScript, holdScript);
+      await page.context().clearCookies({ name: "locale" });
+    }
+  });
+
+  await test.step("the language changes when an option is committed, not while the list is browsed", async () => {
+    await openSettled(page, "/settings");
+    const html = page.locator("html");
+    const select = main(page).getByRole("combobox");
+    await expect(html).toHaveAttribute("lang", "en");
+    // As wide as its content, not as the card.
+    expect((await requireBox(select)).width).toBeLessThan(240);
+    try {
+      await select.focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowDown");
+      await expect(select).toHaveAttribute("aria-expanded", "true");
+      await expect(html).toHaveAttribute("lang", "en");
+      await page.keyboard.press("Enter");
+
+      await expect(html).toHaveAttribute("lang", "fr");
+      await expect(region(page, "Langue").getByRole("status")).toHaveText("Enregistré.");
+      await expect(select).toBeFocused();
+      await expect(select).toHaveText("français");
+    } finally {
+      await page.context().clearCookies({ name: "locale" });
     }
   });
 

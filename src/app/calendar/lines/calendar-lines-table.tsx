@@ -21,6 +21,7 @@ import {
   type CategoryColors,
   type EntryView,
 } from "../calendar-entry";
+import { AddTransactionLink } from "../../transactions/add-transaction-link";
 import styles from "../calendar-entry.module.css";
 
 export interface CalendarLinesTableText extends CalendarEntryText {
@@ -279,7 +280,9 @@ export function CalendarLinesTable(props: CalendarLinesTableProps) {
       {/* `data-card`: the table drops its own card inside this one. */}
       <div data-card="" className={SURFACE_CARD_CLASS}>
         {lines.length === 0 ? (
-          <EmptyState icon={List}>{text.empty}</EmptyState>
+          <EmptyState icon={List} action={<AddTransactionLink />}>
+            {text.empty}
+          </EmptyState>
         ) : (
           <>
             <LinesTable lines={lines} locale={locale} text={text} backView={backView} />

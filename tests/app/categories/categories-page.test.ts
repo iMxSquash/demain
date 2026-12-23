@@ -107,7 +107,8 @@ describe("the categories pages", () => {
 
     expect(html).toMatch(/<h2 id="queue-heading" tabindex="-1"[^>]*>To categorize<\/h2>/i);
     expect(html).toMatch(/To categorize<\/h2><span aria-hidden="true"[^>]*>2<\/span>/);
-    for (const id of ["list-heading", "new-heading"]) expect(html).toContain(`id="${id}"`);
+    expect(html).toContain('id="list-heading"');
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?Add a category<\/button>/);
     expect(html.match(/<main/g)).toHaveLength(1);
     expect(html).not.toContain("style=");
   });

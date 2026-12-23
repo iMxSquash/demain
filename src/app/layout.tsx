@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { AmountsProvider } from "../components/amount";
 import { AMOUNTS_COOKIE, areAmountsHidden } from "./amounts/amounts-preference";
 import { readSession } from "./auth/session";
+import { CONTENT_ID } from "./content-focus";
 import { readFlash } from "./feedback/flash";
 import { ToastProvider, type Notice } from "./feedback/toast-provider";
 import { MotionProvider } from "./motion-provider";
@@ -22,8 +23,6 @@ import "./globals.css";
 // (ADR-014). This opt-out covers only that page load. Client navigations into each page are still
 // validated, so a page that awaits uncached work outside a `Suspense` is reported (ADR-023).
 export const instant = false;
-
-const CONTENT_ID = "content";
 
 // Self-hosted, never fetched from a CDN. The WOFF2 is a subset built by scripts/fonts/build-outfit.py
 // that maps U+202F (the French thousands separator) to the no-break space U+00A0 glyph

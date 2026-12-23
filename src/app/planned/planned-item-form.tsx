@@ -7,6 +7,7 @@ import { Checkbox } from "../../components/checkbox";
 import { DatePicker } from "../../components/date-picker";
 import { Select } from "../../components/select";
 import { useIsHydrated } from "../../components/use-is-hydrated";
+import { useSavedAction } from "../add-dialog";
 import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { KindSegments } from "../transactions/kind-segments";
 import { useFocusFirstError } from "../use-focus-first-error";
@@ -108,9 +109,10 @@ export function PlannedItemForm({
   // them: they are kept here so that the server still validates them and unchecking restores them.
   const [matching, setMatching] = useState(() => matchingOf(initialValues));
   const { values, resultCount, keepReturned } = useReturnedValues(initialValues);
+  const savedAction = useSavedAction(action);
   const [state, formAction, isPending] = useActionState(
     async (previous: PlannedItemFormState | null, formData: FormData) => {
-      const result = await action(previous, formData);
+      const result = await savedAction(previous, formData);
       const values = result?.values ?? initialValues;
       setKind(formKindOf(values.kind));
       setRepetition(repetitionChoiceOf(values.repetition));

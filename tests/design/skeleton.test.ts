@@ -14,6 +14,7 @@ import {
   SkeletonTableBody,
   SkeletonTable,
 } from "../../src/components/skeleton";
+import { textOf } from "../app/render-page";
 
 const TOKENS_CSS = readFileSync("src/app/tokens.css", "utf8");
 const GLOBALS_CSS = readFileSync("src/app/globals.css", "utf8");
@@ -24,15 +25,6 @@ function render(element: Parameters<typeof renderToStaticMarkup>[0]): string {
 
 function countOf(markup: string, needle: string): number {
   return markup.split(needle).length - 1;
-}
-
-// The text of a markup: what follows each tag. It splits instead of stripping with a pattern, which
-// is not a sanitizer and would only be flagged as one.
-function textOf(markup: string): string {
-  return markup
-    .split("<")
-    .map((chunk) => chunk.slice(chunk.indexOf(">") + 1))
-    .join("");
 }
 
 describe("SkeletonLine", () => {

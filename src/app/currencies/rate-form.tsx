@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
-import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
-import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
+import { useSavedAction } from "../add-dialog";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { RateFormState, RateFormValues } from "./currency-form-data";
 
@@ -16,7 +16,7 @@ interface RateFormProps {
 
 export function RateForm({ action, initialValues }: RateFormProps) {
   const t = useTranslations("currencies");
-  const [state, formAction, isPending] = useActionState(action, null);
+  const [state, formAction, isPending] = useActionState(useSavedAction(action), null);
   const formRef = useFocusFirstError(state);
   // After a failed submit the typed values come back with the error.
   const values = state?.values ?? initialValues;
@@ -80,14 +80,12 @@ export function RateForm({ action, initialValues }: RateFormProps) {
         />
       </FormField>
 
-      <Button
-        type="submit"
-        pending={isPending}
-        pendingLabel={t("rateSubmitPending")}
-        className="self-start"
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
       >
         {t("rateSubmit")}
-      </Button>
+      </FormFooter>
     </form>
   );
 }

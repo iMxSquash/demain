@@ -10,6 +10,7 @@ import { AccountForm } from "../../../src/app/accounts/account-form";
 import BalanceAssertionsPage from "../../../src/app/accounts/[id]/balances/page";
 import { BalanceAssertionForm } from "../../../src/app/accounts/[id]/balances/balance-assertion-form";
 import EditAccountPage from "../../../src/app/accounts/[id]/edit/page";
+import { NewAccount } from "../../../src/app/accounts/add-account";
 import AccountsPage from "../../../src/app/accounts/page";
 import AllBalancesPage from "../../../src/app/balances/page";
 import {
@@ -23,7 +24,7 @@ import { archiveAccount, createAccount } from "../../../src/ledger/accounts";
 import { saveBalanceAssertion } from "../../../src/ledger/balance-assertions";
 import { createTransaction } from "../../../src/ledger/transactions";
 import { migrateDatabase, openDatabase } from "../../../src/storage/database";
-import { renderPage } from "../render-page";
+import { labelsByName, renderPage } from "../render-page";
 
 vi.mock("next/cache", () => ({
   cacheTag: () => undefined,
@@ -125,9 +126,10 @@ describe("the account and balance pages", () => {
     const html = await render(await AccountsPage());
 
     expect(html).toContain("Active accounts with their balance and deposit ceiling</caption>");
-    for (const id of ["active-heading", "new-heading", "archived-heading"])
-      expect(html).toContain(`id="${id}"`);
-    expect(html).toContain('href="#new-heading"');
+    for (const id of ["active-heading", "archived-heading"]) expect(html).toContain(`id="${id}"`);
+    // The add form waits in its dialog.
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?Add an account<\/button>/);
+    expect(html).not.toContain("<form");
     expect(html).toContain('href="/balances"');
   });
 
@@ -204,18 +206,19 @@ describe("the account and balance pages", () => {
   });
 
   it("labels every field of the new account form", async () => {
-    const html = await render(await AccountsPage());
+    const html = await render(NewAccount({}));
 
-    for (const [id, label] of [
-      ["name", "Name"],
-      ["kind", "Kind"],
-      ["currency", "Currency"],
-      ["openingDate", "Opening date"],
-      ["openingBalance", "Opening balance"],
-      ["depositCeiling", "Deposit ceiling"],
-      ["overflowAccountId", "Overflow account"],
-    ])
-      expect(html).toMatch(new RegExp(`<label[^>]*for="${id}"[^>]*>${label}`));
+    expect(labelsByName(html)).toMatchObject({
+      name: "Name",
+      kind: "Kind",
+      currency: "Currency",
+      openingDate: "Opening date",
+      openingBalance: "Opening balance",
+      depositCeiling: expect.stringMatching(/^Deposit ceiling/),
+      overflowAccountId: expect.stringMatching(/^Overflow account/),
+    });
+    // Not a fixed id: the dialog opens over pages that can hold their own `name` field.
+    expect(html).not.toContain(' id="name"');
     expect(html).toMatch(/<legend[^>]*>Side of the balance<\/legend>/);
   });
 
@@ -227,7 +230,7 @@ describe("the account and balance pages", () => {
       const line = row(html, "2026-02-01");
       expect(amounts(line)).toEqual(["−€100.00", "−€123.45", "−€23.45"]);
       expect(line).toContain("(The bank shows more than Demain)");
-      expect(html).toContain('id="new-heading"');
+      expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?Record a balance<\/button>/);
       expect(html).toContain('id="list-heading"');
     }
   });

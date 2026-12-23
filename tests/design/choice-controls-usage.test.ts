@@ -78,7 +78,7 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
     "src/app/password-input.tsx",
     "src/components/icon-button.tsx",
     "src/app/theme/theme-toggle.tsx",
-    "src/app/transactions/add-transaction-dialog.tsx",
+    "src/app/modal.tsx",
   ];
 
   function sourcesWithButtons(dir: string): string[] {
@@ -101,13 +101,4 @@ describe("plain action buttons use the shared classes (DESIGN.md section 25)", (
     expect(tags.length).toBe(source.split("<button").length - 1);
     for (const tag of tags) expect(tag).toMatch(/roundButtonClass\(|BUTTON_CLASS/);
   });
-
-  it.each(["src/app/theme/theme-switcher.tsx", "src/app/locale/locale-switcher.tsx"])(
-    "%s submits with the shared Button",
-    (file) => {
-      expect(readFileSync(path.join(process.cwd(), file), "utf8")).toContain(
-        '<Button type="submit" variant="secondary">',
-      );
-    },
-  );
 });

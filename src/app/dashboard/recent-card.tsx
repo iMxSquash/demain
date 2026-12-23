@@ -2,10 +2,13 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { CategoryDot, HollowDot } from "../../components/category-dot";
+import { EmptyBlock } from "../home/empty-block";
 import { EventListSkeleton, EventRow } from "../home/event-row";
+import { readHomeFigures } from "../home-figures-data";
 import home from "../home/home.module.css";
 import { readRequestDay } from "../home/request-day";
 import { readMonthOverview } from "../month-figures-data";
+import { AddTransactionLink } from "../transactions/add-transaction-link";
 import { CardHeading } from "./card-heading";
 import styles from "./dashboard.module.css";
 import { isToCategorize } from "./view";
@@ -19,7 +22,13 @@ async function RecentList() {
   ]);
 
   if (overview.recentTransactions.length === 0) {
-    return <p className={home.emptyText}>{t("recentEmpty")}</p>;
+    const { accounts } = await readHomeFigures(today);
+    return (
+      // Without an account, the card of the accounts already asks for one.
+      <EmptyBlock action={accounts.length === 0 ? null : <AddTransactionLink />}>
+        {t("recentEmpty")}
+      </EmptyBlock>
+    );
   }
 
   return (

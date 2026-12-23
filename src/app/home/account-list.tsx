@@ -2,12 +2,13 @@ import { getTranslations } from "next-intl/server";
 
 import { Amount } from "../../components/amount";
 import { Meter } from "../../components/meter";
-import { PillLink } from "../../components/pill-link";
 import { SkeletonBlock, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { formatDisplayAmount } from "../../domain/money";
 import type { SavingsFill } from "../../domain/month-figures";
+import { AddAccount } from "../accounts/add-account";
 import { readHomeFigures } from "../home-figures-data";
 import { readMonthOverview } from "../month-figures-data";
+import { EmptyBlock } from "./empty-block";
 import home from "./home.module.css";
 import { readRequestDay } from "./request-day";
 import { VARIANT_STYLES, type HomeVariant } from "./variant";
@@ -64,21 +65,15 @@ export function FillMeter({
 export async function AccountList({ variant }: { variant: HomeVariant }) {
   const styles = VARIANT_STYLES[variant];
   const { locale, today } = await readRequestDay();
-  const [t, tAccounts, figures, overview] = await Promise.all([
+  const [t, figures, overview] = await Promise.all([
     getTranslations("home"),
-    getTranslations("accounts"),
     readHomeFigures(today),
     readMonthOverview(today),
   ]);
   const rows = accountRows(figures.accounts, overview.savingsFill);
 
   if (rows.length === 0) {
-    return (
-      <div className={home.emptyBlock}>
-        <p className={home.emptyText}>{t("noAccount")}</p>
-        <PillLink href="/accounts">{tAccounts("emptyAction")}</PillLink>
-      </div>
-    );
+    return <EmptyBlock action={<AddAccount />}>{t("noAccount")}</EmptyBlock>;
   }
 
   return (

@@ -32,6 +32,7 @@ import { getCalendarMonth } from "../../ledger/calendar";
 import { listCategories } from "../../ledger/categories";
 import { getReferenceCurrency } from "../../ledger/exchange-rates";
 import { withDatabase } from "../../storage/with-database";
+import { AddAccount } from "../accounts/add-account";
 import { AMOUNTS_COOKIE, areAmountsHidden } from "../amounts/amounts-preference";
 import { requireRequest } from "../auth/require-request";
 import { tagDataRead } from "../data-cache";
@@ -183,7 +184,7 @@ function NoCheckingAccount() {
 
   return (
     <div className={SURFACE_CARD_CLASS}>
-      <EmptyState icon={Wallet} action={{ href: "/accounts", label: t("noCheckingAction") }}>
+      <EmptyState icon={Wallet} action={<AddAccount />}>
         {t("noChecking")}
       </EmptyState>
     </div>

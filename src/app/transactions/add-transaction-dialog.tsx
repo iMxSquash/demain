@@ -1,6 +1,5 @@
 "use client";
 
-import { X } from "@phosphor-icons/react/ssr";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
@@ -13,8 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { Icon } from "../../components/icon";
-import { roundButtonClass } from "../../components/round-button";
+import { DialogCloseButton } from "../modal";
 import styles from "../modal.module.css";
 import { ADD_TRANSACTION_PATH } from "./add-transaction-layout";
 
@@ -48,7 +46,7 @@ function focusFlowStart(dialog: HTMLDialogElement | null) {
 // 920 px at most (DESIGN section 27, "Opening the flow from the top bar").
 const DIALOG_CLASS =
   `${styles.dialog} ${styles.flow} m-auto max-h-[calc(100dvh-48px)] w-[min(920px,calc(100vw-64px))] max-w-none ` +
-  "overflow-y-auto overscroll-contain rounded-card bg-surface p-0 text-left text-text backdrop:bg-backdrop " +
+  "overflow-y-auto overscroll-contain scroll-pt-20 rounded-card bg-surface p-0 text-left text-text backdrop:bg-backdrop " +
   "max-[888px]:w-[min(480px,calc(100vw-64px))] " +
   "max-[761px]:m-0 max-[761px]:h-full max-[761px]:max-h-none max-[761px]:w-full max-[761px]:rounded-none";
 const HEAD_CLASS =
@@ -58,24 +56,13 @@ const HEAD_CLASS =
 const BODY_CLASS =
   "px-8 pt-5 pb-8 max-[888px]:px-7 max-[888px]:pt-4 max-[888px]:pb-7 " +
   "max-[761px]:px-4 max-[761px]:pt-2 max-[761px]:pb-6";
-// Under the button, at its right edge: above it the tooltip would leave the scrolling dialog.
-const CLOSE_TIP_CLASS =
-  "[--tip-x:0] before:top-[calc(100%+6px)] before:right-0 before:bottom-auto before:left-auto";
 
 /**
  * The add-transaction flow over the current page: the route `/transactions/new` intercepted by the
  * `@modal` slot. The page under it stays as it was. Close, Escape and Back all go back in the
  * history; the native dialog then gives the focus back to the control that opened it.
  */
-export function AddTransactionDialog({
-  title,
-  closeLabel,
-  children,
-}: {
-  title: string;
-  closeLabel: string;
-  children: ReactNode;
-}) {
+export function AddTransactionDialog({ title, children }: { title: string; children: ReactNode }) {
   const router = useRouter();
   // A link inside the flow leaves the slot active on the next page: the dialog then stays shut.
   const isOpen = usePathname() === ADD_TRANSACTION_PATH;
@@ -128,15 +115,7 @@ export function AddTransactionDialog({
             <h2 id={titleId} className="text-title font-regular">
               {title}
             </h2>
-            <button
-              type="button"
-              aria-label={closeLabel}
-              data-tip={closeLabel}
-              onClick={close}
-              className={`${roundButtonClass("plain")} ${CLOSE_TIP_CLASS}`}
-            >
-              <Icon icon={X} />
-            </button>
+            <DialogCloseButton onClick={close} />
           </div>
           <div key={openCount} className={BODY_CLASS}>
             <FlowDialogContext value={flow}>{children}</FlowDialogContext>

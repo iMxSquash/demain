@@ -1,38 +1,36 @@
-import { getTranslations } from "next-intl/server";
-import { cookies } from "next/headers";
+"use client";
 
-import { Button } from "../../components/button";
-import { setThemeAction } from "./actions";
-import { THEME_COOKIE, THEME_PREFERENCES, themeAttribute } from "./theme-preference";
+import { useTranslations } from "next-intl";
 
-/** Works without JavaScript: native radios in a form posted to a server action. */
-export async function ThemeSwitcher() {
-  const [t, cookieStore] = await Promise.all([getTranslations("theme"), cookies()]);
-  const current = themeAttribute(cookieStore.get(THEME_COOKIE)?.value) ?? "system";
+import { SavedChoice } from "../saved-choice";
+import { saveThemeAction } from "./actions";
+import { THEME_PREFERENCES, type ThemePreference } from "./theme-preference";
+
+export function ThemeSwitcher({ stored }: { stored: ThemePreference }) {
+  const t = useTranslations("theme");
 
   return (
-    // The key remounts the form: React does not re-apply a changed defaultChecked after the
-    // form reset that follows the action (same reason as LocaleSwitcher).
-    <form key={current} action={setThemeAction} className="flex flex-wrap items-center gap-2">
-      <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="sr-only">{t("legend")}</legend>
-        <div className="segmented">
-          {THEME_PREFERENCES.map((preference) => (
-            <label key={preference}>
-              <input
-                type="radio"
-                name="theme"
-                value={preference}
-                defaultChecked={preference === current}
-              />
-              {t(preference)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Button type="submit" variant="secondary">
-        {t("apply")}
-      </Button>
-    </form>
+    <SavedChoice stored={stored} save={saveThemeAction}>
+      {(chosen, choose) => (
+        <fieldset>
+          <legend className="sr-only">{t("legend")}</legend>
+          <div className="segmented">
+            {THEME_PREFERENCES.map((preference) => (
+              <label key={preference}>
+                <input
+                  type="radio"
+                  name="theme"
+                  value={preference}
+                  checked={preference === chosen}
+                  onChange={() => choose(preference)}
+                  autoComplete="off"
+                />
+                {t(preference)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </SavedChoice>
   );
 }

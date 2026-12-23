@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTimeZone, getTranslations } from "next-intl/server";
+import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
@@ -21,8 +22,8 @@ import { Icon } from "../../components/icon";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
-import { SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { todayIn } from "../../i18n/dates";
+import { listLocales } from "../../i18n/message-files";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
@@ -31,8 +32,10 @@ import { logoutAction } from "../login/actions";
 import { readDueCount } from "../planned/due-count";
 import { TO_PAY_ROUTE } from "../planned/routes";
 import { LocaleSwitcher } from "../locale/locale-switcher";
+import { THEME_COOKIE, themeAttribute } from "../theme/theme-preference";
 import { ThemeSwitcher } from "../theme/theme-switcher";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
+import { FormLoading } from "../form-loading";
 
 const MORE_LINKS = [
   { href: "/imports", key: "imports", icon: TrayArrowDown },
@@ -73,10 +76,24 @@ async function SessionCheck() {
   return null;
 }
 
+async function Theme() {
+  const stored = themeAttribute((await cookies()).get(THEME_COOKIE)?.value) ?? "system";
+
+  return <ThemeSwitcher stored={stored} />;
+}
+
+async function Language() {
+  const current = await getLocale();
+  const names = new Intl.DisplayNames([current], { type: "language" });
+  const locales = listLocales().map((locale) => ({ locale, name: names.of(locale) ?? locale }));
+
+  return <LocaleSwitcher stored={current} locales={locales} />;
+}
+
 async function DefaultPaymentMode() {
   const stored = await readStoredPaymentMode();
 
-  return <DefaultPaymentModeForm key={stored} stored={stored} />;
+  return <DefaultPaymentModeForm stored={stored} />;
 }
 
 // The count of the To pay row (DESIGN section 18).
@@ -97,11 +114,7 @@ async function ToPayCount() {
 }
 
 export default async function SettingsPage() {
-  const [t, tAuth, loading] = await Promise.all([
-    getTranslations("settings"),
-    getTranslations("auth"),
-    getTranslations("loading"),
-  ]);
+  const [t, tAuth] = await Promise.all([getTranslations("settings"), getTranslations("auth")]);
 
   return (
     <Page width="narrow">
@@ -110,19 +123,13 @@ export default async function SettingsPage() {
       </Suspense>
       <PageHeader title={t("title")} />
       <PageSection id="appearance-heading" heading={t("appearance")} card>
-        <ThemeSwitcher />
+        <Theme />
       </PageSection>
       <PageSection id="language-heading" heading={t("language")} card>
-        <LocaleSwitcher />
+        <Language />
       </PageSection>
       <PageSection id="payment-mode-heading" heading={t("defaultPaymentMode")} card>
-        <Suspense
-          fallback={
-            <SkeletonRegion label={loading("form")}>
-              <SkeletonFields count={1} />
-            </SkeletonRegion>
-          }
-        >
+        <Suspense fallback={<FormLoading count={1} />}>
           <DefaultPaymentMode />
         </Suspense>
       </PageSection>

@@ -175,17 +175,15 @@ describe("EmptyState", () => {
     expect(renderToStaticMarkup(EmptyState({ children: "Nothing yet." }))).not.toContain("<svg");
   });
 
-  it("offers one secondary action as a link of at least 44 px", () => {
+  it("shows its one action under the text", () => {
     const markup = renderToStaticMarkup(
       EmptyState({
-        action: { href: "#new-heading", label: "Add" },
+        action: createElement("a", { href: "/new" }, "Add"),
         children: "Nothing yet.",
       }),
     );
 
-    expect(markup).toContain('href="#new-heading"');
-    expect(markup).toContain("min-h-11");
-    expect(markup.match(/<a /g)).toHaveLength(1);
+    expect(markup).toContain('</p><a href="/new">Add</a>');
   });
 
   it("shows no action when there is none", () => {

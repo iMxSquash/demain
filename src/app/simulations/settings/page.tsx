@@ -1,3 +1,4 @@
+import { ArrowsLeftRight, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
@@ -6,6 +7,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { Amount } from "../../../components/amount";
 import { BackLink } from "../../../components/back-link";
+import { EmptyState } from "../../../components/data-display";
 import { EstimateBlock } from "../../../components/estimate-block";
 import { Page } from "../../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../../components/page-header";
@@ -19,7 +21,10 @@ import {
 import { SplitColumns } from "../../../components/split-columns";
 import { formatDisplayAmount } from "../../../domain/money";
 import { todayIn } from "../../../i18n/dates";
+import { readAccounts } from "../../accounts/accounts-data";
+import { AddAccount } from "../../accounts/add-account";
 import { requireSession } from "../../auth/session";
+import { AddTransactionLink } from "../../transactions/add-transaction-link";
 import { readEstimationSettings, type EstimationSettings } from "../data";
 import { describeEstimateRow } from "./estimate-rows";
 import { EstimateLinesForm, EstimationWindowForm } from "./estimation-forms";
@@ -153,7 +158,35 @@ async function EstimationSettingsContent() {
           <EstimateTotal total={settings.total} locale={locale} />
         </>
       }
-      lines={<EstimateLinesForm key={overridesKey} rows={rows} />}
+      lines={
+        rows.length === 0 ? (
+          <NoEstimateLines />
+        ) : (
+          <EstimateLinesForm key={overridesKey} rows={rows} />
+        )
+      }
     />
+  );
+}
+
+/** Estimates come from transactions, which need an account first. */
+async function NoEstimateLines() {
+  const [t, transactions, { all }] = await Promise.all([
+    getTranslations("simulations.settings"),
+    getTranslations("transactions"),
+    readAccounts(),
+  ]);
+
+  if (all.every((account) => account.archived)) {
+    return (
+      <EmptyState icon={Wallet} action={<AddAccount />}>
+        {transactions("needAccountBefore")}
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState icon={ArrowsLeftRight} action={<AddTransactionLink />}>
+      {t("empty")}
+    </EmptyState>
   );
 }

@@ -3,9 +3,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { createTranslator } from "next-intl";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConfirmActionButton } from "../../../src/app/confirm-action-button";
+import { AddPlannedItem } from "../../../src/app/planned/add-planned-item";
 import EditPlannedItemPage from "../../../src/app/planned/[id]/edit/page";
 import PlannedPage from "../../../src/app/planned/page";
 import { PlannedItemDetailsForm } from "../../../src/app/planned/planned-item-details-form";
@@ -20,7 +22,7 @@ import {
   createPlannedItem,
 } from "../../../src/ledger/planned-items";
 import { migrateDatabase, openDatabase } from "../../../src/storage/database";
-import { renderPage } from "../render-page";
+import { labelsByName, renderPage } from "../render-page";
 
 vi.mock("next/cache", () => ({
   cacheTag: () => undefined,
@@ -117,6 +119,9 @@ describe("the planned item pages", () => {
   });
 
   const renderList = async () => renderPage(await PlannedPage(), CLIENT);
+  /** The add form, which the page only mounts in its open dialog. */
+  const renderNewForm = async () =>
+    renderPage(AddPlannedItem({}).props.children as ReactNode, CLIENT);
   const renderEdit = async (id: number) =>
     renderPage(await EditPlannedItemPage({ params: Promise.resolve({ id: String(id) }) }), CLIENT);
 
@@ -127,21 +132,10 @@ describe("the planned item pages", () => {
     [...html.matchAll(/<tr[^>]*>(?:(?!<\/tr>).)*<\/tr>/gs)]
       .map((match) => match[0])
       .filter((row) => row.includes('scope="row"'));
-  /** The label of each control that has a name, read through the `for` of the label. */
-  const labels = (html: string) => {
-    const names = new Map<string, string>();
-    for (const [tag] of html.matchAll(/<(?:input|select|textarea)[^>]*>/g)) {
-      const id = / id="([^"]+)"/.exec(tag)?.[1];
-      const name = / name="([^"]+)"/.exec(tag)?.[1];
-      if (id !== undefined && name !== undefined) names.set(id, name);
-    }
-    const labelled = [...html.matchAll(/<label[^>]*for="([^"]+)"[^>]*>([^<]*)/g)];
-    return Object.fromEntries(labelled.map(([, id, text]) => [names.get(id!) ?? id, text]));
-  };
 
   it("keeps one h1, one frame, no inline style and the ids that links point at", async () => {
     const pages = [
-      { title: "Planned items", html: await renderList(), ids: ["list-heading", "new-heading"] },
+      { title: "Planned items", html: await renderList(), ids: ["list-heading"] },
       {
         title: "Edit Rent",
         html: await renderEdit(ids.rent),
@@ -216,15 +210,15 @@ describe("the planned item pages", () => {
     const html = await renderEdit(oneOff);
 
     expect(html).toContain('<input type="hidden" name="repetition" value="once"/>');
-    expect(labels(html)).not.toHaveProperty("repetition");
-    expect(labels(html)).toHaveProperty("businessDayRule");
+    expect(labelsByName(html)).not.toHaveProperty("repetition");
+    expect(labelsByName(html)).toHaveProperty("businessDayRule");
     expect(html).not.toContain('id="end-date-heading"');
   });
 
   it("labels every field of the new item form", async () => {
-    const html = await renderList();
+    const html = await renderNewForm();
 
-    expect(labels(html)).toMatchObject({
+    expect(labelsByName(html)).toMatchObject({
       name: "Name",
       accountId: "Account",
       destinationAccountId: "Destination account",
@@ -250,6 +244,6 @@ describe("the planned item pages", () => {
 
     expect(new Set(edit).size).toBe(edit.length);
     expect(edit).not.toContain("name");
-    expect(fieldIds(await renderList())).not.toContain("name");
+    expect(fieldIds(await renderNewForm())).not.toContain("name");
   });
 });

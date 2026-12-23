@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
-import { Button } from "../../components/button";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import type { VocabularyField } from "../../ledger/type-vocabulary";
-import { CONTROL_CLASS, FORM_CLASS, FormField } from "../form-field";
+import { useSavedAction } from "../add-dialog";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { VocabularyFormState } from "./vocabulary-form-data";
 import { Select } from "../../components/select";
@@ -20,7 +20,7 @@ interface VocabularyFormProps {
 
 export function VocabularyForm({ action }: VocabularyFormProps) {
   const t = useTranslations("rules.vocabulary");
-  const [state, formAction, isPending] = useActionState(action, null);
+  const [state, formAction, isPending] = useActionState(useSavedAction(action), null);
   const formRef = useFocusFirstError(state);
   const values = state?.values;
   const errorOf = (field: VocabularyField) => (state?.field === field ? state.message : undefined);
@@ -54,15 +54,12 @@ export function VocabularyForm({ action }: VocabularyFormProps) {
         </Select>
       </FormField>
 
-      <Button
-        type="submit"
-        variant="secondary"
-        pending={isPending}
-        pendingLabel={t("addSubmitPending")}
-        className="self-start"
+      <FormFooter
+        error={state?.field === undefined ? state?.message : undefined}
+        isPending={isPending}
       >
         {t("addSubmit")}
-      </Button>
+      </FormFooter>
     </form>
   );
 }

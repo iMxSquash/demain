@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { contrast, rgbaOf } from "./colors";
+import { openAddDialog, settleScroll } from "./forms";
 
 const CONTROL_HEIGHT = 48;
 const MIN_BORDER_CONTRAST = 3;
@@ -56,18 +57,6 @@ async function gapError(field: Locator, panel: Locator) {
   return Math.abs(Math.abs(await gapBetween(field, panel)) - POPOVER_GAP);
 }
 
-/**
- * The list and the calendar close on any scroll, and a focus may scroll the page: the scroll event
- * comes with a later frame, so it must be over before a key opens the panel.
- */
-const settleScroll = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-
 test("the Brume fields have their shape, focus, error, select list and calendar", async ({
   page,
 }) => {
@@ -81,10 +70,11 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
 
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.goto("/accounts");
-  const name = page.getByLabel("Name", { exact: true });
-  const kind = page.getByRole("combobox", { name: "Kind" });
-  const openingDate = page.getByRole("button", { name: /^Opening date/ });
-  const openingBalance = page.getByLabel("Opening balance", { exact: true });
+  const formDialog = await openAddDialog(page, "Add an account");
+  const name = formDialog.getByLabel("Name", { exact: true });
+  const kind = formDialog.getByRole("combobox", { name: "Kind" });
+  const openingDate = formDialog.getByRole("button", { name: /^Opening date/ });
+  const openingBalance = formDialog.getByLabel("Opening balance", { exact: true });
   await expect(name).toBeVisible();
   await expect(kind).toBeVisible();
 
@@ -145,7 +135,7 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
   await test.step("a refused form marks the field invalid with a thicker border, an Error: line and the same text position", async () => {
     const before = (await px(name, "border-left-width")) + (await px(name, "padding-left"));
     await expect(name).toHaveCSS("padding-left", "16px");
-    await page.getByRole("button", { name: "Add account" }).click();
+    await formDialog.getByRole("button", { name: "Add account" }).click();
 
     await expect(name).toHaveAttribute("aria-invalid", "true");
     await expect(name).toHaveCSS("border-top-width", "2px");
@@ -226,21 +216,21 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
     await openingDate.focus();
     await settleScroll(page);
     await openingDate.press("Enter");
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    const calendar = page.getByRole("dialog", { name: "Choose a date" });
+    await expect(calendar).toBeVisible();
 
-    expect(Math.round((await dialog.boundingBox())!.width)).toBe(332);
-    await expect(dialog).toHaveCSS("padding", "12px");
-    await expectSolidPanel(page, dialog);
-    await expect.poll(() => gapError(openingDate, dialog)).toBeLessThanOrEqual(GAP_TOLERANCE);
+    expect(Math.round((await calendar.boundingBox())!.width)).toBe(332);
+    await expect(calendar).toHaveCSS("padding", "12px");
+    await expectSolidPanel(page, calendar);
+    await expect.poll(() => gapError(openingDate, calendar)).toBeLessThanOrEqual(GAP_TOLERANCE);
 
-    const day = dialog.getByRole("gridcell").getByRole("button").first();
+    const day = calendar.getByRole("gridcell").getByRole("button").first();
     const box = (await day.boundingBox())!;
     expect(Math.round(box.width)).toBe(44);
     expect(Math.round(box.height)).toBe(44);
 
     await test.step("today carries a 14 x 2 px bar, 7 px from the bottom, in the colour of its figure", async () => {
-      const today = dialog.locator('[aria-current="date"]');
+      const today = calendar.locator('[aria-current="date"]');
       await expect(today).toHaveCount(1);
       expect(await styleOf(today, "width", "::after")).toBe("14px");
       expect(await styleOf(today, "height", "::after")).toBe("2px");
@@ -252,23 +242,23 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
 
     await test.step("Escape closes the calendar and gives the focus back to the field", async () => {
       await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
+      await expect(calendar).toBeHidden();
       await expect(openingDate).toBeFocused();
     });
 
     await test.step("the chosen day is filled with the primary colour", async () => {
       await openingDate.click();
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole("gridcell").getByRole("button").nth(9).click();
-      await expect(dialog).toBeHidden();
+      await expect(calendar).toBeVisible();
+      await calendar.getByRole("gridcell").getByRole("button").nth(9).click();
+      await expect(calendar).toBeHidden();
       await openingDate.click();
-      const chosen = dialog.locator('[aria-selected="true"] button');
+      const chosen = calendar.locator('[aria-selected="true"] button');
       await expect(chosen).toHaveCount(1);
       await expect
         .poll(() => styleOf(chosen, "background-color"))
         .toBe(await tokenColor(page, "--color-primary"));
       await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
+      await expect(calendar).toBeHidden();
     });
   });
 
@@ -276,19 +266,22 @@ test("the Brume fields have their shape, focus, error, select list and calendar"
     const viewport = { width: 375, height: 800 };
     const fieldTop = 370;
     await page.setViewportSize(viewport);
-    await openingDate.evaluate(
-      (node, top) => window.scrollBy(0, node.getBoundingClientRect().top - top),
-      fieldTop,
-    );
+    await openingDate.evaluate((node, top) => {
+      let scroller: HTMLElement | null = node.parentElement;
+      while (scroller && scroller.scrollHeight <= scroller.clientHeight) {
+        scroller = scroller.parentElement;
+      }
+      (scroller ?? window).scrollBy(0, node.getBoundingClientRect().top - top);
+    }, fieldTop);
     await openingDate.focus();
     await settleScroll(page);
     expect((await openingDate.boundingBox())!.y).toBeCloseTo(fieldTop, -1);
     await openingDate.press("Enter");
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toBeInViewport({ ratio: 1 });
+    const calendar = page.getByRole("dialog", { name: "Choose a date" });
+    await expect(calendar).toBeVisible();
+    await expect(calendar).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await expect(calendar).toBeHidden();
   });
 
   await test.step("opening the list and the calendar raised no Content Security Policy error", async () => {

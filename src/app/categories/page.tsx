@@ -1,4 +1,4 @@
-import { Archive, ArrowCounterClockwise, PencilSimple } from "@phosphor-icons/react/ssr";
+import { Archive, ArrowCounterClockwise, PencilSimple, Tag } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -20,23 +20,19 @@ import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { CategoryDot } from "../../components/category-dot";
 import { categoryIconOf } from "../../components/category-icons";
 import { CHIP_DISC_CLASS } from "../../components/chip";
-import { CountBadge } from "../../components/data-display";
+import { CountBadge, EmptyState } from "../../components/data-display";
 import { Disclosure } from "../../components/disclosure";
 import { FocusKeeper } from "../../components/focus-keeper";
 import { Icon } from "../../components/icon";
-import {
-  categoryColorOf,
-  DEFAULT_CATEGORY_COLOR,
-  DEFAULT_CATEGORY_ICON,
-} from "../../domain/category";
+import { categoryColorOf } from "../../domain/category";
 import { listCategories, type Category } from "../../ledger/categories";
 import { listUncategorizedTransactions } from "../../ledger/transactions";
 import { withDatabase } from "../../storage/with-database";
 import { ConfirmActionButton } from "../confirm-action-button";
 import { roundButtonClass } from "../../components/round-button";
-import { archiveCategoryAction, createCategoryAction, reactivateCategoryAction } from "./actions";
+import { archiveCategoryAction, reactivateCategoryAction } from "./actions";
+import { AddCategory } from "./add-category";
 import styles from "./categories.module.css";
-import { CategoryForm } from "./category-form";
 import { ToCategorizeQueue } from "./to-categorize-queue";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
@@ -78,13 +74,13 @@ const CATEGORY_ROW_CLASS =
   "grid min-h-16 grid-cols-[0.5rem_2rem_minmax(0,1fr)_auto] items-center gap-3";
 
 // The sections show their heading at once and hold only the data in a `Suspense`, so a slow read
-// never delays the rest of the page. The form to add a category needs no data: it is drawn at once.
+// never delays the rest of the page.
 export default async function CategoriesPage() {
   const t = await getTranslations("categories");
 
   return (
     <Page>
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} actions={<AddCategory variant="primary" />} />
 
       <PageSection
         id={QUEUE_HEADING_ID}
@@ -112,16 +108,6 @@ export default async function CategoriesPage() {
       <Suspense fallback={null}>
         <ArchivedCategories />
       </Suspense>
-
-      <PageSection id="new-heading" heading={t("addHeading")} card>
-        <CategoryForm
-          action={createCategoryAction}
-          initialName=""
-          initialIcon={DEFAULT_CATEGORY_ICON}
-          initialColor={DEFAULT_CATEGORY_COLOR}
-          submitLabel={t("addSubmit")}
-        />
-      </PageSection>
     </Page>
   );
 }
@@ -219,7 +205,9 @@ async function CategoryList() {
       headingId={LIST_HEADING_ID}
     >
       {categories.length === 0 ? (
-        <p className="text-text-muted">{t("empty")}</p>
+        <EmptyState icon={Tag} action={<AddCategory />}>
+          {t("empty")}
+        </EmptyState>
       ) : (
         <ul role="list" className={CATEGORY_LIST_CLASS}>
           {categories.map((category) => (

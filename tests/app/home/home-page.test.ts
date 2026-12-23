@@ -38,6 +38,19 @@ vi.mock("next-intl/server", () => ({
       },
     }),
 }));
+// Server components that call the hook run here outside a React render.
+vi.mock("next-intl", async (importOriginal) => {
+  const original = await importOriginal<typeof import("next-intl")>();
+  return {
+    ...original,
+    useTranslations: (namespace: string) =>
+      original.createTranslator({
+        locale: request.locale,
+        messages: loadMessages(request.locale),
+        namespace,
+      }),
+  };
+});
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
 describe("the Home page", () => {
@@ -239,11 +252,13 @@ describe("the Home page", () => {
     expect(flat(await render())).not.toContain("exchange rate");
   });
 
-  it("leads to the accounts page without an account", async () => {
+  it("adds the first account from a dialog of the page", async () => {
     const accounts = block(await render(), "Accounts");
 
     expect(flat(accounts)).toContain("No account yet: add your first account.");
-    expect(accounts).toMatch(/<a[^>]*href="\/accounts"[^>]*>Add an account<\/a>/);
+    expect(accounts).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?Add an account<\/button>/);
+    // One request at a time: nothing else can be added before the account.
+    expect(flat(await render())).not.toContain("Add a planned item");
   });
 
   it("puts every amount in Amount, which hides them all", async () => {

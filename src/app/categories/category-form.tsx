@@ -8,7 +8,8 @@ import { CATEGORY_COLOR_CLASS } from "../../components/category-colors";
 import { categoryIconOf } from "../../components/category-icons";
 import { ChoiceChips, type ChipOption } from "../../components/choice-chips";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryColorOf } from "../../domain/category";
-import { CONTROL_CLASS, FORM_CLASS, FormField } from "../form-field";
+import { useSavedAction } from "../add-dialog";
+import { CONTROL_CLASS, FORM_CLASS, FieldError, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { CategoryFormState } from "./category-form-data";
 
@@ -36,7 +37,7 @@ export function CategoryForm({
 }: CategoryFormProps) {
   const t = useTranslations("categories");
   const common = useTranslations("common");
-  const [state, formAction, isPending] = useActionState(action, null);
+  const [state, formAction, isPending] = useActionState(useSavedAction(action), null);
   const formRef = useFocusFirstError(state);
   const [icon, setIcon] = useState(initialIcon);
   const [color, setColor] = useState(categoryColorOf(initialColor));
@@ -123,6 +124,7 @@ export function CategoryForm({
         error={colorError}
       />
 
+      {state !== null && state.field === undefined ? <FieldError message={state.message} /> : null}
       <div className="flex gap-2">
         <Button type="submit" pending={isPending} pendingLabel={common("pending")}>
           {submitLabel}

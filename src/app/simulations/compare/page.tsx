@@ -1,3 +1,4 @@
+import { ChartLine } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
@@ -42,6 +43,7 @@ import { FIELD_LABEL_CLASS } from "../../form-field";
 import { readChartMonths } from "../../real-chart-data";
 import { flattenRows, modificationRows } from "../[id]/scenario-view";
 import { readComparison, readScenarioPage, readScenarioRows, type ScenarioPageData } from "../data";
+import { AddScenario } from "../scenario-controls";
 import { validatePath } from "../scenario-name";
 import styles from "./charts-card.module.css";
 import { CompareForm, ShownLink } from "./compare-form";
@@ -225,7 +227,7 @@ async function Compare({ searchParams }: { searchParams: Promise<CompareQuery> }
   if (drafts.length === 0) {
     return (
       <div className={SURFACE_CARD_CLASS}>
-        <EmptyState action={{ href: "/simulations", label: t("emptyAction") }}>
+        <EmptyState icon={ChartLine} action={<AddScenario />}>
           {t("empty")}
         </EmptyState>
       </div>

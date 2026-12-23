@@ -1,32 +1,43 @@
-import { getLocale, getTranslations } from "next-intl/server";
+"use client";
 
-import { Button } from "../../components/button";
+import { useTranslations } from "next-intl";
+
 import { Select } from "../../components/select";
-import { listLocales } from "../../i18n/message-files";
-import { setLocaleAction } from "./actions";
+import { SavedChoice } from "../saved-choice";
+import { saveLocaleAction } from "./actions";
 
-/** Works without JavaScript: a plain form posted to a server action. */
-export async function LocaleSwitcher() {
-  const [t, current] = await Promise.all([getTranslations("locale"), getLocale()]);
-  const names = new Intl.DisplayNames([current], { type: "language" });
+interface LocaleSwitcherProps {
+  stored: string;
+  /** Named by the server: the names of a browser may differ and break the hydration. */
+  locales: readonly { locale: string; name: string }[];
+}
+
+export function LocaleSwitcher({ stored, locales }: LocaleSwitcherProps) {
+  const t = useTranslations("locale");
 
   return (
-    <form action={setLocaleAction} className="flex items-center gap-2">
-      <label htmlFor="locale" className="sr-only">
-        {t("label")}
-      </label>
-      {/* The key remounts the select: React does not re-apply a changed
-          defaultValue after the form reset that follows the action. */}
-      <Select key={current} id="locale" name="locale" defaultValue={current} inline>
-        {listLocales().map((locale) => (
-          <option key={locale} value={locale} lang={locale}>
-            {names.of(locale) ?? locale}
-          </option>
-        ))}
-      </Select>
-      <Button type="submit" variant="secondary">
-        {t("apply")}
-      </Button>
-    </form>
+    <SavedChoice stored={stored} save={saveLocaleAction}>
+      {(chosen, choose) => (
+        <div className="flex">
+          <label htmlFor="locale" className="sr-only">
+            {t("label")}
+          </label>
+          <Select
+            id="locale"
+            name="locale"
+            value={chosen}
+            onChange={(event) => choose(event.target.value)}
+            autoComplete="off"
+            inline
+          >
+            {locales.map(({ locale, name }) => (
+              <option key={locale} value={locale} lang={locale}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+    </SavedChoice>
   );
 }

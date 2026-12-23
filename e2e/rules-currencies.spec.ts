@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
 import {
   addAccount,
@@ -8,7 +9,9 @@ import {
   archiveAccount,
   archiveCategory,
   deleteTransaction,
+  openAddDialog,
   openSettled,
+  settleScroll,
 } from "./forms";
 import {
   colouredAmounts,
@@ -57,8 +60,9 @@ async function expectScrollingRegion(page: Page, name: string) {
 }
 
 /** Chooses in a combobox with the keyboard alone, by typing the start of the option. */
-async function typeChoice(page: Page, id: string, text: string) {
-  const combobox = page.locator(`#${id}`);
+async function typeChoice(scope: Page | Locator, id: string, text: string) {
+  const page = "page" in scope ? scope.page() : scope;
+  const combobox = scope.locator(`#${id}`);
   await expect(combobox).toHaveRole("combobox");
   await combobox.focus();
   await page.keyboard.type(text);
@@ -66,17 +70,34 @@ async function typeChoice(page: Page, id: string, text: string) {
   await expect(combobox).toContainText(text);
 }
 
-async function press(page: Page, name: string) {
-  const button = page.getByRole("button", { name, exact: true });
+async function press(scope: Page | Locator, name: string) {
+  const page = "page" in scope ? scope.page() : scope;
+  const button = scope.getByRole("button", { name, exact: true });
   await button.focus();
   await page.keyboard.press("Enter");
 }
 
+async function expectDialogAxe(page: Page, dialogName: string, label: string) {
+  try {
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      const dialog = await openAddDialog(page, dialogName);
+      expect(await seriousViolations(page), `${label} ${scheme}`).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  } finally {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  }
+}
+
 async function addRuleByKeyboard(page: Page, value: string, category: string) {
-  await page.locator("#value").focus();
+  const dialog = await openAddDialog(page, "Add a rule", { byKeyboard: true });
+  await dialog.locator("#value").focus();
   await page.keyboard.type(value);
-  await typeChoice(page, "categoryId", category);
-  await press(page, "Add rule");
+  await typeChoice(dialog, "categoryId", category);
+  await press(dialog, "Add rule");
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("rowheader", { name: `Label contains "${value}"` })).toBeVisible();
 }
 
@@ -116,13 +137,23 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
     });
 
     await test.step("one h1, sections in cards, no nested card, ids kept", async () => {
-      await expectPageFrame(
-        page,
-        ["list-heading", "new-heading", "vocabulary-heading"],
-        ["operator", "value", "accountId", "categoryId", "vocabulary-word", "vocabulary-type"],
-      );
+      await expectPageFrame(page, ["list-heading", "vocabulary-heading"], []);
       await expect(page.getByRole("table", { name: RULES_CAPTION })).toBeVisible();
       await expect(page.getByRole("table", { name: VOCABULARY_CAPTION })).toBeVisible();
+
+      const ruleDialog = await openAddDialog(page, "Add a rule");
+      for (const id of ["operator", "value", "accountId", "categoryId"]) {
+        await expect(ruleDialog.locator(`[id="${id}"]`), id).toHaveCount(1);
+      }
+      await page.keyboard.press("Escape");
+      await expect(ruleDialog).toBeHidden();
+
+      const vocabularyDialog = await openAddDialog(page, "Add or change a word");
+      for (const id of ["vocabulary-word", "vocabulary-type"]) {
+        await expect(vocabularyDialog.locator(`[id="${id}"]`), id).toHaveCount(1);
+      }
+      await page.keyboard.press("Escape");
+      await expect(vocabularyDialog).toBeHidden();
     });
 
     await test.step("the server HTML has no inline style", async () => {
@@ -139,6 +170,8 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
 
     await test.step("sound at every width, and the rules table scrolls in its region", async () => {
       await expectSoundAtEveryWidth(page, "/rules");
+      await expectDialogAxe(page, "Add a rule", "/rules add dialog");
+      await expectDialogAxe(page, "Add or change a word", "/rules vocabulary dialog");
       await expectScrollingRegion(page, RULES_CAPTION);
     });
 
@@ -154,15 +187,18 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
     const type = row.getByRole("cell").first();
 
     await test.step("a word is added to the vocabulary with the keyboard", async () => {
-      await page.locator("#vocabulary-word").focus();
+      const dialog = await openAddDialog(page, "Add or change a word", { byKeyboard: true });
+      await dialog.locator("#vocabulary-word").focus();
       await page.keyboard.type(word);
-      await press(page, "Save the word");
+      await press(dialog, "Save the word");
+      await expect(dialog).toBeHidden();
       await expect(type).toHaveText("Income");
     });
 
     await test.step("its type is changed with the keyboard", async () => {
       const combobox = page.getByRole("combobox", { name: `Type of the word ${word}` });
       await combobox.focus();
+      await settleScroll(page);
       await page.keyboard.type("Exp");
       await page.keyboard.press("Enter");
       await expect(combobox).toHaveText("Expense");
@@ -212,9 +248,11 @@ test("the currencies page records a rate, keeps the ECB fetch off and hides amou
 
   try {
     await test.step("a rate is recorded by hand and its figure is marked as an amount", async () => {
-      await page.getByLabel("Quote currency", { exact: true }).fill("SEK");
-      await page.getByLabel("Rate", { exact: true }).fill("11.25");
-      await page.getByRole("button", { name: "Save rate" }).click();
+      const dialog = await openAddDialog(page, "Add a rate");
+      await dialog.getByLabel("Quote currency", { exact: true }).fill("SEK");
+      await dialog.getByLabel("Rate", { exact: true }).fill("11.25");
+      await dialog.getByRole("button", { name: "Save rate" }).click();
+      await expect(dialog).toBeHidden();
       await expect(row.locator("[data-amount]")).toHaveText("11.25");
     });
 
@@ -222,10 +260,17 @@ test("the currencies page records a rate, keeps the ECB fetch off and hides amou
       await openSettled(page, "/currencies");
       await expectPageFrame(
         page,
-        ["reference-heading", "new-heading", "list-heading", "ecb-heading"],
-        ["currency", "date", "base", "quote", "rate"],
+        ["reference-heading", "list-heading", "ecb-heading"],
+        ["currency"],
       );
       await expect(page.getByRole("table", { name: RATES_CAPTION })).toBeVisible();
+
+      const dialog = await openAddDialog(page, "Add a rate");
+      for (const id of ["date", "base", "quote", "rate"]) {
+        await expect(dialog.locator(`[id="${id}"]`), id).toHaveCount(1);
+      }
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
     });
 
     await test.step("the server HTML has no inline style", async () => {
@@ -244,6 +289,7 @@ test("the currencies page records a rate, keeps the ECB fetch off and hides amou
 
     await test.step("sound at every width, and the rates table scrolls in its region", async () => {
       await expectSoundAtEveryWidth(page, "/currencies");
+      await expectDialogAxe(page, "Add a rate", "/currencies add dialog");
       await expectScrollingRegion(page, "Exchange rates, scrollable table");
     });
 

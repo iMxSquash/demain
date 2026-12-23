@@ -12,9 +12,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LocaleSwitcher } from "../../../src/app/locale/locale-switcher";
 import { DefaultPaymentModeForm } from "../../../src/app/settings/default-payment-mode-form";
+import { ThemeSwitcher } from "../../../src/app/theme/theme-switcher";
 import { createSession } from "../../../src/auth/sessions";
-import { Select } from "../../../src/components/select";
 import { loadMessages } from "../../../src/i18n/message-files";
 import { setDefaultPaymentMode } from "../../../src/ledger/default-payment-mode";
 import { DATABASE_FILE_NAME, migrateDatabase, openDatabase } from "../../../src/storage/database";
@@ -53,7 +54,11 @@ vi.mock("next-intl/server", () => ({
 type AnyComponent = (props: Record<string, unknown>) => ReactNode | Promise<ReactNode>;
 
 // A client component with hooks cannot be called as a function by `resolve`: React renders it.
-const RENDERED_BY_REACT: readonly unknown[] = [Select, DefaultPaymentModeForm];
+const RENDERED_BY_REACT: readonly unknown[] = [
+  ThemeSwitcher,
+  LocaleSwitcher,
+  DefaultPaymentModeForm,
+];
 
 /** Server components are async: resolve them down to plain elements before rendering to a string. */
 async function resolve(node: ReactNode): Promise<ReactNode> {
@@ -176,13 +181,28 @@ describe("settings page", () => {
     ]);
   });
 
-  it("holds the theme and language controls", async () => {
+  it("shows the stored theme and the current language as the choices made", async () => {
+    openSession(false);
+    cookieJar.set("theme", "dark");
+
+    const html = await renderSettings();
+
+    const checked = [...html.matchAll(/<input[^>]*name="theme"[^>]*>/g)]
+      .map(([tag]) => tag)
+      .filter((tag) => tag.includes('checked=""'));
+    expect(checked).toHaveLength(1);
+    expect(checked[0]).toContain('value="dark"');
+    expect(html).toMatch(/<select[^>]*name="locale"/);
+    expect(html).toMatch(/<option[^>]*value="en"[^>]*selected=""[^>]*>English</);
+  });
+
+  it("saves its choices without a button: only Sign out is one", async () => {
     openSession(false);
 
     const html = await renderSettings();
 
-    expect(html).toContain('name="theme"');
-    expect(html).toContain('name="locale"');
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html.match(/role="status"/g)).toHaveLength(3);
   });
 
   it("shows the stored default payment mode as the chosen chip", async () => {
@@ -206,6 +226,5 @@ describe("settings page", () => {
       { value: "direct_debit", checked: true },
     ]);
     expect(html).toContain("Direct debit");
-    expect(html).toContain("Apply payment mode");
   });
 });
