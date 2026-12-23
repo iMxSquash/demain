@@ -1475,6 +1475,7 @@
   "synthesis": {
     "metaTitle": "Synthèse mensuelle | Demain",
     "title": "Synthèse mensuelle",
+    "monthsHeading": "Mois par mois",
     "unconverted": "Les comptes et les flux en {currencies} n'ont pas de taux de change à leur date : ils sont écartés des chiffres qui en ont besoin. Saisissez un taux sur la page des devises.",
     "empty": "Rien à afficher pour l'instant. Ajoutez d'abord un compte sur la <link>page des comptes</link>.",
     "regionLabel": "Tableau de la synthèse mensuelle",

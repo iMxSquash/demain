@@ -5,7 +5,7 @@ import { useActionState } from "react";
 
 import { Button } from "../../components/button";
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { RuleFormField, RuleFormState } from "./rule-form-data";
 import { Select } from "../../components/select";
@@ -25,50 +25,59 @@ export function RuleForm({ action, accounts, categories }: RuleFormProps) {
   const errorOf = (field: RuleFormField) => (state?.field === field ? state.message : undefined);
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
-      <FormField id="operator" label={t("operator")} error={errorOf("operator")}>
-        <Select id="operator" name="operator" defaultValue={values?.operator ?? "contains"}>
-          {RULE_OPERATORS.map((operator) => (
-            <option key={operator} value={operator}>
-              {t(`operators.${operator}`)}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
+      <FormRow>
+        <FormField id="operator" label={t("operator")} error={errorOf("operator")}>
+          <Select id="operator" name="operator" defaultValue={values?.operator ?? "contains"}>
+            {RULE_OPERATORS.map((operator) => (
+              <option key={operator} value={operator}>
+                {t(`operators.${operator}`)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
 
-      <FormField id="value" label={t("value")} error={errorOf("value")}>
-        <input
-          id="value"
-          name="value"
-          type="text"
-          defaultValue={values?.value ?? ""}
-          required
-          autoComplete="off"
-          className={CONTROL_CLASS}
-        />
-      </FormField>
+        <FormField id="value" label={t("value")} error={errorOf("value")}>
+          <input
+            id="value"
+            name="value"
+            type="text"
+            defaultValue={values?.value ?? ""}
+            required
+            autoComplete="off"
+            className={CONTROL_CLASS}
+          />
+        </FormField>
+      </FormRow>
 
-      <FormField id="accountId" label={t("account")} error={errorOf("accountId")}>
-        <Select id="accountId" name="accountId" defaultValue={values?.accountId ?? ""}>
-          <option value="">{t("allAccounts")}</option>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      <FormRow>
+        <FormField id="accountId" label={t("account")} error={errorOf("accountId")}>
+          <Select id="accountId" name="accountId" defaultValue={values?.accountId ?? ""}>
+            <option value="">{t("allAccounts")}</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
 
-      <FormField id="categoryId" label={t("category")} error={errorOf("categoryId")}>
-        <Select id="categoryId" name="categoryId" defaultValue={values?.categoryId ?? ""} required>
-          <option value="">{t("chooseCategory")}</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+        <FormField id="categoryId" label={t("category")} error={errorOf("categoryId")}>
+          <Select
+            id="categoryId"
+            name="categoryId"
+            defaultValue={values?.categoryId ?? ""}
+            required
+          >
+            <option value="">{t("chooseCategory")}</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      </FormRow>
 
       <Button
         type="submit"

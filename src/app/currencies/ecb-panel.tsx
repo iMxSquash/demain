@@ -20,7 +20,7 @@ export function EcbPanel({ isEnabled, setEnabled, fetchRates }: EcbPanelProps) {
   }, null);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <p>{isEnabled ? t("ecbEnabled") : t("ecbDisabled")}</p>
 
       <form action={setEnabled.bind(null, !isEnabled)}>
@@ -30,7 +30,7 @@ export function EcbPanel({ isEnabled, setEnabled, fetchRates }: EcbPanelProps) {
       </form>
 
       {isEnabled ? (
-        <form action={fetchAction} className="flex flex-col gap-2">
+        <form action={fetchAction}>
           <Button
             type="submit"
             variant="secondary"

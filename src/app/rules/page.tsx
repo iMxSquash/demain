@@ -1,13 +1,18 @@
+import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
-import { Button } from "../../components/button";
+import { BackLink } from "../../components/back-link";
 import { DataTable, EmptyState } from "../../components/data-display";
+import { Icon } from "../../components/icon";
+import { IconButton, IconButtonSlot } from "../../components/icon-button";
+import { Page } from "../../components/page";
+import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
+import { RowActions } from "../../components/row-actions";
 import { SkeletonDataTable, SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
@@ -45,35 +50,31 @@ async function readRulesFromDatabase() {
   }));
 }
 
-const PAGE_GAP = "gap-10";
-
 // The sections show their heading at once and hold only the data in a `Suspense`, so a slow read
 // never delays the rest of the page.
 export default async function RulesPage() {
   const [t, common] = await Promise.all([getTranslations("rules"), getTranslations("common")]);
 
   return (
-    <main className={`mx-auto flex max-w-4xl flex-col ${PAGE_GAP} p-8`}>
-      <Link href="/" className="self-start underline">
-        {common("backToHome")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <p>{t("intro")}</p>
+    <Page>
+      <PageHeader title={t("title")} back={<BackLink href="/">{common("backToHome")}</BackLink>}>
+        <p className={INTRO_CLASS}>{t("intro")}</p>
+      </PageHeader>
 
-      <PageSection id="list-heading" heading={t("listHeading")}>
+      <PageSection id="list-heading" heading={t("listHeading")} card>
         <Suspense fallback={<RuleListLoading />}>
           <RuleList />
         </Suspense>
       </PageSection>
 
-      <PageSection id="new-heading" heading={t("addHeading")}>
+      <PageSection id="new-heading" heading={t("addHeading")} card>
         <Suspense fallback={<RuleFormLoading />}>
           <NewRule />
         </Suspense>
       </PageSection>
 
       <VocabularySection />
-    </main>
+    </Page>
   );
 }
 
@@ -88,7 +89,9 @@ function RulesHead() {
         <th scope="col">{t("columns.condition")}</th>
         <th scope="col">{t("columns.account")}</th>
         <th scope="col">{t("columns.category")}</th>
-        <th scope="col">{t("columns.actions")}</th>
+        <th scope="col" className="text-right">
+          {t("columns.actions")}
+        </th>
       </tr>
     </thead>
   );
@@ -103,7 +106,7 @@ function RuleListLoading() {
       <SkeletonDataTable
         caption={t("caption")}
         head={<RulesHead />}
-        columns={["start", "start", "start", "start", "start"]}
+        columns={["start", "start", "start", "start", "end"]}
         rows={4}
       />
     </SkeletonRegion>
@@ -142,7 +145,7 @@ async function RuleList() {
           });
           return (
             <tr key={rule.id}>
-              <td className="tabular-nums">{index + 1}</td>
+              <td>{index + 1}</td>
               <th scope="row">{subject}</th>
               <td>
                 {rule.accountId === null
@@ -151,28 +154,41 @@ async function RuleList() {
               </td>
               <td>{categoryName.get(rule.categoryId) ?? ""}</td>
               <td>
-                <div className="flex gap-2">
-                  <form action={moveRuleAction.bind(null, rule.id, "up")}>
-                    <Button type="submit" variant="link" disabled={index === 0}>
-                      {t("moveUp")}
-                      <span className="sr-only"> {subject}</span>
-                    </Button>
-                  </form>
-                  <form action={moveRuleAction.bind(null, rule.id, "down")}>
-                    <Button type="submit" variant="link" disabled={index === rules.length - 1}>
-                      {t("moveDown")}
-                      <span className="sr-only"> {subject}</span>
-                    </Button>
-                  </form>
+                <RowActions>
+                  {index === 0 ? (
+                    <IconButtonSlot />
+                  ) : (
+                    <form action={moveRuleAction.bind(null, rule.id, "up")}>
+                      <IconButton
+                        type="submit"
+                        icon={ArrowUp}
+                        label={`${t("moveUp")} ${subject}`}
+                        tip={t("moveUp")}
+                      />
+                    </form>
+                  )}
+                  {index === rules.length - 1 ? (
+                    <IconButtonSlot />
+                  ) : (
+                    <form action={moveRuleAction.bind(null, rule.id, "down")}>
+                      <IconButton
+                        type="submit"
+                        icon={ArrowDown}
+                        label={`${t("moveDown")} ${subject}`}
+                        tip={t("moveDown")}
+                      />
+                    </form>
+                  )}
                   <ConfirmActionButton
                     action={deleteRuleAction.bind(null, rule.id)}
                     label={t("delete")}
+                    icon={<Icon icon={Trash} />}
                     subject={subject}
                     title={t("deleteTitle")}
                     message={t("deleteMessage")}
                     confirmLabel={t("deleteConfirm")}
                   />
-                </div>
+                </RowActions>
               </td>
             </tr>
           );

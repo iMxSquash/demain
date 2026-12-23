@@ -1,10 +1,14 @@
+import { ArrowCounterClockwise, Check, X } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { Button } from "../../components/button";
 import { DataTable, Pill } from "../../components/data-display";
+import { IconButton } from "../../components/icon-button";
+import { INTRO_CLASS } from "../../components/page-header";
+import { PageSection } from "../../components/page-section";
+import { RowActions } from "../../components/row-actions";
 import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import { getVocabularyOverview } from "../../ledger/type-vocabulary";
@@ -30,12 +34,9 @@ export async function VocabularySection() {
   const t = await getTranslations("rules.vocabulary");
 
   return (
-    <section aria-labelledby="vocabulary-heading" className="flex flex-col gap-4">
-      <h2 id="vocabulary-heading" className="text-title font-medium">
-        {t("heading")}
-      </h2>
-      <p>{t("intro")}</p>
-      <ul className="list-disc pl-6">
+    <PageSection id="vocabulary-heading" heading={t("heading")} card>
+      <p className={INTRO_CLASS}>{t("intro")}</p>
+      <ul className={`list-disc pl-6 ${INTRO_CLASS}`}>
         <li>
           {t("origins.user")}: {t("originHelp.user")}
         </li>
@@ -51,9 +52,9 @@ export async function VocabularySection() {
         <VocabularyWords />
       </Suspense>
 
-      <h3 className="text-title font-medium">{t("addHeading")}</h3>
+      <h3 className="text-body">{t("addHeading")}</h3>
       <VocabularyForm action={addVocabularyWordAction} />
-    </section>
+    </PageSection>
   );
 }
 
@@ -67,7 +68,9 @@ function VocabularyHead() {
         <th scope="col">{t("columns.word")}</th>
         <th scope="col">{t("columns.type")}</th>
         <th scope="col">{t("columns.origin")}</th>
-        <th scope="col">{t("columns.actions")}</th>
+        <th scope="col" className="text-right">
+          {t("columns.actions")}
+        </th>
       </tr>
     </thead>
   );
@@ -82,7 +85,7 @@ function VocabularyWordsLoading() {
       <SkeletonDataTable
         caption={t("caption")}
         head={<VocabularyHead />}
-        columns={["start", "start", "start", "start"]}
+        columns={["start", "start", "start", "end"]}
         rows={4}
       />
     </SkeletonRegion>
@@ -115,10 +118,10 @@ async function VocabularyWords() {
                 <Pill>{t(`origins.${origin}`)}</Pill>
               </td>
               <td>
-                <div className="flex flex-wrap items-center gap-2">
+                <RowActions>
                   <form
                     action={changeVocabularyTypeAction.bind(null, word)}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-1"
                   >
                     <label htmlFor={`type-${word}`} className="sr-only">
                       {t("changeTypeOf", { word })}
@@ -130,18 +133,22 @@ async function VocabularyWords() {
                         </option>
                       ))}
                     </Select>
-                    <Button type="submit" variant="link">
-                      {t("change")}
-                      <span className="sr-only"> {word}</span>
-                    </Button>
+                    <IconButton
+                      type="submit"
+                      icon={Check}
+                      label={`${t("change")} ${word}`}
+                      tip={t("change")}
+                    />
                   </form>
                   <form action={removeVocabularyWordAction.bind(null, word)}>
-                    <Button type="submit" variant="link">
-                      {t("remove")}
-                      <span className="sr-only"> {word}</span>
-                    </Button>
+                    <IconButton
+                      type="submit"
+                      icon={X}
+                      label={`${t("remove")} ${word}`}
+                      tip={t("remove")}
+                    />
                   </form>
-                </div>
+                </RowActions>
               </td>
             </tr>
           ))}
@@ -150,19 +157,21 @@ async function VocabularyWords() {
 
       {overview.removed.length > 0 ? (
         <section aria-labelledby="removed-heading" className="flex flex-col gap-2">
-          <h3 id="removed-heading" className="text-title font-medium">
+          <h3 id="removed-heading" className="text-body">
             {t("removedHeading")}
           </h3>
-          <p>{t("removedIntro")}</p>
-          <ul className="flex flex-col gap-1">
+          <p className={INTRO_CLASS}>{t("removedIntro")}</p>
+          <ul role="list" className="divide-y divide-divider">
             {overview.removed.map((word) => (
-              <li key={word} className="flex items-center gap-2">
-                <span className="font-medium">{word}</span>
-                <form action={restoreVocabularyWordAction.bind(null, word)}>
-                  <Button type="submit" variant="link">
-                    {t("restore")}
-                    <span className="sr-only"> {word}</span>
-                  </Button>
+              <li key={word} className="flex min-h-16 items-center justify-between gap-3">
+                <span className="min-w-0 wrap-anywhere">{word}</span>
+                <form action={restoreVocabularyWordAction.bind(null, word)} className="row-actions">
+                  <IconButton
+                    type="submit"
+                    icon={ArrowCounterClockwise}
+                    label={`${t("restore")} ${word}`}
+                    tip={t("restore")}
+                  />
                 </form>
               </li>
             ))}

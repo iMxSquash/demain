@@ -1475,6 +1475,7 @@
   "synthesis": {
     "metaTitle": "Monthly synthesis | Demain",
     "title": "Monthly synthesis",
+    "monthsHeading": "Month by month",
     "unconverted": "Accounts and flows in {currencies} have no exchange rate for their date: they are left out of the figures that need one. Enter a rate on the currencies page.",
     "empty": "Nothing to show yet. Add an account on the <link>accounts page</link> first.",
     "regionLabel": "Monthly synthesis table",
