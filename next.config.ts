@@ -11,6 +11,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Loads its worker by a path of its own, which a bundle would break.
+  serverExternalPackages: ["pdfjs-dist"],
   experimental: {
     // Statement files are uploaded through a server action. This must stay above
     // MAX_IMPORT_FILE_BYTES (20 MB) to leave room for the multipart overhead.
