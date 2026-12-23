@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedColumns, StagedFile } from "../../../src/app/imports/import-form-data";
 import { columnChoicesOf, rereadFile } from "../../../src/app/imports/reread-file";
 import {
@@ -28,6 +29,8 @@ function stagedFile(status: "ready" | "failed", message = ""): StagedFile {
     currency: "EUR",
     firstDate: "2026-03-02",
     needsMapping: false,
+    balances: NO_BALANCES,
+    statementGap: null,
     columns: COLUMNS,
     rows: [
       {

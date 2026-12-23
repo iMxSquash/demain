@@ -12,7 +12,6 @@ import {
 import type { PlannedItemInput } from "../../src/domain/planned-item";
 import { createAccount, getAccountBalance } from "../../src/ledger/accounts";
 import { createCategory } from "../../src/ledger/categories";
-import { createRule } from "../../src/ledger/categorization-rules";
 import { undoImportBatch } from "../../src/ledger/import-undo";
 import { listImportBatches } from "../../src/ledger/imports";
 import { createPlannedItem } from "../../src/ledger/planned-items";
@@ -191,12 +190,14 @@ describe("replacing an entry marked as paid by its bank row", () => {
     expect(listTransactions(db)[0]?.importBatchId).not.toBeNull();
   });
 
-  it("a bank row keeps the category a rule gave it and its own description", () => {
+  it("a bank row keeps the category it was reviewed with and its own description", () => {
     const rentCategoryId = createCategory(db, { name: "Rent by rule" }).id;
-    createRule(db, { operator: "contains", value: "rent", categoryId: rentCategoryId });
     const entry = markPaid(rentItem().id);
 
-    commit([draft({}, { description: "From the bank" })], [{ index: 0, entryId: entry.id }]);
+    commit(
+      [draft({}, { categoryId: rentCategoryId, description: "From the bank" })],
+      [{ index: 0, entryId: entry.id }],
+    );
 
     expect(listTransactions(db)).toEqual([
       expect.objectContaining({

@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
+import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedFile } from "../../../src/app/imports/import-form-data";
 import { ImportReview } from "../../../src/app/imports/import-review";
 import type { EnteredPaymentEntry } from "../../../src/ledger/planned-matching";
@@ -31,6 +32,8 @@ const FILE: StagedFile = {
   currency: "EUR",
   firstDate: "2026-03-02",
   needsMapping: false,
+  balances: NO_BALANCES,
+  statementGap: null,
   columns: null,
   rows: [
     {

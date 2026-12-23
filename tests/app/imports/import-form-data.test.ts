@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   decodeImportFile,
-  detectImportFormat,
   mappingToFields,
   mappingToFormFields,
   readColumnChoices,
@@ -51,13 +50,6 @@ describe("decodeImportFile", () => {
     const bytes = Uint8Array.from([0x43, 0x61, 0x66, 0xe9]);
 
     expect(decodeImportFile(bytes.buffer)).toBe("Café");
-  });
-});
-
-describe("detectImportFormat", () => {
-  it("recognizes OFX by its content, not by the file name", () => {
-    expect(detectImportFormat("OFXHEADER:100\n<OFX>\n")).toBe("ofx");
-    expect(detectImportFormat("Date;Label;Amount")).toBe("csv");
   });
 });
 

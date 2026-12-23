@@ -5,6 +5,8 @@
  * losing it.
  */
 
+import { readBankLabel } from "./bank-label";
+import { findMatchingRule, type CategorizationRule } from "./categorization-rule";
 import {
   applyCsvMapping,
   completeDateYear,
@@ -20,6 +22,7 @@ import {
   type MovementFileReading,
   type MovementRow,
 } from "./import-movements";
+import { normalizeLabel } from "./import-row";
 import { MoneyParseError, parseAmount } from "./money";
 
 export interface StagedRow {
@@ -113,11 +116,21 @@ function signOfAmount(text: string, currency: string): number {
  * type could be chosen. A row whose amount cannot be read is taken for an expense.
  */
 export function typeRowsBySign(staged: readonly StagedRow[], currency: string): TypedStagedRow[] {
-  return staged.map((row) => ({
-    ...row,
-    guess: null,
-    details: detailsFromSign(signOfAmount(row.draft.amount, currency)),
-  }));
+  return staged.map((row) => {
+    const details = detailsFromSign(signOfAmount(row.draft.amount, currency));
+    const operation = readBankLabel(row.draft.label);
+    if (operation === null) return { ...row, guess: null, details };
+    return {
+      ...row,
+      draft: { ...row.draft, label: operation.label },
+      guess: null,
+      details: {
+        ...details,
+        paymentMode: operation.paymentMode,
+        description: row.draft.label,
+      },
+    };
+  });
 }
 
 export interface StagedCategory {
@@ -214,4 +227,48 @@ export function stageMovementFile(
     }
   }
   return { reading, rows: rows.sort((a, b) => a.line - b.line) };
+}
+
+/** What earlier imports and the rules of the user already say of a label, on the account of the file. */
+export interface KnownLabels {
+  /** By normalized label: the savings account of the last transfer imported under it. */
+  savingsAccounts: ReadonlyMap<string, number>;
+  rules: readonly CategorizationRule[];
+  accountId: number;
+}
+
+const HISTORY_GUESS: TypeGuess = {
+  type: "savings",
+  confidence: "medium",
+  evidence: { kind: "history", type: "savings" },
+  conflict: null,
+  ignoredTypeCell: null,
+};
+
+// A type cell or a category of the file says more than an earlier import.
+const isTypeFromAmount = ({ guess }: TypedStagedRow): boolean =>
+  guess === null || ["sign", "debitCredit", "none"].includes(guess.evidence.kind);
+
+/**
+ * Fills what the file leaves open with what is already known of each label, so that the user is
+ * asked once: a transfer to a savings account by the history, a category by the rules.
+ */
+export function withKnownLabels(
+  rows: readonly TypedStagedRow[],
+  { savingsAccounts, rules, accountId }: KnownLabels,
+): TypedStagedRow[] {
+  return rows.map((row) => {
+    const { details, draft } = row;
+    if (details.type === "savings" || details.categoryId !== null) return row;
+    const savingsAccountId = savingsAccounts.get(normalizeLabel(draft.label));
+    if (savingsAccountId !== undefined && isTypeFromAmount(row)) {
+      return {
+        ...row,
+        guess: HISTORY_GUESS,
+        details: { ...details, type: "savings", savingsAccountId },
+      };
+    }
+    const rule = findMatchingRule(rules, { label: draft.label, accountId });
+    return rule === null ? row : { ...row, details: { ...details, categoryId: rule.categoryId } };
+  });
 }

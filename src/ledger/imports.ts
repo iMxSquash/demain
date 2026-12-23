@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../domain/import-csv";
@@ -314,7 +314,8 @@ export function findDuplicateRows(db: AppDatabase, request: ImportRequest): bool
   return fingerprintWithDuplicateFlags(db, request).map(({ isDuplicate }) => isDuplicate);
 }
 
-// The category the user chose, which must be assignable, else the first rule that matches.
+// A reviewed row has the category the review showed, or none: the rules were applied when the file
+// was read. A row that no one reviewed takes that of the first rule that matches.
 function categoryOf(
   db: AppDatabase,
   accountId: number,
@@ -323,8 +324,10 @@ function categoryOf(
   details: RowDetails | undefined,
   rules: readonly CategorizationRule[],
 ): number | null {
-  if (details?.categoryId != null) {
-    assertCategoryAssignable(kind, getCategory(db, details.categoryId));
+  if (details !== undefined) {
+    if (details.categoryId !== null) {
+      assertCategoryAssignable(kind, getCategory(db, details.categoryId));
+    }
     return details.categoryId;
   }
   return findMatchingRule(rules, { label: row.label, accountId })?.categoryId ?? null;
@@ -702,14 +705,14 @@ export function listImportBatches(db: AppDatabase, accountId: number): ImportBat
 }
 
 /**
- * The mapping of the latest CSV import on the account. Stored data is
+ * The mapping of the latest import on the account that had one. Stored data is
  * validated on load: a mapping that no longer fits is dropped, not trusted.
  */
 export function getLastCsvMapping(db: AppDatabase, accountId: number): CsvMapping | null {
   const latest = db
     .select({ mapping: importBatches.mapping })
     .from(importBatches)
-    .where(and(eq(importBatches.accountId, accountId), eq(importBatches.format, "csv")))
+    .where(and(eq(importBatches.accountId, accountId), isNotNull(importBatches.mapping)))
     .orderBy(desc(importBatches.id))
     .limit(1)
     .get();

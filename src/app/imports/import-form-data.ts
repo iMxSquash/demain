@@ -1,3 +1,4 @@
+import { NO_BALANCES, type StatementBalances } from "../../domain/bank-balance";
 import type { RoleColumn } from "../../domain/import-analysis";
 import type { ColumnChoices } from "../../domain/import-columns";
 import {
@@ -9,7 +10,6 @@ import {
   type CsvMapping,
 } from "../../domain/import-csv";
 import type { RowProblem } from "../../domain/import-draft";
-import { looksLikeOfx } from "../../domain/import-ofx";
 import type { SavingsAccountChoice } from "../../domain/import-savings";
 import type { TypedStagedRow } from "../../domain/import-staging";
 import type { OverflowAccount } from "../../domain/overflow";
@@ -117,6 +117,13 @@ export interface StagedFile {
   /** Null for an OFX statement, and for a CSV read with a saved mapping rather than by its layout. */
   columns: StagedColumns | null;
   rows: StagedRowView[];
+  /** What the bank says the file starts from and ends on. */
+  balances: StatementBalances;
+  /**
+   * What the movements read leave unexplained between the two balances, in minor units: zero when
+   * the file was read whole. Null when the file does not give both, or a row cannot be read.
+   */
+  statementGap: number | null;
 }
 
 /** A file that gave nothing to review: its card says why. */
@@ -136,6 +143,8 @@ export function failedStagedFile(
     needsMapping,
     columns: null,
     rows: [],
+    balances: NO_BALANCES,
+    statementGap: null,
   };
 }
 
@@ -209,10 +218,6 @@ export function decodeImportFile(bytes: ArrayBuffer): string {
     if (!(error instanceof TypeError)) throw error;
     return new TextDecoder("windows-1252").decode(bytes);
   }
-}
-
-export function detectImportFormat(text: string): ImportFormat {
-  return looksLikeOfx(text) ? "ofx" : "csv";
 }
 
 function oneBased(column: number): string {

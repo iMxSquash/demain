@@ -1,5 +1,6 @@
+import { balanceAboveTable, type BankBalance } from "../../domain/bank-balance";
 import type { ColumnChoices } from "../../domain/import-columns";
-import type { CsvMapping } from "../../domain/import-csv";
+import { parseCsvFile, type CsvMapping } from "../../domain/import-csv";
 import { draftOfRow } from "../../domain/import-draft";
 import type { TypeVocabulary } from "../../domain/import-guess";
 import {
@@ -22,6 +23,8 @@ export type StagedStatement =
       /** Null unless the layout of the CSV file was analyzed. */
       columns: StagedColumns | null;
       rows: TypedStagedRow[];
+      /** The balance the bank writes above the table; null when there is none. */
+      balance: BankBalance | null;
     }
   /** A CSV file whose columns neither the analysis nor the last import found. */
   | { status: "mappingNeeded" }
@@ -48,6 +51,7 @@ function stageOfx(text: string, currency: string): StagedStatement {
     format: "ofx",
     mapping: null,
     columns: null,
+    balance: null,
     rows: typeRowsBySign(
       rows.map((row, index) => ({
         line: index + 1,
@@ -65,6 +69,7 @@ function stageOfx(text: string, currency: string): StagedStatement {
 // the review would have nothing to fix it with, so the mapping is asked for.
 function stageWithMapping(
   text: string,
+  format: ImportFormat,
   { accountId, currency, mapping = null }: StatementContext,
 ): StagedStatement {
   const reading = readCsv(text, mapping, accountId, currency);
@@ -73,9 +78,10 @@ function stageWithMapping(
   }
   return {
     status: "ready",
-    format: "csv",
+    format,
     mapping: reading.used,
     columns: null,
+    balance: null,
     rows: typeRowsBySign(stageCsvRows(reading.table, reading.used, currency), currency),
   };
 }
@@ -104,15 +110,21 @@ export function stageStatement(
     context.categories,
   );
   const { analysis } = staged.reading;
-  if (analysis.mapping === null) return stageWithMapping(text, context);
+  if (analysis.mapping === null) return stageWithMapping(text, format, context);
   // Without a year every date is unreadable: say so rather than show no row.
   if (analysis.issues.some((issue) => issue.kind === "dateYearMissing")) {
     return { status: "yearMissing" };
   }
+  const file = parseCsvFile(text);
   return {
     status: "ready",
-    format: "csv",
-    mapping: analysis.mapping,
+    format,
+    balance:
+      "table" in file
+        ? balanceAboveTable(file.table.slice(0, analysis.headerIndex), context.currency)
+        : null,
+    // The columns of a PDF are ours, not the bank's: nothing to offer for the next file.
+    mapping: format === "pdf" ? null : analysis.mapping,
     columns: {
       roles: {
         typeColumn: analysis.typeColumn,

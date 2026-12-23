@@ -4,7 +4,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { CsvMapping } from "../../src/domain/import-csv";
-import { stageCsvRows, stageMovementFile, typeRowsBySign } from "../../src/domain/import-staging";
+import {
+  stageCsvRows,
+  stageMovementFile,
+  typeRowsBySign,
+  withKnownLabels,
+} from "../../src/domain/import-staging";
 
 const SINGLE: CsvMapping = {
   delimiter: ";",
@@ -284,5 +289,44 @@ describe("typeRowsBySign", () => {
         savingsAccountId: null,
       },
     });
+  });
+});
+
+describe("withKnownLabels", () => {
+  const RULE = {
+    id: 1,
+    operator: "contains",
+    value: "grocer",
+    accountId: null,
+    categoryId: 7,
+    priority: 1,
+  } as const;
+  const KNOWN = {
+    accountId: 1,
+    rules: [RULE],
+    savingsAccounts: new Map([["jane doe", 2]]),
+  };
+
+  function staged(text: string) {
+    return stageMovementFile(text, { currency: "EUR", source: "a.csv" }, []).rows;
+  }
+
+  it("gives a transfer the savings account of its last import, and a category from the rules", () => {
+    const rows = withKnownLabels(
+      staged("Date;Label;Amount\n01/02/2026;JANE  Doe;-90,00\n02/02/2026;GREEN GROCER;-5,00"),
+      KNOWN,
+    );
+
+    expect(rows[0]?.details).toMatchObject({ type: "savings", savingsAccountId: 2 });
+    expect(rows[0]?.guess?.evidence).toEqual({ kind: "history", type: "savings" });
+    expect(rows[1]?.details).toMatchObject({ type: "expense", categoryId: 7 });
+  });
+
+  it("leaves the type the file gives, and a label nothing is known of", () => {
+    const rows = staged(
+      "Date;Label;Amount;Type\n01/02/2026;Jane Doe;-90,00;Expense\n02/02/2026;Else;-5,00;Expense",
+    );
+
+    expect(withKnownLabels(rows, KNOWN)).toEqual(rows);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedFile, StagedRowView } from "../../../src/app/imports/import-form-data";
 import {
   bulkPatch,
@@ -47,6 +48,8 @@ function stagedFile(
     currency: "EUR",
     firstDate: "2026-03-02",
     needsMapping: false,
+    balances: NO_BALANCES,
+    statementGap: null,
     columns: null,
     rows,
     ...overrides,

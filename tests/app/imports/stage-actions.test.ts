@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -14,6 +14,7 @@ import {
   updateAccount,
 } from "../../../src/ledger/accounts";
 import { createCategory } from "../../../src/ledger/categories";
+import { createRule } from "../../../src/ledger/categorization-rules";
 import { commitImport, listImportBatches } from "../../../src/ledger/imports";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { markOccurrencePaid } from "../../../src/ledger/planned-matching";
@@ -448,7 +449,7 @@ VERSION:102
   });
 
   function stage(
-    content: string,
+    content: BlobPart,
     fileName = "2026-03.csv",
     accountId = CHECKING_ID,
     columns: Record<string, string> = {},
@@ -789,6 +790,58 @@ VERSION:102
 
     expect(file.status).toBe("ready");
     expect(file.rows[0]?.draft.date).toBe("2026-03-02");
+  });
+
+  // Synthetic files: every name, figure and number in them is invented.
+  const fixture = (name: string) =>
+    new Uint8Array(readFileSync(path.join(__dirname, "../../fixtures", name)));
+
+  it("reads a PDF statement and finds that its two balances agree with its movements", async () => {
+    const file = await stage(fixture("statement.pdf"), "statement.pdf");
+
+    expect(file).toMatchObject({ status: "ready", format: "pdf", statementGap: 0 });
+    expect(file.balances.closing).toEqual({ date: "2026-07-10", amount: 157_285 });
+    expect(file.rows).toHaveLength(6);
+  });
+
+  it("reads an Excel 97 workbook", async () => {
+    const file = await stage(fixture("statement.xls"), "statement.xls");
+
+    expect(file).toMatchObject({ status: "ready", format: "xls" });
+    expect(file.rows.length).toBeGreaterThan(0);
+  });
+
+  it("recognizes the rows of a PDF once they are recorded", async () => {
+    const first = await stage(fixture("statement.pdf"), "statement.pdf");
+    await commitStagedFileAction({
+      accountId: CHECKING_ID,
+      fileName: "statement.pdf",
+      format: "pdf",
+      mapping: first.mapping,
+      drafts: first.rows.map(({ draft, details }) => ({ ...draft, details })),
+    });
+
+    const again = await stage(fixture("statement.pdf"), "again.pdf");
+
+    expect(again.rows.map((row) => row.isDuplicate)).toEqual(first.rows.map(() => true));
+  });
+
+  it("offers the category of a rule, which the review may take off", async () => {
+    const groceries = createCategory(db, { name: "Groceries" });
+    createRule(db, { operator: "contains", value: "carrefour", categoryId: groceries.id });
+
+    const file = await stage("Date;Label;Amount\n02/03/2026;CARREFOUR;-12,50");
+    expect(file.rows[0]?.details.categoryId).toBe(groceries.id);
+
+    const [row] = file.rows;
+    await commitStagedFileAction({
+      accountId: CHECKING_ID,
+      fileName: "a.csv",
+      format: "csv",
+      mapping: null,
+      drafts: [{ ...row!.draft, details: { ...row!.details, categoryId: null } }],
+    });
+    expect(listTransactions(db)[0]?.categoryId).toBeNull();
   });
 
   it("refuses a file for an account that does not exist", async () => {
