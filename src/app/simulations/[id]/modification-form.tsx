@@ -7,6 +7,7 @@ import {
   use,
   useActionState,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -68,6 +69,8 @@ import {
 } from "./modification-targets";
 
 interface FieldContext {
+  /** Unique per form: Next.js keeps the page left behind in the document, with the same fields. */
+  formId: string;
   values: FormValues;
   /** The values typed since the last result, null until a field changes: what a result shows. */
   live: FormValues | null;
@@ -77,6 +80,7 @@ interface FieldContext {
 }
 
 const FieldContext = createContext<FieldContext>({
+  formId: "",
   values: {},
   live: null,
   state: null,
@@ -85,11 +89,11 @@ const FieldContext = createContext<FieldContext>({
 
 /** What a field of a type form needs: its id, name, value after a refusal, error and remount key. */
 function useField(name: string) {
-  const { values, state, resultCount } = use(FieldContext);
+  const { formId, values, state, resultCount } = use(FieldContext);
   return {
     key: `${name}-${resultCount}`,
     error: state?.field === name ? state.message : undefined,
-    control: { id: name, name, defaultValue: values[name] ?? "" },
+    control: { id: `${formId}${name}`, name, defaultValue: values[name] ?? "" },
   };
 }
 
@@ -156,6 +160,7 @@ export function ModificationForm({
     { state: null, resultCount: 0 },
   );
   const formRef = useFocusFirstError(state);
+  const formId = useId();
   const values = state?.values ?? initialValues;
   const [typed, setTyped] = useState<{ values: FormValues; resultCount: number } | null>(null);
   const live = typed?.resultCount === resultCount ? typed.values : null;
@@ -181,16 +186,16 @@ export function ModificationForm({
       className={FORM_CLASS}
     >
       <FormRow>
-        <FieldContext value={{ values, live, state, resultCount }}>
+        <FieldContext value={{ formId, values, live, state, resultCount }}>
           <div className={FULL_WIDTH_CLASS}>
             <FormField
-              id="label"
+              id={`${formId}label`}
               label={t("label")}
               hint={labelHint ?? t("labelHint")}
               error={labelError}
             >
               <input
-                id="label"
+                id={`${formId}label`}
                 name="label"
                 defaultValue={values.label ?? ""}
                 type="text"
@@ -248,13 +253,17 @@ function AccountCategoryFields({
 
   return (
     <>
-      <FormField id="accountId" label={accountLabel ?? t("form.account")} error={account.error}>
+      <FormField
+        id={account.control.id}
+        label={accountLabel ?? t("form.account")}
+        error={account.error}
+      >
         <Select key={account.key} {...account.control}>
           {options(lookups.accounts, account.control.defaultValue, archivedName)}
         </Select>
       </FormField>
       <FormField
-        id="categoryId"
+        id={category.control.id}
         label={categoryLabel ?? t("form.category")}
         optional
         error={category.error}
@@ -342,7 +351,7 @@ function TargetFields({
   return (
     <>
       <div className={FULL_WIDTH_CLASS}>
-        <FormField id="target" label={label} error={field.error}>
+        <FormField id={field.control.id} label={label} error={field.error}>
           <Select
             key={field.key}
             {...field.control}
@@ -369,7 +378,7 @@ function AmountField({
 }) {
   const amount = useField(name);
   return (
-    <FormField id={name} label={label} hint={hint} error={amount.error}>
+    <FormField id={amount.control.id} label={label} hint={hint} error={amount.error}>
       <AmountInput key={amount.key} {...amount.control} required />
     </FormField>
   );
@@ -388,7 +397,13 @@ function DateField({
 }) {
   const date = useField(name);
   return (
-    <FormField id={name} label={label} hint={hint} optional={optional} error={date.error}>
+    <FormField
+      id={date.control.id}
+      label={label}
+      hint={hint}
+      optional={optional}
+      error={date.error}
+    >
       <DatePicker key={date.key} {...date.control} required={!optional} />
     </FormField>
   );
@@ -417,7 +432,7 @@ export function SubscriptionChangeFields(props: FieldsProps) {
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
           key={modeField.key}
-          id="mode"
+          id={modeField.control.id}
           legend={t("becomes")}
           name="mode"
           value={mode}
@@ -464,7 +479,7 @@ export function IncomeChangeFields(props: FieldsProps) {
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
           key={changeField.key}
-          id="change"
+          id={changeField.control.id}
           legend={t("change")}
           name="change"
           value={change}
@@ -499,7 +514,7 @@ function DraftField({
 }) {
   const field = useField(name);
   return (
-    <FormField id={name} label={label} hint={hint} error={field.error}>
+    <FormField id={field.control.id} label={label} hint={hint} error={field.error}>
       <DraftTextInput
         key={field.key}
         {...field.control}
@@ -605,22 +620,22 @@ export function LoanFields(props: FieldsProps) {
       <div className={FULL_WIDTH_CLASS}>
         <Checkbox
           key={arrivesField.key}
-          id="principalArrives"
+          id={arrivesField.control.id}
           name="principalArrives"
           value={PRINCIPAL_ARRIVES}
           defaultChecked={arrivesField.control.defaultValue === PRINCIPAL_ARRIVES}
           onChange={(event) => setArrives(event.target.checked ? PRINCIPAL_ARRIVES : "")}
-          aria-describedby="principalArrives-hint"
+          aria-describedby={`${arrivesField.control.id}-hint`}
           label={t("form.principalArrives")}
         />
-        <p id="principalArrives-hint" className="text-caption text-text-muted">
+        <p id={`${arrivesField.control.id}-hint`} className="text-caption text-text-muted">
           {t("form.principalArrivesHint")}
         </p>
       </div>
       {/* Before the page is interactive the account is in the form; unticked, the server ignores it. */}
       {arrives === PRINCIPAL_ARRIVES || !isHydrated ? (
         <FormField
-          id="principalAccountId"
+          id={receiving.control.id}
           label={t("form.receivingAccount")}
           error={receiving.error}
         >
@@ -645,7 +660,7 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
 
   return (
     <>
-      <FormField id="accountId" label={t("form.savingsAccount")} error={account.error}>
+      <FormField id={account.control.id} label={t("form.savingsAccount")} error={account.error}>
         <Select key={account.key} {...account.control}>
           {options(savingsAccounts, account.control.defaultValue, archivedName)}
         </Select>
@@ -660,7 +675,7 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
           key={frequencyField.key}
-          id="frequency"
+          id={frequencyField.control.id}
           legend={t("form.credited")}
           name="frequency"
           value={frequency}
@@ -741,7 +756,7 @@ function CurrentEstimate({
 function DirectionField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
   const t = useTranslations("simulations.editor.form");
   const field = useField("direction");
-  const errorId = "direction-error";
+  const errorId = `${field.control.id}-error`;
   // Only a tampered form is refused here: the error goes on the radio the focus moves to.
   const invalidValue = value === "raise" ? "raise" : "lower";
 
@@ -791,19 +806,19 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
 
   return (
     <>
-      <FormField id="accountId" label={t("account")} error={account.error}>
+      <FormField id={account.control.id} label={t("account")} error={account.error}>
         <Select key={account.key} {...account.control}>
           {options(lookups.accounts, account.control.defaultValue, archivedName)}
         </Select>
       </FormField>
-      <FormField id="categoryId" label={t("category")} error={category.error}>
+      <FormField id={category.control.id} label={t("category")} error={category.error}>
         <Select key={category.key} {...category.control}>
           {options(lookups.categories, category.control.defaultValue, archivedName)}
           <option value="">{t("uncategorized")}</option>
         </Select>
       </FormField>
       <CurrentEstimate estimates={estimates} accounts={lookups.accounts} />
-      <FormField id="startMonth" label={t("startMonth")} error={startMonth.error}>
+      <FormField id={startMonth.control.id} label={t("startMonth")} error={startMonth.error}>
         <Select key={startMonth.key} {...startMonth.control} defaultValue={month}>
           {months.map((value) => (
             <option key={value} value={value}>
@@ -815,7 +830,7 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
           key={changeField.key}
-          id="change"
+          id={changeField.control.id}
           legend={t("change")}
           name="change"
           value={change}
@@ -998,7 +1013,7 @@ export function SavingsGoalFields(props: FieldsProps) {
 
   return (
     <>
-      <FormField id="sourceAccountId" label={t("form.from")} error={sourceField.error}>
+      <FormField id={sourceField.control.id} label={t("form.from")} error={sourceField.error}>
         <Select
           key={sourceField.key}
           {...sourceField.control}
@@ -1012,7 +1027,7 @@ export function SavingsGoalFields(props: FieldsProps) {
         </Select>
       </FormField>
       <FormField
-        id="savingsAccountId"
+        id={savingsField.control.id}
         label={t("form.toSavings")}
         hint={t("form.toSavingsHint")}
         error={savingsField.error}
@@ -1020,7 +1035,7 @@ export function SavingsGoalFields(props: FieldsProps) {
         {/* Remounted when the source changes, so that it starts on an account it still offers. */}
         <Select
           key={`${savingsField.key}-${source}`}
-          id="savingsAccountId"
+          id={savingsField.control.id}
           name="savingsAccountId"
           defaultValue={savings}
           onChange={(event) => setSavings(event.target.value)}
@@ -1038,7 +1053,7 @@ export function SavingsGoalFields(props: FieldsProps) {
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
           key={modeField.key}
-          id="mode"
+          id={modeField.control.id}
           legend={t("form.goal")}
           name="mode"
           value={mode}

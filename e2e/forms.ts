@@ -72,18 +72,30 @@ interface NewTransaction {
   amount: string;
   kind?: "Expense" | "Income";
   when?: "Today" | "Yesterday";
+  /** Calendar date ("YYYY-MM-DD"), used instead of `when` when set. */
+  date?: string;
 }
 
 /** Adds a transaction through the page of the flow, `/transactions/new`, from a wide screen. */
 export async function addTransaction(page: Page, transaction: NewTransaction) {
-  const { account, label, amount, kind = "Expense", when = "Today" } = transaction;
+  const { account, label, amount, kind = "Expense", when = "Today", date } = transaction;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/transactions/new");
   const form = page.getByRole("main");
   if (kind !== "Expense") await form.getByRole("group", { name: "Type" }).getByText(kind).click();
   await form.getByRole("textbox", { name: "Amount" }).fill(amount);
   await form.getByRole("textbox", { name: "What was it?" }).fill(label);
-  await form.getByRole("group", { name: "When" }).getByText(when).click();
+  if (date !== undefined) {
+    // Wait for hydration so the controlled DatePicker receives the dispatched change event.
+    await expect(form.getByRole("group", { name: "When" })).toBeVisible();
+    await form.locator('input[name="date"]').evaluate((input: HTMLInputElement, value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, date);
+  } else {
+    await form.getByRole("group", { name: "When" }).getByText(when).click();
+  }
   await form.getByRole("group", { name: "Account" }).getByText(account).click();
   await form.getByRole("button", { name: new RegExp(`^Add ${kind.toLowerCase()}`) }).click();
   await expect(page.getByText("Transaction recorded.")).toBeVisible();

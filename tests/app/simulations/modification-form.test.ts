@@ -136,7 +136,10 @@ describe("the estimate signal of the savings goal", () => {
     expect(shown).toContain('<span data-amount="">€10.00</span>');
     expect(shown).not.toMatch(/text-(negative|positive)/);
 
-    const hidden = render(createElement(AmountsProvider, { hidden: true, children: node }));
+    const hidden = render(
+      // eslint-disable-next-line react/no-children-prop -- the provider's props type requires `children`
+      createElement(AmountsProvider, { hidden: true, children: node }),
+    );
     expect(withoutHiddenAmounts(estimateBlock(hidden))).not.toContain("€");
   });
 
@@ -157,6 +160,15 @@ it("the regular payment of a loan is no estimate, and its amounts follow Hide am
   expect(html).not.toContain("data-estimate");
   expect(html).toContain('<span data-amount="">€275.81</span>');
   expect(html.match(/data-amount/g)).toHaveLength(3);
+});
+
+it("two copies of a form share no id, since Next.js keeps the page left behind in the document", () => {
+  for (const type of ["loan", "savings_goal"] as const) {
+    const html = render(createElement("div", null, form(type, {}), form(type, {})));
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+    expect(ids.length, type).toBeGreaterThan(0);
+    expect(new Set(ids).size, type).toBe(ids.length);
+  }
 });
 
 it("no holographic blur is left on the modification forms and the settings", () => {
