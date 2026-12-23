@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { DataTable, Pill } from "../../components/data-display";
 import { IconButton } from "../../components/icon-button";
 import { INTRO_CLASS } from "../../components/page-header";
-import { PageSection } from "../../components/page-section";
+import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
 import { RowActions } from "../../components/row-actions";
 import { SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
@@ -35,7 +35,7 @@ export async function VocabularySection() {
 
   return (
     <PageSection id="vocabulary-heading" heading={t("heading")} card>
-      <p className={INTRO_CLASS}>{t("intro")}</p>
+      <p className={CARD_INTRO_CLASS}>{t("intro")}</p>
       <ul className={`list-disc pl-6 ${INTRO_CLASS}`}>
         <li>
           {t("origins.user")}: {t("originHelp.user")}

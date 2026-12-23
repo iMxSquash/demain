@@ -20,8 +20,8 @@ import { BackLink } from "../../components/back-link";
 import { DataTable, EmptyState } from "../../components/data-display";
 import { Icon } from "../../components/icon";
 import { Page } from "../../components/page";
-import { INTRO_CLASS, PageHeader } from "../../components/page-header";
-import { PageSection } from "../../components/page-section";
+import { PageHeader } from "../../components/page-header";
+import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
 import { RowActions } from "../../components/row-actions";
 import {
   SkeletonBlock,
@@ -76,14 +76,14 @@ export default async function CurrenciesPage() {
       <PageHeader title={t("title")} back={<BackLink href="/">{common("backToHome")}</BackLink>} />
 
       <PageSection id="reference-heading" heading={t("referenceHeading")} card>
-        <p className={INTRO_CLASS}>{t("referenceIntro")}</p>
+        <p className={CARD_INTRO_CLASS}>{t("referenceIntro")}</p>
         <Suspense fallback={<FormLoading count={1} />}>
           <ReferenceCurrency />
         </Suspense>
       </PageSection>
 
       <PageSection id="new-heading" heading={t("ratesHeading")} card>
-        <p className={INTRO_CLASS}>{t("ratesIntro")}</p>
+        <p className={CARD_INTRO_CLASS}>{t("ratesIntro")}</p>
         <h3 className="text-body">{t("addRateHeading")}</h3>
         <Suspense fallback={<FormLoading count={4} />}>
           <NewRate />
@@ -97,7 +97,7 @@ export default async function CurrenciesPage() {
       </PageSection>
 
       <PageSection id="ecb-heading" heading={t("ecbHeading")} card>
-        <p className={INTRO_CLASS}>{t("ecbIntro")}</p>
+        <p className={CARD_INTRO_CLASS}>{t("ecbIntro")}</p>
         <Suspense fallback={<EcbLoading />}>
           <Ecb />
         </Suspense>
