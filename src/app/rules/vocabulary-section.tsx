@@ -140,7 +140,10 @@ async function VocabularyWords() {
                       tip={t("change")}
                     />
                   </form>
-                  <form action={removeVocabularyWordAction.bind(null, word)}>
+                  <form
+                    action={removeVocabularyWordAction.bind(null, word)}
+                    className="flex items-center"
+                  >
                     <IconButton
                       type="submit"
                       icon={X}
