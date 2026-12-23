@@ -11,6 +11,7 @@ import {
   deleteTransaction,
   openAddDialog,
   openSettled,
+  settleScroll,
 } from "./forms";
 import {
   colouredAmounts,
@@ -197,6 +198,7 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
     await test.step("its type is changed with the keyboard", async () => {
       const combobox = page.getByRole("combobox", { name: `Type of the word ${word}` });
       await combobox.focus();
+      await settleScroll(page);
       await page.keyboard.type("Exp");
       await page.keyboard.press("Enter");
       await expect(combobox).toHaveText("Expense");

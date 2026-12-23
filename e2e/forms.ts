@@ -10,6 +10,18 @@ export async function openSettled(page: Page, path: string) {
 }
 
 /**
+ * The list and the calendar close on any scroll, and a focus may scroll the page: the scroll event
+ * comes with a later frame, so it must be over before a key opens the panel.
+ */
+export const settleScroll = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+
+/**
  * Writes a date into the hidden native input of a date picker and says so, as the picker does. Scope
  * it to one form: another input of the same name can be in the page while it streams.
  */

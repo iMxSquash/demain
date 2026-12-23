@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { contrast, rgbaOf } from "./colors";
-import { openAddDialog } from "./forms";
+import { openAddDialog, settleScroll } from "./forms";
 
 const CONTROL_HEIGHT = 48;
 const MIN_BORDER_CONTRAST = 3;
@@ -56,18 +56,6 @@ async function gapBetween(field: Locator, panel: Locator) {
 async function gapError(field: Locator, panel: Locator) {
   return Math.abs(Math.abs(await gapBetween(field, panel)) - POPOVER_GAP);
 }
-
-/**
- * The list and the calendar close on any scroll, and a focus may scroll the page: the scroll event
- * comes with a later frame, so it must be over before a key opens the panel.
- */
-const settleScroll = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
 
 test("the Brume fields have their shape, focus, error, select list and calendar", async ({
   page,
