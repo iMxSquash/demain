@@ -14,11 +14,12 @@ import {
   type ReactNode,
 } from "react";
 
-import chartStyles from "../../../charts/simulation-chart.module.css";
+import { Amount, TextWithAmounts } from "../../../components/amount";
 import { Button, buttonClass } from "../../../components/button";
 import { Checkbox } from "../../../components/checkbox";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { DatePicker } from "../../../components/date-picker";
+import { EstimateBlock } from "../../../components/estimate-block";
 import { Select } from "../../../components/select";
 import { useIsHydrated } from "../../../components/use-is-hydrated";
 import { isWholeNumberDraft } from "../../../domain/amount-syntax";
@@ -30,7 +31,14 @@ import { formatCalendarDate, formatMonth } from "../../../i18n/dates";
 import { versionScheduleText } from "../../planned/planned-item-view";
 import { AmountInput } from "../../amount-input";
 import { DraftTextInput } from "../../draft-text-input";
-import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError, FormField } from "../../form-field";
+import {
+  CONTROL_CLASS,
+  FIELD_LABEL_CLASS,
+  FieldError,
+  FORM_CLASS,
+  FormField,
+  FormRow,
+} from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import { formatSpending } from "../settings/estimate-rows";
 import {
@@ -102,7 +110,8 @@ interface FormResult {
   resultCount: number;
 }
 
-const FULL_WIDTH_CLASS = "@min-[640px]:col-span-2";
+// Across the two columns of `FormRow`.
+const FULL_WIDTH_CLASS = "@min-[584px]:col-span-2";
 const HINT_CLASS = "mt-2 text-caption text-text-muted";
 
 interface ModificationFormProps {
@@ -135,7 +144,6 @@ export function ModificationForm({
   children,
 }: ModificationFormProps) {
   const t = useTranslations("simulations.editor.form");
-  const common = useTranslations("common");
   // The count moves with the result in one update: a separate setState after the await would
   // commit first and remount the controls with the values from before the post.
   const [{ state, resultCount }, formAction, isPending] = useActionState(
@@ -162,15 +170,15 @@ export function ModificationForm({
   const hasOwnField = state?.field !== undefined;
 
   return (
-    <div className="@container rounded-card bg-surface p-4 @min-[640px]:p-6">
-      <form
-        ref={formRef}
-        action={formAction}
-        // The date picker and the Select notify their native input, so every change reaches here.
-        onChange={() => setChange(({ count }) => ({ count: count + 1, resultCount }))}
-        noValidate
-        className="grid gap-5 @min-[640px]:grid-cols-2"
-      >
+    <form
+      ref={formRef}
+      action={formAction}
+      // The date picker and the Select notify their native input, so every change reaches here.
+      onChange={() => setChange(({ count }) => ({ count: count + 1, resultCount }))}
+      noValidate
+      className={FORM_CLASS}
+    >
+      <FormRow>
         <FieldContext value={{ values, live, state, resultCount }}>
           <div className={FULL_WIDTH_CLASS}>
             <FormField
@@ -193,29 +201,20 @@ export function ModificationForm({
           </div>
           {children}
         </FieldContext>
+      </FormRow>
 
-        {state !== null && !hasOwnField ? (
-          <p role="alert" className={`${FULL_WIDTH_CLASS} font-medium text-negative`}>
-            {common("error", { message: state.message })}
-          </p>
-        ) : null}
+      {state !== null && !hasOwnField ? <FieldError message={state.message} /> : null}
 
-        {/* Cancel is a link: Enter in a field submits the first button of a form, which must be Save. */}
-        <div className={`flex flex-col gap-2 @min-[640px]:flex-row ${FULL_WIDTH_CLASS}`}>
-          <Button
-            type="submit"
-            pending={isPending}
-            pendingLabel={pendingLabel}
-            className="min-h-13 w-full @min-[640px]:w-auto"
-          >
-            {submitLabel}
-          </Button>
-          <Link href={cancelHref} className={`${buttonClass("secondary")} min-h-13`}>
-            {t("cancel")}
-          </Link>
-        </div>
-      </form>
-    </div>
+      {/* Cancel is a link: Enter in a field submits the first button of a form, which must be Save. */}
+      <div className="flex flex-col gap-3 @min-[520px]:flex-row">
+        <Button type="submit" pending={isPending} pendingLabel={pendingLabel}>
+          {submitLabel}
+        </Button>
+        <Link href={cancelHref} className={buttonClass("secondary")}>
+          {t("cancel")}
+        </Link>
+      </div>
+    </form>
   );
 }
 
@@ -532,11 +531,13 @@ function LoanPayment({ lookups, today }: FieldsProps) {
 
   return (
     <div aria-live="polite" className={FULL_WIDTH_CLASS}>
-      <p className="text-caption font-medium">{t("regularPayment")}</p>
+      <p className={FIELD_LABEL_CLASS}>{t("regularPayment")}</p>
       {terms.ok && first !== undefined && last !== undefined ? (
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 tabular-nums">
           <dt className={KV_TERM_CLASS}>{t("eachMonth")}</dt>
-          <dd>{formatAmount(first.amount, terms.paymentAccount.currency, locale)}</dd>
+          <dd>
+            <Amount>{formatAmount(first.amount, terms.paymentAccount.currency, locale)}</Amount>
+          </dd>
           <dt className={KV_TERM_CLASS}>{t("payments")}</dt>
           <dd>
             {t("paymentsValue", {
@@ -545,14 +546,18 @@ function LoanPayment({ lookups, today }: FieldsProps) {
             })}
           </dd>
           <dt className={KV_TERM_CLASS}>{t("lastPayment")}</dt>
-          <dd>{formatAmount(last.amount, terms.paymentAccount.currency, locale)}</dd>
+          <dd>
+            <Amount>{formatAmount(last.amount, terms.paymentAccount.currency, locale)}</Amount>
+          </dd>
           <dt className={KV_TERM_CLASS}>{t("interestTotal")}</dt>
           <dd>
-            {formatAmount(
-              schedule.reduce((total, { interest }) => total + interest, 0),
-              terms.paymentAccount.currency,
-              locale,
-            )}
+            <Amount>
+              {formatAmount(
+                schedule.reduce((total, { interest }) => total + interest, 0),
+                terms.paymentAccount.currency,
+                locale,
+              )}
+            </Amount>
           </dd>
         </dl>
       ) : (
@@ -723,7 +728,9 @@ function CurrentEstimate({
   return (
     // Present from the first render, so that a change of account or category is announced.
     <p aria-live="polite" className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>
-      {text}
+      {text === null || currency === undefined ? null : (
+        <TextWithAmounts text={text} currency={currency} />
+      )}
     </p>
   );
 }
@@ -842,7 +849,6 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
 
 /** Waits for a pause in typing before the server runs the scenario again. */
 const GOAL_PREVIEW_DELAY_MS = 400;
-const ESTIMATE_PILL_CLASS = `${chartStyles.estimate ?? ""} ${chartStyles.estimateInline ?? ""}`;
 const INCOMPLETE: GoalPreview = { kind: "incomplete" };
 
 /**
@@ -889,32 +895,17 @@ type GoalResultData = Extract<GoalPreview, { kind: "result" }>;
 function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: string }) {
   const t = useTranslations("simulations.editor.form");
   const locale = useLocale();
-  const amount = (minorUnits: number) => formatAmount(minorUnits, result.currency, locale);
+  const format = (minorUnits: number) => formatAmount(minorUnits, result.currency, locale);
+  const withAmounts = (text: string) => <TextWithAmounts text={text} currency={result.currency} />;
   const dateOf = (date: string | null) => (date === null ? "" : formatCalendarDate(date, locale));
   const transfers = t("goalTransfers", {
     count: result.transferCount,
     first: dateOf(result.firstDate),
     last: dateOf(result.lastDate),
   });
-  const figure = (text: string) => (
-    <p className="my-1 text-title font-medium tabular-nums">{text}</p>
-  );
-  const block = (label: string, children: ReactNode) => (
-    // Not interactive, ink text only (DESIGN section 12).
-    <div className="holo rounded-control p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-medium">{label}</p>
-        <span className={ESTIMATE_PILL_CLASS}>{t("estimate")}</span>
-      </div>
-      {children}
-    </div>
-  );
-
   if (mode === "monthly")
-    return block(
-      t("goalLeftOver"),
-      <>
-        {figure(amount(result.unplacedTotal))}
+    return (
+      <EstimateBlock title={t("goalLeftOver")} figure={withAmounts(format(result.unplacedTotal))}>
         <p>
           {t("goalLeftOverText", {
             transfers,
@@ -922,37 +913,48 @@ function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: strin
             source: result.sourceName,
           })}
         </p>
-      </>,
+      </EstimateBlock>
     );
   if (result.status === "unreachable")
-    return block(
-      t("goalNeeded"),
-      <p className="mt-1">
-        {t("goalUnreachable", {
-          savings: result.savingsName,
-          amount: formatAmount(result.targetAmount ?? 0, result.savingsCurrency, locale),
-        })}
-      </p>,
+    return (
+      <EstimateBlock title={t("goalNeeded")}>
+        <p>
+          <TextWithAmounts
+            text={t("goalUnreachable", {
+              savings: result.savingsName,
+              amount: formatAmount(result.targetAmount ?? 0, result.savingsCurrency, locale),
+            })}
+            currency={result.savingsCurrency}
+          />
+        </p>
+      </EstimateBlock>
     );
   if (result.status !== "reached")
-    return block(t("goalNeeded"), <p className="mt-1">{t("goalAlreadyReached")}</p>);
-  return block(
-    t("goalNeeded"),
-    <>
-      {figure(t("perMonth", { amount: amount(result.monthlyAmount) }))}
+    return (
+      <EstimateBlock title={t("goalNeeded")}>
+        <p>{t("goalAlreadyReached")}</p>
+      </EstimateBlock>
+    );
+  return (
+    <EstimateBlock
+      title={t("goalNeeded")}
+      figure={withAmounts(t("perMonth", { amount: format(result.monthlyAmount) }))}
+    >
       <p>{transfers}</p>
       {result.unplacedTotal > 0 ? (
-        <p className="mt-1">
-          {t("goalUnplaced", { amount: amount(result.unplacedTotal), source: result.sourceName })}
+        <p>
+          {withAmounts(
+            t("goalUnplaced", { amount: format(result.unplacedTotal), source: result.sourceName }),
+          )}
         </p>
       ) : null}
-    </>,
+    </EstimateBlock>
   );
 }
 
 /**
- * The result on the blur, an estimate from today's balances and estimates (DESIGN sections 12 and
- * 19), in a polite live region. Target mode: the monthly amount needed, or why there is none, or a
+ * The result, an estimate from today's balances and estimates (DESIGN sections 19 and
+ * 29), in a polite live region. Target mode: the monthly amount needed, or why there is none, or a
  * sentence while a field is missing. Monthly mode: only the surplus left in the source account.
  */
 function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {

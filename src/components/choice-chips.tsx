@@ -44,6 +44,8 @@ interface ChoiceChipsProps {
    * round colour swatches whose word is only read.
    */
   layout: "row" | "tiles" | "icons" | "swatches";
+  /** The id of a hint on the whole group. */
+  describedBy?: string;
   /** Another chip at the end of the row, such as the date picker. */
   trailing?: ReactNode;
   error?: string | undefined;
@@ -86,6 +88,7 @@ export function ChoiceChips({
   onChange,
   options,
   layout,
+  describedBy,
   trailing,
   error,
 }: ChoiceChipsProps) {
@@ -93,7 +96,7 @@ export function ChoiceChips({
   const invalidValue = options.find((option) => option.value === value)?.value ?? options[0]?.value;
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3">
+    <fieldset aria-describedby={describedBy} className="flex min-w-0 flex-col gap-3">
       <legend className={`mb-3 ${FIELD_LABEL_CLASS}`}>{legend}</legend>
       <div className={GROUP_CLASS[layout]}>
         {options.map((option) => {

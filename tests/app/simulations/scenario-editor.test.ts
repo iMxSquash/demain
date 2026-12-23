@@ -53,6 +53,7 @@ import { getComparison } from "../../../src/ledger/simulation";
 import { accounts, modifications, scenarios } from "../../../src/storage/schema";
 import { eq } from "drizzle-orm";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
+import { flat } from "../page-text";
 import { translateKey } from "../translate-key";
 
 const holder = vi.hoisted(() => ({
@@ -866,8 +867,8 @@ describe("the scenario editor", () => {
         goalPreview: preview,
       });
       expect(markup).toContain("Monthly amount needed");
-      expect(markup).toContain("Estimate");
-      expect(markup).toContain("€500.00 a month");
+      expect(markup).toContain('<span class="sr-only">, estimate</span>');
+      expect(flat(markup)).toContain("€500.00 a month");
       expect(markup).toContain(
         "3 transfers, from Jan 15, 2027 to Mar 15, 2027, from today’s balances and estimates.",
       );
@@ -885,7 +886,7 @@ describe("the scenario editor", () => {
         Object.fromEntries([...typed].map(([name, value]) => [name, String(value)])),
         { lookups: lookups(), today: TODAY, goalPreview: preview },
       );
-      expect(markup).toContain(
+      expect(flat(markup)).toContain(
         "Unreachable: the ceilings of Livret Jeune and its overflow accounts stay below €30,000.00.",
       );
       expect(markup).not.toContain("a month");
@@ -1212,11 +1213,11 @@ describe("the scenario editor", () => {
       const values = formOf("category_budget_change")!.emptyValues(loadFormLookups(db), TODAY);
 
       const average = renderBudget({ ...values, categoryId: String(food) });
-      expect(average).toContain("Current estimate: -€412.00 a month (3 months)");
+      expect(flat(average)).toContain("Current estimate: −€412.00 a month (3 months)");
       expect(average).toContain('aria-live="polite"');
       expect(average).not.toContain("holo");
-      expect(renderBudget({ ...values, categoryId: String(transport) })).toContain(
-        "Current estimate: -€300.00 a month (override)",
+      expect(flat(renderBudget({ ...values, categoryId: String(transport) }))).toContain(
+        "Current estimate: −€300.00 a month (override)",
       );
       expect(renderBudget({ ...values, categoryId: String(gifts) })).toContain(
         "No estimate: no spending on this line.",

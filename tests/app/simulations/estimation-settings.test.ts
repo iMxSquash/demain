@@ -10,6 +10,7 @@ import { decodeFlash, FLASH_COOKIE } from "../../../src/app/feedback/flash-codec
 import { loadEstimationSettings } from "../../../src/app/simulations/data";
 import {
   removeEstimateOverrideAction,
+  saveEstimationWindowAction,
   setEstimateOverrideAction,
   setEstimationWindowAction,
 } from "../../../src/app/simulations/settings/actions";
@@ -158,6 +159,28 @@ describe("estimation settings", () => {
     expect(flashed()).toMatchObject({ kind: "error", ref: { key: "estimationWindowInvalid" } });
   });
 
+  it("saves a window as soon as it is chosen, without a toast", async () => {
+    await expect(saveEstimationWindowAction("12")).resolves.toEqual({ saved: true });
+
+    expect(getSimulationSettings(db).window).toBe(12);
+    expect(holder.refreshData).toHaveBeenCalledTimes(1);
+    expect(holder.jar.has(FLASH_COOKIE)).toBe(false);
+  });
+
+  it("answers that a chosen window was not saved, and keeps the current one", async () => {
+    await expect(saveEstimationWindowAction("7")).resolves.toEqual({ saved: false });
+    expect(getSimulationSettings(db).window).toBe(3);
+
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    holder.db = null;
+    await expect(saveEstimationWindowAction("6")).resolves.toEqual({ saved: false });
+    holder.db = db;
+
+    expect(logged).toHaveBeenCalled();
+    expect(getSimulationSettings(db).window).toBe(3);
+    expect(holder.refreshData).not.toHaveBeenCalled();
+  });
+
   it("overrides a line and resets it", async () => {
     const state = await setEstimateOverrideAction(
       null,
@@ -227,6 +250,7 @@ describe("estimation settings", () => {
     const fields = { window: "6", [overrideFieldName(food)]: "50" };
 
     await expect(setEstimationWindowAction(formOf(fields))).rejects.toThrow("no session");
+    await expect(saveEstimationWindowAction("6")).rejects.toThrow("no session");
     await expect(setEstimateOverrideAction(null, formOf(fields))).rejects.toThrow("no session");
     await expect(removeEstimateOverrideAction(lineKey(food))).rejects.toThrow("no session");
 

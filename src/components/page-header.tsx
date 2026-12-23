@@ -6,6 +6,8 @@ import { SkeletonLine } from "./skeleton";
 export const INTRO_CLASS = "max-w-[60ch] text-text-muted";
 
 const ROW_CLASS = "flex flex-col gap-2 py-2";
+// With the 8 px of the row and the 24 or 16 px gap of `Page`: 20 px under the row at every width.
+const COMPACT_CLASS = "-mb-3 max-[761px]:-mb-1";
 const PHONE_TITLE_CLASS = "max-[761px]:text-[1.75rem]/8";
 
 interface PageHeaderProps {
@@ -22,6 +24,8 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** One icon button that stays at the right of the title at every width. */
   iconAction?: ReactNode;
+  /** A page split in two columns: 20 px under the row (DESIGN.md section 29). */
+  isCompact?: boolean;
   /** Under the title row, such as an introduction. */
   children?: ReactNode;
 }
@@ -38,12 +42,13 @@ export function PageHeader({
   back,
   actions,
   iconAction,
+  isCompact = false,
   children,
 }: PageHeaderProps) {
   const isFocusable = takesFocus || titleRef !== undefined;
 
   return (
-    <header className={ROW_CLASS}>
+    <header className={`${ROW_CLASS} ${isCompact ? COMPACT_CLASS : ""}`}>
       {back}
       <div
         className={`flex justify-between gap-x-6 gap-y-4 ${iconAction ? "items-center" : "flex-wrap items-end max-[761px]:flex-col max-[761px]:items-start"}`}

@@ -3,7 +3,7 @@
 import { getTimeZone } from "next-intl/server";
 
 import { messageRef, type MessageRef } from "../../../domain/message";
-import { ESTIMATION_WINDOWS } from "../../../domain/variable-estimate";
+import { ESTIMATION_WINDOWS, type EstimationWindow } from "../../../domain/variable-estimate";
 import { todayIn } from "../../../i18n/dates";
 import {
   removeEstimateOverride,
@@ -26,21 +26,41 @@ function describeFailure(error: unknown): MessageRef {
   return messageRef("nothingSaved");
 }
 
+function windowOf(typed: unknown): EstimationWindow | undefined {
+  return ESTIMATION_WINDOWS.find((choice) => String(choice) === typed);
+}
+
+function storeWindow(window: EstimationWindow): void {
+  withDatabase((db) => setEstimationWindow(db, window));
+  refreshData();
+}
+
+/** A window saved as soon as it is chosen: the form says the outcome beside the choice, no toast does. */
+export async function saveEstimationWindowAction(typed: string): Promise<{ saved: boolean }> {
+  await requireSession();
+  const window = windowOf(typed);
+  if (window === undefined) return { saved: false };
+  try {
+    storeWindow(window);
+    return { saved: true };
+  } catch (error) {
+    describeFailure(error);
+    return { saved: false };
+  }
+}
+
+/** The form posted before the page is interactive. */
 export async function setEstimationWindowAction(formData: FormData): Promise<void> {
   await requireSession();
-  const typed = formData.get("window");
-  const window = ESTIMATION_WINDOWS.find((choice) => String(choice) === typed);
+  const window = windowOf(formData.get("window"));
   if (window === undefined) {
     await flashError(messageRef("estimationWindowInvalid"));
     return;
   }
-  await runWithNotice(
-    () => {
-      withDatabase((db) => setEstimationWindow(db, window));
-      refreshData();
-    },
-    { success: "estimationWindowSaved", describeFailure },
-  );
+  await runWithNotice(() => storeWindow(window), {
+    success: "estimationWindowSaved",
+    describeFailure,
+  });
 }
 
 /** Saves every filled override field at once, or nothing when one of them is refused. */
