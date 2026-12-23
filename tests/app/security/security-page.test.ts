@@ -8,7 +8,15 @@ import { loadMessages } from "../../../src/i18n/message-files";
 import { flat, headings } from "../page-text";
 import { renderPage } from "../render-page";
 
-const totp = vi.hoisted(() => ({ isEnabled: false }));
+const totp = vi.hoisted(() => ({
+  isEnabled: false,
+  enrolled: null as { backupCodes: string[] } | null,
+}));
+
+vi.mock("react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react")>()),
+  useActionState: () => [totp.enrolled, () => undefined, false],
+}));
 
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next-intl/server", () => ({
@@ -27,6 +35,7 @@ const render = async () => renderPage(await SecurityPage(), [EnrollTotpForm, Aut
 describe("security page", () => {
   beforeEach(() => {
     totp.isEnabled = false;
+    totp.enrolled = null;
   });
 
   it("holds the two-factor section in one card, under one h1", async () => {
@@ -47,6 +56,19 @@ describe("security page", () => {
     expect(flat(html)).toContain(`Or type this key in the app: ${secret}`);
     expect(html).toMatch(/<input[^>]*autoComplete="current-password"[^>]*name="password"/i);
     expect(html).toMatch(/<input[^>]*autoComplete="one-time-code"[^>]*name="code"/i);
+  });
+
+  it("shows the backup codes once enrolled, in place of the form", async () => {
+    totp.enrolled = { backupCodes: ["synthetic-code-1", "synthetic-code-2"] };
+
+    const html = await render();
+
+    expect(headings(html, 3)).toEqual(["Your backup codes"]);
+    expect(flat(html)).toContain("They are not shown again.");
+    expect([...html.matchAll(/<li>(.*?)<\/li>/g)].map((match) => match[1])).toEqual(
+      totp.enrolled.backupCodes,
+    );
+    expect(html).not.toContain("<form");
   });
 
   it("asks for the password to turn it off, under its own heading", async () => {

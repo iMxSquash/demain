@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 
 import { Button } from "../../components/button";
-import { INTRO_CLASS } from "../../components/page-header";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { PasswordInput } from "../password-input";
 import { enableTotpAction } from "./actions";
@@ -26,7 +25,7 @@ export function EnrollTotpForm({ secret, children }: EnrollTotpFormProps) {
         <h3 id="backup-heading" className="text-title">
           {t("backupHeading")}
         </h3>
-        <p className={INTRO_CLASS}>{t("backupIntro")}</p>
+        <p>{t("backupIntro")}</p>
         <ul className="grid grid-cols-2 gap-2 font-mono">
           {state.backupCodes.map((code) => (
             <li key={code}>{code}</li>

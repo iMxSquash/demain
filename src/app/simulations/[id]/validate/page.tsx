@@ -8,7 +8,11 @@ import { Suspense } from "react";
 
 import { TextWithAmounts } from "../../../../components/amount";
 import { BackLink } from "../../../../components/back-link";
-import { buttonClass, WRAPPING_LABEL_CLASS } from "../../../../components/button-class";
+import {
+  buttonClass,
+  WRAPPING_LABEL_CLASS,
+  WRAPPING_LINK_CLASS,
+} from "../../../../components/button-class";
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
 import { Notice } from "../../../../components/notice";
 import { Page } from "../../../../components/page";
@@ -33,8 +37,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const LIST_CLASS = "divide-y divide-divider";
-/** The name of the modification is in the link: it wraps instead of leaving the card. */
-const TEXT_LINK_CLASS = `${buttonClass("link")} justify-self-start whitespace-normal!`;
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -131,7 +133,7 @@ async function Validation({ params, searchParams }: PageProps) {
                   </Notice>
                 ))}
                 {row.editHref === null ? null : (
-                  <Link href={row.editHref} className={TEXT_LINK_CLASS}>
+                  <Link href={row.editHref} className={`justify-self-start ${WRAPPING_LINK_CLASS}`}>
                     {editor("edit", { label: row.label })}
                   </Link>
                 )}

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 
 import { isTotpEnabled } from "../../auth/owner";
 import { generateTotpSecret, buildTotpUri } from "../../auth/totp";
-import { buttonClass } from "../../components/button-class";
+import { WRAPPING_LINK_CLASS } from "../../components/button-class";
 import { Page } from "../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
@@ -71,7 +71,7 @@ async function Totp() {
       <p>
         <a
           href={buildTotpUri(secret, ACCOUNT_LABEL, ISSUER)}
-          className={`${buttonClass("link")} -ml-0.75 whitespace-normal!`}
+          className={`-ml-0.75 ${WRAPPING_LINK_CLASS}`}
         >
           {t("openInApp")}
         </a>

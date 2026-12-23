@@ -34,3 +34,6 @@ export const WRAPPING_LABEL_CLASS =
 export function buttonClass(variant: ButtonVariant): string {
   return `${BASE_CLASS} ${VARIANT_CLASS[variant]}`;
 }
+
+/** A link whose label can be long: it wraps instead of leaving its card. */
+export const WRAPPING_LINK_CLASS = `${buttonClass("link")} whitespace-normal!`;
