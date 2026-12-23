@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
-import { Button } from "../../components/button";
+import { Button, type ButtonVariant } from "../../components/button";
 import { useNotify } from "../feedback/toast-provider";
 import { FormField } from "../form-field";
 import { PasswordInput } from "../password-input";
@@ -18,6 +18,8 @@ interface DownloadFormProps {
   doneMessage: string;
   /** Whether a blank password is accepted, which gives a plain file. */
   isPasswordOptional?: boolean;
+  /** Only one form of the page has the primary button. */
+  submitVariant?: ButtonVariant;
 }
 
 const FILE_NAME_PATTERN = /filename="([^"]+)"/;
@@ -40,6 +42,7 @@ export function DownloadForm({
   submitLabel,
   doneMessage,
   isPasswordOptional = false,
+  submitVariant = "primary",
 }: DownloadFormProps) {
   const t = useTranslations("backup");
   const notify = useNotify();
@@ -88,10 +91,19 @@ export function DownloadForm({
           autoComplete="new-password"
         />
       </FormField>
-      <Button type="submit" pending={isPending} pendingLabel={t("working")} className="self-start">
+      <Button
+        type="submit"
+        variant={submitVariant}
+        pending={isPending}
+        pendingLabel={t("working")}
+        className="self-start"
+      >
         {submitLabel}
       </Button>
-      <p role="status">{isPending ? t("working") : null}</p>
+      {/* The button shows the same words: this line only says them. */}
+      <p role="status" className="sr-only">
+        {isPending ? t("working") : null}
+      </p>
     </form>
   );
 }

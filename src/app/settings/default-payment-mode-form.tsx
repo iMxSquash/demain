@@ -22,7 +22,7 @@ export function DefaultPaymentModeForm({ stored }: { stored: PaymentMode }) {
   }));
 
   return (
-    <form action={setDefaultPaymentModeAction} className="flex flex-col items-start gap-4">
+    <form action={setDefaultPaymentModeAction} className="flex flex-col items-start gap-5">
       <ChoiceChips
         id="defaultPaymentMode"
         legend={t("defaultPaymentModeLegend")}
