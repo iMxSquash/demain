@@ -12,6 +12,8 @@ const FIRST_SECTOR_MARKER = 0xffff_fffa;
 const HEADER_FAT_SECTORS = 109;
 const DIRECTORY_ENTRY_SIZE = 128;
 const ROOT_ENTRY = 5;
+/** The format has no column after IV: a cell placed further would only fill the memory. */
+const MAX_COLUMNS = 256;
 
 const RECORD = {
   formula: 0x06,
@@ -50,7 +52,7 @@ function unreadable(reason: string): ImportParseError {
   return importParseError(`Unreadable workbook: ${reason}`, "importXlsUnreadable");
 }
 
-/** Joins the sectors of a chain; a chain longer than its table loops. */
+/** Joins the sectors of a chain; a chain that holds more than its source loops. */
 function readChain(
   source: Uint8Array,
   table: readonly number[],
@@ -61,7 +63,7 @@ function readChain(
   const sectors: Uint8Array[] = [];
   for (let sector = first; sector < FIRST_SECTOR_MARKER; sector = table[sector] ?? Infinity) {
     const start = offset + sector * sectorSize;
-    if (sectors.length >= table.length || start >= source.length) {
+    if (sectors.length * sectorSize >= source.length || start >= source.length) {
       throw unreadable("broken sector chain");
     }
     sectors.push(source.subarray(start, start + sectorSize));
@@ -264,6 +266,7 @@ function readFirstSheet(stream: Uint8Array): string[][] {
 
   const rows: string[][] = [];
   const write = (row: number, column: number, text: string): void => {
+    if (column >= MAX_COLUMNS) throw unreadable("a cell out of the sheet");
     while (rows.length <= row) rows.push([]);
     const cells = rows[row] ?? [];
     while (cells.length < column) cells.push("");

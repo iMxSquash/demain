@@ -63,6 +63,22 @@ describe("readXls", () => {
     }
     expect(() => readXls(looping)).toThrow(ImportParseError);
   });
+
+  it("refuses a cell placed after the last column of the format", () => {
+    const hostile = statement.slice();
+    const view = new DataView(hostile.buffer);
+    // The number cell -3 of the last row: record 0x203 or 0x27e, then its row and its column.
+    const cells = Array.from({ length: hostile.length - 8 }, (_, offset) => offset).filter(
+      (offset) =>
+        [0x203, 0x27e].includes(view.getUint16(offset, true)) &&
+        [14, 10].includes(view.getUint16(offset + 2, true)) &&
+        view.getUint16(offset + 4, true) === 6 &&
+        view.getUint16(offset + 6, true) === 3,
+    );
+    expect(cells).toHaveLength(1);
+    view.setUint16((cells[0] ?? 0) + 6, 0xffff, true);
+    expect(() => readXls(hostile)).toThrow(ImportParseError);
+  });
 });
 
 describe("looksLikeXls", () => {
