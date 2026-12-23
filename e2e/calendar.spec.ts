@@ -70,9 +70,10 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
   await page.goto("/calendar");
   await expect(todayCell(page)).toHaveCount(1);
   today = (await todayCell(page).locator("a").getAttribute("data-date"))!;
-  accountId = (await page
-    .locator('select[name="account"] option', { hasText: `${account}, EUR` })
-    .getAttribute("value"))!;
+  const option = page.locator('select[name="account"] option', { hasText: `${account}, EUR` });
+  // The streamed page holds the select twice until it is in place.
+  await expect(option).toHaveCount(1);
+  accountId = (await option.getAttribute("value"))!;
   const month = today.slice(0, 7);
   const gridUrl = `/calendar?month=${month}&account=${accountId}`;
   const linesUrl = `/calendar/lines?month=${month}&account=${accountId}`;
