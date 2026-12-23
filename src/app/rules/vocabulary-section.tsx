@@ -142,7 +142,7 @@ async function VocabularyWords() {
                   </form>
                   <form
                     action={removeVocabularyWordAction.bind(null, word)}
-                    className="flex items-center"
+                    className="row-actions items-center"
                   >
                     <IconButton
                       type="submit"
