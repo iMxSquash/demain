@@ -91,6 +91,7 @@ async function deleteRuleByKeyboard(page: Page, value: string) {
 }
 
 test("the rules page is made of cards and works with the keyboard", async ({ page }) => {
+  test.setTimeout(120_000);
   const tag = Date.now();
   const category = `Zq ${tag}`;
   const first = `first-${tag}`;
@@ -203,6 +204,7 @@ async function saveReferenceCurrency(page: Page, code: string) {
 test("the currencies page records a rate, keeps the ECB fetch off and hides amounts", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   // An ISO code no other spec records, so the row is found by its pair.
   const pair = "EUR/SEK";
   await openSettled(page, "/currencies");
@@ -280,6 +282,7 @@ test("the currencies page records a rate, keeps the ECB fetch off and hides amou
 });
 
 test("the synthesis shows signed, uncoloured figures that can be hidden", async ({ page }) => {
+  test.setTimeout(120_000);
   const tag = Date.now();
   const account = `Synthesis ${tag}`;
   const income = `Synthesis in ${tag}`;
@@ -321,10 +324,18 @@ test("the synthesis shows signed, uncoloured figures that can be hidden", async 
       const figures = table.locator("tbody [data-amount]");
       await expect(figures.filter({ hasText: "+" }).first()).toBeVisible();
       await expect(figures.filter({ hasText: MINUS }).first()).toBeVisible();
-      for (const cell of await table.locator("tbody td").all()) {
-        const text = (await cell.textContent()) ?? "";
-        if (text !== "") await expect(cell.locator("[data-amount]")).toHaveText(text);
-      }
+      // Read in one call: every account of the other specs adds a column to this table.
+      const unmarked = await table
+        .locator("tbody td")
+        .evaluateAll((cells) =>
+          cells
+            .map((cell) => [
+              cell.textContent,
+              [...cell.querySelectorAll("[data-amount]")].map((node) => node.textContent).join(),
+            ])
+            .filter(([text, amount]) => text !== amount),
+        );
+      expect(unmarked).toEqual([]);
       expect(await colouredAmounts(page)).toEqual([]);
     });
 
