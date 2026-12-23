@@ -130,6 +130,9 @@
   --color-bg: light-dark(oklch(0.962 0.004 286), oklch(0.145 0.002 286));
   --color-surface: light-dark(oklch(0.993 0.002 286), oklch(0.213 0.008 264));
   --color-surface-glass: light-dark(oklch(0.993 0.002 286 / 55%), oklch(0.213 0.008 264 / 40%));
+  /* The navigation capsule: denser than the other glass in dark, so its labels keep 4.5:1 with a
+     primary button scrolled under them. */
+  --color-surface-capsule: light-dark(oklch(0.993 0.002 286 / 55%), oklch(0.213 0.008 264 / 70%));
   --color-surface-float: light-dark(oklch(0.993 0.002 286), oklch(0.25 0.009 264));
   --color-control: light-dark(oklch(0.93 0.004 286), oklch(0.255 0.009 264));
   --color-control-hover: light-dark(oklch(0.255 0.012 286 / 6%), oklch(0.28 0.01 264));

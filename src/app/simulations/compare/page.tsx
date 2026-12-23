@@ -44,7 +44,7 @@ import { flattenRows, modificationRows } from "../[id]/scenario-view";
 import { readComparison, readScenarioPage, readScenarioRows, type ScenarioPageData } from "../data";
 import { validatePath } from "../scenario-name";
 import styles from "./charts-card.module.css";
-import { CompareForm } from "./compare-form";
+import { CompareForm, ShownLink } from "./compare-form";
 import {
   compareErrorText,
   parseCompareQuery,
@@ -53,7 +53,6 @@ import {
   type CompareQuery,
 } from "./query";
 import {
-  barsHref,
   categorySimulations,
   comparisonChartData,
   costWords,
@@ -583,17 +582,16 @@ async function IncomeExpenses({
         {choices.map(({ id, label }) => {
           const isChosen = id === shownId;
           return (
-            <Link
+            <ShownLink
               key={id ?? ""}
-              href={barsHref(form, id ?? EVERY_SIMULATION)}
-              replace
-              scroll={false}
+              values={form}
+              shown={id ?? EVERY_SIMULATION}
               aria-current={isChosen ? "true" : undefined}
               className={`${SHOWN_CHIP_CLASS} ${isChosen ? "" : CHIP_HOVER_CLASS}`}
             >
               {/* A long name wraps, never cut: the chip reads it whole by sight too. */}
               <span className="min-w-0 py-2 break-words whitespace-normal">{label}</span>
-            </Link>
+            </ShownLink>
           );
         })}
       </nav>
