@@ -2071,7 +2071,8 @@ Every state below is drawn on `b-components.html`; forced states carry an `is-ho
   - **Saving, errors and focus:** on open, focus moves to the first visible field of the form (`focusFirstField`), skipping the close button and hidden native fallbacks behind custom pickers. A successful server action closes the dialog (`useSavedAction`, which closes on a `null` result; creating a scenario navigates directly to the new draft). Field errors and general errors (`FormFooter`) stay in the dialog and keep it open. On close (close button, Escape or save), the native dialog returns focus to the button that opened it; when saving replaces an empty state and removes that button, focus moves to `#content` (`focusContentIfLost`, `preventScroll: true`) instead of falling back to `document.body`.
   - **Motion:** same 200 ms fade and 8 px rise on enter, 140 ms fade on exit, instant under `prefers-reduced-motion: reduce`.
   - **Exceptions:** adding a transaction stays the intercepted route `/transactions/new` ([section 27](#27-brume-transactions-categories-and-the-add-transaction-flow)); without an active account, that dialog replaces its empty state in place with the account form (`AccountFirst`), then switches to the transaction form once the account is saved, with no dialog over a dialog. Editing forms keep their own pages. The nested "New category" dialog inside the add-transaction flow is unchanged. Adding a modification to a scenario keeps its menu and its pages ([section 29](#29-brume-simulations-and-comparison)).
-- **Disclosure.** A native `<details>` between two `divider` rules, a 48 px summary in 15 px, `CaretDown` 20 px turning 180 degrees in 200 ms; the content fades in, 200 ms.
+- **Disclosure.** A native `<details>` between two `divider` rules, a 48 px summary in 15 px, `CaretDown` 20 px turning 180 degrees in 200 ms; the content fades in, 200 ms. `edges` sets the rules: `both` by default, `top` when a button follows, `none` when the card or its list already separates it. The summary may hold two lines and a tag.
+- **File field.** A secondary button that is the label of a visually hidden native input ("Choose a file", "Choose files" when several are taken), then the chosen name or the number of files in 13 px, truncated. With `isDropZone`, for a field that takes several, the whole field is a box with a dashed `border-control` border, radius 16 px, padding 16 px, that takes dropped files ("or drop them here"); while files are dragged over it, the border is `text` and the fill `control-hover`.
 - **Empty state.** Inside the card, no fill of its own: a 48 px circle bordered `border-glass` with the page icon (or the icon of the missing prerequisite, such as `Wallet` for an account or `Tag` for a category), 15 px `text-muted` at 36 characters a line at most, and one optional secondary action (`action?: ReactNode`).
   - An empty list always offers the button that adds what is missing, opening its Add dialog (or `/transactions/new` for a transaction). Empty states with nothing to add (an empty to-categorize queue, "Nothing to pay", an empty Link search, an archived account's balances) show no action.
   - **One message at a time:** when a prerequisite is missing (no active account for planned items, balances, Summary balances, imports, transactions, synthesis or the calendar; no active category for categorization rules), the page shows a single empty state with the button for the prerequisite, and hides the title-row add button while the list is empty. The button for the item itself appears once the prerequisite exists.
@@ -2498,68 +2499,90 @@ The owner approved the section on #305 with these retouches, all written above:
 
 ## 28. Brume: imports and review
 
-**Status.** Drawn on [`../redesign/b-imports.html`](../redesign/b-imports.html) (B05, #306), in both themes, at 375, 768, 1024, 1280 and 1440 px, with no horizontal scroll and no console error. Approved by the owner on 12 Dec 2026, with the decisions written below ("Owner decisions (2026-12-12)"; DECISIONS.md, "Redesign Brume", row "Imports and review"). It covers `/imports` (empty, file staged with its column mapping, no account) and `/imports/review` (two files, one imported and one in review, and the empty review), and answers point 1 of section 22, "Open", for them.
+**Status.** First drawn on [`../redesign/b-imports.html`](../redesign/b-imports.html) (B05, #306) and approved by the owner on 12 Dec 2026, with the decisions written below ("Owner decisions (2026-12-12)"; DECISIONS.md, "Redesign Brume", row "Imports and review"). The review was rebuilt after that approval, when the import learned PDF and Excel statements: this section describes the screens as built, and the mockup shows the earlier review. It answers point 1 of section 22, "Open", for them.
 
-**How it applies.** The content, copy and behaviour of the current import screens stay, except where this section says otherwise; this section gives their Brume look, built from the kit of [section 25](#25-brume-components-and-inner-pages) with the owner adjustments of sections 26 and 27. Exact values not repeated here are those of the `<style>` of `b-imports.html`, which copies the kit rules it uses from `b-components.html` and adds the rules of these screens (prefixed `imp-`, `fc`, `rr-`, `zone`, `bulk`); `brume.css` does not change. Every figure and label is synthetic. The dashed "Maquette" bar (links to the four screens, "Aucun compte", "Colonnes incomplètes", "Relecture en cours", "Ligne à corriger") is a preview convenience, not part of the app.
+**How it applies.** The screens are built from the kit of [section 25](#25-brume-components-and-inner-pages) with the owner adjustments of sections 26 and 27. Behaviour is in [DOMAIN](../../docs/DOMAIN.md#importing-files).
 
 ### Widths
 
-- **`/imports`: default (960 px).** The page is one short form; 960 px is the closest kit width to today's `max-w-4xl` (896 px) and keeps the two-column field grid at about 440 px per field.
-- **`/imports/review`: wide (1376 px).** Today it is `max-w-7xl` (1280 px). The row table has ten columns whose minimum sum, with the 24 px card padding, needs a 1262 px row area: with the 32 px page edges, wide gives it from a 1374 px viewport (measured; 1389 px with a 15 px classic scrollbar). Default (960 px) would never show the table, and the review is the one screen where the user compares many rows at once.
+Both `/imports` and `/imports/review` use the default width (960 px). Nothing on them is a wide table, so nothing needs the wide width. Each card is a query container: its content stacks on the width of the card.
 
-### Cards and sections (never a card in a card)
+### `/imports`
 
-- **On the ground:** the h1 block, the two account selects (at most 960 px, two columns, one under a 640 px page column), the exit button.
-- **Cards (`surface`, radius 28, 24 under 761 px):** on `/imports`, the form; on the review, "Ordre de traitement", the overflow demand ("Compte de débordement de {account}"), and one card per file.
-- **Order and overflow** sit side by side from a 1088 px page column (two equal columns, 24 px apart), stacked below it; a single one takes the full width.
-- **Inside a file card, everything is a zone, not a box.** Zones are separated by a 1 px `line` rule with 24 px above and below it (`.fc-body>*+*`). Today's bordered BulkEdit fieldset and bordered panels lose their borders. The zones, in order: summary, "Colonnes de ce fichier" (the section 25 disclosure, closed), the tools (filter and bulk edit), the rows, assertion link, entered payments, then the foot. After import: the result, "Solde à la fin du fichier", "Éléments planifiés", "Règles à créer", "Annuler cet import".
-- **File card head:** a grid `32px 1fr`, 12 px apart: a 32 px disc (1 px `line-strong`, `FileText` 18 px in `text-muted`), the file name in `title` (20/28, wraps anywhere), the summary line under it in `text-muted`. Card padding 24 px, 24 px between head and body.
-- **Zone headings** are h3 in `title` 20/28, weight 400. A zone's text stops at 72ch.
+1. **Form card.** No title of its own. "Account" (chosen in advance when it can be told), then "Files", the drop zone of section 25, with its hint above. When the columns of a lone file are not found, the raw first rows and the column mapping appear under a `divider` rule. A polite region holds the reading progress and the errors. One primary button, "Continue".
+2. **Last imports card**, only once there is one. One row per file, 64 px at least, `divider` rules: the file name (wraps anywhere), under it in 13 px `text-muted` the account, the number of movements and the period, and at the end the secondary "Undo this import" with its confirmation dialog. Under a 560 px card the row stacks. The result of an undo is a polite status in the card.
+
+### `/imports/review`
+
+The h1 block with "Back to the import", then cards 24 px apart (16 under 761 px), in this order. A card with nothing to say is not drawn.
+
+1. **Result**, once something is imported.
+2. **Summary**, while something is left to import.
+3. **Overflow demand**, one card per account whose surplus has nowhere to go, with the status sentence of the choice under them.
+4. **Entered payments**, one card per file that has a row to decide, named by its file when there are several.
+5. **Planned items**, one card per imported file that has a match or a proposal.
+6. **Classify by merchant.**
+7. **Files.**
+
+Before a file is imported, the screen asks one thing: press the import button. Classifying and opening a file are optional unless something holds the import.
+
+**Summary card.** Heading: the number of movements to import, or "Everything is already imported", or "Nothing to import". Then, in order:
+
+- Money in, Money out and Period as a `dl`: 13 px `text-muted` terms, `title` values. Three columns from a 640 px card, else two with the period under both.
+- "The movements explain the final balance..." with `CheckCircle`, when every statement is complete.
+- The duplicates, in `text-muted`.
+- Notices: a file that could not be read (error), a difference with the balances of a statement, a period no file covers (warnings).
+- "Account" and, only when a transfer needs it, "Savings account of the transfers", as fields. The account is disabled once a file is imported.
+- A file the ledger refused: its error notice and the list of reasons.
+- The blockers (below), the buttons "Import {count} movements" (primary) and "Cancel" (secondary; "Back to the import" when nothing is left), and a 13 px `text-muted` note that nothing is recorded before the click, with the number of movements left without a category.
+
+While it imports, the button reads "Importing…" and a status for assistive technology says which file of how many.
+
+**Result card.** Heading: the number of movements imported. Then the comparison with the balance of the bank, run without asking: a polite status with `CheckCircle` when it matches. When the gap can be absorbed by the opening balance, the sentence says why and the button "Start from the balance of the bank" is primary. Otherwise the gap is a warning notice and the button "Keep this balance as a check" is secondary. Without a balance in the statements, the typed balance check sits in a closed Disclosure. Then the warnings of the import, and, once no file is left, "See the transactions" (primary, secondary while the alignment is offered), "Classify {count} movements" and "Import other files".
+
+**Classify by merchant.** Heading with the secondary "Add a category" control, and one intro sentence. One row per label and direction, the largest sums first, 64 px at least between `divider` rules: label and number of movements, the signed sum, and a select of at most 17 rem (categories, "Savings: {account}", "Later", "Different choices"). Under a 640 px card the select takes its own line. The first 8 unclassified rows are shown, then "Show the {count} others" (secondary), which gives the focus to the first one revealed. Labels already classified sit in a closed Disclosure, and a row never changes list while the user is on it. Last, the checkbox "Remember these choices for the next imports", checked.
+
+**Files card.** Heading: the number of files. One Disclosure per file, in date order, rules between them:
+
+- **Summary:** the file name, under it in 13 px `text-muted` the movements, the period, the duplicates and "complete statement"; at the end a tag: "To check" (warning), "Imported", "Nothing new", "Left out" or "Import undone".
+- **Closed by default.** It opens by itself when a row is to check or a new reading failed, and never closes under the user.
+- **Content, in order:** reread error and "Read the file again"; chain and unplaced notices; the rows; the balance assertions of the period (when there is one to compare); "Columns of this file" (Disclosure, top rule only); "Leave this file out" or "Import this file after all" (secondary, when there are several files); after import, "Undo this import".
+- **Rows.** Read as text, a grid `1fr auto 44px`, 64 px at least: the label, under it the date, the payment mode and the category, savings account or "Duplicate" in 13 px `text-muted`, then "To check:" and the savings split; the signed amount; a round pencil button. A duplicate is in `text-muted`. Rows to check come first under the heading "To check", the others under "Other movements".
+- **Amounts are not coloured** on these screens: the signed text stays in `text`.
 
 ### The row editor
 
-- **Table, from a 1262 px row area:** a `div role="table"` with columns `44px 40px 136px minmax(150px,1fr) 112px 120px 144px 136px 148px minmax(160px,1.2fr)`: select, line (the row header), date, label, amount, type, category, payment mode, savings account, state. Head 40 px, 13 px `text-muted`, one line; rows at least 56 px with a 1 px `line` between. Editable cells have a transparent 1 px border that turns `border-control` on hover, and `text` with the `focus` ring on focus, so the table reads as text until touched.
-- **Stacked, 720 to 1261 px:** each row becomes a grid of five columns, `"chk line line line line" ". label label date amount" ". type cat mode sav" ". state state state state"`, 16 px of padding, rows separated by the 1 px rule. Each cell shows its column name as a 13 px label above it (`data-label`) and takes the full field style (48 px, radius 16).
-- **Stacked, under 720 px (375 px phones):** `44px 1fr 1fr`, areas `"chk line line" "label label label" "date date amount" "type type mode" "cat cat cat" "sav sav sav" "state state state"`. "Sans objet" cells are hidden in both stacked forms.
-- **Select all, stacked:** the head row keeps only its checkbox, with the visible text "Sélectionner toutes les lignes affichées"; the other column headers stay for assistive technology but are visually hidden.
-- **State cell:** a neutral tag "Nouvelle" or "Déjà dans ce compte" (`text-muted`); "À confirmer :" in `warning` at 500 with `Warning` 16 px and the guess in words; the savings split line; or the error line of section 25 ("Erreur : Saisissez un montant comme -12,50.") with `aria-invalid` on the cell.
-- **Amounts are not coloured** on these screens: the signed text the user typed or the file gave stays in `text`.
+The pencil opens the row in place; "Done" (secondary) closes it and returns the focus to the pencil. A row with a problem is open from the start. It is a grid of labelled fields, four columns, `"label label date amount" "type target target mode" "state state state state"`, 12 px apart; under a 720 px card two columns, `"label label" "date amount" "type mode" "target target" "state state"`. The target is the category, or the savings account for a savings row. An error uses the line of section 25 with `aria-invalid` on the field.
 
 ### The column mapping at 375 px
 
-- On `/imports` the raw first rows sit in a horizontally scrollable region named by its caption "Premières lignes du fichier" (keyboard focusable), so the page never scrolls sideways: the file decides the column count.
-- The fieldset "Colonnes du CSV" (legend in `title`) is a two-column grid of 48 px selects, one column under a 640 px card. Amount, debit and credit stay shown together, as today.
-- In a review card, "Colonnes de ce fichier" is a grid of four selects, two under a 960 px card, one under 520 px.
+- On `/imports` the raw first rows sit in a horizontally scrollable region named by its caption (keyboard focusable), so the page never scrolls sideways: the file decides the column count.
+- The fieldset "CSV columns" (legend in `title`) is a two-column grid of 48 px selects, one column under a 640 px card. Amount, debit and credit stay shown together.
+- In a review, "Columns of this file" is a grid of four selects, two under a 960 px card, one under 520 px.
 
 ### Signalling a blocking choice
 
-- The import button of a file is blocked while a choice is missing (a row to fix, an entered payment to decide, a reading in progress, an earlier file to import first, a reread that failed). Above it, a polite live region (`f2-blockers` in the mockup) lists each reason as the section 25 warning notice: `control` fill, radius 16, "Attention :" at 500 in `warning`, then the sentence in `text`. Colour is never the only signal: the word and the sentence say it.
-- The button stays focusable and announced: `aria-disabled="true"` with `aria-describedby` to the notices, instead of today's `disabled`, which removes it from the tab order and hides why. Pressing it does nothing while blocked. The notices go away as each choice is made, and the button becomes active with no other change.
-- **One primary per screen.** On `/imports`, "Prévisualiser" becomes primary (secondary today): it is the only action. On the review, the primary is the import button of the next file in order; every other action is secondary, including "Confirmer ce rapprochement" and "Créer les règles cochées" (primary today). "Annuler ce fichier", "Annuler" and "Retour à l'import" are secondary.
-- Inside narrow cards (under 520 px) long button labels wrap on two centred lines, 20 px leading, 12 px vertical padding, instead of overflowing.
+- The import button is blocked while a file has a choice missing (a row to fix, an entered payment to decide or chosen twice, a reread that failed) or a reading is in progress. Above it, a polite live region lists each reason, naming its file, as the section 25 warning notice. Colour is never the only signal: the word and the sentence say it.
+- The button stays focusable and announced: `aria-disabled="true"` with `aria-describedby` to the notices and the note. Pressing it does nothing while blocked.
+- **One primary per screen.** "Continue" on `/imports`, the import button on the review, then on the result the alignment or "See the transactions". Every other action is secondary.
+- Inside narrow cards long button labels wrap on two centred lines instead of overflowing.
 
 ### Entered sign of a balance or a savings row
 
-- "Solde à la fin du fichier" uses the sign control of section 25: the amount field with a `+` or `−` prefix and `€` suffix, then the two-segment control `+` / `−` (each named "Crédit" / "Débit", tooltip of the same word), whose pill is `positive` for `+` and `negative` for `−`. A savings row's side uses the same control, 44 x 32 px, in its amount cell.
-- Why the pills are coloured here while amounts are not: section 25 colours the sign of an amount being typed, a control state; the rule of these screens is about amounts shown. The hint changes to say + or −, below. The owner kept the coloured pills (12 Dec 2026).
+- The typed balance check uses the sign control of section 25: the amount field with a `+` or `−` prefix and `€` suffix, then the two-segment control `+` / `−` (each named "Credit" / "Debit", tooltip of the same word), whose pill is `positive` for `+` and `negative` for `−`. A savings row's side uses the same control, 44 x 32 px, in its amount field.
+- Why the pills are coloured here while amounts are not: section 25 colours the sign of an amount being typed, a control state; the rule of these screens is about amounts shown. The owner kept the coloured pills (12 Dec 2026).
 
-### Panels after an import
+### Panels
 
-- **Result:** `CheckCircle` and the counts in `text` at 500, the link "Catégoriser les transactions importées".
-- **Balance check:** the field and sign control on one row (stacked under 520 px), then "Afficher l'écart" and "Enregistrer ce solde comme contrôle de solde" (secondary). The outcome is a polite status sentence ("Au 31 oct. 2026, Demain détient 8,50 € de plus que la banque.").
-- **Planned matches:** matched items as a list with a secondary "Annuler" each; a pending group as radios (20 px ring in `border-control`, checked fills `btn` with an 8 px `on-btn` dot), the category note as a section 25 notice once an option is chosen, then "Confirmer ce rapprochement".
-- **Rule proposals:** checkboxes; a shadowed proposal carries its warning notice indented 32 px and tied by `aria-describedby`.
-- **Undo:** the replacement note, the secondary button, then the confirmation dialog of section 25 (Annuler takes the focus, the destructive action in `danger`).
-- **Assertion link** (during review): a table of balances, "Aucun écart" or "{amount} : la banque affiche plus que Demain", stacked under a 640 px zone. **Entered payments:** one fieldset per row, radios "Remplacer…" and "Garder les deux", the undo note after a replace choice.
+- **Planned items:** matched items as a list with a secondary "Undo" each; a pending group as radios (20 px ring in `border-control`, checked fills `btn` with an 8 px `on-btn` dot), then the secondary confirm button.
+- **Undo of a file:** the secondary button, then the confirmation dialog of section 25 (Cancel takes the focus, the destructive action in `danger`), with the note on replaced entries.
+- **Assertions of a file:** a summary and a table (`DataTable`, stacked under 560 px).
+- **Entered payments:** one fieldset per row, radios "Replace" and "Keep both", the undo note after a replace choice.
 
 ### Empty and no-account states
 
 - **No active account** on `/imports`: the empty state of section 25 with `Wallet`, the prerequisite sentence and the secondary "Add an account" button opening the Add dialog ([section 25](#25-brume-components-and-inner-pages), "Add dialog").
-- **Nothing to review:** a card with the empty state, `UploadSimple`, the current sentence and a secondary link "Retour à l'import".
-
-### Density at 1440 px
-
-At 1440 px the review column is 1376 px: the two account selects take 960 px, order and overflow sit side by side, and the file table is shown in full (row area 1328 px). Rows are 56 px, as the kit table; nothing is tightened below the 44 px target. Under a 1374 px viewport the rows stack; that is the price of keeping every cell a 44 px control.
+- **Nothing to review:** a card with the empty state, `UploadSimple`, the current sentence and a secondary link "Back to the import".
 
 ### Measured contrast
 
@@ -2568,34 +2591,28 @@ Measured on the rendered page on 12 Dec 2026 (canvas resolution of the tokens, a
 | Pair | Dark | Light | Needs |
 | --- | --- | --- | --- |
 | `warning` on `control` ("Attention :" in a notice) | 9.58 | 4.95 | 4.5 |
-| `warning` on `surface` ("À confirmer :" in a row's state) | 10.71 | 6.00 | 4.5 |
+| `warning` on `surface` ("À vérifier :" under a row) | 10.71 | 6.00 | 4.5 |
 | `negative` on `control` ("Erreur :" in the mapping notice) | 5.97 | 4.89 | 4.5 |
-| `text-muted` on `surface` (hints, column head, file summary) | 5.21 | 6.42 | 4.5 |
-| `text-muted` on `control` (labels and tags on a field) | 4.66 | 5.30 | 4.5 |
+| `text-muted` on `surface` (hints, facts of a row or a file) | 5.21 | 6.42 | 4.5 |
+| `text-muted` on `control` (labels and tags) | 4.66 | 5.30 | 4.5 |
 | `on-positive` on `positive` (`+` pill) | 11.04 | 5.46 | 4.5 |
 | `on-positive` on `negative` (`−` pill) | 7.51 | 5.78 | 4.5 |
-| `border-control` on `surface` (radio ring, cell border on hover) | 3.78 | 4.20 | 3 |
-| `border-control` on `control` (stacked cell edge) | 3.38 | 3.47 | 3 |
+| `border-control` on `surface` (radio ring, drop zone) | 3.78 | 4.20 | 3 |
+| `border-control` on `control` (field edge) | 3.38 | 3.47 | 3 |
 
 ### Copy
 
-Every word comes from `messages/fr.json` and `messages/en.json` (`imports.*`, `common.*`), except:
-
-| Where | French | English |
-| --- | --- | --- |
-| Balance check hint (replaces "puis choisissez Crédit ou Débit") | …puis choisissez + ou −. | …then choose + or −. |
-| Visible select-all text, stacked rows (the accessible name stays `selectAllShown`) | Sélectionner toutes les lignes affichées | Select all shown rows |
+Every word comes from `messages/fr.json` and `messages/en.json` (`imports.*`, `common.*`).
 
 The link "Retour à l'accueil" leaves `/imports`: Imports is in the navigation capsule.
 
 ### Accessibility
 
-- **Focus order, `/imports`:** Compte, Fichiers, then (mapping) the raw rows region and the column selects in reading order, then "Prévisualiser". A reading error is announced by its alert.
-- **Focus order, review:** the h1 takes the focus on arrival (`tabindex="-1"`, no visible ring), then the account selects, the order card, the overflow demand (select, "Utiliser comme…", name, "Créer et utiliser…"), then each file card: disclosure, filter, bulk edit, row checkboxes and cells row by row, assertion link, entered payments, the import button, "Annuler ce fichier"; then the exit button. After an overflow choice the focus goes to the overflow status sentence; after a match confirmation, to the "Éléments planifiés" heading; the undo dialog returns the focus to its button.
-- **Announcements:** reading progress is a polite status ("Lecture du fichier 1 sur 1 : {name}"); the busy button reads "Lecture…". The mapping error is `role="alert"`. The blockers region is polite and is rewritten only when the list of reasons changes, so a reason is read once when it appears; while reading, the reason is the reading status itself. The import result is a `role="status"` region. The filter count ("8 lignes affichées sur 8.") is polite.
-- **Not by colour alone:** blocking choices have "Attention :" and a sentence, row states their words, errors "Erreur :", the sign its `+` or `−` glyph and name.
-- **Targets:** every button, checkbox (a 44 px label around the 20 px box), radio row and cell is at least 44 px high; fields 48 px. One exception: the sign control of a savings row is 44 x 32 px, to fit its amount cell. Nothing scrolls sideways at 375 px except the raw rows region, which is named and focusable.
-- **Hide amounts** blurs shown amounts (result counts are not amounts); amount fields and cells are controls and stay readable.
+- **Focus:** the h1 takes it on arrival on the review (`tabindex="-1"`, no visible ring). After the import it moves to the heading of the result, or of the summary when a file was refused. A change of account or of a column gives it back to its select, "Show the others" gives it to the first row revealed, a closed row editor to its pencil, an overflow choice to its status sentence, and the undo dialog to its button.
+- **Announcements:** reading progress is a polite status, and so is the import progress. The blockers region is polite. The balance comparison is a status.
+- **Not by colour alone:** blocking choices and errors are sentences, tags and row states have their words, the sign its `+` or `−` glyph and name.
+- **Targets:** every button, checkbox (a 44 px label around the 20 px box), radio row and select is at least 44 px high; fields 48 px. One exception: the sign control of a savings row is 44 x 32 px. Nothing scrolls sideways at 375 px except the raw rows region, which is named and focusable.
+- **Hide amounts** blurs shown amounts (counts are not amounts); amount fields are controls and stay readable.
 
 ### Owner decisions (2026-12-12)
 
@@ -2606,23 +2623,12 @@ The owner approved the section on #306 with these answers, all written above:
 3. **Button roles:** one primary per screen, as in "Signalling a blocking choice".
 4. **Back link:** "Retour à l'accueil" leaves `/imports`.
 
+### As built
 
-### As built (#325)
-
-- `src/app/imports/`: `/imports` and the file card. The frame of the review, its order and overflow cards and the look inside the panels (balance, matches, rules, assertion link, entered payments) are those of B25 (#326); this issue only removed the panel borders and made their buttons secondary.
-- The review keeps its 1280 px frame until B25, so its rows are stacked at every width: the ten-column table shows once the frame is wide.
-- `importBlockers` (`review-state.ts`) lists the reasons that block an import, in order; the card draws one notice each. `Button` takes `blocked` for the `aria-disabled` look: the button keeps its focus and the caller ignores the press.
-- The rows no longer scroll in a box of their own: the page scrolls.
-- The form of `/imports` has no section title, on the page as on the mockup, so it is a card without `PageSection`. The hint of the file field stays above its control, as in every field of the app.
+- `importBlockers` (`review-state.ts`) lists the reasons that block a file, in order; the summary draws one notice each. `Button` takes `blocked` for the `aria-disabled` look: the button keeps its focus and the caller ignores the press.
 - `TextWithAmounts` (`src/components/amount.tsx`) wraps the amounts of a sentence made elsewhere (a split, the result of an import), and the cells of the first rows that read as an amount are wrapped too.
-
-### As built (#326)
-
-- `/imports/review` uses `Page` wide, so the ten-column table shows from a 1374 px viewport.
-- The overflow status sentence sits under the order card, at the full width: once the demand is gone, the order card is alone and takes the full width too.
-- The assertion table is the shared `DataTable`, which stacks from 560 px of zone, not 640 px; between the two it scrolls inside its own region if it has to.
 - `Radio` (`src/components/radio.tsx`) is the 20 px ring of the planned matches and the entered payments.
-- The date buttons of the rows keep their `label-content-name-mismatch` (axe): this section does not cover them.
+- The date button of the row editor keeps its `label-content-name-mismatch` (axe): this section does not cover it.
 
 ## 29. Brume: simulations and comparison
 
