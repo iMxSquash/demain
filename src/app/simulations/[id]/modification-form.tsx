@@ -115,8 +115,8 @@ interface FormResult {
   resultCount: number;
 }
 
-// A live region is there from the first render: empty, it takes back the 20 px gap of its row.
-const LIVE_REGION_CLASS = `${FORM_ROW_FULL_CLASS} empty:-mt-5`;
+// A live region is there from the first render: empty, it leaves the grid, whose gap would show.
+const LIVE_REGION_CLASS = `${FORM_ROW_FULL_CLASS} empty:absolute`;
 
 interface ModificationFormProps {
   action: (

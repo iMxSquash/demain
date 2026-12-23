@@ -6,6 +6,7 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useEffectEvent,
   useMemo,
   useOptimistic,
   useRef,
@@ -54,13 +55,14 @@ type WindowStatus = { kind: "saving" | "error" } | { kind: "saved"; months: numb
 /**
  * Shared estimation window, saved as soon as it is chosen (DESIGN section 29). The optimistic value
  * goes back to the stored one by itself when the save is refused, so the chips never show a choice
- * that was not saved. The form still posts before the page is interactive.
+ * that was not saved. The form keeps an action for a browser that submits it on Enter.
  */
 export function EstimationWindowForm({ stored }: { stored: EstimationWindow }) {
   const t = useTranslations("simulations.settings");
   const [chosen, setChosen] = useOptimistic(String(stored));
   const [status, setStatus] = useState<WindowStatus | null>(null);
   const latest = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (status?.kind !== "saved") return;
@@ -87,8 +89,15 @@ export function EstimationWindowForm({ stored }: { stored: EstimationWindow }) {
     });
   }
 
+  const saveEarlyChoice = useEffectEvent(() => {
+    const checked = new FormData(formRef.current!).get("window");
+    if (typeof checked === "string" && checked !== String(stored)) save(checked);
+  });
+  // React keeps a radio checked before hydration, without a change event: that choice is saved here.
+  useEffect(() => saveEarlyChoice(), []);
+
   return (
-    <form action={setEstimationWindowAction} aria-label={t("windowFormLabel")}>
+    <form ref={formRef} action={setEstimationWindowAction} aria-label={t("windowFormLabel")}>
       <ChoiceChips
         id="estimation-window"
         legend={t("windowLegend")}

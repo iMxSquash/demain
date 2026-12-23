@@ -2751,7 +2751,7 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`simulations.*`
 The modification forms and the estimation settings are built. What differs from the text above, or what it does not say:
 
 - **Estimate signal:** `EstimateBlock` (`src/components/estimate-block.tsx`) is the only drawing of `.estimate`. Its figure is `title` (20 px) on the settings page too, where the mockup draws 24 px. Its title is `text-body`, 15 px in the token scale.
-- **Window:** a choice calls `saveEstimationWindowAction`, without a toast. The status "Saved" leaves after 4 s and the focus stays on the chip. Before hydration the form keeps its own action and its toast.
+- **Window:** a choice calls `saveEstimationWindowAction`, without a toast. The status "Saved" leaves after 4 s and the focus stays on the chip. A choice made before hydration is saved as soon as the page is interactive. The form keeps its own action, with its toast, for a browser that submits it on Enter.
 - **Forms:** no `PageSection`: neither the page nor the mockup has a section title. Cancel stays beside Save, as in section 19.
 - **Type picker:** it lives in `modification-list.tsx` and is restyled with the scenario page (B29, #330).
 - **Hide amounts** does not blur the amounts written in the options of a native select, as on Link.

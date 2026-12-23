@@ -49,7 +49,7 @@ export async function saveEstimationWindowAction(typed: string): Promise<{ saved
   }
 }
 
-/** The form posted before the page is interactive. */
+/** The form itself, for a browser that submits it on Enter. */
 export async function setEstimationWindowAction(formData: FormData): Promise<void> {
   await requireSession();
   const window = windowOf(formData.get("window"));

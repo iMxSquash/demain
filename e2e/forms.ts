@@ -88,9 +88,12 @@ export async function addTransaction(page: Page, transaction: NewTransaction) {
   await form.getByRole("textbox", { name: "Amount" }).fill(amount);
   await form.getByRole("textbox", { name: "What was it?" }).fill(label);
   if (date !== undefined) {
-    // Wait for hydration so the controlled DatePicker receives the dispatched change event.
-    await expect(form.getByRole("group", { name: "When" })).toBeVisible();
-    await setDate(form, "date", date);
+    // Retried: before hydration nothing listens to the date, and "Today" stays chosen.
+    const today = form.getByRole("group", { name: "When" }).getByRole("radio", { name: "Today" });
+    await expect(async () => {
+      await setDate(form, "date", date);
+      await expect(today).not.toBeChecked({ timeout: 500 });
+    }).toPass();
   } else {
     await form.getByRole("group", { name: "When" }).getByText(when).click();
   }
