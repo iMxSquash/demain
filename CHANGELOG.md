@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Sign in, second factor and setup in the Brume look (#335), Brume B34, on `/login`, `/login/totp` and `/setup`: the 28 px logo over one card of 400 px at most, in the middle of the screen, with a full-width button. No change to the words, the fields or the way to sign in.
+- Settings, security and backup in the Brume look (#333), Brume B32, on `/settings`, `/security` and `/backup`: the title and section cards of the inner page template, on the narrow width (640 px). The other pages listed in Settings are 64 px rows between rules, in one card. On `/backup`, only "Download the snapshot" is a primary button; the JSON export and the restore open from secondary buttons, and the restore is still confirmed by the red button of its dialog. "Preparing the file" is written in the button only, no longer repeated under it, and is still announced. No change to the sessions, the second factor, the downloads or the restore.
 
 - Logs of a red `ship-gate` run: the workflow uploads the log of each check and the Playwright traces as the `ship-gate-logs` artifact, kept for 7 days.
 
