@@ -53,7 +53,10 @@ test("empty /planned prompts for an account in a dialog, keeps focus, handles Es
 
   try {
     await test.step("empty /planned shows a single Add an account prompt and no Add a planned item button", async () => {
-      await expect(page.getByText("Add an account before planning an item.")).toBeVisible();
+      // In the page itself: a streamed block is first sent hidden, outside `main`.
+      await expect(
+        page.getByRole("main").getByText("Add an account before planning an item."),
+      ).toBeVisible();
       await expect(page.getByRole("button", { name: "Add an account", exact: true })).toHaveCount(
         1,
       );

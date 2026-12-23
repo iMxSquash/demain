@@ -18,6 +18,9 @@
     "toastError": "Erreur.",
     "warningLabel": "Attention :",
     "errorLabel": "Erreur :",
+    "choiceSaving": "Enregistrement…",
+    "choiceSaved": "Enregistré.",
+    "choiceError": "le choix n'a pas été enregistré. Le précédent est rétabli. Réessayez.",
     "chooseFile": "Choisir un fichier",
     "noFileChosen": "Aucun fichier choisi",
     "filesChosen": "{count} fichiers",
@@ -53,15 +56,13 @@
     "notFoundBody": "Cette page n'existe pas, ou l'élément qu'elle affichait n'existe plus."
   },
   "locale": {
-    "label": "Langue",
-    "apply": "Changer de langue"
+    "label": "Langue"
   },
   "theme": {
     "legend": "Apparence",
     "system": "Système",
     "light": "Clair",
-    "dark": "Sombre",
-    "apply": "Appliquer l'apparence"
+    "dark": "Sombre"
   },
   "settings": {
     "metaTitle": "Réglages | Demain",
@@ -70,7 +71,6 @@
     "language": "Langue",
     "defaultPaymentMode": "Mode de paiement par défaut",
     "defaultPaymentModeLegend": "Présélectionné pour chaque transaction saisie",
-    "applyPaymentMode": "Appliquer le mode de paiement",
     "more": "Plus",
     "moreLabel": "Autres pages",
     "links": {
@@ -598,7 +598,6 @@
       "windowFormLabel": "Fenêtre",
       "windowLegend": "Mois révolus pris en moyenne",
       "windowHint": "Les derniers mois révolus avant ce mois-ci, à partir de la date d'ouverture de chaque compte. Enregistré dès le choix.",
-      "windowSaving": "Enregistrement…",
       "windowSaved": "Enregistré : {count, plural, one {# mois} other {# mois}}.",
       "windowError": "la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez.",
       "linesHeading": "Lignes d'estimation",
@@ -2074,7 +2073,6 @@
     "exchangeRateSaved": "Taux de change enregistré.",
     "exchangeRateDeleted": "Taux de change supprimé.",
     "referenceCurrencySaved": "Devise de référence enregistrée.",
-    "defaultPaymentModeSaved": "Mode de paiement par défaut enregistré.",
     "ecbFetchTurnedOn": "La récupération des taux de la Banque centrale européenne est activée.",
     "ecbFetchTurnedOff": "La récupération des taux de la Banque centrale européenne est désactivée.",
     "ecbRatesStored": "Taux de change enregistrés : {count}.",

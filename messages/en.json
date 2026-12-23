@@ -18,6 +18,9 @@
     "toastError": "Error.",
     "warningLabel": "Warning:",
     "errorLabel": "Error:",
+    "choiceSaving": "Saving…",
+    "choiceSaved": "Saved.",
+    "choiceError": "the choice was not saved. The previous one is back. Try again.",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
     "filesChosen": "{count} files",
@@ -53,15 +56,13 @@
     "notFoundBody": "This page does not exist, or the item it showed is gone."
   },
   "locale": {
-    "label": "Language",
-    "apply": "Change language"
+    "label": "Language"
   },
   "theme": {
     "legend": "Appearance",
     "system": "System",
     "light": "Light",
-    "dark": "Dark",
-    "apply": "Apply appearance"
+    "dark": "Dark"
   },
   "settings": {
     "metaTitle": "Settings | Demain",
@@ -70,7 +71,6 @@
     "language": "Language",
     "defaultPaymentMode": "Default payment mode",
     "defaultPaymentModeLegend": "Preselected for each transaction you enter",
-    "applyPaymentMode": "Apply payment mode",
     "more": "More",
     "moreLabel": "Other pages",
     "links": {
@@ -598,7 +598,6 @@
       "windowFormLabel": "Window",
       "windowLegend": "Complete months averaged",
       "windowHint": "The last complete months before this month, from the opening date of each account. Saved as soon as you choose.",
-      "windowSaving": "Saving…",
       "windowSaved": "Saved: {count, plural, one {# month} other {# months}}.",
       "windowError": "the window was not saved. The previous choice is back. Try again.",
       "linesHeading": "Estimate lines",
@@ -2074,7 +2073,6 @@
     "exchangeRateSaved": "Exchange rate saved.",
     "exchangeRateDeleted": "Exchange rate deleted.",
     "referenceCurrencySaved": "Reference currency saved.",
-    "defaultPaymentModeSaved": "Default payment mode saved.",
     "ecbFetchTurnedOn": "Fetching the rates of the European Central Bank is turned on.",
     "ecbFetchTurnedOff": "Fetching the rates of the European Central Bank is turned off.",
     "ecbRatesStored": "Exchange rates stored: {count}.",

@@ -383,7 +383,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 - *`tailwind-merge` to let callers override the variant.* It is a new dependency for a case the component avoids by accepting layout classes only.
 - *A render prop or context to hand the ids to the control.* Every call site would change shape. Cloning the single control keeps the call sites as they were, and the type of `children` (one element) makes a second child a compile error.
 
-**Consequences.** A control with its own `aria-describedby` still works, since the ids are merged. A field with several controls (a group of radios) does not use `FormField`. The outlined apply buttons of the language and appearance forms and the toast close button do not use `Button` yet: the navigation and feedback work of the identity takes them. Pending labels live next to the submit label, under the key `<submit>Pending`, in both message files.
+**Consequences.** A control with its own `aria-describedby` still works, since the ids are merged. A field with several controls (a group of radios) does not use `FormField`. The toast close button does not use `Button` yet: the feedback work of the identity takes it. Pending labels live next to the submit label, under the key `<submit>Pending`, in both message files.
 
 ### ADR-023: Database reads cached in memory behind one tag, refreshed by every write
 

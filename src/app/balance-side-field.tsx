@@ -54,7 +54,7 @@ export function BalanceSideField({ name, value, error }: BalanceSideFieldProps) 
 
   return (
     // The key remounts the radios: React does not re-apply a changed defaultChecked after the
-    // form reset that follows an action (same reason as ThemeSwitcher).
+    // form reset that follows an action.
     <fieldset key={current} className="flex flex-col gap-1.5">
       <legend className={`mb-1.5 ${FIELD_LABEL_CLASS}`}>{t("legend")}</legend>
       <SideSegments

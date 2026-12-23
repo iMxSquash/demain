@@ -27,6 +27,7 @@ import { customEndBounds, horizonRange, parseHorizon } from "../../../domain/hor
 import { MAX_COMPARED_SCENARIOS } from "../../../domain/simulation-comparison";
 import { formatCalendarDate } from "../../../i18n/dates";
 import { FIELD_LABEL_CLASS, FieldError, FormField } from "../../form-field";
+import { SAVED_STATUS_MS } from "../../saved-choice";
 import type { CompareErrorField, CompareFormValues } from "./query";
 import { barsHref, COMPARE_PATH, compareHref, REFERENCE_ID } from "./view";
 
@@ -34,8 +35,6 @@ const HORIZONS = ["6", "12", "24", "custom"] as const;
 const FORM_ID = "compare-form";
 const DRAFTS_HINT_ID = "compare-drafts-hint";
 const DRAFTS_ERROR_ID = "compare-drafts-error";
-/** How long the status stays (DESIGN.md section 29, "Saving on change"). */
-const STATUS_MS = 4000;
 
 /** What the controls hold now, which is ahead of the page while the server compares. */
 function formChoices(form: HTMLFormElement, values: CompareFormValues): CompareFormValues {
@@ -123,7 +122,7 @@ export function CompareForm({
 
   useEffect(() => {
     if (!isUpdated) return;
-    const timer = setTimeout(() => setIsUpdated(false), STATUS_MS);
+    const timer = setTimeout(() => setIsUpdated(false), SAVED_STATUS_MS);
     return () => clearTimeout(timer);
   }, [isUpdated]);
 

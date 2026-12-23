@@ -110,6 +110,8 @@ export function ChoiceChips({
               checked={option.value === value}
               disabled={option.disabled}
               onChange={() => onChange(option.value)}
+              // The value comes from the caller: a browser must not restore another one on reload.
+              autoComplete="off"
               aria-describedby={error ? errorId : undefined}
               {...(error && option.value === invalidValue ? { "aria-invalid": true } : {})}
               className="sr-only"

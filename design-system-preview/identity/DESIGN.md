@@ -96,7 +96,7 @@ The icons (section 7) need `@phosphor-icons/react`, added the same way, in its o
 - **Three preferences:** System (default), Light, Dark. They are stored in a `theme` cookie (one year, `SameSite=Lax`, path `/`).
 - **Server rendering:** the root layout reads the cookie and renders `data-theme="light"` or `data-theme="dark"` on `<html>`. It renders no attribute for System, so the CSS follows `prefers-color-scheme`. The first paint is right, with no script and no flash.
 - **Validation:** `isThemePreference` accepts only the three values. `themeAttribute` turns any other cookie value into "no attribute".
-- **The setting control:** a segmented control of native radio buttons ([section 8](#8-components)) inside a form posted to `setThemeAction`, like the language switcher. It works without JavaScript.
+- **The setting control:** a segmented control of native radio buttons ([section 8](#8-components)), applied as soon as it is chosen, like the language (section 29, "Saving on change"). It needs JavaScript. The button of the top bar posts `setThemeAction` and works without it.
 - **Using the tokens:** components use semantic tokens only, which switch on their own. The `dark:` variant exists (same selectors as `tokens.css`) but should almost never be needed. A `dark:` class in a component is a sign that a semantic token is missing.
 - **Browser theme colour:** `color-scheme` is set by `tokens.css`, so native scrollbars and form internals follow the theme. The manifest uses the light ground `#f2f2f5` for `theme_color`. A `<meta name="theme-color">` that follows the cookie can be added in the layout later.
 - **Brume** keeps this mechanism and adds a Light or Dark theme button in the top bar, while System stays in Settings, Appearance ([section 22](#22-brume-the-identity-of-the-redesign), "Theme").
@@ -229,7 +229,7 @@ Brume replaces the cards, the radii, "Navigation, wide" and "Navigation, narrow"
   - a floating tab bar at the bottom, four destinations (Overview, Calendar, Accounts, Simulations), in a 343 px pill track with 52 px items and the selected item in ink.
   - The Simulations tab (icon `ArrowsSplit`) took the place of Imports (owner, 26 Nov 2026, #217 D15).
   - **The other pages on a phone** (owner, 12 Nov 2026): a 44 px icon button with `GearSix` and the label "Settings" sits in the top bar next to "Add transaction". `/settings` ends with a "More" list of the pages that have no tab: Imports, Transactions, To pay, Balances, Categories, Rules, Currencies, Backup, Security, each with its icon (Imports first, with `TrayArrowDown`, #217 D15).
-- **Settings** (`/settings`, owner, 12 Nov 2026): one page that holds Appearance (the theme setting of section 3) and Language, then links to Security and Backup. Both controls live on this page only. Sign out sits at the end of this page, an interim place until the owner decides one.
+- **Settings** (`/settings`, owner, 12 Nov 2026): one page that holds Appearance (the theme setting of section 3) and Language, then links to Security and Backup. Both controls live on this page only. They apply as soon as they are chosen, without a button (owner, 23 Dec 2026). Sign out sits at the end of this page, an interim place until the owner decides one.
 
   Use a container query on the app frame, not a media query.
 ### Motion
@@ -2648,7 +2648,7 @@ The owner approved the section on #306 with these answers, all written above:
 
 ### Saving on change (owner, 12 Dec 2026)
 
-- **Choices save as soon as they change**, without a save button: the window 3 / 6 / 12 of the settings, and every choice of the comparison.
+- **Choices save as soon as they change**, without a save button: the window 3 / 6 / 12 of the settings, and every choice of the comparison. The appearance, the language and the default payment mode of `/settings` follow the same rule (owner, 23 Dec 2026). `SavedChoice` (`src/app/saved-choice.tsx`) holds it for one choice; without a text of its own it says "Enregistré."
 - **Status:** a polite status line under the choice: "Enregistrement…", then `Check` 16 px and "Enregistré : {n} mois." in `text-muted` 13 px, cleared after 4 s.
 - **Error:** the previous choice is put back and the section 25 error notice appears under the choice, `role="alert"`: "Erreur : la fenêtre n'a pas été enregistrée. Le choix précédent est rétabli. Réessayez." It goes away at the next choice.
 - **Not changed:** the overrides of the settings are exact-syntax amounts; they keep "Enregistrer les remplacements" (owner, 12 Dec 2026).
