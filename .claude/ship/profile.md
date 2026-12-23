@@ -20,7 +20,16 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 ## Shared homes (single source)
 
 - Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`, and for views `formatDisplayAmount`, `splitAmount`, `splitAmountsInText`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
-- UI components: `src/components/` (button, select, date-picker, checkbox, radio, icon, notice, skeleton, page, page-header, back-link, page-section, focus-keeper (keeps the focus when a row leaves a list), card-class, data-display, row-actions, meter, `IconSubmit` for a submit button with only an icon and its tooltip, `Button blocked` for an action refused with its reasons in view, `TextWithAmounts` for the amounts inside a sentence; `data-tip` on an icon button draws its tooltip, styled in `globals.css`), plus `src/app/form-field.tsx` (`FormRow`, `FORM_CLASS`, `FormFooter`: general error and submit button), `modal.tsx`, `entity-select.tsx` (accounts or categories), `edit-page-loading.tsx`, `transactions/transaction-amount.tsx` (sign and colour of a transaction amount), `amount-input.tsx` (`AmountInput`, `CurrencyAmountInput` with the symbol of a known currency), `balance-side-field.tsx` (`SideSegments`, the + or − control), `confirm-action-button.tsx`, `feedback/toast-provider.tsx`. Design system: `design-system-preview/identity/DESIGN.md` (Brume, sections 22 to 29, is being built in the milestone "Brume redesign": it wins over sections 1 to 16 for new work; leave a screen whose Brume issue is still open on its current layout unless your issue covers it). Build from the rendered `components.html`, not only the text.
+- UI components, in `src/components/` unless a path is given:
+  - Pages and layout: `page`, `page-header`, `back-link`, `page-section`, `card-class`, `src/app/edit-page-loading.tsx`.
+  - Buttons and links: `button` (`Button blocked` for an action refused with its reasons in view), `IconSubmit` for a submit button with only an icon and its tooltip, `row-actions`, `src/app/confirm-action-button.tsx`. `data-tip` on an icon button draws its tooltip, styled in `globals.css`.
+  - Fields: `select`, `date-picker`, `checkbox`, `radio`, `src/app/entity-select.tsx` (accounts or categories), `src/app/balance-side-field.tsx` (`SideSegments`, the + or − control).
+  - Amount fields: `src/app/amount-input.tsx` (`AmountInput`, `CurrencyAmountInput` with the symbol of a known currency).
+  - Form frame: `src/app/form-field.tsx` (`FormRow`, `FORM_CLASS`, `FormFooter`: general error and submit button).
+  - Amounts in text: `TextWithAmounts` for the amounts inside a sentence, `src/app/transactions/transaction-amount.tsx` (sign and colour of a transaction amount).
+  - Data display: `data-display`, `meter`, `icon`.
+  - Feedback, dialogs and focus: `notice`, `skeleton`, `focus-keeper` (keeps the focus when a row leaves a list), `src/app/modal.tsx`, `src/app/feedback/toast-provider.tsx`.
+- Design system: `design-system-preview/identity/DESIGN.md` (Brume, sections 22 to 29, is being built in the milestone "Brume redesign": it wins over sections 1 to 16 for new work; leave a screen whose Brume issue is still open on its current layout unless your issue covers it). Build from the rendered `components.html`, not only the text.
 - Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.
 - Constants and config: `src/cache-lifetime.ts`, `src/security-headers.ts`, `src/auth/owner.ts`, `src/storage/env.ts`, `next.config.ts`.
 - Text and i18n: `messages/en.json` and `messages/fr.json` (same keys; `npm test` checks keys, placeholders and formatting).
@@ -42,6 +51,8 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 - Coverage: the gate wants 90% of the changed `.ts` lines of `src/` covered by Vitest. `.tsx` views are out of the report: cover them with a Playwright spec, and keep their logic in `.ts` files that unit tests reach.
 - Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.
 - E2E projects (`playwright.config.ts`): `fresh` runs the specs that need an instance with no account (`setup`, `font`), then `owner.setup.ts` creates the owner once, and every other spec starts signed in with its session. A new spec that needs data signs in for free; never create the owner in a spec.
+- Counting streamed rows: open the page with `openSettled` (`e2e/forms.ts`). Before the sections replace their skeletons the count is 0.
+- Measuring positions: call `page.emulateMedia({ reducedMotion: "reduce" })` first. A box read while the page enters is off by a pixel or two.
 - Visual checks: `next start` on a free port (3100, or the next free one when another worktree uses it) with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
 
 ## Pitfalls
@@ -51,6 +62,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 - Those hidden pages keep their forms: two fields with one label match in a locator (`filter({ visible: true })`), and a field id must stay unique across pages. The add-transaction dialog (`@modal` slot) opens over any page, so the ids of its form come from `useId`, unique per copy, `/transactions/new` included.
 - React's synthetic `cancel` and `close` events bubble through the React tree from a nested `<dialog>`: check `event.target === event.currentTarget` in a dialog that holds another one. The native `close` event is queued: a dialog opened again before it fires must ignore it (see `src/app/modal.tsx`).
 - Keep `Referrer-Policy: same-origin`: `no-referrer` makes a native form POST send `Origin: null`, which the server actions check refuses, so no form works without JavaScript.
+- semgrep refuses `new RegExp()` with a variable, in a spec too, and turns the gate red: match with a string or a predicate.
 - Migrations: change `src/storage/schema.ts`, run `npm run db:generate`, commit the SQL and `drizzle/meta/`. Never edit a published migration. They run at startup (`src/instrumentation-node.ts`) from `process.cwd()`.
 - Required env: `DEMAIN_DATA_DIR`, and `DEMAIN_SETUP_TOKEN` (32 characters or more, or empty to close `/setup`). An invalid value stops the startup. A new variable goes into `.env.example` in the same change.
 - Every write calls `refreshData()`, every cached read `tagDataRead()`, or figures go stale.

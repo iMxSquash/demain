@@ -48,6 +48,10 @@ npm run test:e2e
 
 `npm run test:e2e` builds the app and starts it on a free port with a fresh temporary data directory, then runs the Playwright specs of `e2e/` (run `npx playwright install chromium` once). Several worktrees can run it at the same time; set `DEMAIN_E2E_PORT` only to force a port. `python3 .claude/ship/gate.py` runs everything the `ship-gate` check of a pull request runs: the commands of `.claude/ship/config.json`, gitleaks, semgrep, osv-scanner when a lockfile changes, jscpd, and diff-cover on `coverage/lcov.info` (it needs `gitleaks`, `semgrep`, `osv-scanner` and `uv` installed).
 
+When the gate fails, it prints the last 40 lines of each output of the failed check. The full log of every check stays in the `ship-gate/` folder of the git directory (`git rev-parse --absolute-git-dir` prints it: `.git/`, or its own folder for a worktree). A failed Playwright test also leaves its trace in `test-results/`: open it with `npx playwright show-trace <trace.zip>`. On a pull request, a red `ship-gate` run keeps both for 7 days in the `ship-gate-logs` artifact, at the bottom of the run page. Anyone signed in to GitHub can download it: tests must only use synthetic data.
+
+`CHANGELOG.md` uses `merge=union` (`.gitattributes`): when two branches each add an entry, a local merge or rebase keeps both lines without a conflict. GitHub can ignore this setting and still show a conflict on the pull request: rebase the branch locally and push it with `--force-with-lease`.
+
 Run `npm run format` before you push: it formats the code with Prettier, and the CI fails when `npm run format:check` finds a file that is not formatted. Markdown files are not formatted.
 
 Tests live in `tests/` and match `*.test.ts`. The testing approach is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#testing-strategy).
