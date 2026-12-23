@@ -2746,6 +2746,16 @@ Every word comes from `messages/fr.json` and `messages/en.json` (`simulations.*`
 - **Targets:** buttons, chips (44 px), checkboxes (a 44 px label), popover rows, days and icon buttons are at least 44 px; fields 48 px. Nothing scrolls sideways at 375 px; the scenario table becomes a list under a 560 px container.
 - **Hide amounts** blurs shown amounts, rail figures, tooltips and data tables included; fields stay readable.
 
+### As built (#331)
+
+The modification forms and the estimation settings are built. What differs from the text above, or what it does not say:
+
+- **Estimate signal:** `EstimateBlock` (`src/components/estimate-block.tsx`) is the only drawing of `.estimate`. Its figure is `title` (20 px) on the settings page too, where the mockup draws 24 px. Its title is `text-body`, 15 px in the token scale.
+- **Window:** a choice calls `saveEstimationWindowAction`, without a toast. The status "Saved" leaves after 4 s and the focus stays on the chip. Before hydration the form keeps its own action and its toast.
+- **Forms:** no `PageSection`: neither the page nor the mockup has a section title. Cancel stays beside Save, as in section 19.
+- **Type picker:** it lives in `modification-list.tsx` and is restyled with the scenario page (B29, #330).
+- **Hide amounts** does not blur the amounts written in the options of a native select, as on Link.
+
 ### Owner decisions (2026-12-12)
 
 The owner reviewed the first pass on #307 and approved the second ("approuve, a garde, b bouton"), with these answers, all written above:
