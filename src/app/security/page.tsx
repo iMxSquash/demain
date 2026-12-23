@@ -6,6 +6,10 @@ import { Suspense } from "react";
 
 import { isTotpEnabled } from "../../auth/owner";
 import { generateTotpSecret, buildTotpUri } from "../../auth/totp";
+import { buttonClass } from "../../components/button-class";
+import { Page } from "../../components/page";
+import { INTRO_CLASS, PageHeader } from "../../components/page-header";
+import { PageSection } from "../../components/page-section";
 import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../components/skeleton";
 import { withDatabase } from "../../storage/with-database";
 import { AuthForm } from "../auth/auth-form";
@@ -27,17 +31,14 @@ export default async function SecurityPage() {
   const t = await getTranslations("auth.securityPage");
 
   return (
-    <main className="flex flex-col gap-6 p-8">
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <section aria-labelledby="totp-heading" className="flex flex-col gap-4">
-        <h2 id="totp-heading" className="text-title font-medium">
-          {t("totpHeading")}
-        </h2>
+    <Page width="narrow">
+      <PageHeader title={t("title")} />
+      <PageSection id="totp-heading" heading={t("totpHeading")} card>
         <Suspense fallback={<TotpLoading />}>
           <Totp />
         </Suspense>
-      </section>
-    </main>
+      </PageSection>
+    </Page>
   );
 }
 
@@ -46,7 +47,7 @@ function TotpLoading() {
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("form")} className="flex max-w-md flex-col gap-4">
+    <SkeletonRegion label={loading("form")} className="flex max-w-md flex-col gap-5">
       <SkeletonLine width="1/2" />
       <SkeletonLine width="3/4" />
       <SkeletonFields count={2} />
@@ -66,21 +67,24 @@ async function Totp() {
   return secret ? (
     <EnrollTotpForm secret={secret}>
       <p>{t("totpOff")}</p>
-      <p className="max-w-md">{t("enrollIntro")}</p>
+      <p className={INTRO_CLASS}>{t("enrollIntro")}</p>
       <p>
-        <a href={buildTotpUri(secret, ACCOUNT_LABEL, ISSUER)} className="underline">
+        <a
+          href={buildTotpUri(secret, ACCOUNT_LABEL, ISSUER)}
+          className={`${buttonClass("link")} whitespace-normal!`}
+        >
           {t("openInApp")}
         </a>
       </p>
       <p>
-        {t("secretLabel")} <code className="font-mono">{secret}</code>
+        {t("secretLabel")} <code className="font-mono wrap-anywhere">{secret}</code>
       </p>
     </EnrollTotpForm>
   ) : (
     <>
       <p>{t("totpOn")}</p>
-      <h3 className="text-title font-medium">{t("disableHeading")}</h3>
-      <p className="max-w-md">{t("disableIntro")}</p>
+      <h3 className="text-title">{t("disableHeading")}</h3>
+      <p className={INTRO_CLASS}>{t("disableIntro")}</p>
       <AuthForm
         action={disableTotpAction}
         fields={[

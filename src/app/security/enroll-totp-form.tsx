@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 
 import { Button } from "../../components/button";
+import { INTRO_CLASS } from "../../components/page-header";
 import { CONTROL_CLASS, FormField } from "../form-field";
 import { PasswordInput } from "../password-input";
 import { enableTotpAction } from "./actions";
@@ -20,12 +21,12 @@ export function EnrollTotpForm({ secret, children }: EnrollTotpFormProps) {
 
   if (state) {
     return (
-      <section aria-labelledby="backup-heading" className="max-w-md">
-        <p className="mb-4">{t("totpOn")}</p>
-        <h3 id="backup-heading" className="text-title font-medium">
+      <section aria-labelledby="backup-heading" className="flex max-w-md flex-col gap-5">
+        <p>{t("totpOn")}</p>
+        <h3 id="backup-heading" className="text-title">
           {t("backupHeading")}
         </h3>
-        <p className="my-2">{t("backupIntro")}</p>
+        <p className={INTRO_CLASS}>{t("backupIntro")}</p>
         <ul className="grid grid-cols-2 gap-2 font-mono">
           {state.backupCodes.map((code) => (
             <li key={code}>{code}</li>

@@ -18,6 +18,9 @@ import {
 import { Button } from "../../components/button";
 import { CountBadge } from "../../components/data-display";
 import { Icon } from "../../components/icon";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
+import { PageSection } from "../../components/page-section";
 import { SkeletonFields, SkeletonRegion } from "../../components/skeleton";
 import { todayIn } from "../../i18n/dates";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
@@ -101,27 +104,18 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <main className="flex max-w-2xl flex-col gap-8 p-8">
+    <Page width="narrow">
       <Suspense fallback={null}>
         <SessionCheck />
       </Suspense>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <section aria-labelledby="appearance-heading" className="flex flex-col gap-4">
-        <h2 id="appearance-heading" className="text-title font-medium">
-          {t("appearance")}
-        </h2>
+      <PageHeader title={t("title")} />
+      <PageSection id="appearance-heading" heading={t("appearance")} card>
         <ThemeSwitcher />
-      </section>
-      <section aria-labelledby="language-heading" className="flex flex-col gap-4">
-        <h2 id="language-heading" className="text-title font-medium">
-          {t("language")}
-        </h2>
+      </PageSection>
+      <PageSection id="language-heading" heading={t("language")} card>
         <LocaleSwitcher />
-      </section>
-      <section aria-labelledby="payment-mode-heading" className="flex flex-col gap-4">
-        <h2 id="payment-mode-heading" className="text-title font-medium">
-          {t("defaultPaymentMode")}
-        </h2>
+      </PageSection>
+      <PageSection id="payment-mode-heading" heading={t("defaultPaymentMode")} card>
         <Suspense
           fallback={
             <SkeletonRegion label={loading("form")}>
@@ -131,18 +125,15 @@ export default async function SettingsPage() {
         >
           <DefaultPaymentMode />
         </Suspense>
-      </section>
-      <section aria-labelledby="more-heading" className="flex flex-col gap-4">
-        <h2 id="more-heading" className="text-title font-medium">
-          {t("more")}
-        </h2>
+      </PageSection>
+      <PageSection id="more-heading" heading={t("more")} card>
         <nav aria-label={t("moreLabel")}>
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-divider">
             {MORE_LINKS.map(({ href, key, icon }) => (
               <li key={href}>
                 <Link
                   href={href}
-                  className="flex min-h-11 items-center gap-3 rounded-control bg-surface px-4 hover:bg-control-hover"
+                  className="-mx-3 flex min-h-16 items-center gap-3 px-3 hover-fine:bg-control-hover"
                 >
                   <Icon icon={icon} />
                   {t(`links.${key}`)}
@@ -156,13 +147,13 @@ export default async function SettingsPage() {
             ))}
           </ul>
         </nav>
-      </section>
+      </PageSection>
       {/* Interim place of sign out, reachable on every width, until the owner decides one. */}
       <form action={logoutAction}>
         <Button type="submit" variant="secondary">
           {tAuth("signOut")}
         </Button>
       </form>
-    </main>
+    </Page>
   );
 }

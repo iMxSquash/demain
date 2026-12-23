@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
 import { SURFACE_CARD_CLASS } from "./card-class";
+import { INTRO_CLASS } from "./page-header";
+
+/** The introduction of a card, closer to its heading than the 20 px between the blocks of the card. */
+export const CARD_INTRO_CLASS = `-mt-3 ${INTRO_CLASS}`;
 
 /**
  * A titled section of a page. The heading never depends on the data, so a page can show it at once

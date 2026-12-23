@@ -12,8 +12,8 @@ import { buttonClass, WRAPPING_LABEL_CLASS } from "../../../../components/button
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
 import { Notice } from "../../../../components/notice";
 import { Page } from "../../../../components/page";
-import { INTRO_CLASS, PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
-import { PageSection } from "../../../../components/page-section";
+import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-header";
+import { CARD_INTRO_CLASS, PageSection } from "../../../../components/page-section";
 import { SkeletonLine, SkeletonRegion, SkeletonRows } from "../../../../components/skeleton";
 import { todayIn } from "../../../../i18n/dates";
 import { requireSession } from "../../../auth/session";
@@ -32,8 +32,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-/** Closer to its heading than the 20 px between the blocks of a card. */
-const CARD_INTRO_CLASS = `-mt-3 ${INTRO_CLASS}`;
 const LIST_CLASS = "divide-y divide-divider";
 /** The name of the modification is in the link: it wraps instead of leaving the card. */
 const TEXT_LINK_CLASS = `${buttonClass("link")} justify-self-start whitespace-normal!`;

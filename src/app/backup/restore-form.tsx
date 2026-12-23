@@ -33,7 +33,7 @@ export function RestoreForm() {
         title={t("restoreConfirmTitle")}
         message={t("restoreConfirmMessage")}
         confirmLabel={t("restoreConfirm")}
-        variant="primary"
+        variant="secondary"
         className="self-start"
       />
     </form>
