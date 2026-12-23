@@ -81,8 +81,9 @@ describe("FileInput", () => {
     expect(markup).not.toContain('tabindex="-1"');
   });
 
-  it("shows a Choose a file button that is the label of the input", () => {
-    expect(markup).toMatch(/<label[^>]*for="file"[^>]*><svg.*<\/svg>Choose a file<\/label>/);
+  it("shows a button that is the label of the input, worded for one file or several", () => {
+    expect(markup).toMatch(/<label[^>]*for="file"[^>]*><svg.*<\/svg>Choose files<\/label>/);
+    expect(render(createElement(FileInput, { id: "one" }))).toContain("Choose a file</label>");
     expect(markup).toContain("bg-control");
     expect(markup).toContain("min-h-11");
   });
@@ -94,6 +95,14 @@ describe("FileInput", () => {
 
   it("says that no file is chosen next to the button", () => {
     expect(markup).toMatch(/text-caption text-text-muted"[^>]*>No file chosen/);
+  });
+
+  it("says that files can be dropped only where they can", () => {
+    const zone = render(createElement(FileInput, { id: "f", isDropZone: true }));
+
+    expect(zone).toContain("border-dashed");
+    expect(zone).not.toContain("No file chosen");
+    expect(markup).not.toContain("border-dashed");
   });
 
   it("passes the field links to the input", () => {
@@ -146,7 +155,8 @@ describe("Disclosure", () => {
     )?.[1];
 
     expect(chevron).toContain("text-text-muted");
-    expect(chevron).toContain("group-open:rotate-180");
+    // By child, never by group: an open disclosure leaves the chevron of the one inside it alone.
+    expect(markup).toContain("[&amp;[open]&gt;summary&gt;span:last-child]:rotate-180");
     expect(chevron).toContain("[transition-duration:var(--motion-duration-enter)]");
     // "&" and ">" are escaped in the markup.
     expect(markup).toContain("hover-fine:[&amp;&gt;span:last-child]:text-text");

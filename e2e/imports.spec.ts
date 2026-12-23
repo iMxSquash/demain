@@ -1,6 +1,8 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-import { tokenColor } from "./colors";
+import { expect, test, type Page } from "@playwright/test";
+
 import {
   addAccount,
   addCategory,
@@ -8,6 +10,11 @@ import {
   archiveCategory,
   chooseIn,
   chooseOption,
+  csvFile,
+  openFile,
+  openImportReview,
+  openSettled,
+  undoRecentImports,
 } from "./forms";
 import {
   amountsOutsideMarkers,
@@ -16,461 +23,434 @@ import {
   expectAllAmountsBlurred,
   expectNoHorizontalScroll,
   expectSoundAtEveryWidth,
-  near,
-  nestedCards,
-  primaryActions,
+  hideButton,
   requireBox,
-  stylesOf,
+  showButton,
 } from "./layout";
 
+const fixture = (name: string) => path.join(process.cwd(), "tests/fixtures", name);
+
 const main = (page: Page) => page.getByRole("main");
-const fileCard = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-const csvFile = (name: string, lines: string[]) => ({
-  name,
-  mimeType: "text/csv",
-  buffer: Buffer.from(lines.join("\n")),
-});
+const region = (page: Page, name: string | RegExp) => main(page).getByRole("region", { name });
+const importButton = (page: Page) => main(page).getByRole("button", { name: /^Import .*movement/ });
+const fileSummary = (page: Page, name: string) =>
+  main(page).locator("summary").filter({ hasText: name });
+const rowsOf = (page: Page, name: string) =>
+  main(page).getByRole("list", { name: `Movements of ${name}` });
 
-const setWidth = (page: Page, width: number) => page.setViewportSize({ width, height: 900 });
+const addOpenAccount = (page: Page, name: string) =>
+  addAccount(page, { name, openingDate: "2020-01-01", openingBalance: "0" });
 
-async function undoImport(card: Locator, name: string) {
-  await card.getByRole("button", { name: `Undo this import of the file ${name}` }).click();
-  await card
-    .page()
-    .getByRole("dialog", { name: `Undo the import of ${name}?` })
-    .getByRole("button", { name: "Remove the movements of this file" })
-    .click();
-  await expect(card.getByText(/^Import undone\. Movements removed: \d+\.$/)).toBeVisible();
+async function deleteRuleIfPresent(page: Page, label: string) {
+  await openSettled(page, "/rules");
+  const remove = page.getByRole("button", { name: `Delete Label equals "${label}"` });
+  if (!(await remove.isVisible())) return;
+  await remove.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete rule" }).click();
+  await expect(remove).toHaveCount(0);
 }
 
-test("imports: form, column mapping, review cards and rows, blocked import, undo, themes and accessibility", async ({
+test("the four statements give their movements once, imported by one button", async ({
   page,
 }, testInfo) => {
-  test.setTimeout(240_000);
   const tag = `${testInfo.workerIndex}-${Date.now()}`;
-  const account = `Import ${tag}`;
-  const reserve = `Stash ${tag}`;
-  const category = `Food ${tag}`;
-  const first = `march-${tag}.csv`;
-  const second = `april-${tag}.csv`;
-  const third = `may-${tag}.csv`;
-  const form = main(page).locator("form");
-  const card = fileCard(page, first);
-  const importButton = (name: string) =>
-    fileCard(page, name).getByRole("button", { name: "Import this file" });
-  const cell = (name: string) => card.getByRole("textbox", { name, exact: true });
+  const account = `Statements ${tag}`;
+  // The OFX statement repeats movements of the CSV one: alone, it goes to its own account.
+  const ofxAccount = `Ofx ${tag}`;
+  const together = ["statement.csv", "statement.pdf", "statement.xls"];
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+  await addOpenAccount(page, ofxAccount);
 
+  try {
+    await test.step("the same movements in two files of one review count once", async () => {
+      const content = readFileSync(fixture("statement.csv"));
+      await openImportReview(
+        page,
+        account,
+        ["statement.csv", "copy.csv"].map((name) => ({
+          name,
+          mimeType: "text/csv",
+          buffer: content,
+        })),
+      );
+      await expect(region(page, "4 movements to import")).toContainText(
+        "4 duplicates will be ignored",
+      );
+      await expect(importButton(page)).toHaveText("Import 4 movements");
+    });
+
+    await test.step("the CSV, PDF and Excel statements give their movements and totals", async () => {
+      await openImportReview(page, account, together.map(fixture));
+      const summary = region(page, "14 movements to import");
+      await expect(summary).toContainText("+€3,944.13");
+      await expect(summary).toContainText("−€303.00");
+      await expect(summary).toContainText("Feb 1, 2026 to Jul 1, 2026");
+      await expect(summary).toContainText(
+        "No file covers the time between Feb 5, 2026 and Jun 2, 2026.",
+      );
+      for (const [name, facts] of [
+        ["statement.csv", "4 movements to import, Feb 1, 2026 to Feb 5, 2026"],
+        ["statement.xls", "4 movements to import, Jun 2, 2026 to Jun 30, 2026"],
+        ["statement.pdf", "6 movements to import, Jun 13, 2026 to Jul 1, 2026, complete statement"],
+      ] as const) {
+        await expect(fileSummary(page, name)).toContainText(facts);
+      }
+    });
+
+    await test.step("one button imports every file and the result takes the focus", async () => {
+      await importButton(page).click();
+      const result = region(page, "14 movements imported");
+      await expect(result.getByRole("heading", { level: 2 })).toBeFocused();
+      await expect(result.getByRole("link", { name: "See the transactions" })).toBeVisible();
+      await expect(result.getByRole("link", { name: "Classify 14 movements" })).toBeVisible();
+      await expect(importButton(page)).toHaveCount(0);
+      for (const name of together) {
+        await expect(fileSummary(page, name)).toContainText("Imported");
+      }
+      await result.getByRole("button", { name: "Import other files" }).click();
+      await expect(page).toHaveURL(/\/imports$/);
+      await expect(
+        region(page, "Last imports").getByRole("listitem").filter({ hasText: account }),
+      ).toHaveCount(3);
+    });
+
+    await test.step("the OFX statement gives its two movements", async () => {
+      await openImportReview(page, ofxAccount, fixture("statement.ofx"));
+      const summary = region(page, "2 movements to import");
+      await expect(summary).toContainText("+€1,143.88");
+      await expect(summary).toContainText("−€12.50");
+      await importButton(page).click();
+      await expect(region(page, "2 movements imported")).toBeVisible();
+    });
+
+    await test.step("importing the four again says everything is already imported", async () => {
+      await openImportReview(page, account, [...together, "statement.ofx"].map(fixture));
+      const summary = region(page, "Everything is already imported");
+      await expect(summary).toContainText("16 duplicates will be ignored");
+      await expect(importButton(page)).toHaveCount(0);
+      await summary.getByRole("button", { name: "Back to the import" }).click();
+      await expect(page).toHaveURL(/\/imports$/);
+    });
+  } finally {
+    await undoRecentImports(page, account);
+    await undoRecentImports(page, ofxAccount);
+    await archiveAccount(page, account);
+    await archiveAccount(page, ofxAccount);
+  }
+});
+
+test("a movement in a CSV and an OFX file of one review is announced once", async ({
+  page,
+}, testInfo) => {
+  const account = `Formats ${testInfo.workerIndex}-${Date.now()}`;
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await openImportReview(page, account, ["statement.csv", "statement.ofx"].map(fixture));
+    await expect(importButton(page)).toHaveText("Import 4 movements");
+  } finally {
+    await archiveAccount(page, account);
+  }
+});
+
+test("files without movements are refused with their reason, the others stay importable", async ({
+  page,
+}, testInfo) => {
+  const account = `Refused ${testInfo.workerIndex}-${Date.now()}`;
+  const unknown = csvFile("unknown.csv", ["zz1;zz2;zz3", "aa;bb;cc"]);
+  const csv = {
+    name: "statement.csv",
+    mimeType: "text/csv",
+    buffer: readFileSync(fixture("statement.csv")),
+  };
+  const pdf = (name: string) => ({
+    name,
+    mimeType: "application/pdf",
+    buffer: readFileSync(fixture(name)),
+  });
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await openImportReview(page, account, [
+      pdf("fee-summary.pdf"),
+      pdf("scanned.pdf"),
+      unknown,
+      csv,
+    ]);
+    const summary = region(page, "4 movements to import");
+    for (const reason of [
+      "fee-summary.pdf: This PDF holds no table of movements (date, debit, credit). Choose an account statement.",
+      "scanned.pdf: This PDF is an image: it holds no text to read. Download the statement from the bank's website.",
+      "unknown.csv: The columns of this file could not be guessed. Import it alone to set them.",
+    ]) {
+      await expect(summary.getByText(reason)).toBeVisible();
+    }
+    await expect(region(page, "1 file")).toBeVisible();
+    await expect(importButton(page)).not.toHaveAttribute("aria-disabled");
+
+    await openImportReview(page, account, [pdf("scanned.pdf")]);
+    await expect(region(page, "Nothing to import")).toContainText("This PDF is an image");
+    await expect(importButton(page)).toHaveCount(0);
+  } finally {
+    await archiveAccount(page, account);
+  }
+});
+
+test("a CSV file with unknown columns asks for them, then opens the review", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Mapping ${tag}`;
+  const columns = Array.from({ length: 14 }, (_, index) => index + 1);
   await page.context().clearCookies({ name: "amounts" });
   await page.goto("/accounts");
-  await addAccount(page, { name: account, openingDate: "2020-01-01", openingBalance: "0" });
-  await addAccount(page, {
-    name: reserve,
-    openingDate: "2020-01-01",
-    openingBalance: "0",
-    depositCeiling: "100000",
-  });
+  await addOpenAccount(page, account);
+
+  try {
+    await page.goto("/imports");
+    const form = main(page).locator("form");
+    await chooseOption(form, "accountId", account);
+    await form
+      .locator('input[type="file"]')
+      .setInputFiles(
+        csvFile(`unknown-${tag}.csv`, [
+          columns.map((column) => `zz${column}`).join(";"),
+          ["01/03/2026", `Rent ${tag}`, "-12,50"]
+            .concat(columns.slice(3).map((column) => `unrecognised-value-${column}`))
+            .join(";"),
+        ]),
+      );
+    await form.getByRole("button", { name: "Continue" }).click();
+    const rows = main(page).getByRole("region", { name: "First rows of the file" });
+    await expect(rows).toBeVisible();
+    await rows.focus();
+    await expect(rows).toBeFocused();
+    const fieldset = form.getByRole("group", { name: "CSV columns" });
+
+    for (const [width, beside] of [
+      [1024, true],
+      [375, false],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalScroll(page, width);
+      const date = await requireBox(fieldset.getByRole("textbox", { name: "Date column" }));
+      const format = await requireBox(fieldset.getByRole("combobox", { name: "Date format" }));
+      expect(Math.abs(date.y - format.y) < 2, `${width}: two columns`).toBe(beside);
+      for (const control of await fieldset.locator('[role="combobox"], [inputmode]').all()) {
+        atLeast((await requireBox(control)).height, 48, `${width}: control height`);
+      }
+    }
+    const overflow = await rows.evaluate((node) => node.scrollWidth - node.clientWidth);
+    expect(overflow, "the first rows scroll inside their region at 375").toBeGreaterThan(0);
+
+    expect(await amountsOutsideMarkers(page)).toEqual([]);
+    expect(await colouredAmounts(page)).toEqual([]);
+    await expectSoundAtEveryWidth(page, "/imports with the mapping form");
+    await hideButton(page).click();
+    await expectAllAmountsBlurred(page, "/imports first rows");
+    await showButton(page).click();
+
+    await fieldset.getByRole("textbox", { name: "Date column" }).fill("1");
+    await fieldset.getByRole("textbox", { name: "Label column" }).fill("2");
+    await fieldset.getByRole("textbox", { name: "Amount column" }).fill("3");
+    await chooseOption(form, "delimiter", "Semicolon (;)");
+    await chooseOption(form, "dateFormat", "Day / month / year");
+    await chooseOption(form, "amountKind", "One signed amount column");
+    await fieldset.getByRole("checkbox", { name: /first row contains column names/ }).check();
+    await form.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/imports\/review$/);
+    await expect(region(page, "1 movement to import")).toContainText("−€12.50");
+    // Nothing was recorded: leaving drops it.
+    await main(page).getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page).toHaveURL(/\/imports$/);
+    await expect(region(page, "Last imports").getByText(account)).toHaveCount(0);
+  } finally {
+    await page.context().clearCookies({ name: "amounts" });
+    await archiveAccount(page, account);
+  }
+});
+
+test("a category chosen once covers its merchant and is remembered at the next import", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Labels ${tag}`;
+  const category = `Food ${tag}`;
+  const bakery = `Bakery ${tag}`;
+  // Nine other merchants, the largest sums first: two of them stay folded under the first eight.
+  const others = Array.from({ length: 9 }, (_, index) => `Shop${index} ${tag}`);
+  const select = (label: string) =>
+    main(page).getByRole("combobox", { name: `Category of the money out, ${label}` });
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
   await addCategory(page, category);
 
   try {
-    await test.step("the page has the default width, its title, no home link and unique field ids", async () => {
-      await setWidth(page, 1440);
-      await page.goto("/imports");
+    await openImportReview(page, account, [
+      csvFile("march.csv", [
+        "Date;Description;Montant",
+        `02/03/2026;${bakery};-30,00`,
+        `03/03/2026;${bakery};-20,00`,
+        ...others.map((label, index) => `04/03/2026;${label};-${9 - index},00`),
+      ]),
+    ]);
+    const groups = region(page, "Classify by merchant");
+
+    await test.step("showing the others moves the focus to the first one revealed", async () => {
+      await expect(select(others[7]!)).toHaveCount(0);
+      await groups.getByRole("button", { name: "Show the 2 others" }).click();
+      await expect(select(others[7]!)).toBeFocused();
+    });
+
+    await test.step("one choice classifies both movements of the merchant", async () => {
+      await expect(groups.getByRole("listitem").filter({ hasText: bakery })).toContainText(
+        "2 movements",
+      );
+      await chooseIn(select(bakery), category);
+      await expect(main(page).getByText("9 movements have no category")).toBeVisible();
+      await expect(groups.getByRole("checkbox", { name: /^Remember these choices/ })).toBeChecked();
+      await openFile(page, "march.csv");
       await expect(
-        page.getByRole("heading", { level: 1, name: "Import a bank statement" }),
-      ).toBeVisible();
-      await expect(page.locator("#accountId")).toHaveCount(1);
-      await expect(page.locator("#file")).toHaveCount(1);
-      await expect(main(page).getByRole("link", { name: "Back to home" })).toHaveCount(0);
-      near((await requireBox(main(page))).width, 1024, "default page width, edges included");
+        rowsOf(page, "march.csv").getByRole("listitem").filter({ hasText: category }),
+      ).toHaveCount(2);
+      await importButton(page).click();
+      await expect(main(page).getByRole("link", { name: "Classify 9 movements" })).toBeVisible();
     });
 
-    await test.step("the form is one card, with account and files side by side at 1024 and stacked at 375", async () => {
-      const surface = await tokenColor(page, "--color-surface");
-      const formCard = form.locator("..");
-      for (const [width, radius, beside] of [
-        [1024, "28px", true],
-        [375, "24px", false],
-      ] as const) {
-        await setWidth(page, width);
-        await expect(formCard).toHaveCSS("background-color", surface);
-        await expect(formCard).toHaveCSS("border-top-left-radius", radius);
-        expect(await nestedCards(page)).toEqual([]);
-        const accountBox = await requireBox(page.locator("#accountId"));
-        const fileBox = await requireBox(form.getByText("Choose a file"));
-        expect(fileBox.x > accountBox.x + accountBox.width, `${width}: side by side`).toBe(beside);
-        expect(fileBox.y > accountBox.y + accountBox.height, `${width}: stacked`).toBe(!beside);
-      }
-      await setWidth(page, 1440);
+    await test.step("the next import proposes the category", async () => {
+      await openImportReview(page, account, [
+        csvFile("april.csv", ["Date;Description;Montant", `02/04/2026;${bakery};-8,00`]),
+      ]);
+      await groups.getByText("1 merchant already classified").click();
+      await expect(select(bakery)).toHaveText(category);
+    });
+  } finally {
+    await deleteRuleIfPresent(page, bakery);
+    await undoRecentImports(page, account);
+    await archiveAccount(page, account);
+    await archiveCategory(page, category);
+  }
+});
+
+test("rows are edited by hand, columns reread and the account changed without losing the edits", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Edit ${tag}`;
+  const other = `Other ${tag}`;
+  const cafe = `Cafe ${tag}`;
+  const renamed = `Market ${tag}`;
+  const name = `edit-${tag}.csv`;
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+  await addOpenAccount(page, other);
+
+  try {
+    // The other account already holds one of the movements.
+    await openImportReview(page, other, [
+      csvFile(`before-${tag}.csv`, ["Date;Description;Montant", `02/03/2026;${cafe};-5,00`]),
+    ]);
+    await importButton(page).click();
+    await expect(region(page, "1 movement imported")).toBeVisible();
+
+    await openImportReview(page, account, [
+      csvFile(name, [
+        "Date;Description;Montant;Zz",
+        `02/03/2026;${cafe};-5,00;x`,
+        `03/03/2026;Shop ${tag};-12,00;x`,
+        `04/03/2026;Gym ${tag};-30,00;x`,
+      ]),
+    ]);
+    await openFile(page, name);
+    const editor = main(page).getByRole("group", { name: "Row 3" });
+    const amount = editor.getByRole("textbox", { name: "Amount, row 3" });
+    const edit = (label: string) =>
+      main(page).getByRole("button", { name: `Edit row 3, ${label}` });
+
+    await test.step("an empty amount blocks the import, which says why and stays focusable", async () => {
+      await edit(`Shop ${tag}`).click();
+      await amount.fill("");
+      const button = importButton(page);
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(button).not.toHaveAttribute("disabled");
+      await expect(button).toHaveAccessibleDescription(/fix the flagged row to import/);
+      await button.focus();
+      await expect(button).toBeFocused();
+      await button.press("Enter");
+      await expect(button).not.toHaveAttribute("aria-busy");
+      await expect(editor.getByRole("button", { name: /^Date, row 3/ })).toBeVisible();
     });
 
-    await test.step("Preview is the only primary button of /imports", async () => {
-      expect(await primaryActions(page)).toEqual(["Preview"]);
-    });
-
-    await test.step("the mapping form scrolls its first rows inside itself and opens the review once filled", async () => {
-      const columns = Array.from({ length: 14 }, (_, index) => index + 1);
-      await chooseOption(form, "accountId", account);
-      await form
-        .locator('input[type="file"]')
-        .setInputFiles(
-          csvFile(`unknown-${tag}.csv`, [
-            columns.map((column) => `zz${column}`).join(";"),
-            ["01/03/2026", `Rent ${tag}`, "-12,50"]
-              .concat(columns.slice(3).map((column) => `unrecognised-value-${column}`))
-              .join(";"),
-          ]),
-        );
-      await form.getByRole("button", { name: "Preview" }).click();
-      const rows = page.getByRole("region", { name: "First rows of the file" });
-      await expect(rows).toBeVisible();
-      await rows.focus();
-      await expect(rows).toBeFocused();
-      const fieldset = form.getByRole("group", { name: "CSV columns" });
-      const legend = fieldset.locator("legend");
-      await expect(legend).toHaveCSS("font-size", "20px");
-      await expect(legend).toHaveCSS("line-height", "28px");
-
+    await test.step("the editor has two columns on a phone and four in a wide card", async () => {
+      const label = editor.getByRole("textbox", { name: "Label, row 3" });
       for (const [width, beside] of [
-        [1024, true],
+        [1440, true],
         [375, false],
       ] as const) {
-        await setWidth(page, width);
+        await page.setViewportSize({ width, height: 900 });
         await expectNoHorizontalScroll(page, width);
-        const date = await requireBox(fieldset.getByRole("textbox", { name: "Date column" }));
-        const format = await requireBox(fieldset.getByRole("combobox", { name: "Date format" }));
-        expect(Math.abs(date.y - format.y) < 2, `${width}: two columns`).toBe(beside);
-        for (const control of await fieldset.locator('[role="combobox"], [inputmode]').all()) {
-          atLeast((await requireBox(control)).height, 48, `${width}: control height`);
-        }
+        const [labelBox, amountBox] = [await requireBox(label), await requireBox(amount)];
+        expect(Math.abs(labelBox.y - amountBox.y) < 2, `${width}: label beside amount`).toBe(
+          beside,
+        );
+        atLeast(labelBox.height, 48, `${width}: label height`);
       }
-      const overflow = await rows.evaluate((node) => node.scrollWidth - node.clientWidth);
-      expect(overflow, "the first rows scroll inside their region at 375").toBeGreaterThan(0);
-
-      expect(await amountsOutsideMarkers(page)).toEqual([]);
-      expect(await colouredAmounts(page)).toEqual([]);
-      await expectSoundAtEveryWidth(page, "/imports with the mapping form");
-      await page.getByRole("button", { name: "Hide amounts" }).click();
-      await expectAllAmountsBlurred(page, "/imports first rows");
-      await page.getByRole("button", { name: "Show amounts" }).click();
-
-      await fieldset.getByRole("textbox", { name: "Date column" }).fill("1");
-      await fieldset.getByRole("textbox", { name: "Label column" }).fill("2");
-      await fieldset.getByRole("textbox", { name: "Amount column" }).fill("3");
-      await chooseOption(form, "delimiter", "Semicolon (;)");
-      await chooseOption(form, "dateFormat", "Day / month / year");
-      await chooseOption(form, "amountKind", "One signed amount column");
-      await fieldset.getByRole("checkbox", { name: /first row contains column names/ }).check();
-      await form.getByRole("button", { name: "Preview" }).click();
-      await expect(page).toHaveURL(/\/imports\/review$/);
-      await expect(fileCard(page, `unknown-${tag}.csv`)).toBeVisible();
-      // Nothing was recorded: leaving drops it.
-      await main(page).getByRole("button", { name: "Cancel", exact: true }).click();
-      await expect(page).toHaveURL(/\/imports$/);
+      await page.setViewportSize({ width: 1440, height: 900 });
     });
 
-    await test.step("on the review only the import button of the next file is primary", async () => {
-      await setWidth(page, 1440);
-      await page.goto("/imports");
-      await chooseOption(form, "accountId", account);
-      await form
-        .locator('input[type="file"]')
-        .setInputFiles([
-          csvFile(third, ["Date;Description;Montant;Zz", `04/05/2026;Cinema ${tag};-9,00;x`]),
-          csvFile(first, [
-            "Date;Description;Montant;Catégorie",
-            `02/03/2026;Virement vers livret ${tag};-80,00;Épargne`,
-            `18/03/2026;Carrefour ${tag};-30,00;Courses`,
-          ]),
-          csvFile(second, ["Date;Description;Montant", `05/04/2026;Bakery ${tag};-4,80`]),
-        ]);
-      await form.getByRole("button", { name: "Preview" }).click();
-      await expect(importButton(third)).toBeVisible();
-      await chooseIn(
-        main(page).getByRole("combobox", { name: "Savings account" }).first(),
-        reserve,
-      );
-      await chooseIn(card.getByRole("combobox", { name: "Category, row 3" }), category);
-      expect(await primaryActions(page)).toEqual(["Import this file"]);
-      const primary = await tokenColor(page, "--color-primary");
-      await expect(importButton(first)).toHaveCSS("background-color", primary);
-      expect(await nestedCards(page)).toEqual([]);
+    await test.step("Done closes the editor, gives the focus back and the totals follow", async () => {
+      await amount.fill("15.00");
+      await editor.getByRole("textbox", { name: "Label, row 3" }).fill(renamed);
+      await main(page).getByRole("button", { name: "Done", exact: true }).click();
+      await expect(edit(renamed)).toBeFocused();
+      await expect(region(page, "3 movements to import")).toContainText("−€50.00");
+      await expect(importButton(page)).not.toHaveAttribute("aria-disabled");
     });
 
-    await test.step("a file card has its head, a closed columns disclosure and zones split by a rule", async () => {
-      const heading = card.getByRole("heading", { level: 2, name: first });
-      await expect(heading).toHaveCSS("font-size", "20px");
-      await expect(heading).toHaveCSS("line-height", "28px");
-      const disc = await requireBox(heading.locator("xpath=preceding-sibling::span[1]"));
-      near(disc.width, 32, "head disc width");
-      near(disc.height, 32, "head disc height");
-      await expect(card.locator("details")).toHaveJSProperty("open", false);
-
-      const zones = await card.locator("details").evaluate((details) =>
-        [...details.parentElement!.children].map((zone) => {
-          const style = getComputedStyle(zone);
-          return {
-            text: zone.textContent ?? "",
-            rule: style.borderTopWidth,
-            padding: style.paddingTop,
-          };
-        }),
-      );
-      expect(zones.map(({ text }) => text)).toEqual([
-        expect.stringMatching(/^Columns of this file/),
-        expect.stringMatching(/^Show only the rows to confirm/),
-        expect.stringMatching(/Select all shown rows/),
-        expect.stringMatching(/^Balance assertions within the dates/),
-        expect.stringMatching(/Import this file/),
-      ]);
-      for (const zone of zones.slice(1)) {
-        expect.soft([zone.rule, zone.padding], zone.text.slice(0, 30)).toEqual(["1px", "24px"]);
-      }
-      for (const [width, padding] of [
-        [375, "20px"],
-        [1440, "24px"],
-      ] as const) {
-        await setWidth(page, width);
-        await expect(card).toHaveCSS("padding", padding);
-      }
-      for (const fieldset of await card.locator("fieldset").all()) {
-        await expect.soft(fieldset).toHaveCSS("border-top-width", "0px");
-      }
-    });
-
-    await test.step("rows stack at 375 and 1024 and line up as a table from a wide row area", async () => {
-      const rows = card.getByRole("region", { name: `Rows of ${first}` });
-      const row = rows.getByRole("row").nth(1);
-      const label = cell("Label, row 2");
-      const amount = cell("Amount, row 2");
-      const date = rows.getByRole("button", { name: /^Date, row 2/ });
-      const notApplicable = rows.getByText("Not applicable", { exact: true });
-      const selectAll = rows.getByRole("checkbox", {
-        name: `Select all the rows shown of ${first}`,
-      });
-
-      await setWidth(page, 375);
-      await expect(row.getByRole("rowheader")).toHaveText("Row 2", { useInnerText: true });
-      const labelBox = await requireBox(label);
-      const dateBox = await requireBox(date);
-      const amountBox = await requireBox(amount);
-      near(labelBox.width, (await requireBox(row)).width, "375: label takes the full width");
-      near(dateBox.y, amountBox.y, "375: date and amount on one line");
-      expect(dateBox.y).toBeGreaterThan(labelBox.y + labelBox.height);
-      for (const hidden of await notApplicable.all()) await expect(hidden).toBeHidden();
-
-      await setWidth(page, 1024);
-      const [columns] = await stylesOf(row, ["grid-template-columns"]);
-      expect(columns!.split(" "), "1024: five columns").toHaveLength(5);
-      near((await requireBox(date)).y, (await requireBox(label)).y, "1024: label and date");
-      near((await requireBox(amount)).y, (await requireBox(label)).y, "1024: label and amount");
-      for (const hidden of await notApplicable.all()) await expect(hidden).toBeHidden();
-      await expect(rows.getByText("Select all shown rows")).toBeVisible();
-      await selectAll.check();
-      await expect(card.getByText("Rows selected: 2")).toBeVisible();
-      for (const line of [2, 3]) {
-        await expect(rows.getByRole("checkbox", { name: `Select row ${line}` })).toBeChecked();
-      }
-      await selectAll.uncheck();
-      await expect(card.getByText("Rows selected: 0")).toBeVisible();
-
-      await setWidth(page, 1360);
-      const [stackedColumns] = await stylesOf(row, ["grid-template-columns"]);
-      expect(stackedColumns!.split(" "), "1360: five columns").toHaveLength(5);
-      for (const hidden of await notApplicable.all()) await expect(hidden).toBeHidden();
-
-      await setWidth(page, 1390);
-      const [tableColumns] = await stylesOf(row, ["grid-template-columns"]);
-      expect(tableColumns!.split(" "), "1390: ten columns").toHaveLength(10);
-      await expect(notApplicable.first()).toBeVisible();
-
-      await setWidth(page, 1440);
-      const headers = rows.getByRole("columnheader");
-      await expect(headers).toHaveCount(10);
-      const centres = [];
-      for (const [index, header] of (await headers.all()).entries()) {
-        const box = await requireBox(header);
-        centres.push(box.y + box.height / 2);
-        // One line of 18 px; the first header holds the 44 px checkbox.
-        if (index > 0) expect.soft(box.height, `header ${index} on one line`).toBeLessThan(30);
-      }
-      for (const centre of centres) near(centre, centres[0]!, "headers on one line");
-      for (const line of (await rows.getByRole("row").all()).slice(1)) {
-        atLeast((await requireBox(line)).height, 56, "table row height");
-      }
-      await expect(notApplicable.first()).toBeVisible();
-    });
-
-    await test.step("amounts stay in [data-amount], uncoloured, with coloured sign pills and Hide amounts", async () => {
-      expect(await amountsOutsideMarkers(page)).toEqual([]);
-      expect(await colouredAmounts(page)).toEqual([]);
-      const [labelColour] = await stylesOf(cell("Label, row 2"), ["color"]);
-      await expect(cell("Amount, row 2")).toHaveCSS("color", labelColour!);
-
-      const side = card.getByRole("group", { name: "Side of the amount, row 2" });
-      const pill = () =>
-        side
-          .locator(".segmented")
-          .evaluate((node) => getComputedStyle(node, "::before").backgroundColor);
-      for (const width of [375, 1440]) {
-        await setWidth(page, width);
-        for (const segment of await side.locator("label").all()) {
-          const box = await requireBox(segment);
-          near(box.width, 44, `${width}: segment width`);
-          near(box.height, 32, `${width}: segment height`);
-        }
-      }
-      const negative = await tokenColor(page, "--color-negative");
-      const positive = await tokenColor(page, "--color-positive");
-      expect(negative).not.toBe(positive);
-      await expect.poll(pill).toBe(negative);
-      await side.locator("label").filter({ hasText: "Credit" }).click();
-      await expect.poll(pill).toBe(positive);
-      await side.locator("label").filter({ hasText: "Debit" }).click();
-      await expect.poll(pill).toBe(negative);
-
-      await page.getByRole("button", { name: "Hide amounts" }).click();
-      await expectAllAmountsBlurred(page, "/imports/review");
-      await page.getByRole("button", { name: "Show amounts" }).click();
-    });
-
-    await test.step("reading a file again blocks its import and is announced once", async () => {
-      const again = fileCard(page, third);
+    await test.step("reading the file again blocks the import and is announced once", async () => {
       let release = () => {};
       const held = new Promise<void>((resolve) => (release = resolve));
       await page.route("**/imports/review", async (route) => {
         if (route.request().method() === "POST") await held;
         await route.continue();
       });
-      const progress = `Reading file 3 of 3: ${third}`;
-      await again.getByText("Columns of this file").click();
+      const progress = `Reading file 1 of 1: ${name}`;
+      await main(page).getByText("Columns of this file").click();
       // Not `chooseIn`: the list keeps its former value until the file is read.
-      await again
-        .getByRole("combobox", { name: "Payment mode column" })
+      await main(page)
+        .getByRole("combobox", { name: "Category column" })
         .locator("..")
         .locator("select")
-        .selectOption({ label: "Column 4: Zz" }, { force: true });
-      await expect(again.getByText(progress)).toBeVisible();
-      await expect(importButton(third)).toHaveAttribute("aria-disabled", "true");
-      await expect(
-        main(page).locator('[role="status"], [aria-live]').filter({ hasText: progress }),
-      ).toHaveCount(1);
+        .selectOption({ label: "No column" }, { force: true });
+      await expect(main(page).getByRole("status").filter({ hasText: progress })).toHaveCount(1);
+      await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
       release();
-      await expect(again.getByText(progress)).toHaveCount(0);
+      await expect(main(page).getByText(progress)).toHaveCount(0);
       await page.unroute("**/imports/review");
+      await expect(main(page).getByText("File read again. Changes kept: 1.")).toBeVisible();
+      await expect(edit(renamed)).toBeVisible();
     });
 
-    await test.step("a blocked import stays focusable, says why and imports nothing", async () => {
-      const amount = cell("Amount, row 3");
-      await amount.fill("");
-      const button = importButton(first);
-      await expect(button).toHaveAttribute("aria-disabled", "true");
-      await expect(button).not.toHaveAttribute("disabled");
-      const describedBy = await button.getAttribute("aria-describedby");
-      // The id comes from useId: it is only reachable as an attribute.
-      const reasons = card.locator(`[id="${describedBy}"]`);
-      await expect(reasons).toHaveAttribute("aria-live", "polite");
-      await expect(reasons).toContainText("Warning: Fix the rows marked as problems");
-      await expect(importButton(second)).toHaveAttribute("aria-disabled", "true");
-      await expect(fileCard(page, second)).toContainText(
-        `Warning: Import or cancel ${first} first`,
-      );
-
-      const posts: string[] = [];
-      const record = (request: { method(): string; url(): string }) => {
-        if (request.method() === "POST") posts.push(request.url());
-      };
-      page.on("request", record);
-      await button.focus();
-      await expect(button).toBeFocused();
-      // Playwright holds a plain click back on aria-disabled; a user's click does land.
-      await button.click({ force: true });
-      await button.press("Enter");
-      await importButton(second).press("Enter");
-      await expect(button).toHaveText("Import this file");
-      await expect(button).not.toHaveAttribute("aria-busy");
-      page.off("request", record);
-      expect(posts).toEqual([]);
-
-      await amount.fill("30.00");
-      await amount.blur();
-      await expect(button).not.toHaveAttribute("aria-disabled");
-      await expect(reasons).toBeEmpty();
-    });
-
-    await test.step("the review has no horizontal scroll and no serious violation at four widths in both themes", async () => {
-      await expectSoundAtEveryWidth(page, "/imports/review");
-      await setWidth(page, 1440);
-    });
-
-    await test.step("edits a cell and imports with the keyboard only, the focus going to the card title", async () => {
-      const label = cell("Label, row 3");
-      await label.focus();
-      await page.keyboard.press("ControlOrMeta+a");
-      await page.keyboard.type(`Market ${tag}`);
-      await expect(label).toHaveValue(`Market ${tag}`);
-      const button = importButton(first);
-      for (let step = 0; step < 30; step++) {
-        if (await button.evaluate((node) => node === document.activeElement)) break;
-        await page.keyboard.press("Tab");
-      }
-      await expect(button).toBeFocused();
-      await page.keyboard.press("Enter");
-      await expect(card.getByText(/^Transactions imported: 2\./)).toBeVisible();
-      await expect(card.getByRole("heading", { level: 2, name: first })).toBeFocused();
-    });
-
-    await test.step("after an import the zones follow in order, with secondary buttons only", async () => {
-      await expect(card.getByRole("heading", { level: 3 })).toHaveText([
-        "Balance at the end of the file",
-        "Planned items",
-        "Rules to create from this file",
-        "Undo this import",
-      ]);
-      await expect(card.getByRole("button", { name: "Create the selected rules" })).toBeVisible();
-      await expect(card.getByRole("button", { name: "Show the gap" })).toBeVisible();
-      expect(await primaryActions(page)).toEqual(["Import this file"]);
-      const primary = await tokenColor(page, "--color-primary");
-      await expect(importButton(second)).toHaveCSS("background-color", primary);
-      await expect(importButton(second)).not.toHaveAttribute("aria-disabled");
-      expect(await nestedCards(page)).toEqual([]);
-    });
-
-    await test.step("cancelling a file makes the next one primary", async () => {
-      await expect(importButton(third)).toHaveAttribute("aria-disabled", "true");
-      await fileCard(page, second).getByRole("button", { name: "Cancel this file" }).click();
-      await expect(
-        fileCard(page, second).getByRole("heading", { level: 2, name: second }),
-      ).toBeFocused();
-      const primary = await tokenColor(page, "--color-primary");
-      await expect(importButton(third)).toHaveCSS("background-color", primary);
-      expect(await primaryActions(page)).toEqual(["Import this file"]);
-    });
-
-    await test.step("the balance hint ends with the two signs", async () => {
-      await expect(card.getByText(/then choose \+ or −\.$/)).toBeVisible();
-    });
-
-    await test.step("undoes an import after a dialog, the focus returning to its button and then to the zone", async () => {
-      const open = card.getByRole("button", { name: `Undo this import of the file ${first}` });
-      await open.click();
-      const dialog = page.getByRole("dialog", { name: `Undo the import of ${first}?` });
-      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-      await expect(open).toBeFocused();
-      await undoImport(card, first);
-      await expect(card.getByRole("heading", { name: "Undo this import" })).toBeFocused();
+    await test.step("another account finds its duplicate and keeps the edits and the focus", async () => {
+      const receiving = main(page).getByRole("combobox", { name: "Account", exact: true });
+      await chooseIn(receiving, other);
+      const summary = region(page, "2 movements to import");
+      await expect(summary).toContainText("1 duplicate will be ignored");
+      await expect(summary).toContainText("−€45.00");
+      await expect(receiving).toBeFocused();
+      // The files are folded again after a new reading.
+      await openFile(page, name);
+      await expect(rowsOf(page, name).getByText(renamed)).toBeVisible();
     });
   } finally {
-    await page.context().clearCookies({ name: "amounts" });
-    // After a failure the movements may still be there: undo them while the review is open.
-    const pending = card.getByRole("button", { name: `Undo this import of the file ${first}` });
-    if (await pending.isVisible()) {
-      await page.keyboard.press("Escape");
-      await undoImport(card, first);
-    }
+    await undoRecentImports(page, other);
     await archiveAccount(page, account);
-    await archiveAccount(page, reserve);
-    await archiveCategory(page, category);
+    await archiveAccount(page, other);
   }
 });

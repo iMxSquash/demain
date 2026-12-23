@@ -391,4 +391,47 @@ describe("readMovementFile with columns chosen by the user", () => {
 
     expect(analysis.roleColumns.map(({ column }) => column)).toEqual([3]);
   });
+
+  it("takes the whole label from the detail when the bank cuts the label short", () => {
+    const reading = readMovementFile(
+      [
+        "Date de l'opération;Libellé;Détail de l'écriture;Montant de l'opération;Devise",
+        "30/06/2026;CARTE X1234 29/06;CARTE X1234 29/06 GREEN GROCER 4,25 EUR IRLANDE;-4,25;EUR",
+        "02/06/2026;COTISATION MENSUEL;COTISATION MENSUELLE;-3,00;EUR",
+      ].join("\n"),
+      OPTIONS,
+    );
+
+    expect(reading.rows).toEqual([
+      expect.objectContaining({
+        label: "GREEN GROCER",
+        paymentMode: "card",
+        description: "CARTE X1234 29/06 GREEN GROCER 4,25 EUR IRLANDE",
+        // The currency column is no category.
+        category: null,
+      }),
+      expect.objectContaining({ label: "COTISATION MENSUELLE", description: null }),
+    ]);
+  });
+
+  it("keeps the note of the file beside the operation text it shortens", () => {
+    const reading = readMovementFile(
+      "Date;Label;Description;Amount\n30/06/2026;CARTE X1234 29/06 GREEN GROCER;for Paul;-4,25",
+      OPTIONS,
+    );
+
+    expect(reading.rows[0]).toMatchObject({
+      label: "GREEN GROCER",
+      description: "CARTE X1234 29/06 GREEN GROCER - for Paul",
+    });
+  });
+
+  it("keeps a detail that says something else beside its label", () => {
+    const reading = readMovementFile(
+      "Date;Libellé;Détail;Montant\n30/06/2026;Shop;Birthday gift;-4,25",
+      OPTIONS,
+    );
+
+    expect(reading.rows[0]).toMatchObject({ label: "Shop", description: "Birthday gift" });
+  });
 });

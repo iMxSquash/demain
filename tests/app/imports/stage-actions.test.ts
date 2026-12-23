@@ -1,10 +1,13 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { commitStagedFileAction, stageFileAction } from "../../../src/app/imports/stage-actions";
+import { stageStatement } from "../../../src/app/imports/stage-statement";
+import { formatCsv } from "../../../src/domain/import-csv";
+import { DEFAULT_TYPE_VOCABULARY } from "../../../src/domain/import-guess";
 import type { CommitStagedRequest } from "../../../src/app/imports/commit-request";
 import {
   createAccount,
@@ -14,6 +17,7 @@ import {
   updateAccount,
 } from "../../../src/ledger/accounts";
 import { createCategory } from "../../../src/ledger/categories";
+import { createRule, listRules } from "../../../src/ledger/categorization-rules";
 import { commitImport, listImportBatches } from "../../../src/ledger/imports";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { markOccurrencePaid } from "../../../src/ledger/planned-matching";
@@ -140,6 +144,27 @@ describe("commitStagedFileAction", () => {
       paymentMode: "card",
       description: "weekly shop",
     });
+  });
+
+  it("remembers the labels the user asked for, and only them", async () => {
+    const groceries = createCategory(db, { name: "Groceries" });
+    const details = { ...EXPENSE_DETAILS, categoryId: groceries.id };
+
+    const state = await commit(
+      [draft({ details }), draft({ label: "ONE OFF", amount: "-3,00", details })],
+      { rememberedLabels: ["CARD SHOP"] },
+    );
+
+    expect(state).toMatchObject({ status: "done", importedCount: 2, warnings: [] });
+    expect(listRules(db)).toMatchObject([
+      { operator: "equals", categoryId: groceries.id, accountId: CHECKING_ID },
+    ]);
+  });
+
+  it("creates no rule when nothing is to remember", async () => {
+    await commit([draft()]);
+
+    expect(listRules(db)).toEqual([]);
   });
 
   it("carries the id of the batch the file was recorded in", async () => {
@@ -448,7 +473,7 @@ VERSION:102
   });
 
   function stage(
-    content: string,
+    content: BlobPart,
     fileName = "2026-03.csv",
     accountId = CHECKING_ID,
     columns: Record<string, string> = {},
@@ -789,6 +814,76 @@ VERSION:102
 
     expect(file.status).toBe("ready");
     expect(file.rows[0]?.draft.date).toBe("2026-03-02");
+  });
+
+  // Synthetic files: every name, figure and number in them is invented.
+  const fixture = (name: string) =>
+    new Uint8Array(readFileSync(path.join(__dirname, "../../fixtures", name)));
+
+  it("reads a PDF statement and finds that its two balances agree with its movements", async () => {
+    const file = await stage(fixture("statement.pdf"), "statement.pdf");
+
+    expect(file).toMatchObject({ status: "ready", format: "pdf", statementGap: 0 });
+    expect(file.balances.closing).toEqual({ date: "2026-07-10", amount: 157_285 });
+    expect(file.rows).toHaveLength(6);
+  });
+
+  it("reads an Excel 97 workbook", async () => {
+    const file = await stage(fixture("statement.xls"), "statement.xls");
+
+    expect(file).toMatchObject({ status: "ready", format: "xls" });
+    expect(file.rows.length).toBeGreaterThan(0);
+  });
+
+  it("finds the table of a workbook under a title full of commas", () => {
+    const text = formatCsv([
+      ["Statement, Centre branch, current account, June"],
+      ["Date", "Label", "Amount"],
+      ["02/06/2026", "SHOP", "-12,50"],
+    ]);
+
+    const statement = stageStatement(text, "xls", {
+      fileName: "june.xls",
+      accountId: CHECKING_ID,
+      currency: "EUR",
+      categories: [],
+      vocabulary: DEFAULT_TYPE_VOCABULARY,
+    });
+
+    expect(statement).toMatchObject({ status: "ready", rows: [{ draft: { label: "SHOP" } }] });
+  });
+
+  it("recognizes the rows of a PDF once they are recorded", async () => {
+    const first = await stage(fixture("statement.pdf"), "statement.pdf");
+    await commitStagedFileAction({
+      accountId: CHECKING_ID,
+      fileName: "statement.pdf",
+      format: "pdf",
+      mapping: first.mapping,
+      drafts: first.rows.map(({ draft, details }) => ({ ...draft, details })),
+    });
+
+    const again = await stage(fixture("statement.pdf"), "again.pdf");
+
+    expect(again.rows.map((row) => row.isDuplicate)).toEqual(first.rows.map(() => true));
+  });
+
+  it("offers the category of a rule, which the review may take off", async () => {
+    const groceries = createCategory(db, { name: "Groceries" });
+    createRule(db, { operator: "contains", value: "carrefour", categoryId: groceries.id });
+
+    const file = await stage("Date;Label;Amount\n02/03/2026;CARREFOUR;-12,50");
+    expect(file.rows[0]?.details.categoryId).toBe(groceries.id);
+
+    const [row] = file.rows;
+    await commitStagedFileAction({
+      accountId: CHECKING_ID,
+      fileName: "a.csv",
+      format: "csv",
+      mapping: null,
+      drafts: [{ ...row!.draft, details: { ...row!.details, categoryId: null } }],
+    });
+    expect(listTransactions(db)[0]?.categoryId).toBeNull();
   });
 
   it("refuses a file for an account that does not exist", async () => {

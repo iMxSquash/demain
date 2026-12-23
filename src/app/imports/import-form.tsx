@@ -15,7 +15,7 @@ import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../../domain/import-csv";
 import { isAmountText } from "../../domain/money";
-import { CONTROL_CLASS, FormField, FormRow } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { readMappingAction } from "./actions";
 import {
   AMOUNT_KINDS,
@@ -148,9 +148,12 @@ export function ImportForm({
   overflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  defaultAccountId,
 }: Pick<ImportView, "accounts" | "overflowAccounts"> & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
+  /** The account chosen from the start; null when nothing tells which one it is. */
+  defaultAccountId: number | null;
 }) {
   const t = useTranslations("imports");
   const [state, setState] = useState<ImportFormState | null>(null);
@@ -226,7 +229,7 @@ export function ImportForm({
 
   return (
     <form onSubmit={handleSubmit} className="@container flex flex-col gap-5" noValidate>
-      <FormRow>
+      <div className={FORM_CLASS}>
         <FormField id="accountId" label={t("accountLabel")}>
           <EntitySelect
             id="accountId"
@@ -234,6 +237,7 @@ export function ImportForm({
             onChange={discardMapping}
             options={accounts}
             placeholder={t("chooseAccount")}
+            defaultValue={defaultAccountId ?? ""}
           />
         </FormField>
         <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
@@ -241,11 +245,12 @@ export function ImportForm({
             id="file"
             name="file"
             multiple
-            accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx"
+            isDropZone
+            accept=".pdf,.xls,.csv,.ofx,.qfx,.txt,application/pdf,application/vnd.ms-excel,text/csv,application/x-ofx"
             onChange={discardMapping}
           />
         </FormField>
-      </FormRow>
+      </div>
 
       {state !== null && state.mapping !== null ? (
         <div className="flex min-w-0 flex-col gap-6 border-t border-divider pt-6">

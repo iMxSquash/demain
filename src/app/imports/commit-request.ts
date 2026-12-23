@@ -52,7 +52,7 @@ const replacementSchema = z.strictObject({
 export const commitRequestSchema = z.strictObject({
   accountId: id,
   fileName: z.string().max(MAX_FILE_NAME_LENGTH),
-  format: z.enum(["csv", "ofx"]),
+  format: z.enum(["csv", "ofx", "xls", "pdf"]),
   mapping: csvMappingSchema.nullable(),
   /** The savings account of the savings rows that name none. */
   savingsAccountId: id.nullable().optional(),
@@ -61,6 +61,8 @@ export const commitRequestSchema = z.strictObject({
   overflowChoices: z.array(overflowChoiceSchema).max(MAX_OVERFLOW_CHOICES).default([]),
   /** The entries marked as paid that rows replace; the ledger checks each one again. */
   replacements: z.array(replacementSchema).max(MAX_ROWS).default([]),
+  /** The labels whose category the next imports take: one rule each. */
+  rememberedLabels: z.array(z.string().max(MAX_CELL_LENGTH)).max(MAX_ROWS).default([]),
 });
 
 export type CommitStagedRequest = z.input<typeof commitRequestSchema>;

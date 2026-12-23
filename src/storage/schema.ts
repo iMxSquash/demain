@@ -76,7 +76,7 @@ export const importBatches = sqliteTable("import_batches", {
   accountId: integer("account_id")
     .notNull()
     .references(() => accounts.id, { onDelete: "restrict" }),
-  format: text("format", { enum: ["csv", "ofx"] }).notNull(),
+  format: text("format", { enum: ["csv", "ofx", "xls", "pdf"] }).notNull(),
   // ISO 8601 instant, UTC.
   importedAt: text("imported_at").notNull(),
   // Name as the browser sent it: untrusted text, only ever displayed escaped.

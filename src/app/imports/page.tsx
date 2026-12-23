@@ -12,6 +12,8 @@ import { AddAccount } from "../accounts/add-account";
 import { requireSession } from "../auth/session";
 import { readImportContext } from "./import-context";
 import { ImportForm } from "./import-form";
+import { defaultImportAccountId } from "./import-form-data";
+import { RecentImports } from "./recent-imports";
 import { FormLoading } from "../form-loading";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +35,10 @@ export default async function ImportsPage() {
           <ImportSection />
         </Suspense>
       </div>
+      {/* Nothing is drawn for it while it loads: there is none before the first import. */}
+      <Suspense fallback={null}>
+        <RecentSection />
+      </Suspense>
     </Page>
   );
 }
@@ -42,7 +48,7 @@ async function ImportSection() {
   // The page reads the database: it must run per request, never at build time.
   await connection();
   const t = await getTranslations("imports");
-  const { view, assertionSnapshot, enteredPayments } = await readImportContext();
+  const { view, assertionSnapshot, enteredPayments, recentImports } = await readImportContext();
 
   if (view.accounts.length === 0) {
     return (
@@ -52,6 +58,18 @@ async function ImportSection() {
     );
   }
   return (
-    <ImportForm {...view} assertionSnapshot={assertionSnapshot} enteredPayments={enteredPayments} />
+    <ImportForm
+      {...view}
+      assertionSnapshot={assertionSnapshot}
+      enteredPayments={enteredPayments}
+      defaultAccountId={defaultImportAccountId(view.accounts, recentImports[0]?.accountId)}
+    />
   );
+}
+
+async function RecentSection() {
+  await requireSession();
+  await connection();
+  const { recentImports } = await readImportContext();
+  return <RecentImports imports={recentImports} />;
 }

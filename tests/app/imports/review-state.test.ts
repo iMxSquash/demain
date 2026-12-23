@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedFile, StagedRowView } from "../../../src/app/imports/import-form-data";
 import {
-  bulkPatch,
-  canImportFile,
-  countRowsToConfirm,
   importBlockers,
   initReview,
   reviewReducer,
-  visibleRowIndexes,
+  reviewTotals,
+  uncoveredSpans,
   type ReviewState,
 } from "../../../src/app/imports/review-state";
 import type { RowDetails } from "../../../src/domain/import-draft";
@@ -47,6 +46,8 @@ function stagedFile(
     currency: "EUR",
     firstDate: "2026-03-02",
     needsMapping: false,
+    balances: NO_BALANCES,
+    statementGap: null,
     columns: null,
     rows,
     ...overrides,
@@ -314,6 +315,7 @@ describe("reviewReducer", () => {
       issues: [{ index: 1, message: "x" }],
       batchId: null,
       endDate: null,
+      importedCount: 0,
       replacedCount: 0,
     };
     const blocked = reviewReducer(start(), {
@@ -365,8 +367,10 @@ describe("reviewReducer on several rows", () => {
 
     const next = reviewReducer(state, {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 2],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 2 },
+      ],
       details: { categoryId: 9 },
     });
 
@@ -377,8 +381,10 @@ describe("reviewReducer on several rows", () => {
   it("gives a savings row no category even when it is selected", () => {
     const next = reviewReducer(startMany(), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 1],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 1 },
+      ],
       details: { categoryId: 9 },
     });
 
@@ -388,8 +394,10 @@ describe("reviewReducer on several rows", () => {
   it("applies the rules of a single row when the type of several rows changes", () => {
     const next = reviewReducer(startMany(), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 2],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 2 },
+      ],
       details: { type: "income" },
     });
 
@@ -402,8 +410,7 @@ describe("reviewReducer on several rows", () => {
   it("clears the category of the rows that become savings and asks for the account", () => {
     const next = reviewReducer(startMany(), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0],
+      rows: [{ file: 0, row: 0 }],
       details: { type: "savings" },
     });
 
@@ -414,8 +421,10 @@ describe("reviewReducer on several rows", () => {
   it("gives the same savings account to the selected savings rows and clears it elsewhere", () => {
     const next = reviewReducer(startMany(), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 1],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 1 },
+      ],
       details: { savingsAccountId: 7 },
     });
 
@@ -431,8 +440,7 @@ describe("reviewReducer on several rows", () => {
   it("keeps the problem of a row that cannot be read when its type changes", () => {
     const next = reviewReducer(startMany(), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [3],
+      rows: [{ file: 0, row: 3 }],
       details: { type: "income" },
     });
 
@@ -451,8 +459,10 @@ describe("reviewReducer on several rows", () => {
 
     const next = reviewReducer(state, {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 1],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 1 },
+      ],
       details: { type: "expense" },
     });
 
@@ -465,7 +475,6 @@ describe("reviewReducer on several rows", () => {
     expect(
       reviewReducer(state, {
         type: "setDetailsMany",
-        file: 0,
         rows: [],
         details: { categoryId: 9 },
       }),
@@ -476,8 +485,7 @@ describe("reviewReducer on several rows", () => {
     const state = startMany();
     const out = reviewReducer(state, {
       type: "setDetailsMany",
-      file: 0,
-      rows: [99],
+      rows: [{ file: 0, row: 99 }],
       details: { categoryId: 9 },
     });
     const cancelled = reviewReducer(state, { type: "setPhase", file: 0, phase: "cancelled" });
@@ -486,8 +494,7 @@ describe("reviewReducer on several rows", () => {
     expect(
       reviewReducer(cancelled, {
         type: "setDetailsMany",
-        file: 0,
-        rows: [0],
+        rows: [{ file: 0, row: 0 }],
         details: { categoryId: 9 },
       }),
     ).toBe(cancelled);
@@ -511,6 +518,7 @@ describe("reviewReducer when a file is read again", () => {
           issues: [],
           batchId: null,
           endDate: null,
+          importedCount: 0,
           replacedCount: 0,
         },
       },
@@ -568,78 +576,6 @@ describe("reviewReducer when a file is read again", () => {
     expect(
       reviewReducer(done, { type: "replaceFile", file: 0, staged: stagedFile("x.csv", []) }),
     ).toBe(done);
-  });
-});
-
-describe("rows to confirm", () => {
-  function reviewed() {
-    return start([
-      stagedFile("march.csv", [
-        stagedRow({ guess: LOW_GUESS }),
-        stagedRow({ line: 3 }),
-        stagedRow({
-          line: 4,
-          draft: { date: "2026-03-06", label: "REFUND", amount: "+20,00", externalId: null },
-        }),
-      ]),
-    ]).files[0]!;
-  }
-
-  it("shows every row when the filter is off", () => {
-    expect(visibleRowIndexes(reviewed().rows, false)).toEqual([0, 1, 2]);
-  });
-
-  it("shows only the rows marked to confirm, whatever the reason", () => {
-    expect(visibleRowIndexes(reviewed().rows, true)).toEqual([0, 2]);
-  });
-
-  it("counts the rows the filter shows", () => {
-    const { rows } = reviewed();
-
-    expect(countRowsToConfirm(rows)).toBe(visibleRowIndexes(rows, true).length);
-  });
-
-  it("shows nothing when no row is to confirm", () => {
-    const { rows } = start().files[0]!;
-
-    expect(visibleRowIndexes(rows, true)).toEqual([]);
-    expect(countRowsToConfirm(rows)).toBe(0);
-  });
-
-  it("follows the edits: a row leaves the filter once its type is chosen", () => {
-    const next = reviewReducer(start([stagedFile("m.csv", [stagedRow({ guess: LOW_GUESS })])]), {
-      type: "setDetailsMany",
-      file: 0,
-      rows: [0],
-      details: { type: "expense" },
-    });
-
-    expect(visibleRowIndexes(next.files[0]!.rows, true)).toEqual([]);
-  });
-});
-
-describe("bulkPatch", () => {
-  const KEEP = { type: "", category: "", savingsAccount: "" } as const;
-
-  it("changes nothing when every field is kept", () => {
-    expect(bulkPatch(KEEP)).toEqual({});
-  });
-
-  it("reads the type, the category and the savings account that were chosen", () => {
-    expect(bulkPatch({ type: "savings", category: "12", savingsAccount: "7" })).toEqual({
-      type: "savings",
-      categoryId: 12,
-      savingsAccountId: 7,
-    });
-  });
-
-  it("clears the category, or sends the row back to the savings account of the file", () => {
-    expect(bulkPatch({ ...KEEP, category: "none" })).toEqual({ categoryId: null });
-    expect(bulkPatch({ ...KEEP, savingsAccount: "default" })).toEqual({ savingsAccountId: null });
-  });
-
-  it("ignores a type that does not exist", () => {
-    expect(bulkPatch({ ...KEEP, type: "transfer" })).toEqual({});
   });
 });
 
@@ -757,8 +693,10 @@ describe("reviewReducer when a file is read again after corrections", () => {
   it("counts a correction made to several rows at once", () => {
     const many = reviewReducer(start([stagedFile("march.csv", [FIRST, SECOND])]), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 1],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 1 },
+      ],
       details: { categoryId: 12 },
     });
 
@@ -817,91 +755,172 @@ describe("reviewReducer when a file cannot be read again", () => {
   });
 });
 
-describe("canImportFile", () => {
-  const GO = { isReading: false, waitFor: null };
-  const first = (state: ReviewState) => {
-    const file = state.files[0];
-    if (file === undefined) throw new Error("no file");
-    return file;
-  };
-
-  it("allows a file with no problem that nothing waits for", () => {
-    expect(canImportFile(first(start([stagedFile("march.csv", [stagedRow()])])), GO)).toBe(true);
-  });
-
-  it("refuses a file whose last reading failed, even when its rows have no problem", () => {
-    const failed = reviewReducer(start([stagedFile("march.csv", [stagedRow()])]), {
-      type: "rereadFailed",
-      file: 0,
-      message: "Could not read the file",
-    });
-
-    expect(canImportFile(first(failed), GO)).toBe(false);
-  });
-
-  it("allows the file again once it is read again", () => {
-    const failed = reviewReducer(start([stagedFile("march.csv", [stagedRow()])]), {
-      type: "rereadFailed",
-      file: 0,
-      message: "Could not read the file",
-    });
-    const read = reviewReducer(failed, {
-      type: "replaceFile",
-      file: 0,
-      staged: stagedFile("march.csv", [stagedRow()]),
-    });
-
-    expect(canImportFile(first(read), GO)).toBe(true);
-  });
-
-  it("refuses a file with a problem, an earlier file to settle, or a reading in progress", () => {
-    const withProblem = first(start());
-    const ok = first(start([stagedFile("march.csv", [stagedRow()])]));
-
-    expect(canImportFile(withProblem, GO)).toBe(false);
-    expect(canImportFile(ok, { isReading: false, waitFor: "feb.csv" })).toBe(false);
-    expect(canImportFile(ok, { isReading: true, waitFor: null })).toBe(false);
-  });
-
-  it("refuses a file that is already being imported", () => {
-    const importing = reviewReducer(start([stagedFile("march.csv", [stagedRow()])]), {
-      type: "setPhase",
-      file: 0,
-      phase: "importing",
-    });
-
-    expect(canImportFile(first(importing), GO)).toBe(false);
-  });
-});
-
 describe("importBlockers", () => {
-  const GO = { isReading: false, waitFor: null };
+  const SETTLED = { unsettledCount: 0, isEntryChosenTwice: false };
   const fileOf = (state: ReviewState) => state.files[0]!;
   const ready = () => start([stagedFile("march.csv", [stagedRow()])]);
 
   it("gives no reason for a file that may be imported", () => {
-    const entered = { unsettledCount: 0, isEntryChosenTwice: false };
-
-    expect(importBlockers(fileOf(ready()), { ...GO, entered })).toEqual([]);
+    expect(importBlockers(fileOf(ready()), SETTLED)).toEqual([]);
   });
 
-  it("gives one reason per missing choice, the reading in progress first", () => {
+  it("gives one reason per missing choice", () => {
     const failed = reviewReducer(start(), { type: "rereadFailed", file: 0, message: "No" });
 
-    expect(
-      importBlockers(fileOf(failed), {
-        isReading: true,
-        waitFor: "feb.csv",
-        entered: { unsettledCount: 2, isEntryChosenTwice: true },
-      }),
-    ).toEqual(["reading", "rereadFailed", "rowsToFix", "enteredToChoose", "earlierFile"]);
+    expect(importBlockers(fileOf(failed), { unsettledCount: 2, isEntryChosenTwice: true })).toEqual(
+      ["rereadFailed", "rowsToFix", "enteredToChoose"],
+    );
   });
 
   it("says that an entry is chosen twice once every row has its choice", () => {
-    const entered = { unsettledCount: 0, isEntryChosenTwice: true };
+    expect(importBlockers(fileOf(ready()), { ...SETTLED, isEntryChosenTwice: true })).toEqual([
+      "entryChosenTwice",
+    ]);
+  });
 
-    expect(importBlockers(fileOf(ready()), { ...GO, entered })).toEqual(["entryChosenTwice"]);
-    expect(canImportFile(fileOf(ready()), { ...GO, entered })).toBe(false);
+  it("asks nothing for a file that is left out", () => {
+    const leftOut = reviewReducer(start(), { type: "setPhase", file: 0, phase: "cancelled" });
+
+    expect(importBlockers(fileOf(leftOut), SETTLED)).toEqual([]);
+  });
+});
+
+describe("reviewTotals", () => {
+  it("adds up what the files would record, without the duplicates and the rows to fix", () => {
+    const { files } = start(
+      [
+        stagedFile("march.csv", [
+          stagedRow(),
+          stagedRow({
+            line: 3,
+            draft: { date: "2026-03-28", label: "SALARY", amount: "1500,00", externalId: null },
+            details: { ...EXPENSE, type: "income" },
+          }),
+          stagedRow({ line: 4, isDuplicate: true }),
+          stagedRow({
+            line: 5,
+            draft: { date: "2026-03-30", label: "BROKEN", amount: "abc", externalId: null },
+          }),
+        ]),
+        stagedFile("april.csv", [SAVINGS_ROW], { firstDate: "2026-04-01" }),
+      ],
+      7,
+    );
+
+    expect(reviewTotals(files)).toEqual({
+      count: 3,
+      incoming: 150_000,
+      outgoing: -11_250,
+      duplicates: 1,
+      firstDate: "2026-03-02",
+      lastDate: "2026-03-28",
+    });
+  });
+
+  it("has no dates without a movement to import", () => {
+    expect(reviewTotals([])).toMatchObject({ count: 0, firstDate: null, lastDate: null });
+  });
+});
+
+describe("uncoveredSpans", () => {
+  const fileOn = (name: string, dates: string[], balances = NO_BALANCES) =>
+    stagedFile(
+      name,
+      dates.map((date, index) =>
+        stagedRow({ line: index + 2, draft: { ...stagedRow().draft, date } }),
+      ),
+      { firstDate: dates[0] ?? null, balances },
+    );
+
+  it("tells the period that no file covers", () => {
+    const { files } = start([
+      fileOn("january.pdf", ["2026-01-05", "2026-01-31"]),
+      fileOn("summer.csv", ["2026-06-02", "2026-07-30"]),
+    ]);
+
+    expect(uncoveredSpans(files)).toEqual([{ after: "2026-01-31", before: "2026-06-02" }]);
+  });
+
+  it("says nothing between monthly statements, nor when a longer file covers the silence", () => {
+    const { files } = start([
+      fileOn("january.pdf", ["2026-01-05"]),
+      fileOn("february.pdf", ["2026-02-10"]),
+      fileOn("year.csv", ["2026-01-02", "2026-12-20"]),
+      fileOn("december.pdf", ["2026-12-05"]),
+    ]);
+
+    expect(uncoveredSpans(files)).toEqual([]);
+  });
+
+  it("goes by the balances of a statement whose movements stop early", () => {
+    const balances = {
+      opening: { date: "2026-01-01", amount: 0 },
+      closing: { date: "2026-03-31", amount: 0 },
+    };
+    const { files } = start([
+      fileOn("quarter.pdf", ["2026-01-05"], balances),
+      fileOn("april.pdf", ["2026-04-20"]),
+    ]);
+
+    expect(uncoveredSpans(files)).toEqual([]);
+  });
+});
+
+describe("a movement that two files hold", () => {
+  const twoExports = () =>
+    start([
+      stagedFile("march.csv", [stagedRow(), stagedRow({ line: 3 })]),
+      stagedFile("march.xls", [stagedRow()]),
+    ]);
+  const duplicatesOf = (state: ReviewState) =>
+    state.files.map((file) => file.rows.map((row) => row.isDuplicate));
+
+  it("is a duplicate in the second file, and twins of one file are not", () => {
+    expect(duplicatesOf(twoExports())).toEqual([[false, false], [true]]);
+  });
+
+  it("is imported from the second file once the first is left out", () => {
+    const leftOut = reviewReducer(twoExports(), { type: "setPhase", file: 0, phase: "cancelled" });
+
+    expect(duplicatesOf(leftOut)).toEqual([[false, false], [false]]);
+    expect(
+      duplicatesOf(reviewReducer(leftOut, { type: "setPhase", file: 0, phase: "reviewing" })),
+    ).toEqual([[false, false], [true]]);
+  });
+
+  it("is a duplicate when one file gives a bank identifier and the other none", () => {
+    const identified = stagedRow({
+      draft: { ...stagedRow().draft, externalId: "BANK-1" },
+    });
+
+    const { files } = start([
+      stagedFile("march.ofx", [identified], { format: "ofx" }),
+      stagedFile("march.csv", [stagedRow()]),
+    ]);
+
+    expect(reviewTotals(files)).toMatchObject({ count: 1, duplicates: 1 });
+  });
+
+  it("is no longer one once the row of the first file is corrected", () => {
+    const edited = reviewReducer(
+      start([stagedFile("a.csv", [stagedRow()]), stagedFile("b.csv", [stagedRow()])]),
+      {
+        type: "edit",
+        file: 0,
+        row: 0,
+        field: "date",
+        value: "2026-03-04",
+      },
+    );
+
+    expect(duplicatesOf(edited)).toEqual([[false], [false]]);
+  });
+
+  it("stays a duplicate when the account already holds it", () => {
+    const state = start([stagedFile("march.csv", [stagedRow({ isDuplicate: true })])]);
+    const back = reviewReducer(state, { type: "setPhase", file: 0, phase: "reviewing" });
+
+    expect(duplicatesOf(back)).toEqual([[true]]);
   });
 });
 
@@ -1052,8 +1071,10 @@ describe("reviewReducer once the file was read again and the user changes it", (
   it("drops the announcement when several rows are changed at once", () => {
     const next = reviewReducer(reread(), {
       type: "setDetailsMany",
-      file: 0,
-      rows: [0, 1],
+      rows: [
+        { file: 0, row: 0 },
+        { file: 0, row: 1 },
+      ],
       details: { categoryId: 12 },
     });
 

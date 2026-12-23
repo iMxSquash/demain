@@ -33,6 +33,8 @@ data/
 *.ofx
 *.qfx
 !tests/fixtures/**
+# Real statements used to check the import by hand, whatever their format:
+/bank-statements/
 
 # Logs
 *.log

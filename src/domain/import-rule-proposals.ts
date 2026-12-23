@@ -7,8 +7,6 @@ import { findMatchingRule, readRuleLabel, type CategorizationRule } from "./cate
 import type { EnteredTransactionKind } from "./transaction";
 
 export interface RuleProposal {
-  /** Stable identity of the pair, sent back by the browser to select it. */
-  key: string;
   /** The label as rules read it: the value of the `equals` rule to create. */
   label: string;
   categoryId: number;
@@ -52,7 +50,6 @@ export function proposeRules(input: {
     });
     if (covering?.categoryId === row.categoryId) continue;
     proposals.set(key, {
-      key,
       label,
       categoryId: row.categoryId,
       shadowedBy: covering,

@@ -2,24 +2,27 @@
 
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 
-import { amountTextForType, readImportDraft } from "../../domain/import-draft";
+import { readBankBalance, statementGap } from "../../domain/bank-balance";
+import { amountTextForType, readImportDraft, type DraftReading } from "../../domain/import-draft";
 import { ImportParseError } from "../../domain/import-row";
 import { firstMovementDate } from "../../domain/import-savings";
-import type { TypedStagedRow } from "../../domain/import-staging";
+import { withKnownLabels, type TypedStagedRow } from "../../domain/import-staging";
 import { messageRef } from "../../domain/message";
 import { formatAmount } from "../../domain/money";
 import { formatCalendarDate, todayIn } from "../../i18n/dates";
 import { AccountValidationError } from "../../domain/account";
 import { AccountNotFoundError, getAccount } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
-import { getBatchEndDate } from "../../ledger/import-checks";
-import { findDuplicateRows, type ImportFormat } from "../../ledger/imports";
+import { listApplicableRules } from "../../ledger/categorization-rules";
+import { getBatchEndDate, rememberLabels } from "../../ledger/import-checks";
+import { listSavingsLabels } from "../../ledger/import-history";
+import { findDuplicateRows } from "../../ledger/imports";
 import { commitDrafts } from "../../ledger/staged-import";
 import { getTypeVocabulary } from "../../ledger/type-vocabulary";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
-import { flashError, flashSuccess } from "../feedback/flash";
+import { flashError } from "../feedback/flash";
 import { getTranslator } from "../translator";
 import {
   commitRequestSchema,
@@ -28,8 +31,6 @@ import {
 } from "./commit-request";
 import { describeImportIssue } from "./describe-issues";
 import {
-  decodeImportFile,
-  detectImportFormat,
   failedStagedFile,
   readColumnChoices,
   readMappingFields,
@@ -37,6 +38,7 @@ import {
   type CommitStagedState,
   type StagedFile,
 } from "./import-form-data";
+import { readImportFile } from "./read-file";
 import { stageStatement } from "./stage-statement";
 
 const WARNING_COUNT = 20;
@@ -65,13 +67,17 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
   }
 
   try {
-    const { currency, categories, vocabulary } = withDatabase((db) => ({
+    const { currency, categories, vocabulary, known } = withDatabase((db) => ({
       currency: getAccount(db, accountId).currency,
       categories: listCategories(db),
       vocabulary: getTypeVocabulary(db),
+      known: {
+        savingsAccounts: listSavingsLabels(db, accountId),
+        rules: listApplicableRules(db),
+        accountId,
+      },
     }));
-    const text = decodeImportFile(await file.arrayBuffer());
-    const format: ImportFormat = detectImportFormat(text);
+    const { format, text, balances } = await readImportFile(await file.arrayBuffer());
 
     const statement = stageStatement(text, format, {
       fileName,
@@ -89,7 +95,13 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
       return failed(t("staged.yearMissing"));
     }
 
-    const isDuplicate = duplicateFlags(accountId, statement.rows, currency);
+    const rows = withKnownLabels(statement.rows, known);
+    const readings = readRows(rows, currency);
+    const isDuplicate = duplicateFlags(accountId, rows, readings);
+    const bankBalances = {
+      opening: readBankBalance(balances?.opening ?? null, currency),
+      closing: readBankBalance(balances?.closing ?? null, currency) ?? statement.balance,
+    };
     return {
       fileName,
       status: "ready",
@@ -97,21 +109,23 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
       format: statement.format,
       mapping: statement.mapping,
       currency,
-      firstDate: firstMovementDate(statement.rows.map((row) => row.draft.date)),
+      firstDate: firstMovementDate(rows.map((row) => row.draft.date)),
       needsMapping: false,
       columns: statement.columns,
-      rows: statement.rows.map((row, index) => ({
-        ...row,
-        isDuplicate: isDuplicate[index] ?? false,
-      })),
+      rows: rows.map((row, index) => ({ ...row, isDuplicate: isDuplicate[index] ?? false })),
+      balances: bankBalances,
+      statementGap: readings.every((reading) => reading.ok)
+        ? statementGap(
+            bankBalances,
+            readings.map((reading) => reading.row.amount),
+          )
+        : null,
     };
   } catch (error) {
     if (error instanceof ImportParseError) {
+      const message = translate(error.ref);
       return failed(
-        t("problemAtLine", {
-          line: error.line ?? 0,
-          message: translate(error.ref),
-        }),
+        error.line === null ? message : t("problemAtLine", { line: error.line, message }),
       );
     }
     if (error instanceof AccountNotFoundError) {
@@ -123,24 +137,41 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
   }
 }
 
-// A row the file gives unreadably cannot be compared yet: it is not flagged.
-function duplicateFlags(
-  accountId: number,
-  staged: readonly TypedStagedRow[],
-  currency: string,
-): boolean[] {
-  // Compared on the amount the review shows and the import records.
-  const readings = staged.map(({ draft, details }) =>
+// Read on the amount the review shows and the import records.
+function readRows(staged: readonly TypedStagedRow[], currency: string): DraftReading[] {
+  return staged.map(({ draft, details }) =>
     readImportDraft(
       { ...draft, amount: amountTextForType(draft.amount, details.type, currency) },
       currency,
     ),
   );
-  const rows = readings.flatMap((reading) => (reading.ok ? [reading.row] : []));
+}
+
+// A row the file gives unreadably cannot be compared yet: it is not flagged.
+function duplicateFlags(
+  accountId: number,
+  staged: readonly TypedStagedRow[],
+  readings: readonly DraftReading[],
+): boolean[] {
+  const rows = readings.flatMap((reading, index) =>
+    reading.ok ? [{ ...reading.row, details: staged[index]?.details }] : [],
+  );
   const flags = withDatabase((db) => findDuplicateRows(db, { accountId, rows }));
 
   let next = 0;
   return readings.map((reading) => (reading.ok ? (flags[next++] ?? false) : false));
+}
+
+// The file is already recorded: a failure here is told, and does not undo it.
+function rememberBatchLabels(batchId: number | null, labels: readonly string[]): boolean {
+  if (batchId === null || labels.length === 0) return true;
+  try {
+    withDatabase((db) => rememberLabels(db, batchId, labels));
+    return true;
+  } catch (error) {
+    console.error("Remembering the labels of an import failed", error);
+    return false;
+  }
 }
 
 /**
@@ -166,12 +197,13 @@ export async function commitStagedFileAction(
     issues: [],
     batchId: null,
     endDate: null,
+    importedCount: 0,
     replacedCount: 0,
   });
 
   const parsed = commitRequestSchema.safeParse(request);
   if (!parsed.success) return fail(translate(messageRef("importFailed")));
-  const { savingsAccountId, overflowChoices, ...file } = parsed.data;
+  const { savingsAccountId, overflowChoices, rememberedLabels, ...file } = parsed.data;
 
   try {
     const now = new Date();
@@ -202,6 +234,7 @@ export async function commitStagedFileAction(
         issues: [],
         batchId: null,
         endDate: null,
+        importedCount: 0,
         replacedCount: 0,
       };
     }
@@ -222,16 +255,13 @@ export async function commitStagedFileAction(
         issues: outcome.issues.map((issue) => describeImportIssue(issue, say)),
         batchId: null,
         endDate: null,
+        importedCount: 0,
         replacedCount: 0,
       };
     }
 
+    const isRemembered = rememberBatchLabels(outcome.batchId, rememberedLabels);
     refreshData();
-    await flashSuccess("importDone", {
-      imported: outcome.newCount,
-      matched: outcome.matchedCount,
-      duplicates: outcome.duplicateCount,
-    });
     const warnings = outcome.ceilingWarnings.slice(0, WARNING_COUNT).map((warning) =>
       t("ceilingWarning", {
         label: warning.label,
@@ -240,6 +270,7 @@ export async function commitStagedFileAction(
       }),
     );
     if (outcome.accountArchived) warnings.push(t("archivedWarning"));
+    if (!isRemembered) warnings.push(t("labelsNotRemembered"));
     return {
       status: "done",
       message:
@@ -255,6 +286,7 @@ export async function commitStagedFileAction(
       issues: [],
       batchId: outcome.batchId,
       endDate,
+      importedCount: outcome.newCount,
       replacedCount: outcome.replacedCount,
     };
   } catch (error) {

@@ -64,7 +64,7 @@ const categorizationRule = z.strictObject({
 const importBatch = z.strictObject({
   id,
   accountId: id,
-  format: z.enum(["csv", "ofx"]),
+  format: z.enum(["csv", "ofx", "xls", "pdf"]),
   importedAt: z.iso.datetime().describe("ISO 8601 instant, UTC."),
   fileName: z.string(),
   mapping: z.string().nullable().describe("CSV only: the column mapping, as a JSON text."),

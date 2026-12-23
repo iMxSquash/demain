@@ -2,7 +2,13 @@
 
 import { File as FileIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import { useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef } from "react";
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentPropsWithoutRef,
+  type DragEvent,
+} from "react";
 
 import { buttonClass } from "./button-class";
 import { Icon } from "./icon";
@@ -19,13 +25,24 @@ const BUTTON_CLASS =
 type FileInputProps = Omit<ComponentPropsWithoutRef<"input">, "type" | "className" | "children"> & {
   /** The same `id` as the field: FormField's label points at the input. */
   id: string;
+  /** Also takes the files dropped on it, in a dashed box: for a field that takes several. */
+  isDropZone?: boolean;
 };
 
-export function FileInput({ onChange, "aria-describedby": describedBy, ...rest }: FileInputProps) {
+const DROP_ZONE_CLASS =
+  "rounded-control border border-dashed border-border-control p-4 data-dragging:border-text data-dragging:bg-control-hover";
+
+export function FileInput({
+  onChange,
+  isDropZone = false,
+  "aria-describedby": describedBy,
+  ...rest
+}: FileInputProps) {
   const t = useTranslations("common");
   const nameId = `${rest.id}-name`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   // A form reset (the action of a form resets it) clears the files without a change event.
   useFormReset(inputRef, () => setSummary(null));
@@ -42,8 +59,32 @@ export function FileInput({ onChange, "aria-describedby": describedBy, ...rest }
     onChange?.(event);
   }
 
+  function handleDrop(event: DragEvent) {
+    event.preventDefault();
+    setIsDragging(false);
+    const input = inputRef.current;
+    if (input === null || event.dataTransfer.files.length === 0) return;
+    input.files = event.dataTransfer.files;
+    // Setting the files says nothing: the caller hears of them as if they were picked.
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const dropProps = isDropZone
+    ? {
+        "data-dragging": isDragging ? "" : undefined,
+        onDragOver: (event: DragEvent) => {
+          event.preventDefault();
+          setIsDragging(true);
+        },
+        onDragLeave: () => setIsDragging(false),
+        onDrop: handleDrop,
+      }
+    : {};
+
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-3">
+    <div
+      {...dropProps}
+      className={`flex min-w-0 flex-wrap items-center gap-3 ${isDropZone ? DROP_ZONE_CLASS : ""}`}
+    >
       <input
         {...rest}
         ref={inputRef}
@@ -54,13 +95,13 @@ export function FileInput({ onChange, "aria-describedby": describedBy, ...rest }
       />
       <label htmlFor={rest.id} className={BUTTON_CLASS}>
         <Icon icon={FileIcon} />
-        {t("chooseFile")}
+        {t(rest.multiple ? "chooseFiles" : "chooseFile")}
       </label>
       <span
         id={nameId}
         className={`max-w-full min-w-0 truncate text-caption ${summary === null ? "text-text-muted" : "text-text"}`}
       >
-        {summary ?? t("noFileChosen")}
+        {summary ?? t(isDropZone ? "dropFiles" : "noFileChosen")}
       </span>
     </div>
   );

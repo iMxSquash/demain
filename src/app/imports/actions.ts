@@ -9,13 +9,8 @@ import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { flashError } from "../feedback/flash";
 import { getTranslator } from "../translator";
-import {
-  decodeImportFile,
-  detectImportFormat,
-  MAX_IMPORT_FILE_BYTES,
-  readMappingFields,
-  type ImportFormState,
-} from "./import-form-data";
+import { MAX_IMPORT_FILE_BYTES, readMappingFields, type ImportFormState } from "./import-form-data";
+import { readImportFile } from "./read-file";
 import { readCsv } from "./read-statement";
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
@@ -50,9 +45,9 @@ export async function readMappingAction(formData: FormData): Promise<ImportFormS
 
   try {
     const account = withDatabase((db) => getAccount(db, accountId));
-    const text = decodeImportFile(await file.arrayBuffer());
+    const { format, text } = await readImportFile(await file.arrayBuffer());
     // An OFX statement has no columns to map: the review reads it.
-    if (detectImportFormat(text) === "ofx") {
+    if (format === "ofx") {
       return fail(translate(messageRef("importFailed")));
     }
     // A mapping sent back read no row: it is shown again as typed, with the rows its separator gives.

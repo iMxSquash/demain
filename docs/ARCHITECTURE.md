@@ -40,7 +40,7 @@ The application is split into modules with explicit responsibilities. The projec
 | --- | --- | --- |
 | **auth** | Single-user account, first-run setup token, password hashing, sessions, optional TOTP with backup codes, offline password recovery, login rate limiting. | storage |
 | **ledger** | Accounts (with deposit ceilings), transactions, transfers, categories, balance assertions, monthly synthesis, real chart data. | storage, currency |
-| **import** | CSV and OFX parsing, column mappings, deduplication, categorization rules, the to-categorize queue. Later hosts the aggregator adapter interface (M4). | ledger, planning (for matching) |
+| **import** | CSV, OFX, PDF and XLS reading, column mappings, deduplication, categorization rules, the to-categorize queue. Later hosts the aggregator adapter interface (M4). | ledger, planning (for matching) |
 | **planning** | Planned items and their versions (`src/domain/recurrence.ts`, `src/domain/occurrences.ts`, `src/domain/planned-item.ts` and `src/ledger/planned-items.ts`, no `planning/` folder, as for the other modules), occurrence generation, overrides, business-day rules, rolling-average amounts, provisions, planned vs actual matching, calendar data. | ledger, currency |
 | **scenarios** | Constant-pace simulation, estimated variable spending, scenarios, modifications, the cash flow transformation engine, indicators, comparison, validation into planned items (`src/domain/variable-estimate.ts`, `src/domain/simulation.ts`, `src/domain/simulation-indicators.ts`, `src/domain/simulation-comparison.ts`, `src/domain/modification.ts`, `src/domain/modification-parameters.ts`, `src/domain/modification-label.ts`, `src/domain/horizon.ts`, `src/domain/loan.ts`, `src/domain/scenario-validation.ts`, `src/ledger/scenarios.ts`, `src/ledger/simulation.ts` and `src/ledger/simulation-settings.ts`, no `scenarios/` folder, as for the other modules). `src/ledger/simulation.ts` is the one entry point of the simulation pages: it reads the engine inputs through the readers of the real chart and evaluates a comparison. | planning, currency |
 | **currency** | Minor unit arithmetic, parsing and formatting of amounts, exchange rates, conversion to the reference currency, optional ECB fetcher. | storage |
@@ -189,7 +189,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Context.** Under PSD2, access to bank account data APIs is reserved to licensed providers; an individual cannot call these APIs directly for their own account. Demain must work with any bank.
 
-**Decision.** V1 imports files only (CSV and OFX), fully local. Bank sync arrives in M4 through an aggregator behind an adapter interface, optional and disabled by default. The app must work fully without it.
+**Decision.** V1 imports files only (CSV, OFX, PDF and XLS statements, ADR-027), fully local. Bank sync arrives in M4 through an aggregator behind an adapter interface, optional and disabled by default. The app must work fully without it.
 
 **Alternatives rejected.**
 
@@ -208,7 +208,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 - *Learned models or external categorization services.* Opaque results, and external services would send data off the server.
 
-**Consequences.** Categorization is predictable and explainable ("this rule matched"). It needs some setup at first, which the suggestions of the import reduce.
+**Consequences.** Categorization is predictable and explainable ("this rule matched"). It needs some setup at first, which remembering the choices made at import reduces.
 
 ### ADR-011: Estimation only inside simulations
 
@@ -284,11 +284,11 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Context.** The sheet migration (retired by ADR-018) refused an account that already has transactions and recorded everything in one transaction. The import of bank files serves another need: files arrive month after month, several at once, on accounts that are already fed, and some rows are savings that must be split along an overflow chain.
 
-**Decision.** An import records one batch per file, in one transaction. The rows are deduplicated against the account that receives them, and a non-empty account is not refused. When several files are sent, they are processed in date order. A savings row is split along the overflow chain from the current balances, a deposit leaving the account and a withdrawal entering it, each part being a linked pair of transfers; the duplicate keys sit on the leg of the receiving account (the first one when the row is split). What fits nowhere, a loop in the chain or a row the ledger refuses blocks the file, and nothing of it is written.
+**Decision.** An import records one batch per file, in one transaction. The rows are deduplicated against the account that receives them, and a non-empty account is not refused. When several files are sent, one button records them in date order, and the first refused file stops the others. A savings row is split along the overflow chain from the current balances, a deposit leaving the account and a withdrawal entering it, each part being a linked pair of transfers; the duplicate keys sit on the leg of the receiving account (the first one when the row is split). What fits nowhere, a loop in the chain or a row the ledger refuses blocks the file, and nothing of it is written.
 
 **Alternatives rejected.**
 
-- *Interleaving the movements of overlapping files by day.* It would need all the files in one plan and one transaction, which contradicts one batch per file. Files are ordered by first date (ties keep the order chosen) and processed whole, and the review warns when their dates overlap.
+- *Interleaving the movements of overlapping files by day.* It would need all the files in one plan and one transaction, which contradicts one batch per file. Files are ordered by first date (ties keep the order chosen) and processed whole.
 - *All files in a single transaction.* One wrong file would block every other one, and the files are independent once they are deduplicated.
 - *Refusing a non-empty account in the import.* It would make the monthly import impossible, which is its main use.
 - *Migrating file by file with the one-time migration.* It set the opening balances and the assertions on the whole history, and a resumed run would have recorded the history twice. The deduplication of the import removes that risk.
@@ -321,7 +321,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 - *Keeping `/migration` as a wizard step.* It would keep a second reader policy, a second set of messages and a one-time guard that the import does not need, for a flow that runs once.
 - *Keeping the all-or-nothing transaction for the history.* One wrong file would block the others, and ADR-016 already records one batch per file, with an undo (ADR-017).
 
-**Consequences.** No data is deleted and no database migration is needed: the transactions, assertions, rules and categories created earlier by the migration are ordinary rows. Only the screen, its messages (`migration.*`, `home.migration`, `feedback.migrationDone`, `feedback.migrationFailed`) and its domain code are gone; the Summary issue messages now live in the `summaryBalances` namespace. Creating the rules from the (label, category) pairs of the sheet is no longer automatic: rules come from the suggestions of the import and from the rules screen.
+**Consequences.** No data is deleted and no database migration is needed: the transactions, assertions, rules and categories created earlier by the migration are ordinary rows. Only the screen, its messages (`migration.*`, `home.migration`, `feedback.migrationDone`, `feedback.migrationFailed`) and its domain code are gone; the Summary issue messages now live in the `summaryBalances` namespace. Creating the rules from the (label, category) pairs of the sheet is no longer automatic: rules come from the choices remembered at import and from the rules screen.
 
 ### ADR-019: The type vocabulary has three levels; the fixed one wins over the history
 
@@ -453,6 +453,21 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Consequences.** Add forms need JavaScript to open (including the account step of `/transactions/new` when no active account exists), because `AddDialog` and `AccountFirst` depend on client state and `showModal()`. Editing pages do not change and still post without JavaScript (`useSavedAction` is a no-op outside `AddDialog`), and `/transactions/new` with an active account still works as a standalone page without JavaScript. Adding a new add form on a list page needs no new route or client fetch: pass the server-rendered form to `AddDialog` and wrap its action in `useSavedAction` when it returns `null` on success. Forms opened inside `AddDialog` across multiple pages (such as `AccountForm`) generate their field ids with `useId` so ids stay unique when another page in the document holds fields of the same name (ADR-023).
 
+### ADR-027: PDF statements read with pdfjs-dist, XLS with an in-house reader
+
+**Context.** Some banks export statements only as PDF or as Excel 97-2003 workbooks (`.xls`). The file is read on the server and nothing may leave it.
+
+**Decision.** `pdfjs-dist` is added (approved by the owner, exact version `6.5.438`) to extract the texts of a PDF with their positions; `src/domain/import-pdf.ts` finds the table in them. It is loaded on demand and from `node_modules` (`serverExternalPackages` in `next.config.ts`), since it finds its worker by a path of its own that a bundle would break. Only the text of the pages is read: no page is drawn. `.xls` is read by our own reader (`src/domain/import-xls.ts`), which reads cell values only. Both produce the CSV text of the table, so one movement reader serves every format.
+
+**Alternatives rejected.**
+
+- *A full spreadsheet library.* A large dependency and a wide attack surface to read the cells of one sheet of one legacy format.
+- *A system binary such as `pdftotext`.* One more thing to install in the image, and a process to run on untrusted input.
+- *An online converter.* It breaks the rule that nothing leaves the server.
+- *OCR for scanned statements.* Heavy and error-prone on amounts; a scan is refused and the bank website gives a text PDF.
+
+**Consequences.** One runtime dependency, kept at an exact version, with an optional native package (`@napi-rs/canvas`) declared by it. A layout that the table finder does not know is refused rather than guessed, and the statement balances show a movement that was misread. The XLS reader supports only what a bank export holds; `.xlsx` is refused. The PDF is read in the server process, with no limit on time or memory besides its size and its pages: a hostile file could hold the server, which is accepted because only the owner can upload one.
+
 ## Tooling
 
 Default choices for the implementation. They can be revisited when a milestone starts; none is exotic.
@@ -521,7 +536,7 @@ Demain stores financial data, so the baseline applies from M1, not later.
 | **Sessions** | Session cookie `HttpOnly`, `Secure`, `SameSite=Lax`, with the `__Host-` prefix in production. No authentication token in `localStorage`. Server-side sessions: only a hash of the token is stored, 30 days at most and 7 days without use (the last use is recorded at most once a minute), and a session that passed the password step but not the TOTP step grants nothing and lapses after 5 minutes. A proxy denies every page without a complete session, and each page and Server Action checks it again because a Server Function is a plain POST that a matcher change could leave uncovered. |
 | **Brute force** | Rate limiting on login (and on TOTP verification): 5 failures per client address in 15 minutes, counted in memory (sufficient for a single instance, reset by a restart). The address is the last entry of `X-Forwarded-For`, the one written by the reverse proxy whether it overwrites or appends, which is only reliable because the app port is never published. One budget per address, so a stranger cannot lock the owner out. |
 | **CSRF** | `SameSite` cookies plus anti-CSRF protection on every state-changing request. |
-| **Input validation** | Every external input (forms, query parameters, uploaded CSV and OFX files, future aggregator payloads) is validated server-side with a schema validator (Zod). Upload size is limited to 20 MB and file content is parsed, never executed. The CSV and OFX readers are hand-written, with no XML parser: nothing in a file can declare an entity, load another file or reach the network. |
+| **Input validation** | Every external input (forms, query parameters, uploaded statement files, future aggregator payloads) is validated server-side with a schema validator (Zod) where it has a schema. Upload size is limited to 20 MB per file and file content is parsed, never executed. A PDF of more than 100 pages is refused, and only its text is read, with `pdfjs-dist`; an XLS reader stops at 256 columns and 10 million characters, and refuses a sector chain that loops or a record past the end of the file. The CSV, OFX and XLS readers are hand-written, with no XML parser: nothing in a file can declare an entity, load another file or reach the network. |
 | **Injection** | Parameterized queries only, through the ORM. No string-built SQL. |
 | **XSS** | Output escaping by default. Imported labels are untrusted text and are never rendered as HTML. |
 | **Headers** | `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` (no referrer leaves for another site; `no-referrer` would make a form posted without JavaScript send `Origin: null`, which the server actions check refuses, #324), `Permissions-Policy`. The last four are static (`next.config.ts`). The policy is built per request by the proxy with a nonce: scripts and styles run only from the app itself or with that nonce, nothing else is loaded from another origin, the app cannot be framed and forms post to the app only. Every page is rendered on demand (it reads the session), which the nonce requires. |
@@ -546,7 +561,7 @@ Target: WCAG 2.2 level AA.
 | Level | Scope | Why |
 | --- | --- | --- |
 | **Unit (most tests)** | Occurrence generation (month ends, leap years, business-day rules, versions, overrides), rolling average (window, restart, exclusions, rounding), provisions, deposit ceilings and overflow chains (splits, cycles, currencies, corrupted data), projection, scenario transformations and indicators, minor unit arithmetic, rounding and text parsing of amounts, currency conversion, monthly synthesis (including the [worked example](DOMAIN.md#worked-example-from-the-sheet)). | The projection and recurrence engine is the risky core; errors there silently produce wrong futures. |
-| **Integration** | CSV and OFX import, deduplication, categorization rules, planned vs actual matching (unique, ambiguous, none, provisions), the sheet history read by the import with the overflow rule, encrypted snapshot and JSON export, migrations on a real SQLite file. | These cross module and storage boundaries. |
+| **Integration** | CSV, OFX, PDF and XLS import, deduplication, categorization rules, planned vs actual matching (unique, ambiguous, none, provisions), the sheet history read by the import with the overflow rule, encrypted snapshot and JSON export, migrations on a real SQLite file. | These cross module and storage boundaries. |
 | **End-to-end (Playwright and manual, few)** | Automated: the setup redirect of a fresh instance (`e2e/`). Manual: first-run setup and login, monthly import routine, creating a planned item and seeing it in the calendar, moving a single occurrence, comparing scenarios. | Critical user journeys from [PRODUCT.md](PRODUCT.md#user-journeys). |
 
 Rules:

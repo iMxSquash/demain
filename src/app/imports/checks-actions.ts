@@ -3,20 +3,23 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 
+import { AccountValidationError, isCalendarDate } from "../../domain/account";
 import { readBalanceSide } from "../../domain/amount-syntax";
+import { BalanceAssertionValidationError } from "../../domain/balance-assertion";
+import type { EndedStatement } from "../../domain/bank-balance";
 import { parseRealBalance, RealBalanceError } from "../../domain/batch-balance";
 import { messageRef, type FeedbackKey } from "../../domain/message";
 import { formatAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
 import {
+  alignOpeningBalance,
   batchBalanceGap,
   type BatchBalanceCheck,
+  canAlignOpeningBalance,
   getBatchBalanceCheck,
   ImportBatchWithoutMovementError,
-  hasCategorizedRow,
-  listRuleProposals,
+  OpeningBalanceLockedError,
   recordBatchBalanceAssertion,
-  saveRuleProposals,
 } from "../../ledger/import-checks";
 import { ImportBatchNotFoundError } from "../../ledger/import-batch-lookup";
 import {
@@ -30,16 +33,9 @@ import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { getTranslator } from "../translator";
-import type {
-  BalanceCheckState,
-  RuleProposalsSaveState,
-  RuleProposalsState,
-  UndoImportState,
-} from "./import-form-data";
+import type { BalanceCheckState, BankBalanceState, UndoImportState } from "./import-form-data";
 
 const MAX_BALANCE_TEXT_LENGTH = 100;
-const MAX_SELECTED_PROPOSALS = 1000;
-const MAX_PROPOSAL_KEY_LENGTH = 1000;
 
 /**
  * The three sentences `describeGap` tells, as a plain function: the translator of a namespace has a
@@ -51,9 +47,7 @@ type GapTranslator = (
 ) => string;
 
 /** The translators, the locale and the error builders every action of this file starts from. */
-async function loadActionContext(
-  namespace: "imports.staged.balanceCheck" | "imports.staged.ruleProposals" | "imports.staged.undo",
-) {
+async function loadActionContext(namespace: "imports.staged.balanceCheck" | "imports.staged.undo") {
   const [t, translate, locale] = await Promise.all([
     getTranslations(namespace),
     getTranslator(),
@@ -179,73 +173,96 @@ export async function recordBatchBalanceAssertionAction(
   }
 }
 
-const proposalSelectionSchema = z
-  .array(z.string().max(MAX_PROPOSAL_KEY_LENGTH))
-  .max(MAX_SELECTED_PROPOSALS);
+const bankBalanceSchema = z.strictObject({
+  date: z.string().refine(isCalendarDate),
+  amount: z.number().int(),
+});
 
-/** The rules the categorized rows of a recorded file suggest. Nothing is written. */
-export async function listRuleProposalsAction(batchId: number): Promise<RuleProposalsState> {
+const statementSchema = z.strictObject({
+  opening: bankBalanceSchema.nullable(),
+  closing: bankBalanceSchema,
+});
+
+/** Tells how the account stands beside the balance the bank wrote in the file. Nothing is written. */
+export async function checkBankBalanceAction(
+  batchId: number,
+  statement: EndedStatement,
+): Promise<BankBalanceState> {
   await requireSession();
-  const { fail } = await loadActionContext("imports.staged.ruleProposals");
+  const { t, locale, fail } = await loadActionContext("imports.staged.balanceCheck");
 
-  const parsed = batchIdSchema.safeParse(batchId);
-  if (!parsed.success) return fail("ruleProposalsFailed");
+  const id = batchIdSchema.safeParse(batchId);
+  const balances = statementSchema.safeParse(statement);
+  if (!id.success || !balances.success) return fail("balanceCheckFailed");
+  const { closing } = balances.data;
 
   try {
-    const { proposals, hasCategorizedRow: isAnyRowCategorized } = withDatabase((db) => ({
-      proposals: listRuleProposals(db, parsed.data),
-      hasCategorizedRow: hasCategorizedRow(db, parsed.data),
-    }));
+    const { check, gap, canAlign } = withDatabase((db) => {
+      const check = getBatchBalanceCheck(db, id.data, closing.date);
+      const gap = batchBalanceGap(check, closing.amount);
+      return { check, gap, canAlign: canAlignOpeningBalance(db, id.data, balances.data) };
+    });
     return {
-      status: "ready",
-      hasCategorizedRow: isAnyRowCategorized,
-      proposals: proposals.map(({ key, label, categoryName, shadowingCategoryName }) => ({
-        key,
-        label,
-        categoryName,
-        shadowingCategoryName,
-      })),
+      status: gap === 0 ? "match" : "gap",
+      message: describeGap(t, gap, gapValues(check, gap, locale)),
+      canAlign: gap !== 0 && canAlign,
     };
   } catch (error) {
-    if (error instanceof ImportBatchNotFoundError) return fail("importBatchGone");
+    if (isBatchGone(error)) return fail("importBatchGone");
     // Unexpected failures are logged with their detail, the user sees a generic message.
-    console.error("Rule proposals failed", error);
-    return fail("ruleProposalsFailed");
+    console.error("Bank balance check failed", error);
+    return fail("balanceCheckFailed");
   }
 }
 
 /**
- * Creates the rules the user selected among the proposals of a recorded file.
- * The server derives the proposals again: a key it does not propose creates
- * nothing.
+ * Keeps the balance the bank wrote in the file. "record" makes it a balance assertion; "align"
+ * also moves the opening balance of the account, so that it ends on that balance.
  */
-export async function saveRuleProposalsAction(
+export async function keepBankBalanceAction(
   batchId: number,
-  selectedKeys: string[],
-): Promise<RuleProposalsSaveState> {
+  statement: EndedStatement,
+  how: "record" | "align",
+): Promise<BalanceCheckState> {
   await requireSession();
-  const { t, fail, failText } = await loadActionContext("imports.staged.ruleProposals");
+  const { t, translate, locale, fail } = await loadActionContext("imports.staged.balanceCheck");
 
-  const parsed = z
-    .object({ batchId: batchIdSchema, selectedKeys: proposalSelectionSchema })
-    .safeParse({ batchId, selectedKeys });
-  if (!parsed.success) return fail("ruleProposalsNotSaved");
-  if (parsed.data.selectedKeys.length === 0) return failText(t("noneSelected"));
+  const id = batchIdSchema.safeParse(batchId);
+  const balances = statementSchema.safeParse(statement);
+  if (!id.success || !balances.success) return fail("balanceAssertionNotSaved");
+  const { date, amount } = balances.data.closing;
 
   try {
-    const { created } = withDatabase((db) =>
-      saveRuleProposals(db, parsed.data.batchId, parsed.data.selectedKeys),
-    );
-    if (created === 0) return failText(t("nothingCreated"));
+    const message = withDatabase((db) => {
+      const values = { date: formatCalendarDate(date, locale) };
+      if (how === "align") {
+        const account = alignOpeningBalance(db, id.data, balances.data);
+        return t("aligned", {
+          ...values,
+          openingDate: formatCalendarDate(account.openingDate, locale),
+          opening: formatAmount(account.openingBalance, account.currency, locale),
+        });
+      }
+      recordBatchBalanceAssertion(db, id.data, amount, date);
+      return t("balanceAssertionRecorded", values);
+    });
     refreshData();
-    return { status: "saved", message: t("saved", { count: created }) };
+    return { status: "recorded", message };
   } catch (error) {
-    if (error instanceof ImportBatchNotFoundError) {
-      return fail("importBatchGone");
+    if (
+      error instanceof BalanceAssertionValidationError ||
+      error instanceof AccountValidationError
+    ) {
+      return { status: "error", message: translate(error.ref) };
     }
+    if (error instanceof BalanceAssertionOnArchivedAccountError) {
+      return fail("balanceAssertionOnArchivedAccount");
+    }
+    if (error instanceof OpeningBalanceLockedError) return fail("openingBalanceLocked");
+    if (isBatchGone(error)) return fail("importBatchGone");
     // Unexpected failures are logged with their detail, the user sees a generic message.
-    console.error("Saving rule proposals failed", error);
-    return fail("ruleProposalsNotSaved");
+    console.error("Keeping the bank balance failed", error);
+    return fail("balanceAssertionNotSaved");
   }
 }
 

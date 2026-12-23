@@ -69,10 +69,15 @@ describe("proposeRules", () => {
     expect(propose([row({ label: "   " })])).toEqual([]);
   });
 
-  it("gives distinct keys to distinct pairs", () => {
-    const proposals = propose([row(), row({ categoryId: LEISURE }), row({ label: "Bakery" })]);
+  it("proposes each distinct pair once", () => {
+    const proposals = propose([
+      row(),
+      row(),
+      row({ categoryId: LEISURE }),
+      row({ label: "Bakery" }),
+    ]);
 
-    expect(new Set(proposals.map(({ key }) => key)).size).toBe(3);
+    expect(proposals).toHaveLength(3);
   });
 
   describe("shadowing", () => {

@@ -5,8 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { memo, useId, useState, type ActionDispatch, type ChangeEvent } from "react";
 
 import { TextWithAmounts } from "../../components/amount";
-import { Checkbox } from "../../components/checkbox";
-import { Pill } from "../../components/data-display";
 import { Icon } from "../../components/icon";
 import { isCalendarDate } from "../../domain/account";
 import {
@@ -73,11 +71,40 @@ interface RowEditorProps {
   currency: string;
   /** The split of a savings row, already written; null for any other row. */
   splitText: string | null;
-  isSelected: boolean;
-  /** Stable, so that choosing one row does not render the others again. */
-  onSelect: (rowIndex: number, isSelected: boolean) => void;
   lookups: RowLookups;
   dispatch: ReviewDispatch;
+}
+
+/** What the review says about a row: why its type is to check, and how a savings row is split. */
+export function RowNotes({
+  row,
+  currency,
+  splitText,
+}: Pick<RowEditorProps, "row" | "currency" | "splitText">) {
+  const t = useTranslations("imports.staged");
+
+  return (
+    <>
+      {row.needsConfirmation ? (
+        <p className="flex items-start gap-1.5 text-caption text-text-muted">
+          <span className="mt-px shrink-0 text-warning">
+            <Icon icon={Warning} size={16} />
+          </span>
+          <span className="min-w-0">
+            {t.rich("toConfirm", {
+              reasons: describeConfirmReasons(row.confirmReasons, t),
+              strong: (chunks) => <strong className="font-medium text-warning">{chunks}</strong>,
+            })}
+          </span>
+        </p>
+      ) : null}
+      {splitText === null ? null : (
+        <p className="text-caption text-text-muted">
+          <TextWithAmounts text={t("splitLabel", { parts: splitText })} currency={currency} />
+        </p>
+      )}
+    </>
+  );
 }
 
 // Memoized: typing in one cell re-renders that row only, not the hundreds of others.
@@ -87,8 +114,6 @@ export const RowEditor = memo(function RowEditor({
   rowIndex,
   currency,
   splitText,
-  isSelected,
-  onSelect,
   lookups,
   dispatch,
 }: RowEditorProps) {
@@ -161,19 +186,8 @@ export const RowEditor = memo(function RowEditor({
     : dateCell;
 
   return (
-    <div role="row" className={styles.row}>
-      <div role="cell" className={styles.select}>
-        <Checkbox
-          checked={isSelected}
-          aria-label={t("selectRow", { line: row.line })}
-          onChange={(event) => onSelect(rowIndex, event.currentTarget.checked)}
-        />
-      </div>
-      <div role="rowheader" className={styles.line}>
-        <span className={styles.stacked}>{t("row")} </span>
-        {row.line}
-      </div>
-      <div role="cell" className={styles.date} data-label={imports("columns.date")}>
+    <div role="group" aria-label={t("rowName", { line: row.line })} className={styles.row}>
+      <div className={styles.date} data-label={imports("columns.date")}>
         <DatePicker
           {...control("date", imports("columns.date"))}
           aria-label={dateLabel}
@@ -181,10 +195,10 @@ export const RowEditor = memo(function RowEditor({
           onChange={editDraft("date")}
         />
       </div>
-      <div role="cell" className={styles.label} data-label={imports("columns.label")}>
+      <div className={styles.label} data-label={imports("columns.label")}>
         <input type="text" {...textCell("label", imports("columns.label"))} />
       </div>
-      <div role="cell" className={styles.amount} data-label={imports("columns.amount")}>
+      <div className={styles.amount} data-label={imports("columns.amount")}>
         <input
           type="text"
           inputMode="decimal"
@@ -227,7 +241,7 @@ export const RowEditor = memo(function RowEditor({
           </fieldset>
         ) : null}
       </div>
-      <div role="cell" className={styles.type} data-label={t("columnType")}>
+      <div className={styles.type} data-label={t("columnType")}>
         <Select
           {...control("type", t("columnType"))}
           value={details.type}
@@ -245,19 +259,27 @@ export const RowEditor = memo(function RowEditor({
           ))}
         </Select>
       </div>
-      <div
-        role="cell"
-        className={styles.category}
-        data-label={isSavings ? undefined : t("columnCategory")}
-      >
-        {isSavings ? (
-          <span className={styles.notApplicable}>{t("notApplicable")}</span>
-        ) : (
+      {isSavings ? (
+        <div className={styles.target} data-label={t("columnSavingsAccount")}>
           <Select
-            aria-label={t("cellLabel", {
-              column: t("columnCategory"),
-              line: row.line,
-            })}
+            {...control("savingsAccountId", t("columnSavingsAccount"))}
+            value={details.savingsAccountId ?? ""}
+            onChange={(event) =>
+              setDetails({ savingsAccountId: parseOptionalId(event.currentTarget.value) })
+            }
+          >
+            <option value="">{sameAsFile}</option>
+            {lookups.savingsAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : (
+        <div className={styles.target} data-label={t("columnCategory")}>
+          <Select
+            aria-label={t("cellLabel", { column: t("columnCategory"), line: row.line })}
             value={details.categoryId ?? ""}
             onChange={(event) =>
               setDetails({ categoryId: parseOptionalId(event.currentTarget.value) })
@@ -270,9 +292,9 @@ export const RowEditor = memo(function RowEditor({
               </option>
             ))}
           </Select>
-        )}
-      </div>
-      <div role="cell" className={styles.mode} data-label={t("columnPaymentMode")}>
+        </div>
+      )}
+      <div className={styles.mode} data-label={t("columnPaymentMode")}>
         <Select
           aria-label={t("cellLabel", {
             column: t("columnPaymentMode"),
@@ -294,59 +316,14 @@ export const RowEditor = memo(function RowEditor({
         </Select>
       </div>
       <div
-        role="cell"
-        className={styles.savings}
-        data-label={isSavings ? t("columnSavingsAccount") : undefined}
+        className={`flex flex-col items-start gap-1.5 text-caption empty:hidden ${styles.state}`}
       >
-        {isSavings ? (
-          <Select
-            {...control("savingsAccountId", t("columnSavingsAccount"))}
-            value={details.savingsAccountId ?? ""}
-            onChange={(event) =>
-              setDetails({
-                savingsAccountId: parseOptionalId(event.currentTarget.value),
-              })
-            }
-          >
-            <option value="">{sameAsFile}</option>
-            {lookups.savingsAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
-        ) : (
-          <span className={styles.notApplicable}>{t("notApplicable")}</span>
-        )}
-      </div>
-      <div role="cell" className={`flex flex-col items-start gap-1.5 text-caption ${styles.state}`}>
-        {problemText === null ? (
-          <Pill tone={row.isDuplicate ? "muted" : "neutral"}>
-            {row.isDuplicate ? t("stateDuplicate") : t("stateNew")}
-          </Pill>
-        ) : (
+        {problemText === null ? null : (
           <p id={problemId} className={FIELD_ERROR_CLASS}>
             <FieldErrorContent message={problemText} />
           </p>
         )}
-        {row.needsConfirmation ? (
-          <p className="flex items-start gap-1.5 text-text-muted">
-            <span className="mt-px shrink-0 text-warning">
-              <Icon icon={Warning} size={16} />
-            </span>
-            <span className="min-w-0">
-              {t.rich("toConfirm", {
-                reasons: describeConfirmReasons(row.confirmReasons, t),
-                strong: (chunks) => <strong className="font-medium text-warning">{chunks}</strong>,
-              })}
-            </span>
-          </p>
-        ) : null}
-        {splitText === null ? null : (
-          <p className="text-text-muted">
-            <TextWithAmounts text={t("splitLabel", { parts: splitText })} currency={currency} />
-          </p>
-        )}
+        <RowNotes row={row} currency={currency} splitText={splitText} />
       </div>
     </div>
   );

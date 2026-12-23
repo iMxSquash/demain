@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- PDF statements and Excel 97-2003 workbooks (`.xls`) can be imported, beside CSV and OFX. A scanned PDF, a PDF without a table of movements and an `.xlsx` file are refused with a message. Several files can be dropped on the file field.
+- The review checks each statement against its opening and closing balances, warns when no file covers a period of more than 45 days, and counts a movement found in two files once.
+- Classify by merchant in the import review: one choice for every movement of a label, remembered for the next imports if you like. Known transfers to savings are recognized and your rules fill the categories when the files are read.
+- After an import, the account is compared with the balance written by the bank, and can start from it when the gap comes from the opening balance.
+- The last imports are listed on the import page, each with its undo.
+
 - Rules, currencies and monthly synthesis in the Brume look (#334), Brume B33, on `/rules`, `/currencies` and `/synthesis`: the page title, back link and section cards of the inner page template. Moving or deleting a rule, changing, removing or restoring a word of the vocabulary and deleting a rate are round buttons with a tooltip. The figures of the synthesis are uncoloured: the net, the savings and the cumulative figures show + or −, a balance only its minus. These figures and the recorded rates follow Hide amounts. A currency without a rate now shows as a warning notice above the table. The European Central Bank fetch stays off until you enable it.
 
 - Sign in, second factor and setup in the Brume look (#335), Brume B34, on `/login`, `/login/totp` and `/setup`: the 28 px logo over one card of 400 px at most, in the middle of the screen, with a full-width button. No change to the words, the fields or the way to sign in.
@@ -233,6 +239,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Processing order of several files in the import dialog: when more than one file is chosen, the dialog lists the files in the order they are processed (by the date of their first movement, ties keeping the order chosen), says in text when that is not the order chosen, and warns when the dates of a file overlap those of a file listed before it. Each file is processed whole, so on overlapping dates its savings rows are placed after all those of the earlier files, and the deposit ceiling is read in that order.
 
 ### Changed
+
+- The import review is one screen: a summary with one button that imports every file, the classification by merchant, then the files, closed until something is to check. The import button of each file, the bulk edit, the filter, the order of processing card, the ten-column table and the rules to create are gone. Rows are read as text and edited one at a time.
+- A bank operation text is shortened to the merchant or the other party, and the whole text is kept as the description. Movements imported before this change keep their longer label and are still recognized as duplicates; transfers to savings recorded with such a label are not.
 
 - The app moves to the Brume identity: every screen, in light and dark, follows DESIGN.md sections 22 to 29 (epic [#337](https://github.com/iMxSquash/demain/issues/337)). The entries of this section and of "Added" give the detail per screen.
 - On `/settings`, the appearance, the language and the default payment mode apply as soon as they are chosen: the buttons "Apply appearance", "Change language" and "Apply payment mode" are gone. A line under each choice says "Saved.", and a refused save puts the previous choice back with an error. These three choices now need JavaScript; the theme button of the top bar still works without it.

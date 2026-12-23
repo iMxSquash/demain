@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   decodeImportFile,
-  detectImportFormat,
+  defaultImportAccountId,
   mappingToFields,
   mappingToFormFields,
   readColumnChoices,
@@ -51,13 +51,6 @@ describe("decodeImportFile", () => {
     const bytes = Uint8Array.from([0x43, 0x61, 0x66, 0xe9]);
 
     expect(decodeImportFile(bytes.buffer)).toBe("Café");
-  });
-});
-
-describe("detectImportFormat", () => {
-  it("recognizes OFX by its content, not by the file name", () => {
-    expect(detectImportFormat("OFXHEADER:100\n<OFX>\n")).toBe("ofx");
-    expect(detectImportFormat("Date;Label;Amount")).toBe("csv");
   });
 });
 
@@ -115,6 +108,38 @@ describe("mappingToFormFields", () => {
     ],
   ])("is read back as the same mapping, %s", (_, mapping) => {
     expect(readMappingFields(formOf(mappingToFormFields(mapping)))).toEqual(mapping);
+  });
+});
+
+describe("defaultImportAccountId", () => {
+  const account = (id: number, kind: "checking" | "savings") => ({
+    id,
+    name: `Account ${id}`,
+    kind,
+    currency: "EUR",
+    archived: false,
+    overflowAccountId: null,
+  });
+
+  it("takes the account of the last import while it is still offered", () => {
+    const accounts = [account(1, "checking"), account(2, "checking")];
+
+    expect(defaultImportAccountId(accounts, 2)).toBe(2);
+    expect(defaultImportAccountId(accounts, 9)).toBeNull();
+  });
+
+  it("takes the only checking account, else the only account", () => {
+    expect(defaultImportAccountId([account(1, "savings"), account(2, "checking")], undefined)).toBe(
+      2,
+    );
+    expect(defaultImportAccountId([account(1, "savings")], undefined)).toBe(1);
+  });
+
+  it("leaves the choice to the user when several accounts are possible", () => {
+    expect(
+      defaultImportAccountId([account(1, "savings"), account(2, "savings")], undefined),
+    ).toBeNull();
+    expect(defaultImportAccountId([], undefined)).toBeNull();
   });
 });
 

@@ -41,7 +41,8 @@ export interface CsvMapping {
 
 const BYTE_ORDER_MARK = "﻿";
 // French bank exports use the semicolon, because the comma is their decimal mark.
-const DEFAULT_DELIMITER: CsvDelimiter = ";";
+/** What `formatCsv` writes, and the guess for a file that tells none. */
+export const DEFAULT_DELIMITER: CsvDelimiter = ";";
 
 /** The delimiter used by the first non-empty line, quoted cells left out. */
 export function detectDelimiter(text: string): CsvDelimiter {
@@ -125,6 +126,13 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
   return rows;
 }
 
+/** Rows of cells as CSV text that `parseCsv` reads back as they are. */
+export function formatCsv(rows: readonly (readonly string[])[]): string {
+  const quote = (cell: string): string =>
+    /[";\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
+  return rows.map((row) => row.map(quote).join(DEFAULT_DELIMITER)).join("\n");
+}
+
 const DATE_PATTERN = /^(\d{1,4})[/.-](\d{1,4})[/.-](\d{1,4})$/;
 
 function pad(value: string, length: number): string {
@@ -147,6 +155,15 @@ export function parseDate(text: string, format: CsvDateFormat): string | null {
       ? `${year}-${pad(month, 2)}-${pad(day, 2)}`
       : null;
   return date !== null && isCalendarDate(date) ? date : null;
+}
+
+/** For a date alone, whose format the other dates of the file cannot tell: day first. */
+export function parseDateOfAnyFormat(text: string): string | null {
+  for (const format of CSV_DATE_FORMATS) {
+    const date = parseDate(text, format);
+    if (date !== null) return date;
+  }
+  return null;
 }
 
 // A day and a month with nothing else: "13/01".

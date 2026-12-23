@@ -94,6 +94,12 @@ export function moveRule(db: AppDatabase, id: number, direction: "up" | "down"):
   });
 }
 
+/** Gives a rule another category and keeps its place in the order. */
+export function setRuleCategory(db: AppDatabase, id: number, categoryId: number): void {
+  getCategory(db, categoryId);
+  db.update(categorizationRules).set({ categoryId }).where(eq(categorizationRules.id, id)).run();
+}
+
 /** A rule carries no history, unlike a category: deleting it changes nothing already categorized. */
 export function deleteRule(db: AppDatabase, id: number): void {
   const deleted = db

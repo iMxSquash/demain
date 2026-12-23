@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedColumns, StagedFile } from "../../../src/app/imports/import-form-data";
 import { columnChoicesOf, rereadFile } from "../../../src/app/imports/reread-file";
 import {
-  canImportFile,
+  importBlockers,
   initReview,
   reviewReducer,
   type ReviewAction,
   type ReviewState,
 } from "../../../src/app/imports/review-state";
+
+const SETTLED = { unsettledCount: 0, isEntryChosenTwice: false };
 
 const COLUMNS: StagedColumns = {
   roles: { typeColumn: 3, paymentModeColumn: null, categoryColumn: 4, descriptionColumn: null },
@@ -28,6 +31,8 @@ function stagedFile(status: "ready" | "failed", message = ""): StagedFile {
     currency: "EUR",
     firstDate: "2026-03-02",
     needsMapping: false,
+    balances: NO_BALANCES,
+    statementGap: null,
     columns: COLUMNS,
     rows: [
       {
@@ -99,7 +104,7 @@ describe("rereadFile", () => {
 
     const file = review.state.files[0];
     expect(file?.rereadError).toBe("second");
-    expect(file && canImportFile(file, { isReading: false, waitFor: null })).toBe(false);
+    expect(file && importBlockers(file, SETTLED)).toEqual(["rereadFailed"]);
   });
 
   it("lets the file be imported once a reading succeeds", async () => {
@@ -109,6 +114,6 @@ describe("rereadFile", () => {
     await review.read();
 
     const file = review.state.files[0];
-    expect(file && canImportFile(file, { isReading: false, waitFor: null })).toBe(true);
+    expect(file && importBlockers(file, SETTLED)).toEqual([]);
   });
 });

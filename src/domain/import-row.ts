@@ -101,3 +101,23 @@ export function fingerprintRows(rows: readonly ImportedRow[]): FingerprintedRow[
     };
   });
 }
+
+/** The keys of the movements already there. */
+export interface KnownKeys {
+  /** Bank identifiers, or content keys when there was none. */
+  fingerprints: Set<string>;
+  /** Content keys of every movement. */
+  contentKeys: Set<string>;
+}
+
+/**
+ * Whether a movement is already there. A bank identifier is authoritative against other
+ * identifiers. Against a movement that had none (a CSV export) only the content can be compared,
+ * and the other way round: a file without identifiers is compared with all known content.
+ */
+export function isKnownMovement(row: FingerprintedRow, known: KnownKeys): boolean {
+  if (known.fingerprints.has(row.fingerprint)) return true;
+  return row.externalId === null
+    ? known.contentKeys.has(row.contentKey)
+    : known.fingerprints.has(row.contentKey);
+}

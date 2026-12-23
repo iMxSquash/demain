@@ -36,12 +36,12 @@ Each journey names the milestone that makes it possible.
 
 ### 1. Monthly routine with import (M1, enriched by M2)
 
-1. The user downloads a CSV or OFX export from their bank website.
-2. They upload it into Demain and pick the target account. Demain detects duplicates of already imported transactions.
+1. The user downloads their statements from their bank website, as PDF, Excel (`.xls`), CSV or OFX.
+2. They drop the files into Demain, several at once if they like, and pick the target account. Demain detects duplicates, checks each statement against its own balances, and shows a summary with one import button.
 3. Categorization rules assign a category to known labels (for example, a label containing `MONOPRIX` goes to Food). Unrecognized transactions land in the **to categorize** queue.
-4. The user processes the queue. When they categorize a transaction by hand, Demain suggests creating a rule so the next import is automatic.
+4. During the review, one choice classifies every movement of a merchant and can be remembered so the next import is automatic. What is left is processed in the queue, where categorizing by hand also offers a rule.
 5. From M2, imported transactions are matched against planned items. Confident matches confirm the planned item; ambiguous ones are shown for validation.
-6. Optionally, the user records the real balance shown by the bank as a **balance assertion**. Demain shows any unexplained gap.
+6. After the import, Demain compares the account with the balance of the statement and shows any unexplained gap. The user can keep that balance as a **balance assertion**.
 7. The user reads the monthly synthesis (net of the month, savings of the month, end-of-month balances per account) and the main chart: the month-end curves of the checking and savings accounts, real values only.
 
 ### 2. Adding a subscription (M2)

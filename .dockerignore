@@ -5,6 +5,7 @@
 node_modules
 .next
 data
+bank-statements
 .env
 .env.*
 !.env.example

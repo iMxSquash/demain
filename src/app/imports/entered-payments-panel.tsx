@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
 import { TextWithAmounts } from "../../components/amount";
+import { PageSection } from "../../components/page-section";
 import { Radio } from "../../components/radio";
 import { readImportDraft } from "../../domain/import-draft";
 import { formatAmount } from "../../domain/money";
@@ -111,6 +112,7 @@ export function EnteredPaymentsPanel({
   isBusy,
   onChoose,
   undoNoteId,
+  fileName,
 }: {
   matches: readonly EnteredMatch[];
   rows: readonly ReviewRow[];
@@ -120,6 +122,8 @@ export function EnteredPaymentsPanel({
   onChoose: (match: EnteredMatch, entryId: number | null) => void;
   /** The note on the undo, which the import button also points at while a replacement is chosen. */
   undoNoteId: string;
+  /** Named when the review holds several files; null otherwise. */
+  fileName: string | null;
 }) {
   const t = useTranslations("imports.staged.entered");
   const headingId = useId();
@@ -130,10 +134,10 @@ export function EnteredPaymentsPanel({
   const hasPayment = offered.some((entry) => !isTransfer(entry));
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
-      <h3 id={headingId} className="text-title">
-        {t(hasTransfer ? "headingWithTransfers" : "heading")}
-      </h3>
+    <PageSection id={headingId} heading={t(hasTransfer ? "headingWithTransfers" : "heading")} card>
+      {fileName === null ? null : (
+        <p className="-mt-3 text-caption wrap-anywhere text-text-muted">{fileName}</p>
+      )}
       <p className="max-w-[72ch] text-text-muted">
         {t(hasTransfer ? "introWithTransfers" : "intro")}
       </p>
@@ -163,6 +167,6 @@ export function EnteredPaymentsPanel({
           {t("undoNote")}
         </p>
       ) : null}
-    </section>
+    </PageSection>
   );
 }

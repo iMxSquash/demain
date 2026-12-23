@@ -3,10 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 
-import { Button } from "../../components/button";
-import { CountBadge } from "../../components/data-display";
+import { FocusKeeper } from "../../components/focus-keeper";
 import { PageSection } from "../../components/page-section";
-import { FIELD_LABEL_CLASS } from "../form-field";
+import { Select, type SelectHandle } from "../../components/select";
 import { linkReviewAssertions, type AssertionLinkSnapshot } from "../../domain/import-assertions";
 import {
   choicesForShortfalls,
@@ -14,26 +13,11 @@ import {
   type OverflowTarget,
   type PendingOverflow,
 } from "../../domain/import-overflow";
-import {
-  emptyFilePlan,
-  nextFileToSettle,
-  planReview,
-  processingOrder,
-} from "../../domain/import-review";
-import {
-  defaultSavingsAccountId,
-  firstMovementDate,
-  isSelectableSavingsAccount,
-  lastMovementDate,
-} from "../../domain/import-savings";
+import { emptyFilePlan, isFileRecorded, planReview } from "../../domain/import-review";
+import { defaultSavingsAccountId, isSelectableSavingsAccount } from "../../domain/import-savings";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
-import type {
-  ColumnChoiceFields,
-  ImportAccountOption,
-  ImportCategoryOption,
-  StagedFile,
-} from "./import-form-data";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
+import { FORM_CLASS, FormField, FormRow } from "../form-field";
 import {
   choiceKey,
   enteredMatchesOf,
@@ -43,12 +27,40 @@ import {
   type EnteredChoices,
   type EnteredMatch,
 } from "./entered-payments";
+import { EnteredPaymentsPanel } from "./entered-payments-panel";
+import type {
+  ColumnChoiceFields,
+  ImportAccountOption,
+  ImportCategoryOption,
+  StagedFile,
+} from "./import-form-data";
+import { ImportResult, isRecordedFile } from "./import-result";
+import { LabelChoices, type ChosenPlace } from "./label-choices";
+import { groupByLabel, isUndecided } from "./label-groups";
 import { OverflowPrompt } from "./overflow-prompt";
+import { PlannedMatchesPanel } from "./planned-matches-panel";
 import { rereadFile } from "./reread-file";
-import { initReview, parseOptionalId, reviewReducer } from "./review-state";
-import { FileCard } from "./staged-file-card";
+import { FileDetails } from "./review-file";
+import {
+  importBlockers,
+  initReview,
+  parseOptionalId,
+  reviewReducer,
+  type Outcome,
+} from "./review-state";
+import { ReviewSummary } from "./review-summary";
+import { commitStagedFileAction } from "./stage-actions";
 import type { RowLookups } from "./staged-row-editor";
-import { Select, type SelectHandle } from "../../components/select";
+
+const NOTHING_RECORDED: Outcome = {
+  message: "",
+  warnings: [],
+  issues: [],
+  batchId: null,
+  endDate: null,
+  importedCount: 0,
+  replacedCount: 0,
+};
 
 interface ReviewBodyProps {
   files: StagedFile[];
@@ -66,8 +78,6 @@ interface ReviewBodyProps {
   /** The entries marked as paid when the files were read: a bank row may replace one. */
   enteredPayments: readonly EnteredPaymentEntry[];
   isReading: boolean;
-  /** Translated progress while the files are read again; null otherwise. */
-  readingText: string | null;
   accountSelectRef: RefObject<SelectHandle | null>;
   onAccountChange: (accountId: number) => void;
   /** What the user chose for the accounts whose surplus has nowhere to go: kept until a file is imported. */
@@ -91,7 +101,6 @@ function ReviewBody({
   assertionSnapshot,
   enteredPayments,
   isReading,
-  readingText,
   accountSelectRef,
   onAccountChange,
   overflowChoices,
@@ -101,10 +110,8 @@ function ReviewBody({
 }: ReviewBodyProps) {
   const t = useTranslations("imports.staged");
   const accountSelectId = useId();
-  const accountHintId = useId();
   const savingsSelectId = useId();
-  const savingsHintId = useId();
-  const orderHeadingId = useId();
+  const undoNoteId = useId();
 
   const currency = accounts.find((account) => account.id === accountId)?.currency ?? "";
   const receiving = useMemo(() => ({ id: accountId, currency }), [accountId, currency]);
@@ -113,18 +120,16 @@ function ReviewBody({
   );
   // All the files were read again (another account): what the user corrected follows its line.
   const [seenBatch, setSeenBatch] = useState(batch);
-  // The replacement choices of each file, by its position, and the entries each recorded file
-  // replaced: the snapshot still holds them until the files are read again.
+  // The replacement choices of each file, by its position.
   const [enteredChoices, setEnteredChoices] = useState<ReadonlyMap<number, EnteredChoices>>(
     new Map(),
   );
-  const [replacedByFile, setReplacedByFile] = useState<ReadonlyMap<number, readonly number[]>>(
-    new Map(),
-  );
+  // The labels classified by hand, and whether the next imports take their category.
+  const [chosenLabels, setChosenLabels] = useState<ReadonlyMap<string, ChosenPlace>>(new Map());
+  const [isRemembered, setIsRemembered] = useState(true);
   if (seenBatch !== batch) {
     setSeenBatch(batch);
     setEnteredChoices(new Map());
-    setReplacedByFile(new Map());
     dispatch({
       type: "replaceAll",
       staged: files,
@@ -154,34 +159,26 @@ function ReviewBody({
     [categories, savingsAccounts, accountNames, savingsAccountId],
   );
 
-  // A file never offers an entry another file of the review replaced; its own stay, so that a
-  // recorded file keeps counting them out of the balances.
-  const enteredMatches = useMemo(
-    () =>
-      state.files.map((file, index) => {
-        const replacedElsewhere = new Set(
-          [...replacedByFile].flatMap(([position, ids]) => (position === index ? [] : ids)),
-        );
-        return enteredMatchesOf(
-          file.rows,
-          { accountId, currency, defaultSavingsAccountId: savingsAccountId },
-          enteredPayments,
-          replacedElsewhere,
-        );
-      }),
-    [state.files, accountId, currency, savingsAccountId, enteredPayments, replacedByFile],
-  );
-  const settledEntered = useMemo(
-    () =>
-      state.files.map((file, index) =>
-        settleEnteredChoices(
-          enteredMatches[index] ?? [],
-          enteredChoices.get(index) ?? new Map(),
-          (rowId) => file.rows[rowId]?.line ?? -1,
-        ),
-      ),
-    [state.files, enteredMatches, enteredChoices],
-  );
+  // An entry an earlier file replaces is not offered by the next ones.
+  const entered = useMemo(() => {
+    const taken = new Set<number>();
+    return state.files.map((file, index) => {
+      if (!isFileRecorded(file)) return { matches: [], settled: NO_ENTERED_CHOICES };
+      const matches = enteredMatchesOf(
+        file.rows,
+        { accountId, currency, defaultSavingsAccountId: savingsAccountId },
+        enteredPayments,
+        new Set(taken),
+      );
+      const settled = settleEnteredChoices(
+        matches,
+        enteredChoices.get(index) ?? new Map(),
+        (rowId) => file.rows[rowId]?.line ?? -1,
+      );
+      for (const { entryId } of settled.replacements) taken.add(entryId);
+      return { matches, settled };
+    });
+  }, [state.files, accountId, currency, savingsAccountId, enteredPayments, enteredChoices]);
   function chooseEntered(fileIndex: number, match: EnteredMatch, entryId: number | null) {
     const line = state.files[fileIndex]?.rows[match.rowId]?.line ?? -1;
     setEnteredChoices((previous) =>
@@ -192,8 +189,12 @@ function ReviewBody({
     );
   }
   const replacedByEachFile = useMemo(
-    () => replacedMovementsByFile(settledEntered, enteredPayments),
-    [settledEntered, enteredPayments],
+    () =>
+      replacedMovementsByFile(
+        entered.map(({ settled }) => settled),
+        enteredPayments,
+      ),
+    [entered, enteredPayments],
   );
   const plans = useMemo(
     () =>
@@ -245,24 +246,16 @@ function ReviewBody({
       replacedByEachFile,
     ],
   );
-  const phases = state.files.map((file) => file.phase);
-  const order = useMemo(
-    () =>
-      processingOrder(
-        state.files.map(({ sourceIndex, rows }) => {
-          const dates = rows.map((row) => row.draft.date);
-          return {
-            sourceIndex,
-            firstDate: firstMovementDate(dates),
-            lastDate: lastMovementDate(dates),
-          };
-        }),
-      ),
-    [state.files],
+  const groups = useMemo(
+    () => groupByLabel(state.files, savingsAccountId),
+    [state.files, savingsAccountId],
   );
+
   // Index of the file being read again with other columns.
   const [restaging, setRestaging] = useState<number | null>(null);
-  const isBusy = isReading || restaging !== null || phases.includes("importing");
+  // "2 of 12" while the files are recorded one after the other; null otherwise.
+  const [importing, setImporting] = useState<{ current: number; total: number } | null>(null);
+  const isBusy = isReading || restaging !== null || importing !== null;
 
   const restagedText =
     restaging === null
@@ -286,62 +279,192 @@ function ReviewBody({
     }
   }
 
+  const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const isFocusDue = useRef(false);
+  // The import button leaves with the last file: the focus goes to what was recorded.
+  useEffect(() => {
+    if (importing !== null || !isFocusDue.current) return;
+    isFocusDue.current = false;
+    (resultHeadingRef.current ?? summaryHeadingRef.current)?.focus();
+  }, [importing]);
+
+  /** Resolves to whether the file is recorded: the next ones are planned after it. */
+  async function importFile(index: number): Promise<boolean> {
+    const file = state.files[index];
+    if (file === undefined) return false;
+    dispatch({ type: "setPhase", file: index, phase: "importing" });
+    const labels = new Set(
+      groups
+        .filter(({ key }) => isRemembered && chosenLabels.has(key))
+        .flatMap(({ rows }) =>
+          rows.flatMap((place) =>
+            place.file === index ? (file.rows[place.row]?.draft.label ?? []) : [],
+          ),
+        ),
+    );
+    const settle = (isDone: boolean, outcome: Outcome) => {
+      dispatch({
+        type: "setPhase",
+        file: index,
+        phase: isDone ? "done" : "reviewing",
+        outcome,
+      });
+      return isDone;
+    };
+    try {
+      const { status, message, warnings, issues, batchId, endDate, importedCount, replacedCount } =
+        await commitStagedFileAction({
+          accountId,
+          fileName: file.fileName,
+          format: file.format ?? "csv",
+          mapping: file.mapping,
+          savingsAccountId,
+          drafts: file.rows.map((row) => ({ ...row.draft, details: row.details })),
+          overflowChoices: choicesForShortfalls(
+            overflowChoices,
+            storedPlans[index]?.shortfalls ?? [],
+          ),
+          replacements: entered[index]?.settled.replacements ?? [],
+          rememberedLabels: [...labels],
+        });
+      return settle(status === "done", {
+        message,
+        warnings,
+        issues,
+        batchId,
+        endDate,
+        importedCount,
+        replacedCount,
+      });
+    } catch (error) {
+      console.error("Staged import failed", error);
+      return settle(false, { ...NOTHING_RECORDED, message: t("importFailed") });
+    }
+  }
+
+  // In the order of the dates, each file planned from the balances the one before leaves: the
+  // first one refused stops the others.
+  async function importAll() {
+    const indexes = state.files.flatMap(({ phase }, index) =>
+      phase === "reviewing" ? [index] : [],
+    );
+    for (const [position, index] of indexes.entries()) {
+      setImporting({ current: position + 1, total: indexes.length });
+      if (!(await importFile(index))) break;
+    }
+    isFocusDue.current = true;
+    setImporting(null);
+  }
+
+  const filesHeadingId = useId();
+  const reviewed = state.files.filter(({ phase }) => phase === "reviewing");
+  const done = state.files.filter(({ phase }) => phase === "done");
+  const failed = state.files.filter(({ phase }) => phase === "failed");
+  const readable = state.files.length - failed.length;
+  const isResultShown = done.length > 0 && importing === null;
+  // Once everything is recorded, only what could not be read still needs the summary.
+  const isSummaryShown = reviewed.length > 0 || importing !== null || !isResultShown;
+  const needsDefaultSavings = reviewed.some(({ rows }) =>
+    rows.some(
+      ({ details, isDuplicate }) =>
+        details.type === "savings" && details.savingsAccountId === null && !isDuplicate,
+    ),
+  );
+  const fileBlockers = state.files.flatMap((file, index) => {
+    const settled = entered[index]?.settled ?? NO_ENTERED_CHOICES;
+    return importBlockers(file, settled).map((blocker) =>
+      t(`blockers.${blocker}`, {
+        name: file.fileName,
+        count:
+          blocker === "rowsToFix"
+            ? file.rows.filter(({ problem }) => problem !== null).length
+            : settled.unsettledCount,
+      }),
+    );
+  });
+  // The ledger would refuse a surplus that fits nowhere: the choice is asked before.
+  const blockers = [
+    ...fileBlockers,
+    ...demands.map(({ accountId: id }) =>
+      t("blockers.overflowToChoose", {
+        account: accounts.find((account) => account.id === id)?.name ?? t("unknownAccount"),
+      }),
+    ),
+  ];
+
   return (
     <>
       <div role="status" className="sr-only">
-        {restagedText}
+        {importing === null ? restagedText : t("importingFile", importing)}
       </div>
-      <div className="grid max-w-[960px] gap-x-6 gap-y-5 @min-[640px]:grid-cols-2 @min-[640px]:pb-2">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={accountSelectId} className={FIELD_LABEL_CLASS}>
-            {t("receivingAccount")}
-          </label>
-          <Select
-            id={accountSelectId}
-            ref={accountSelectRef}
-            value={accountId}
-            disabled={isBusy}
-            aria-describedby={accountHintId}
-            onChange={(event) => onAccountChange(Number(event.currentTarget.value))}
-          >
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
-          <p id={accountHintId} className="text-caption text-text-muted">
-            {t("receivingAccountHint")}
-          </p>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={savingsSelectId} className={FIELD_LABEL_CLASS}>
-            {t("savingsAccount")}
-          </label>
-          <Select
-            id={savingsSelectId}
-            value={savingsAccountId ?? ""}
-            disabled={isBusy}
-            aria-describedby={savingsHintId}
-            onChange={(event) =>
-              dispatch({
-                type: "setDefaultSavings",
-                savingsAccountId: parseOptionalId(event.currentTarget.value),
-              })
-            }
-          >
-            <option value="">{t("noSavingsAccount")}</option>
-            {savingsAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
-          <p id={savingsHintId} className="text-caption text-text-muted">
-            {t("savingsAccountHint")}
-          </p>
-        </div>
-      </div>
+      {isResultShown ? (
+        <ImportResult
+          files={done}
+          currency={currency}
+          isLast={reviewed.length === 0}
+          onLeave={onLeave}
+          headingRef={resultHeadingRef}
+        />
+      ) : null}
+      {isSummaryShown ? (
+        <ReviewSummary
+          files={state.files}
+          currency={currency}
+          blockers={blockers}
+          undecidedCount={groups
+            .filter(isUndecided)
+            .reduce((count, { rows }) => count + rows.length, 0)}
+          isBusy={isBusy}
+          isImporting={importing !== null}
+          onImport={importAll}
+          onLeave={onLeave}
+          headingRef={summaryHeadingRef}
+        >
+          <div className={FORM_CLASS}>
+            <FormRow>
+              <FormField id={accountSelectId} label={t("receivingAccount")}>
+                <Select
+                  id={accountSelectId}
+                  ref={accountSelectRef}
+                  value={accountId}
+                  // The files already recorded stay in their account.
+                  disabled={isBusy || done.length > 0}
+                  onChange={(event) => onAccountChange(Number(event.currentTarget.value))}
+                >
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              {needsDefaultSavings ? (
+                <FormField id={savingsSelectId} label={t("savingsAccount")}>
+                  <Select
+                    id={savingsSelectId}
+                    value={savingsAccountId ?? ""}
+                    disabled={isBusy}
+                    onChange={(event) =>
+                      dispatch({
+                        type: "setDefaultSavings",
+                        savingsAccountId: parseOptionalId(event.currentTarget.value),
+                      })
+                    }
+                  >
+                    <option value="">{t("noSavingsAccount")}</option>
+                    {savingsAccounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              ) : null}
+            </FormRow>
+          </div>
+        </ReviewSummary>
+      ) : null}
 
       <OverflowPrompt
         demands={demands}
@@ -349,85 +472,101 @@ function ReviewBody({
         receivingAccountId={accountId}
         isBusy={isBusy}
         onChosen={onOverflowChosen}
-      >
-        {state.files.length < 2 ? null : (
-          <PageSection id={orderHeadingId} heading={t("order.heading")} card>
-            <p className="max-w-[72ch] text-text-muted">
-              {t("order.intro")}
-              {order.isReordered ? ` ${t("order.reordered")}` : ""}
-            </p>
-            {/* The role: Safari drops the list, and its positions, when the markers are not its own. */}
-            <ol role="list">
-              {state.files.map((file, index) => (
-                <li
-                  key={`${file.sourceIndex}-${file.fileName}`}
-                  className="grid min-h-14 grid-cols-[24px_minmax(0,1fr)] items-center gap-3 border-divider wrap-anywhere not-first:border-t"
-                >
-                  <CountBadge count={index + 1} decorative />
-                  {file.fileName}
-                </li>
-              ))}
-            </ol>
-            {order.overlapping.length === 0 ? null : (
-              <p className="max-w-[72ch]">
-                {t("order.overlap", {
-                  names: order.overlapping
-                    .map((position) => state.files[position]?.fileName ?? "")
-                    .join(", "),
-                })}
-              </p>
-            )}
-          </PageSection>
-        )}
-      </OverflowPrompt>
+      />
 
       {state.files.map((file, index) => {
-        const waitIndex = nextFileToSettle(phases, index);
-        return (
-          <FileCard
-            key={`${batch}-${index}-${file.fileName}`}
-            file={file}
-            fileIndex={index}
-            plan={plans[index] ?? emptyFilePlan()}
-            assertionLinks={assertionLinks[index] ?? null}
-            waitFor={waitIndex === null ? null : (state.files[waitIndex]?.fileName ?? null)}
-            accountId={accountId}
-            defaultSavingsAccountId={savingsAccountId}
-            accountNames={accountNames}
-            overflowChoices={choicesForShortfalls(
-              overflowChoices,
-              storedPlans[index]?.shortfalls ?? [],
-            )}
-            enteredMatches={enteredMatches[index] ?? []}
-            enteredSettled={settledEntered[index] ?? NO_ENTERED_CHOICES}
-            onChooseEntered={(match, entryId) => chooseEntered(index, match, entryId)}
-            onEntriesReplaced={(entryIds) =>
-              setReplacedByFile((previous) => new Map(previous).set(index, entryIds))
-            }
-            lookups={lookups}
-            isReading={isBusy}
-            readingText={readingText ?? restagedText}
-            onChangeColumns={(choices) => restageFile(index, choices)}
-            dispatch={dispatch}
+        const { matches, settled } = entered[index] ?? { matches: [], settled: NO_ENTERED_CHOICES };
+        return file.phase !== "reviewing" || matches.length === 0 ? null : (
+          <EnteredPaymentsPanel
+            key={`${batch}-${file.sourceIndex}`}
+            matches={matches}
+            rows={file.rows}
+            currency={currency}
+            settled={settled}
+            isBusy={isBusy}
+            onChoose={(match, entryId) => chooseEntered(index, match, entryId)}
+            undoNoteId={`${undoNoteId}-${index}`}
+            fileName={readable > 1 ? file.fileName : null}
           />
         );
       })}
 
-      <Button type="button" variant="secondary" onClick={onLeave} className="self-start">
-        {phases.every((phase) => phase === "done" || phase === "cancelled")
-          ? t("backToImport")
-          : t("cancel")}
-      </Button>
+      {isResultShown
+        ? done
+            .filter(isRecordedFile)
+            .map(({ outcome }) => (
+              <PlannedMatchesPanel
+                key={outcome.batchId}
+                batchId={outcome.batchId}
+                currency={currency}
+              />
+            ))
+        : null}
+
+      {groups.length === 0 ? null : (
+        <LabelChoices
+          groups={groups}
+          currency={currency}
+          lookups={lookups}
+          isBusy={isBusy}
+          chosen={chosenLabels}
+          onChosenChange={setChosenLabels}
+          isRemembered={isRemembered}
+          onRememberedChange={setIsRemembered}
+          dispatch={dispatch}
+        />
+      )}
+
+      {readable === 0 ? null : (
+        <PageSection id={filesHeadingId} heading={t("files", { count: readable })} takesFocus card>
+          {/* The undo button leaves with the import it removed. */}
+          <FocusKeeper
+            ids={done.filter(isRecordedFile).map(({ outcome }) => String(outcome.batchId))}
+            headingId={filesHeadingId}
+          >
+            <div className="@container -mt-2 -mb-3 flex flex-col divide-y divide-divider">
+              {state.files.map((file, index) =>
+                file.phase === "failed" ? null : (
+                  <FileDetails
+                    key={`${batch}-${file.sourceIndex}`}
+                    file={file}
+                    fileIndex={index}
+                    plan={plans[index] ?? emptyFilePlan()}
+                    assertionLinks={assertionLinks[index] ?? null}
+                    accountNames={accountNames}
+                    lookups={lookups}
+                    isBusy={isBusy}
+                    isImporting={importing !== null}
+                    canBeLeftOut={readable > 1}
+                    onChangeColumns={(choices) => restageFile(index, choices)}
+                    onUndone={(message) =>
+                      dispatch({
+                        type: "setPhase",
+                        file: index,
+                        phase: "cancelled",
+                        outcome: { ...NOTHING_RECORDED, message },
+                      })
+                    }
+                    dispatch={dispatch}
+                  />
+                ),
+              )}
+            </div>
+          </FocusKeeper>
+        </PageSection>
+      )}
     </>
   );
 }
 
-type StagedImportReviewProps = Omit<ReviewBodyProps, "isReading" | "accountSelectRef">;
+type StagedImportReviewProps = Omit<ReviewBodyProps, "isReading" | "accountSelectRef"> & {
+  /** Translated progress while the files are read again; null otherwise. */
+  readingText: string | null;
+};
 
 /**
- * The files of an import, one card each, on a page of their own. Nothing is
- * recorded until a card's file is imported, the overflow accounts chosen here
- * included; leaving the page drops what was not.
+ * What an import would record, then what it recorded. Nothing is written before the one import
+ * button, the overflow accounts chosen here included; leaving the page drops what was not.
  */
 export function StagedImportReview({
   batch,
@@ -460,7 +599,6 @@ export function StagedImportReview({
           {...body}
           batch={batch}
           isReading={isReading}
-          readingText={readingText}
           accountSelectRef={accountSelectRef}
           onAccountChange={(accountId) => {
             accountChangedAtBatch.current = batch;

@@ -1,16 +1,18 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
+import type { EndedStatement } from "../domain/bank-balance";
 import { lastMovementDate } from "../domain/batch-balance";
 import { computeUnexplainedGap } from "../domain/balance-assertion";
-import { proposeRules, type RuleProposal } from "../domain/import-rule-proposals";
+import { readRuleLabel } from "../domain/categorization-rule";
+import { proposeRules } from "../domain/import-rule-proposals";
 import type { AppDatabase } from "../storage/database";
 import { transactions } from "../storage/schema";
-import { getAccount } from "./accounts";
+import { getAccount, updateAccount, type Account } from "./accounts";
 import { getImportBatch } from "./import-batch-lookup";
-import { createRule, listApplicableRules } from "./categorization-rules";
-import { CategoryNotFoundError, listCategories } from "./categories";
+import { createRule, listApplicableRules, setRuleCategory } from "./categorization-rules";
 import {
   listAccountMovements,
+  listBalanceAssertions,
   saveBalanceAssertion,
   type BalanceAssertion,
 } from "./balance-assertions";
@@ -27,7 +29,7 @@ export interface BatchBalanceCheck {
   batchId: number;
   accountId: number;
   currency: string;
-  /** Date of the last movement of the file, YYYY-MM-DD. */
+  /** End of that day, YYYY-MM-DD: the last movement of the file unless another date is asked. */
   endDate: string;
   /** Opening balance plus every movement of the account up to the end date, in minor units. */
   computedBalance: number;
@@ -47,9 +49,15 @@ export function getBatchEndDate(db: AppDatabase, batchId: number): string {
   return endDate;
 }
 
-export function getBatchBalanceCheck(db: AppDatabase, batchId: number): BatchBalanceCheck {
+/** `date` is the day the bank gives its balance for, when that is not the last movement. */
+export function getBatchBalanceCheck(
+  db: AppDatabase,
+  batchId: number,
+  date?: string,
+): BatchBalanceCheck {
   const batch = getImportBatch(db, batchId);
-  const endDate = getBatchEndDate(db, batchId);
+  const lastDate = getBatchEndDate(db, batchId);
+  const endDate = date ?? lastDate;
 
   const account = getAccount(db, batch.accountId);
   const { computedBalance } = computeUnexplainedGap(
@@ -74,15 +82,16 @@ export function batchBalanceGap(check: BatchBalanceCheck, realBalance: number): 
 
 /**
  * Records the real balance read in the bank as a balance assertion dated on
- * the end of the file. The assertion rules are those of any other: the
+ * the end of the file, or on `date`. The assertion rules are those of any other: the
  * account must be active and an assertion of the same day is replaced.
  */
 export function recordBatchBalanceAssertion(
   db: AppDatabase,
   batchId: number,
   realBalance: number,
+  date?: string,
 ): BalanceAssertion {
-  const { accountId, endDate } = getBatchBalanceCheck(db, batchId);
+  const { accountId, endDate } = getBatchBalanceCheck(db, batchId, date);
   return saveBalanceAssertion(db, {
     accountId,
     date: endDate,
@@ -91,18 +100,78 @@ export function recordBatchBalanceAssertion(
   });
 }
 
-export interface BatchRuleProposal extends RuleProposal {
-  categoryName: string;
-  /** Category of the existing rule that would hide the proposal, see `shadowedBy`. */
-  shadowingCategoryName: string | null;
-}
-
-function deriveRuleProposals(
+/**
+ * Whether the opening balance of the account of a file may absorb its gap with the bank. The
+ * balance the statement starts from and those already checked must be off by the same gap, as after
+ * a forgotten statement: otherwise the difference came later, and it is something to explain.
+ */
+export function canAlignOpeningBalance(
   db: AppDatabase,
   batchId: number,
-): { accountId: number; proposals: RuleProposal[] } {
-  const batch = getImportBatch(db, batchId);
+  { opening, closing }: EndedStatement,
+): boolean {
+  const check = getBatchBalanceCheck(db, batchId, closing.date);
+  const gap = batchBalanceGap(check, closing.amount);
+  return (
+    !getAccount(db, check.accountId).archived &&
+    listBalanceAssertions(db, check.accountId).every((assertion) => assertion.gap === gap) &&
+    (opening === null ||
+      batchBalanceGap(getBatchBalanceCheck(db, batchId, opening.date), opening.amount) === gap)
+  );
+}
 
+export class OpeningBalanceLockedError extends Error {
+  constructor(accountId: number) {
+    super(`Account ${accountId} has a checked balance this gap does not explain, or is archived`);
+    this.name = "OpeningBalanceLockedError";
+  }
+}
+
+/**
+ * Moves the opening balance of the account of a file so that the computed balance is the one the
+ * bank gives, and records that balance as an assertion. The account opens no later than its first
+ * movement: the history just imported starts from the new balance.
+ */
+export function alignOpeningBalance(
+  db: AppDatabase,
+  batchId: number,
+  statement: EndedStatement,
+): Account {
+  const { date, amount } = statement.closing;
+  const check = getBatchBalanceCheck(db, batchId, date);
+  const { accountId } = check;
+  return db.transaction(() => {
+    const gap = batchBalanceGap(check, amount);
+    if (!canAlignOpeningBalance(db, batchId, statement)) {
+      throw new OpeningBalanceLockedError(accountId);
+    }
+    const account = getAccount(db, accountId);
+    const openingDate = listAccountMovements(db, accountId).reduce(
+      (first, movement) => (movement.date < first ? movement.date : first),
+      account.openingDate,
+    );
+    const updated = updateAccount(db, accountId, {
+      ...account,
+      openingBalance: account.openingBalance - gap,
+      openingDate,
+    });
+    saveBalanceAssertion(db, { accountId, date, amount, note: null });
+    return updated;
+  });
+}
+
+/**
+ * Remembers the category the rows of a recorded file have for the given labels: an `equals` rule
+ * per label, scoped to the account of the file. The rule of an earlier import of the same label
+ * takes the new category. A label that a broader rule already answers is left to that rule.
+ * Returns how many rules were written: all of them or none.
+ */
+export function rememberLabels(
+  db: AppDatabase,
+  batchId: number,
+  labels: readonly string[],
+): number {
+  const { accountId } = getImportBatch(db, batchId);
   const proposals = proposeRules({
     rows: db
       .select({
@@ -115,70 +184,25 @@ function deriveRuleProposals(
       .orderBy(asc(transactions.date), asc(transactions.id))
       .all(),
     rules: listApplicableRules(db),
-    accountId: batch.accountId,
+    accountId,
   });
-  return { accountId: batch.accountId, proposals };
-}
-
-/**
- * Rules worth creating from the categorized rows of a recorded file: one
- * `equals` rule per distinct (label, category) pair that no applicable rule
- * already gives. Nothing is written.
- */
-export function listRuleProposals(db: AppDatabase, batchId: number): BatchRuleProposal[] {
-  const namesById = new Map(
-    listCategories(db, { includeArchived: true }).map(({ id, name }) => [id, name]),
-  );
-  const nameOf = (categoryId: number): string => {
-    const name = namesById.get(categoryId);
-    if (name === undefined) throw new CategoryNotFoundError(categoryId);
-    return name;
-  };
-  return deriveRuleProposals(db, batchId).proposals.map((proposal) => ({
-    ...proposal,
-    categoryName: nameOf(proposal.categoryId),
-    shadowingCategoryName:
-      proposal.shadowedBy === null ? null : nameOf(proposal.shadowedBy.categoryId),
-  }));
-}
-
-/** Whether any movement of the file has a category: without one, no rule can be proposed. */
-export function hasCategorizedRow(db: AppDatabase, batchId: number): boolean {
-  return (
-    db
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(and(eq(transactions.importBatchId, batchId), isNotNull(transactions.categoryId)))
-      .limit(1)
-      .get() !== undefined
-  );
-}
-
-/**
- * Creates a rule, scoped to the account of the file, for each selected key.
- * The proposals are derived again from the batch: a key that is not among
- * them (forged, or already covered since the page was shown) is ignored.
- * Either every selected rule is created or none is.
- */
-export function saveRuleProposals(
-  db: AppDatabase,
-  batchId: number,
-  selected: readonly string[],
-): { created: number } {
-  const { accountId, proposals } = deriveRuleProposals(db, batchId);
-  const chosen = new Set(selected);
-  const toCreate = proposals.filter((proposal) => chosen.has(proposal.key));
-  // All or nothing. `db` is the one connection the transaction runs on, so
-  // createRule writes inside it (same as undoImportBatch).
+  const wanted = new Set(labels.map(readRuleLabel));
+  let written = 0;
+  // `db` is the one connection the transaction runs on, so createRule writes inside it (same as
+  // undoImportBatch).
   db.transaction(() => {
-    for (const proposal of toCreate) {
-      createRule(db, {
-        operator: "equals",
-        value: proposal.label,
-        accountId,
-        categoryId: proposal.categoryId,
-      });
+    for (const { label, categoryId, shadowedBy } of proposals) {
+      // The first category of a label wins: a second rule for it would never apply.
+      if (!wanted.delete(label)) continue;
+      if (shadowedBy === null) {
+        createRule(db, { operator: "equals", value: label, accountId, categoryId });
+      } else if (shadowedBy.operator === "equals" && shadowedBy.accountId === accountId) {
+        setRuleCategory(db, shadowedBy.id, categoryId);
+      } else {
+        continue;
+      }
+      written += 1;
     }
   });
-  return { created: toCreate.length };
+  return written;
 }
