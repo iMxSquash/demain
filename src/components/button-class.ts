@@ -28,7 +28,7 @@ export const BLOCKED_CLASS =
 
 /** Lets a long label wrap on centred lines in a container under 520 px (DESIGN.md section 28). */
 export const WRAPPING_LABEL_CLASS =
-  "@max-[520px]:py-3 @max-[520px]:leading-5 @max-[520px]:whitespace-normal";
+  "@max-[520px]:py-3 @max-[520px]:text-center @max-[520px]:leading-5 @max-[520px]:whitespace-normal";
 
 /** The classes of a variant, for an element that looks like a button but is not one (a link, a label). */
 export function buttonClass(variant: ButtonVariant): string {
