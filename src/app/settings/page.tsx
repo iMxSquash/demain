@@ -133,7 +133,7 @@ export default async function SettingsPage() {
               <li key={href}>
                 <Link
                   href={href}
-                  className="-mx-3 flex min-h-16 items-center gap-3 px-3 hover-fine:bg-control-hover"
+                  className="-mx-3 flex min-h-16 items-center gap-3 rounded-option px-3 hover-fine:bg-control-hover"
                 >
                   <Icon icon={icon} />
                   {t(`links.${key}`)}

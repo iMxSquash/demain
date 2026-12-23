@@ -71,7 +71,7 @@ async function Totp() {
       <p>
         <a
           href={buildTotpUri(secret, ACCOUNT_LABEL, ISSUER)}
-          className={`${buttonClass("link")} whitespace-normal!`}
+          className={`${buttonClass("link")} -ml-0.75 whitespace-normal!`}
         >
           {t("openInApp")}
         </a>
