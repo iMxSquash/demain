@@ -1,18 +1,19 @@
-import { CaretLeft } from "@phosphor-icons/react/ssr";
-import { useTranslations } from "next-intl";
 import { getTimeZone, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createElement, Suspense, type ReactNode } from "react";
 
-import { Icon } from "../../../components/icon";
-import { SkeletonFields, SkeletonLine, SkeletonRegion } from "../../../components/skeleton";
+import { BackLink } from "../../../components/back-link";
+import { SURFACE_CARD_CLASS } from "../../../components/card-class";
+import { Page } from "../../../components/page";
+import { PageHeader } from "../../../components/page-header";
+import { SkeletonLine } from "../../../components/skeleton";
 import type { ModificationType, SavingsGoal } from "../../../domain/modification";
 import { MAX_LIFE_EVENT_CHILDREN } from "../../../domain/modification-parameters";
 import { todayIn } from "../../../i18n/dates";
 import { withDatabase } from "../../../storage/with-database";
 import { requireSession } from "../../auth/session";
+import { EditPageLoading } from "../../edit-page-loading";
 import {
   loadGoalPreview,
   loadLineEstimates,
@@ -29,8 +30,8 @@ import {
 import { ModificationForm } from "./modification-form";
 import { formOf, type FieldsProps } from "./modification-registry";
 
-// The pages of the modification forms (DESIGN section 19): the frame of section 17, a card of at
-// most 720 px, the back link named after the scenario.
+// The pages of the modification forms (DESIGN sections 19 and 29): one narrow card, the back link
+// named after the scenario.
 
 // D13: interest and budget changes stay estimates, so their label names nothing real.
 const CREATES_NO_PLANNED_ITEM: ReadonlySet<ModificationType> = new Set([
@@ -53,20 +54,20 @@ function labelHintOf(
 /** The frame shows at once; the back link and the form wait for the database. */
 export function ModificationFormPage({ children }: { children: ReactNode }) {
   return (
-    <main className="@container mx-auto flex max-w-196 flex-col p-4 sm:p-8">
-      <Suspense fallback={<ModificationFormLoading />}>{children}</Suspense>
-    </main>
+    <Page width="narrow">
+      <Suspense fallback={<EditPageLoading back={<BackLinkLoading />} fieldCount={4} />}>
+        {children}
+      </Suspense>
+    </Page>
   );
 }
 
-function ModificationFormLoading() {
-  const loading = useTranslations("loading");
-
+/** The link holds the name of the scenario, so its place waits with the title. */
+function BackLinkLoading() {
   return (
-    <SkeletonRegion label={loading("form")} className="flex flex-col gap-4">
-      <SkeletonLine size="heading" width="1/3" />
-      <SkeletonFields count={4} />
-    </SkeletonRegion>
+    <div className="flex min-h-11 items-center">
+      <SkeletonLine width="1/4" />
+    </div>
   );
 }
 
@@ -156,28 +157,24 @@ export async function ModificationFormContent({
 
   return (
     <>
-      <div className="mb-2 -ml-2">
-        <Link
-          href={scenarioPath(scenarioId)}
-          className="inline-flex min-h-11 items-center gap-1 rounded-pill px-2 font-medium underline underline-offset-3 hover:decoration-2"
+      <PageHeader
+        title={
+          isNew ? typed(`types.${typeKey}.newTitle`) : t("form.editTitle", { label: stored.label })
+        }
+        back={<BackLink href={scenarioPath(scenarioId)}>{parent?.label ?? scenario.name}</BackLink>}
+      />
+      <div className={SURFACE_CARD_CLASS}>
+        <ModificationForm
+          action={action}
+          initialValues={initialValues}
+          submitLabel={typed(`types.${typeKey}.${isNew ? "add" : "save"}`)}
+          pendingLabel={t(isNew ? "form.adding" : "form.saving")}
+          cancelHref={scenarioPath(scenarioId)}
+          labelHint={labelHintOf(typeKey, t)}
         >
-          <Icon icon={CaretLeft} />
-          {parent?.label ?? scenario.name}
-        </Link>
+          {createElement(form.Fields, fieldsProps)}
+        </ModificationForm>
       </div>
-      <h1 className="mb-4 text-heading font-medium @min-[640px]:mb-6">
-        {isNew ? typed(`types.${typeKey}.newTitle`) : t("form.editTitle", { label: stored.label })}
-      </h1>
-      <ModificationForm
-        action={action}
-        initialValues={initialValues}
-        submitLabel={typed(`types.${typeKey}.${isNew ? "add" : "save"}`)}
-        pendingLabel={t(isNew ? "form.adding" : "form.saving")}
-        cancelHref={scenarioPath(scenarioId)}
-        labelHint={labelHintOf(typeKey, t)}
-      >
-        {createElement(form.Fields, fieldsProps)}
-      </ModificationForm>
     </>
   );
 }

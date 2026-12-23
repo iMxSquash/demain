@@ -1,29 +1,41 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { Check } from "@phosphor-icons/react/ssr";
+import { useTranslations } from "next-intl";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import { useFormStatus } from "react-dom";
 
-import chartStyles from "../../../charts/simulation-chart.module.css";
+import { TextWithAmounts } from "../../../components/amount";
 import { Button } from "../../../components/button";
 import { ChoiceChips, type ChipOption } from "../../../components/choice-chips";
 import { EmptyState, Pill } from "../../../components/data-display";
+import { Icon } from "../../../components/icon";
+import { Notice } from "../../../components/notice";
 import { ESTIMATION_WINDOWS, type EstimationWindow } from "../../../domain/variable-estimate";
 import { CurrencyAmountInput } from "../../amount-input";
 import { FIELD_LABEL_CLASS, FieldError } from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import {
   removeEstimateOverrideAction,
+  saveEstimationWindowAction,
   setEstimateOverrideAction,
   setEstimationWindowAction,
 } from "./actions";
 import type { EstimateRowText } from "./estimate-rows";
 
-const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
-const TH_CLASS = "px-2 pb-2 text-label font-medium uppercase text-text-muted";
+const TH_CLASS = "h-10 px-2 text-caption font-regular text-text-muted first:pl-0 last:pr-0";
 // A cell of the wide table; under 640 px the cells are stacked blocks.
-const TD_CLASS = "@min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2";
-const ESTIMATE_PILL_CLASS = `${chartStyles.estimate ?? ""} ${chartStyles.estimateInline ?? ""}`;
+const TD_CLASS =
+  "@min-[640px]:table-cell @min-[640px]:h-16 @min-[640px]:px-2 @min-[640px]:first:pl-0 @min-[640px]:last:pr-0";
 
 // A save or a reset remounts the form with the stored values, which drops the focus to the page:
 // set on submit, it sends the focus back to "Save overrides" once the new form is mounted.
@@ -35,50 +47,85 @@ const WINDOW_OPTIONS: readonly ChipOption[] = ESTIMATION_WINDOWS.map((choice) =>
   label: String(choice),
 }));
 
-function SaveWindowButton({ label }: { label: string }) {
-  const common = useTranslations("common");
-  const { pending } = useFormStatus();
+/** How long "Saved" stays (DESIGN section 29, "Saving on change"). */
+const SAVED_STATUS_MS = 4000;
 
-  return (
-    <Button
-      type="submit"
-      variant="secondary"
-      pending={pending}
-      pendingLabel={common("pending")}
-      className="self-start"
-    >
-      {label}
-    </Button>
-  );
-}
+type WindowStatus = { kind: "saving" | "error" } | { kind: "saved"; months: number };
 
 /**
- * Shared estimation window (DESIGN section 19). The parent keys it on the stored value so a save
- * remounts it with the new choice; the chips are native radios and post without JavaScript.
+ * Shared estimation window, saved as soon as it is chosen (DESIGN section 29). The optimistic value
+ * goes back to the stored one by itself when the save is refused, so the chips never show a choice
+ * that was not saved. The form keeps an action for a browser that submits it on Enter.
  */
 export function EstimationWindowForm({ stored }: { stored: EstimationWindow }) {
   const t = useTranslations("simulations.settings");
-  const [chosen, setChosen] = useState<string>(String(stored));
+  const [chosen, setChosen] = useOptimistic(String(stored));
+  const [status, setStatus] = useState<WindowStatus | null>(null);
+  const latest = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (status?.kind !== "saved") return;
+    const timer = setTimeout(() => setStatus(null), SAVED_STATUS_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  function save(value: string) {
+    const request = ++latest.current;
+    setStatus({ kind: "saving" });
+    startTransition(async () => {
+      setChosen(value);
+      let saved = false;
+      try {
+        ({ saved } = await saveEstimationWindowAction(value));
+      } catch (error) {
+        console.error("Estimation window save failed", error);
+      }
+      // A later choice has its own status.
+      if (request !== latest.current) return;
+      startTransition(() =>
+        setStatus(saved ? { kind: "saved", months: Number(value) } : { kind: "error" }),
+      );
+    });
+  }
+
+  const saveEarlyChoice = useEffectEvent(() => {
+    const checked = new FormData(formRef.current!).get("window");
+    if (typeof checked === "string" && checked !== String(stored)) save(checked);
+  });
+  // React keeps a radio checked before hydration, without a change event: that choice is saved here.
+  useEffect(() => saveEarlyChoice(), []);
 
   return (
-    <form
-      action={setEstimationWindowAction}
-      aria-label={t("windowFormLabel")}
-      className={`${CARD_CLASS} flex flex-col gap-4`}
-    >
-      <div>
-        <ChoiceChips
-          id="estimation-window"
-          legend={t("windowLegend")}
-          name="window"
-          value={chosen}
-          onChange={setChosen}
-          options={WINDOW_OPTIONS}
-          layout="row"
-        />
-        <p className="mt-2 text-caption text-text-muted">{t("windowHint")}</p>
-      </div>
-      <SaveWindowButton label={t("saveWindow")} />
+    <form ref={formRef} action={setEstimationWindowAction} aria-label={t("windowFormLabel")}>
+      <ChoiceChips
+        id="estimation-window"
+        legend={t("windowLegend")}
+        name="window"
+        value={chosen}
+        onChange={save}
+        options={WINDOW_OPTIONS}
+        layout="row"
+        hint={t("windowHint")}
+      />
+      {/* Present and of one height from the first render: its text is announced, and nothing moves. */}
+      <p
+        role="status"
+        className="mt-1.5 flex min-h-5 items-center gap-1.5 text-caption text-text-muted"
+      >
+        {status?.kind === "saving" ? t("windowSaving") : null}
+        {status?.kind === "saved" ? (
+          <>
+            <Icon icon={Check} size={16} />
+            {t("windowSaved", { count: status.months })}
+          </>
+        ) : null}
+      </p>
+      {status?.kind === "error" ? (
+        <Notice tone="error" className="mt-1.5">
+          {t("windowError")}
+        </Notice>
+      ) : null}
     </form>
   );
 }
@@ -109,26 +156,14 @@ function ResetOverrideButton({
   );
 }
 
-export interface EstimateLinesTotal {
-  /** Signed monthly total in the reference currency, already formatted ("-€1,002.00" or "€0.00"). */
-  formatted: string;
-  missingCurrencies: readonly string[];
-}
-
-export interface EstimateLinesFormProps {
-  rows: readonly EstimateRowText[];
-  total: EstimateLinesTotal;
-}
-
 /**
- * Estimate total on the holographic blur and the single form of all override fields (DESIGN
- * section 19). One table reflows into stacked blocks under 640 px so every override input and
- * every Reset button exists once in the DOM and posts cleanly with or without JavaScript.
+ * The single form of all override fields (DESIGN sections 19 and 29). One table reflows into stacked
+ * blocks under 640 px so every override input and every Reset button exists once in the DOM and
+ * posts cleanly with or without JavaScript.
  */
-export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
+export function EstimateLinesForm({ rows }: { rows: readonly EstimateRowText[] }) {
   const t = useTranslations("simulations.settings");
   const common = useTranslations("common");
-  const locale = useLocale();
   const [state, formAction, isPending] = useActionState(setEstimateOverrideAction, null);
   const formRef = useFocusFirstError(state);
 
@@ -146,42 +181,8 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
         refocusAfterSubmit = true;
       }}
       noValidate
-      aria-labelledby="estimate-lines-heading"
-      className={CARD_CLASS}
+      className="@container"
     >
-      <h2 id="estimate-lines-heading" className="mb-4 text-title font-medium">
-        {t("linesHeading")}
-      </h2>
-
-      {/* The one element on the blur: non-interactive, ink text only (DESIGN sections 12 and 19). */}
-      <div
-        role="group"
-        aria-label={t("estimateGroupLabel")}
-        className="holo mb-4 rounded-control p-4"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-medium">{t("estimateLabel")}</p>
-          <span className={ESTIMATE_PILL_CLASS}>{t("estimatePill")}</span>
-        </div>
-        <p className="mt-2 mb-1 text-body tabular-nums">
-          {t.rich("totalPerMonth", {
-            amount: total.formatted,
-            value: (chunks) => <span className="text-amount whitespace-nowrap">{chunks}</span>,
-            unit: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
-          })}
-        </p>
-        <p className="text-caption">{t("estimateNote")}</p>
-        {total.missingCurrencies.length > 0 ? (
-          <p className="mt-1 text-caption">
-            {t("missingCurrencies", {
-              currencies: new Intl.ListFormat(locale, { type: "conjunction" }).format(
-                total.missingCurrencies,
-              ),
-            })}
-          </p>
-        ) : null}
-      </div>
-
       {rows.length === 0 ? (
         <EmptyState>{t("empty")}</EmptyState>
       ) : (
@@ -213,7 +214,7 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                   <th scope="col" className={`${TH_CLASS} text-right`}>
                     {t("columns.estimate")}
                   </th>
-                  <th scope="col" className={TH_CLASS}>
+                  <th scope="col" className={`${TH_CLASS} text-right`}>
                     {t("columns.override")}
                   </th>
                   <th scope="col" className={TH_CLASS}>
@@ -236,24 +237,29 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                   return (
                     <tr
                       key={row.key}
-                      className="block border-t border-divider py-3 first:border-t-0 first:pt-0 @min-[640px]:table-row @min-[640px]:border-t @min-[640px]:py-0 @min-[640px]:transition-colors @min-[640px]:first:border-t @min-[640px]:hover:bg-surface-sunken"
+                      className="block border-t border-divider py-3 first:border-t-0 first:pt-0 @min-[640px]:table-row @min-[640px]:border-t @min-[640px]:py-0 @min-[640px]:first:border-t @min-[640px]:hover-fine:bg-control-hover"
                     >
                       <td className={`block ${TD_CLASS}`}>
                         <span className="hidden @min-[640px]:inline">{row.account}</span>
                         <div className="@min-[640px]:hidden">
-                          <p className="font-medium">
+                          <p>
                             {t("phoneLineTitle", {
                               category: row.category,
                               account: row.account,
                             })}
                           </p>
                           <p className="text-caption text-text-muted">
-                            {row.notEnoughHistory
-                              ? t("phoneNotEnoughHistory", { monthsUsed: row.monthsUsed })
-                              : t("phoneAverage", {
+                            {row.notEnoughHistory ? (
+                              t("phoneNotEnoughHistory", { monthsUsed: row.monthsUsed })
+                            ) : (
+                              <TextWithAmounts
+                                text={t("phoneAverage", {
                                   monthsUsed: row.monthsUsed,
                                   average: row.average,
                                 })}
+                                currency={row.currency}
+                              />
+                            )}
                           </p>
                         </div>
                       </td>
@@ -269,25 +275,29 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
                             : "@min-[640px]:whitespace-nowrap"
                         }`}
                       >
-                        {row.average}
+                        <TextWithAmounts text={row.average} currency={row.currency} />
                       </td>
 
                       <td
                         className={`mt-2 mb-3 flex items-center justify-between gap-3 @min-[640px]:my-0 ${TD_CLASS} @min-[640px]:text-right @min-[640px]:whitespace-nowrap`}
                       >
-                        <span className="@min-[640px]:hidden">{t("columns.estimate")}</span>
+                        <span className="text-caption text-text-muted @min-[640px]:hidden">
+                          {t("columns.estimate")}
+                        </span>
                         <span
                           className={`inline-flex items-center gap-2 tabular-nums ${
                             estimateMuted ? "text-text-muted" : ""
                           }`}
                         >
                           {row.overridden ? <Pill>{t("overridePill")}</Pill> : null}
-                          <span>{row.estimate}</span>
+                          <span>
+                            <TextWithAmounts text={row.estimate} currency={row.currency} />
+                          </span>
                         </span>
                       </td>
 
                       <td className={`block ${TD_CLASS} @min-[640px]:py-2`}>
-                        <div className="flex flex-col gap-1.5 @min-[640px]:w-34">
+                        <div className="flex flex-col gap-1.5 @min-[640px]:ml-auto @min-[640px]:w-34">
                           <label
                             htmlFor={inputId}
                             className={`${FIELD_LABEL_CLASS} @min-[640px]:sr-only`}
@@ -349,13 +359,13 @@ export function EstimateLinesForm({ rows, total }: EstimateLinesFormProps) {
             </table>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-5">
             <Button
               id={SAVE_ID}
               type="submit"
               pending={isPending}
               pendingLabel={common("pending")}
-              className="min-h-13 w-full @min-[640px]:w-auto"
+              className="w-full @min-[520px]:w-auto"
             >
               {t("saveOverrides")}
             </Button>

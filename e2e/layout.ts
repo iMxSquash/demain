@@ -6,6 +6,12 @@ import { tokenColor } from "./colors";
 const SOUND_WIDTHS = [375, 768, 1024, 1440] as const;
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
+const banner = (page: Page) => page.getByRole("banner");
+export const hideButton = (page: Page) =>
+  banner(page).getByRole("button", { name: "Hide amounts" });
+export const showButton = (page: Page) =>
+  banner(page).getByRole("button", { name: "Show amounts" });
+
 export async function requireBox(locator: Locator) {
   const box = await locator.boundingBox();
   expect(box).not.toBeNull();
@@ -35,9 +41,10 @@ export async function expectNoHorizontalScroll(page: Page, width: number) {
 
 /**
  * Checks there is no horizontal scroll and no serious axe violation at four widths in both colour
- * schemes, with reduced motion so no page fade blends colours during the audit.
+ * schemes, with reduced motion so no page fade blends colours during the audit. `atEnd` audits the page
+ * scrolled to its end, where nothing is under the floating capsule.
  */
-export async function expectSoundAtEveryWidth(page: Page, label: string) {
+export async function expectSoundAtEveryWidth(page: Page, label: string, atEnd = false) {
   try {
     for (const scheme of COLOR_SCHEMES) {
       // No page fade: axe blends the colours of a page that is still fading in.
@@ -45,6 +52,9 @@ export async function expectSoundAtEveryWidth(page: Page, label: string) {
       for (const width of SOUND_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await expectNoHorizontalScroll(page, width);
+        if (atEnd) {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        }
         // Retried: the refresh of an earlier Hide amounts click takes the title out, then streams it in
         // again, which can fall during the audit. A real violation stays and still fails.
         await expect(async () => {

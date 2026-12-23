@@ -27,7 +27,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
   - Amount fields: `src/app/amount-input.tsx` (`AmountInput`, `CurrencyAmountInput` with the symbol of a known currency).
   - Form frame: `src/app/form-field.tsx` (`FormRow`, `FORM_CLASS`, `FormFooter`: general error and submit button).
   - Amounts in text: `TextWithAmounts` for the amounts inside a sentence, `src/app/transactions/transaction-amount.tsx` (sign and colour of a transaction amount).
-  - Data display: `data-display`, `meter`, `icon`.
+  - Data display: `data-display`, `meter`, `icon`, `estimate-block` (the dashed frame of an estimated result, the only estimate signal).
   - Feedback, dialogs and focus: `notice`, `skeleton`, `focus-keeper` (keeps the focus when a row leaves a list), `src/app/modal.tsx`, `src/app/feedback/toast-provider.tsx`.
 - Design system: `design-system-preview/identity/DESIGN.md` (Brume, sections 22 to 29, is being built in the milestone "Brume redesign": it wins over sections 1 to 16 for new work; leave a screen whose Brume issue is still open on its current layout unless your issue covers it). Build from the rendered `components.html`, not only the text.
 - Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.

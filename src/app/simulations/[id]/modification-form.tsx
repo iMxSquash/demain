@@ -7,6 +7,7 @@ import {
   use,
   useActionState,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -14,11 +15,12 @@ import {
   type ReactNode,
 } from "react";
 
-import chartStyles from "../../../charts/simulation-chart.module.css";
+import { Amount, TextWithAmounts } from "../../../components/amount";
 import { Button, buttonClass } from "../../../components/button";
 import { Checkbox } from "../../../components/checkbox";
 import { ChoiceChips } from "../../../components/choice-chips";
 import { DatePicker } from "../../../components/date-picker";
+import { EstimateBlock } from "../../../components/estimate-block";
 import { Select } from "../../../components/select";
 import { useIsHydrated } from "../../../components/use-is-hydrated";
 import { isWholeNumberDraft } from "../../../domain/amount-syntax";
@@ -30,7 +32,15 @@ import { formatCalendarDate, formatMonth } from "../../../i18n/dates";
 import { versionScheduleText } from "../../planned/planned-item-view";
 import { AmountInput } from "../../amount-input";
 import { DraftTextInput } from "../../draft-text-input";
-import { CONTROL_CLASS, FIELD_LABEL_CLASS, FieldError, FormField } from "../../form-field";
+import {
+  CONTROL_CLASS,
+  FIELD_LABEL_CLASS,
+  FieldError,
+  FORM_CLASS,
+  FORM_ROW_FULL_CLASS,
+  FormField,
+  FormRow,
+} from "../../form-field";
 import { useFocusFirstError } from "../../use-focus-first-error";
 import { formatSpending } from "../settings/estimate-rows";
 import {
@@ -60,6 +70,8 @@ import {
 } from "./modification-targets";
 
 interface FieldContext {
+  /** Unique per form: Next.js keeps the page left behind in the document, with the same fields. */
+  formId: string;
   values: FormValues;
   /** The values typed since the last result, null until a field changes: what a result shows. */
   live: FormValues | null;
@@ -69,6 +81,7 @@ interface FieldContext {
 }
 
 const FieldContext = createContext<FieldContext>({
+  formId: "",
   values: {},
   live: null,
   state: null,
@@ -77,11 +90,11 @@ const FieldContext = createContext<FieldContext>({
 
 /** What a field of a type form needs: its id, name, value after a refusal, error and remount key. */
 function useField(name: string) {
-  const { values, state, resultCount } = use(FieldContext);
+  const { formId, values, state, resultCount } = use(FieldContext);
   return {
     key: `${name}-${resultCount}`,
     error: state?.field === name ? state.message : undefined,
-    control: { id: name, name, defaultValue: values[name] ?? "" },
+    control: { id: `${formId}${name}`, name, defaultValue: values[name] ?? "" },
   };
 }
 
@@ -102,8 +115,8 @@ interface FormResult {
   resultCount: number;
 }
 
-const FULL_WIDTH_CLASS = "@min-[640px]:col-span-2";
-const HINT_CLASS = "mt-2 text-caption text-text-muted";
+// A live region is there from the first render: empty, it leaves the grid, whose gap would show.
+const LIVE_REGION_CLASS = `${FORM_ROW_FULL_CLASS} empty:absolute`;
 
 interface ModificationFormProps {
   action: (
@@ -135,7 +148,6 @@ export function ModificationForm({
   children,
 }: ModificationFormProps) {
   const t = useTranslations("simulations.editor.form");
-  const common = useTranslations("common");
   // The count moves with the result in one update: a separate setState after the await would
   // commit first and remount the controls with the values from before the post.
   const [{ state, resultCount }, formAction, isPending] = useActionState(
@@ -146,6 +158,7 @@ export function ModificationForm({
     { state: null, resultCount: 0 },
   );
   const formRef = useFocusFirstError(state);
+  const formId = useId();
   const values = state?.values ?? initialValues;
   const [typed, setTyped] = useState<{ values: FormValues; resultCount: number } | null>(null);
   const live = typed?.resultCount === resultCount ? typed.values : null;
@@ -162,25 +175,25 @@ export function ModificationForm({
   const hasOwnField = state?.field !== undefined;
 
   return (
-    <div className="@container rounded-card bg-surface p-4 @min-[640px]:p-6">
-      <form
-        ref={formRef}
-        action={formAction}
-        // The date picker and the Select notify their native input, so every change reaches here.
-        onChange={() => setChange(({ count }) => ({ count: count + 1, resultCount }))}
-        noValidate
-        className="grid gap-5 @min-[640px]:grid-cols-2"
-      >
-        <FieldContext value={{ values, live, state, resultCount }}>
-          <div className={FULL_WIDTH_CLASS}>
+    <form
+      ref={formRef}
+      action={formAction}
+      // The date picker and the Select notify their native input, so every change reaches here.
+      onChange={() => setChange(({ count }) => ({ count: count + 1, resultCount }))}
+      noValidate
+      className={FORM_CLASS}
+    >
+      <FormRow>
+        <FieldContext value={{ formId, values, live, state, resultCount }}>
+          <div className={FORM_ROW_FULL_CLASS}>
             <FormField
-              id="label"
+              id={`${formId}label`}
               label={t("label")}
               hint={labelHint ?? t("labelHint")}
               error={labelError}
             >
               <input
-                id="label"
+                id={`${formId}label`}
                 name="label"
                 defaultValue={values.label ?? ""}
                 type="text"
@@ -193,29 +206,20 @@ export function ModificationForm({
           </div>
           {children}
         </FieldContext>
+      </FormRow>
 
-        {state !== null && !hasOwnField ? (
-          <p role="alert" className={`${FULL_WIDTH_CLASS} font-medium text-negative`}>
-            {common("error", { message: state.message })}
-          </p>
-        ) : null}
+      {state !== null && !hasOwnField ? <FieldError message={state.message} /> : null}
 
-        {/* Cancel is a link: Enter in a field submits the first button of a form, which must be Save. */}
-        <div className={`flex flex-col gap-2 @min-[640px]:flex-row ${FULL_WIDTH_CLASS}`}>
-          <Button
-            type="submit"
-            pending={isPending}
-            pendingLabel={pendingLabel}
-            className="min-h-13 w-full @min-[640px]:w-auto"
-          >
-            {submitLabel}
-          </Button>
-          <Link href={cancelHref} className={`${buttonClass("secondary")} min-h-13`}>
-            {t("cancel")}
-          </Link>
-        </div>
-      </form>
-    </div>
+      {/* Cancel is a link: Enter in a field submits the first button of a form, which must be Save. */}
+      <div className="flex flex-col gap-3 @min-[520px]:flex-row">
+        <Button type="submit" pending={isPending} pendingLabel={pendingLabel}>
+          {submitLabel}
+        </Button>
+        <Link href={cancelHref} className={buttonClass("secondary")}>
+          {t("cancel")}
+        </Link>
+      </div>
+    </form>
   );
 }
 
@@ -247,13 +251,17 @@ function AccountCategoryFields({
 
   return (
     <>
-      <FormField id="accountId" label={accountLabel ?? t("form.account")} error={account.error}>
+      <FormField
+        id={account.control.id}
+        label={accountLabel ?? t("form.account")}
+        error={account.error}
+      >
         <Select key={account.key} {...account.control}>
           {options(lookups.accounts, account.control.defaultValue, archivedName)}
         </Select>
       </FormField>
       <FormField
-        id="categoryId"
+        id={category.control.id}
         label={categoryLabel ?? t("form.category")}
         optional
         error={category.error}
@@ -340,8 +348,8 @@ function TargetFields({
 
   return (
     <>
-      <div className={FULL_WIDTH_CLASS}>
-        <FormField id="target" label={label} error={field.error}>
+      <div className={FORM_ROW_FULL_CLASS}>
+        <FormField id={field.control.id} label={label} error={field.error}>
           <Select
             key={field.key}
             {...field.control}
@@ -368,7 +376,7 @@ function AmountField({
 }) {
   const amount = useField(name);
   return (
-    <FormField id={name} label={label} hint={hint} error={amount.error}>
+    <FormField id={amount.control.id} label={label} hint={hint} error={amount.error}>
       <AmountInput key={amount.key} {...amount.control} required />
     </FormField>
   );
@@ -387,7 +395,13 @@ function DateField({
 }) {
   const date = useField(name);
   return (
-    <FormField id={name} label={label} hint={hint} optional={optional} error={date.error}>
+    <FormField
+      id={date.control.id}
+      label={label}
+      hint={hint}
+      optional={optional}
+      error={date.error}
+    >
       <DatePicker key={date.key} {...date.control} required={!optional} />
     </FormField>
   );
@@ -413,11 +427,12 @@ export function SubscriptionChangeFields(props: FieldsProps) {
         target={target}
         onTargetChange={setTarget}
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={modeField.key}
-          id="mode"
+          id={modeField.control.id}
           legend={t("becomes")}
+          hint={t("becomesHint")}
           name="mode"
           value={mode}
           onChange={setMode}
@@ -425,7 +440,6 @@ export function SubscriptionChangeFields(props: FieldsProps) {
           layout="row"
           error={modeField.error}
         />
-        <p className={HINT_CLASS}>{t("becomesHint")}</p>
       </div>
       {/* Hidden for None, not disabled: there is nothing to enter, and the hint above says why. */}
       {mode !== "none" || !isHydrated ? (
@@ -460,11 +474,12 @@ export function IncomeChangeFields(props: FieldsProps) {
           if (next === NEW_TARGET) setChange("amount");
         }}
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={changeField.key}
-          id="change"
+          id={changeField.control.id}
           legend={t("change")}
+          hint={isNew ? t("newIncomeHint") : undefined}
           name="change"
           value={change}
           onChange={setChange}
@@ -472,7 +487,6 @@ export function IncomeChangeFields(props: FieldsProps) {
           layout="row"
           error={changeField.error}
         />
-        {isNew ? <p className={HINT_CLASS}>{t("newIncomeHint")}</p> : null}
       </div>
       {change !== "end" || !isHydrated ? (
         <AmountField label={t("newAmount")} hint={t("incomeAmountHint")} />
@@ -498,7 +512,7 @@ function DraftField({
 }) {
   const field = useField(name);
   return (
-    <FormField id={name} label={label} hint={hint} error={field.error}>
+    <FormField id={field.control.id} label={label} hint={hint} error={field.error}>
       <DraftTextInput
         key={field.key}
         {...field.control}
@@ -531,12 +545,14 @@ function LoanPayment({ lookups, today }: FieldsProps) {
   const last = schedule.at(-1);
 
   return (
-    <div aria-live="polite" className={FULL_WIDTH_CLASS}>
-      <p className="text-caption font-medium">{t("regularPayment")}</p>
+    <div aria-live="polite" className={FORM_ROW_FULL_CLASS}>
+      <p className={FIELD_LABEL_CLASS}>{t("regularPayment")}</p>
       {terms.ok && first !== undefined && last !== undefined ? (
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 tabular-nums">
           <dt className={KV_TERM_CLASS}>{t("eachMonth")}</dt>
-          <dd>{formatAmount(first.amount, terms.paymentAccount.currency, locale)}</dd>
+          <dd>
+            <Amount>{formatAmount(first.amount, terms.paymentAccount.currency, locale)}</Amount>
+          </dd>
           <dt className={KV_TERM_CLASS}>{t("payments")}</dt>
           <dd>
             {t("paymentsValue", {
@@ -545,14 +561,18 @@ function LoanPayment({ lookups, today }: FieldsProps) {
             })}
           </dd>
           <dt className={KV_TERM_CLASS}>{t("lastPayment")}</dt>
-          <dd>{formatAmount(last.amount, terms.paymentAccount.currency, locale)}</dd>
+          <dd>
+            <Amount>{formatAmount(last.amount, terms.paymentAccount.currency, locale)}</Amount>
+          </dd>
           <dt className={KV_TERM_CLASS}>{t("interestTotal")}</dt>
           <dd>
-            {formatAmount(
-              schedule.reduce((total, { interest }) => total + interest, 0),
-              terms.paymentAccount.currency,
-              locale,
-            )}
+            <Amount>
+              {formatAmount(
+                schedule.reduce((total, { interest }) => total + interest, 0),
+                terms.paymentAccount.currency,
+                locale,
+              )}
+            </Amount>
           </dd>
         </dl>
       ) : (
@@ -595,25 +615,25 @@ export function LoanFields(props: FieldsProps) {
         accountLabel={t("form.paidFrom")}
         categoryLabel={t("form.paymentsCategory")}
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <Checkbox
           key={arrivesField.key}
-          id="principalArrives"
+          id={arrivesField.control.id}
           name="principalArrives"
           value={PRINCIPAL_ARRIVES}
           defaultChecked={arrivesField.control.defaultValue === PRINCIPAL_ARRIVES}
           onChange={(event) => setArrives(event.target.checked ? PRINCIPAL_ARRIVES : "")}
-          aria-describedby="principalArrives-hint"
+          aria-describedby={`${arrivesField.control.id}-hint`}
           label={t("form.principalArrives")}
         />
-        <p id="principalArrives-hint" className="text-caption text-text-muted">
+        <p id={`${arrivesField.control.id}-hint`} className="text-caption text-text-muted">
           {t("form.principalArrivesHint")}
         </p>
       </div>
       {/* Before the page is interactive the account is in the form; unticked, the server ignores it. */}
       {arrives === PRINCIPAL_ARRIVES || !isHydrated ? (
         <FormField
-          id="principalAccountId"
+          id={receiving.control.id}
           label={t("form.receivingAccount")}
           error={receiving.error}
         >
@@ -638,7 +658,7 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
 
   return (
     <>
-      <FormField id="accountId" label={t("form.savingsAccount")} error={account.error}>
+      <FormField id={account.control.id} label={t("form.savingsAccount")} error={account.error}>
         <Select key={account.key} {...account.control}>
           {options(savingsAccounts, account.control.defaultValue, archivedName)}
         </Select>
@@ -650,11 +670,12 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
         isDraft={isTolerancePercentDraft}
         refusalMessage="percentCharacterRefused"
       />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={frequencyField.key}
-          id="frequency"
+          id={frequencyField.control.id}
           legend={t("form.credited")}
+          hint={t("form.creditedHint")}
           name="frequency"
           value={frequency}
           onChange={setFrequency}
@@ -665,10 +686,11 @@ export function InterestProjectionFields({ lookups }: FieldsProps) {
           layout="row"
           error={frequencyField.error}
         />
-        <p className={HINT_CLASS}>{t("form.creditedHint")}</p>
       </div>
       <DateField name="startDate" label={t("form.startDate")} hint={t("form.dateHint")} />
-      <p className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>{t("form.interestHint")}</p>
+      <p className={`${FORM_ROW_FULL_CLASS} text-caption text-text-muted`}>
+        {t("form.interestHint")}
+      </p>
     </>
   );
 }
@@ -678,7 +700,9 @@ export function LifeEventFields() {
   const t = useTranslations("simulations.editor");
 
   return (
-    <p className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>{t("form.lifeEventHint")}</p>
+    <p className={`${FORM_ROW_FULL_CLASS} text-caption text-text-muted`}>
+      {t("form.lifeEventHint")}
+    </p>
   );
 }
 
@@ -722,8 +746,10 @@ function CurrentEstimate({
 
   return (
     // Present from the first render, so that a change of account or category is announced.
-    <p aria-live="polite" className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>
-      {text}
+    <p aria-live="polite" className={`${LIVE_REGION_CLASS} text-caption text-text-muted`}>
+      {text === null || currency === undefined ? null : (
+        <TextWithAmounts text={text} currency={currency} />
+      )}
     </p>
   );
 }
@@ -732,7 +758,7 @@ function CurrentEstimate({
 function DirectionField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
   const t = useTranslations("simulations.editor.form");
   const field = useField("direction");
-  const errorId = "direction-error";
+  const errorId = `${field.control.id}-error`;
   // Only a tampered form is refused here: the error goes on the radio the focus moves to.
   const invalidValue = value === "raise" ? "raise" : "lower";
 
@@ -782,19 +808,19 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
 
   return (
     <>
-      <FormField id="accountId" label={t("account")} error={account.error}>
+      <FormField id={account.control.id} label={t("account")} error={account.error}>
         <Select key={account.key} {...account.control}>
           {options(lookups.accounts, account.control.defaultValue, archivedName)}
         </Select>
       </FormField>
-      <FormField id="categoryId" label={t("category")} error={category.error}>
+      <FormField id={category.control.id} label={t("category")} error={category.error}>
         <Select key={category.key} {...category.control}>
           {options(lookups.categories, category.control.defaultValue, archivedName)}
           <option value="">{t("uncategorized")}</option>
         </Select>
       </FormField>
       <CurrentEstimate estimates={estimates} accounts={lookups.accounts} />
-      <FormField id="startMonth" label={t("startMonth")} error={startMonth.error}>
+      <FormField id={startMonth.control.id} label={t("startMonth")} error={startMonth.error}>
         <Select key={startMonth.key} {...startMonth.control} defaultValue={month}>
           {months.map((value) => (
             <option key={value} value={value}>
@@ -803,10 +829,10 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
           ))}
         </Select>
       </FormField>
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={changeField.key}
-          id="change"
+          id={changeField.control.id}
           legend={t("change")}
           name="change"
           value={change}
@@ -842,7 +868,6 @@ export function CategoryBudgetChangeFields({ lookups, today, estimates }: Fields
 
 /** Waits for a pause in typing before the server runs the scenario again. */
 const GOAL_PREVIEW_DELAY_MS = 400;
-const ESTIMATE_PILL_CLASS = `${chartStyles.estimate ?? ""} ${chartStyles.estimateInline ?? ""}`;
 const INCOMPLETE: GoalPreview = { kind: "incomplete" };
 
 /**
@@ -889,32 +914,20 @@ type GoalResultData = Extract<GoalPreview, { kind: "result" }>;
 function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: string }) {
   const t = useTranslations("simulations.editor.form");
   const locale = useLocale();
-  const amount = (minorUnits: number) => formatAmount(minorUnits, result.currency, locale);
+  const format = (minorUnits: number) => formatAmount(minorUnits, result.currency, locale);
+  const withAmounts = (text: string) => <TextWithAmounts text={text} currency={result.currency} />;
   const dateOf = (date: string | null) => (date === null ? "" : formatCalendarDate(date, locale));
   const transfers = t("goalTransfers", {
     count: result.transferCount,
     first: dateOf(result.firstDate),
     last: dateOf(result.lastDate),
   });
-  const figure = (text: string) => (
-    <p className="my-1 text-title font-medium tabular-nums">{text}</p>
-  );
-  const block = (label: string, children: ReactNode) => (
-    // Not interactive, ink text only (DESIGN section 12).
-    <div className="holo rounded-control p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-medium">{label}</p>
-        <span className={ESTIMATE_PILL_CLASS}>{t("estimate")}</span>
-      </div>
-      {children}
-    </div>
-  );
-
   if (mode === "monthly")
-    return block(
-      t("goalLeftOver"),
-      <>
-        {figure(amount(result.unplacedTotal))}
+    return (
+      <EstimateBlock
+        title={t("goalLeftOver")}
+        figure={<Amount>{format(result.unplacedTotal)}</Amount>}
+      >
         <p>
           {t("goalLeftOverText", {
             transfers,
@@ -922,37 +935,48 @@ function GoalResultBlock({ result, mode }: { result: GoalResultData; mode: strin
             source: result.sourceName,
           })}
         </p>
-      </>,
+      </EstimateBlock>
     );
   if (result.status === "unreachable")
-    return block(
-      t("goalNeeded"),
-      <p className="mt-1">
-        {t("goalUnreachable", {
-          savings: result.savingsName,
-          amount: formatAmount(result.targetAmount ?? 0, result.savingsCurrency, locale),
-        })}
-      </p>,
+    return (
+      <EstimateBlock title={t("goalNeeded")}>
+        <p>
+          <TextWithAmounts
+            text={t("goalUnreachable", {
+              savings: result.savingsName,
+              amount: formatAmount(result.targetAmount ?? 0, result.savingsCurrency, locale),
+            })}
+            currency={result.savingsCurrency}
+          />
+        </p>
+      </EstimateBlock>
     );
   if (result.status !== "reached")
-    return block(t("goalNeeded"), <p className="mt-1">{t("goalAlreadyReached")}</p>);
-  return block(
-    t("goalNeeded"),
-    <>
-      {figure(t("perMonth", { amount: amount(result.monthlyAmount) }))}
+    return (
+      <EstimateBlock title={t("goalNeeded")}>
+        <p>{t("goalAlreadyReached")}</p>
+      </EstimateBlock>
+    );
+  return (
+    <EstimateBlock
+      title={t("goalNeeded")}
+      figure={withAmounts(t("perMonth", { amount: format(result.monthlyAmount) }))}
+    >
       <p>{transfers}</p>
       {result.unplacedTotal > 0 ? (
-        <p className="mt-1">
-          {t("goalUnplaced", { amount: amount(result.unplacedTotal), source: result.sourceName })}
+        <p>
+          {withAmounts(
+            t("goalUnplaced", { amount: format(result.unplacedTotal), source: result.sourceName }),
+          )}
         </p>
       ) : null}
-    </>,
+    </EstimateBlock>
   );
 }
 
 /**
- * The result on the blur, an estimate from today's balances and estimates (DESIGN sections 12 and
- * 19), in a polite live region. Target mode: the monthly amount needed, or why there is none, or a
+ * The result, an estimate from today's balances and estimates (DESIGN sections 19 and
+ * 29), in a polite live region. Target mode: the monthly amount needed, or why there is none, or a
  * sentence while a field is missing. Monthly mode: only the surplus left in the source account.
  */
 function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {
@@ -968,7 +992,7 @@ function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {
   else if (mode === "target") content = <p className="text-text-muted">{t("goalWaiting")}</p>;
 
   return (
-    <div aria-live="polite" className={FULL_WIDTH_CLASS}>
+    <div aria-live="polite" className={LIVE_REGION_CLASS}>
       {content}
     </div>
   );
@@ -994,7 +1018,7 @@ export function SavingsGoalFields(props: FieldsProps) {
 
   return (
     <>
-      <FormField id="sourceAccountId" label={t("form.from")} error={sourceField.error}>
+      <FormField id={sourceField.control.id} label={t("form.from")} error={sourceField.error}>
         <Select
           key={sourceField.key}
           {...sourceField.control}
@@ -1008,7 +1032,7 @@ export function SavingsGoalFields(props: FieldsProps) {
         </Select>
       </FormField>
       <FormField
-        id="savingsAccountId"
+        id={savingsField.control.id}
         label={t("form.toSavings")}
         hint={t("form.toSavingsHint")}
         error={savingsField.error}
@@ -1016,7 +1040,7 @@ export function SavingsGoalFields(props: FieldsProps) {
         {/* Remounted when the source changes, so that it starts on an account it still offers. */}
         <Select
           key={`${savingsField.key}-${source}`}
-          id="savingsAccountId"
+          id={savingsField.control.id}
           name="savingsAccountId"
           defaultValue={savings}
           onChange={(event) => setSavings(event.target.value)}
@@ -1024,15 +1048,17 @@ export function SavingsGoalFields(props: FieldsProps) {
           {options(savingsAccounts, savings, archivedName)}
         </Select>
       </FormField>
-      <DateField
-        name="firstTransferDate"
-        label={t("form.firstTransfer")}
-        hint={t("form.firstTransferHint")}
-      />
-      <div className={FULL_WIDTH_CLASS}>
+      <div className={FORM_ROW_FULL_CLASS}>
+        <DateField
+          name="firstTransferDate"
+          label={t("form.firstTransfer")}
+          hint={t("form.firstTransferHint")}
+        />
+      </div>
+      <div className={FORM_ROW_FULL_CLASS}>
         <ChoiceChips
           key={modeField.key}
-          id="mode"
+          id={modeField.control.id}
           legend={t("form.goal")}
           name="mode"
           value={mode}

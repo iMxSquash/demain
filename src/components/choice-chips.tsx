@@ -44,6 +44,8 @@ interface ChoiceChipsProps {
    * round colour swatches whose word is only read.
    */
   layout: "row" | "tiles" | "icons" | "swatches";
+  /** Under the chips, linked to the whole group. */
+  hint?: string | undefined;
   /** Another chip at the end of the row, such as the date picker. */
   trailing?: ReactNode;
   error?: string | undefined;
@@ -86,14 +88,16 @@ export function ChoiceChips({
   onChange,
   options,
   layout,
+  hint,
   trailing,
   error,
 }: ChoiceChipsProps) {
+  const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const invalidValue = options.find((option) => option.value === value)?.value ?? options[0]?.value;
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3">
+    <fieldset aria-describedby={hint ? hintId : undefined} className="flex min-w-0 flex-col gap-3">
       <legend className={`mb-3 ${FIELD_LABEL_CLASS}`}>{legend}</legend>
       <div className={GROUP_CLASS[layout]}>
         {options.map((option) => {
@@ -153,6 +157,11 @@ export function ChoiceChips({
         })}
         {trailing}
       </div>
+      {hint ? (
+        <p id={hintId} className="-mt-1.5 text-caption text-text-muted">
+          {hint}
+        </p>
+      ) : null}
       {error ? <FieldError id={errorId} message={error} /> : null}
     </fieldset>
   );

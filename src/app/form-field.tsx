@@ -92,6 +92,9 @@ export function FormRow({ children }: { children: ReactNode }) {
   );
 }
 
+/** A field across the two columns of a `FormRow`. */
+export const FORM_ROW_FULL_CLASS = "@min-[584px]:col-span-2";
+
 interface FormFooterProps {
   /** A refusal that no control shows, such as a failed save. */
   error: string | undefined;

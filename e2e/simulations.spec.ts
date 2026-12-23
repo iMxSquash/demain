@@ -17,9 +17,11 @@ import {
   expectAllAmountsBlurred,
   expectNoHorizontalScroll,
   expectSoundAtEveryWidth,
+  hideButton,
   near,
   primaryActions,
   requireBox,
+  showButton,
   stylesOf,
 } from "./layout";
 
@@ -29,9 +31,6 @@ const NO_DURATION = /^0s(, 0s)*$/;
 const SCHEMES = ["light", "dark"] as const;
 
 const main = (page: Page) => page.getByRole("main");
-const banner = (page: Page) => page.getByRole("banner");
-const hideButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
-const showButton = (page: Page) => banner(page).getByRole("button", { name: "Show amounts" });
 const region = (page: Page, name: string) => main(page).getByRole("region", { name, exact: true });
 const scenarioRow = (page: Page, name: string) =>
   region(page, "Scenarios").getByRole("row").filter({ hasText: name });

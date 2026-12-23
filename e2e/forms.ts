@@ -10,12 +10,14 @@ export async function openSettled(page: Page, path: string) {
 }
 
 /**
- * Writes a date into the hidden native input of a date picker. Scope it to one form: another input
- * of the same name can be in the page while it streams.
+ * Writes a date into the hidden native input of a date picker and says so, as the picker does. Scope
+ * it to one form: another input of the same name can be in the page while it streams.
  */
 export async function setDate(form: Locator, name: string, value: string) {
   await form.locator(`input[name="${name}"]`).evaluate((input: HTMLInputElement, date: string) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, date);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
   }, value);
 }
 
@@ -72,18 +74,29 @@ interface NewTransaction {
   amount: string;
   kind?: "Expense" | "Income";
   when?: "Today" | "Yesterday";
+  /** Calendar date ("YYYY-MM-DD"), used instead of `when` when set. */
+  date?: string;
 }
 
 /** Adds a transaction through the page of the flow, `/transactions/new`, from a wide screen. */
 export async function addTransaction(page: Page, transaction: NewTransaction) {
-  const { account, label, amount, kind = "Expense", when = "Today" } = transaction;
+  const { account, label, amount, kind = "Expense", when = "Today", date } = transaction;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/transactions/new");
   const form = page.getByRole("main");
   if (kind !== "Expense") await form.getByRole("group", { name: "Type" }).getByText(kind).click();
   await form.getByRole("textbox", { name: "Amount" }).fill(amount);
   await form.getByRole("textbox", { name: "What was it?" }).fill(label);
-  await form.getByRole("group", { name: "When" }).getByText(when).click();
+  if (date !== undefined) {
+    // Retried: before hydration nothing listens to the date, and "Today" stays chosen.
+    const today = form.getByRole("group", { name: "When" }).getByRole("radio", { name: "Today" });
+    await expect(async () => {
+      await setDate(form, "date", date);
+      await expect(today).not.toBeChecked({ timeout: 500 });
+    }).toPass();
+  } else {
+    await form.getByRole("group", { name: "When" }).getByText(when).click();
+  }
   await form.getByRole("group", { name: "Account" }).getByText(account).click();
   await form.getByRole("button", { name: new RegExp(`^Add ${kind.toLowerCase()}`) }).click();
   await expect(page.getByText("Transaction recorded.")).toBeVisible();
@@ -166,4 +179,23 @@ export async function archiveCategory(page: Page, name: string) {
   await page.getByRole("button", { name: `Archive ${name}`, exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Archive category" }).click();
   await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toHaveCount(0);
+}
+
+/** Replaces the text of a field with the keyboard. */
+export async function typeInto(field: Locator, text: string) {
+  await expect(field).toBeVisible();
+  await field.focus();
+  await field.page().keyboard.press("ControlOrMeta+A");
+  await field.page().keyboard.type(text);
+}
+
+/** Creates a scenario from `/simulations` and gives its id. */
+export async function createScenario(page: Page, name: string): Promise<string> {
+  await page.goto("/simulations");
+  await page.getByLabel("Name of the new scenario").fill(name);
+  await page.getByRole("button", { name: "Create scenario" }).click();
+  await expect(page).toHaveURL(/\/simulations\/\d+$/);
+  const match = /\/simulations\/(\d+)$/.exec(page.url());
+  expect(match?.[1]).toBeTruthy();
+  return match![1]!;
 }

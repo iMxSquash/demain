@@ -1,11 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { addAccount } from "./forms";
 import { seriousViolations } from "./axe";
-
-const banner = (page: Page) => page.getByRole("banner");
-const hideButton = (page: Page) => banner(page).getByRole("button", { name: "Hide amounts" });
-const showButton = (page: Page) => banner(page).getByRole("button", { name: "Show amounts" });
+import { addAccount, createScenario } from "./forms";
+import { hideButton, showButton } from "./layout";
 
 async function openCheckingTable(page: Page) {
   const region = page.getByRole("region", { name: "Data table, Checking" });
@@ -16,16 +13,6 @@ async function openCheckingTable(page: Page) {
   const amount = region.locator("[data-amount]").first();
   await expect(amount).toBeVisible();
   return amount;
-}
-
-async function createScenario(page: Page, name: string): Promise<string> {
-  await page.goto("/simulations");
-  await page.getByLabel("Name of the new scenario").fill(name);
-  await page.getByRole("button", { name: "Create scenario" }).click();
-  await expect(page).toHaveURL(/\/simulations\/\d+$/);
-  const match = /\/simulations\/(\d+)$/.exec(page.url());
-  expect(match?.[1]).toBeTruthy();
-  return match![1]!;
 }
 
 test("Hide amounts blurs figures via keyboard, persists across reloads and navigation, respects reduced motion, and passes axe", async ({
