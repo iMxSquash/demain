@@ -4,7 +4,11 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createAccountAction, createQuietAccountAction } from "../../../src/app/accounts/actions";
+import {
+  createAccountAction,
+  createQuietAccountAction,
+  updateAccountAction,
+} from "../../../src/app/accounts/actions";
 import { FLASH_COOKIE } from "../../../src/app/feedback/flash-codec";
 import { listAccounts } from "../../../src/ledger/accounts";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
@@ -33,8 +37,8 @@ vi.mock("../../../src/storage/with-database", () => ({
   withDatabase: <T>(work: (db: AppDatabase) => T): T => work(holder.db as AppDatabase),
 }));
 
-/** A valid submission of the add form. */
-function newAccount(): FormData {
+/** A valid submission of the account form. */
+function newAccount(changes: Record<string, string> = {}): FormData {
   const formData = new FormData();
   const fields = {
     name: "Current",
@@ -43,12 +47,13 @@ function newAccount(): FormData {
     openingDate: "2026-01-01",
     openingBalance: "0",
     openingBalanceSide: "credit",
+    ...changes,
   };
   for (const [key, value] of Object.entries(fields)) formData.set(key, value);
   return formData;
 }
 
-describe("the actions that create an account", () => {
+describe("the actions of the account form", () => {
   let dataDir: string;
   let db: AppDatabase;
 
@@ -73,5 +78,28 @@ describe("the actions that create an account", () => {
 
     expect(listAccounts(db)).toEqual([expect.objectContaining({ name: "Current" })]);
     expect(holder.jar.has(FLASH_COOKIE)).toBe(hasToast);
+  });
+
+  it("saves a changed account, says so and goes back to the list", async () => {
+    await createQuietAccountAction(null, newAccount());
+    const { id } = listAccounts(db)[0]!;
+
+    await expect(updateAccountAction(id, null, newAccount({ name: "Joint" }))).rejects.toThrow(
+      "redirect /accounts",
+    );
+
+    expect(listAccounts(db)).toEqual([expect.objectContaining({ id, name: "Joint" })]);
+    expect(holder.jar.has(FLASH_COOKIE)).toBe(true);
+  });
+
+  it("stays on the edit form with the typed values when a change is refused", async () => {
+    await createQuietAccountAction(null, newAccount());
+    const { id } = listAccounts(db)[0]!;
+
+    const state = await updateAccountAction(id, null, newAccount({ name: "" }));
+
+    expect(state).toMatchObject({ field: "name", values: { name: "" } });
+    expect(listAccounts(db)).toEqual([expect.objectContaining({ name: "Current" })]);
+    expect(holder.jar.has(FLASH_COOKIE)).toBe(false);
   });
 });
