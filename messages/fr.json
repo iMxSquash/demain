@@ -1769,7 +1769,7 @@
         "heading": "Compte de débordement de {account}",
         "shortfall": "{amount} ne rentre pas dans {account}, qui a un plafond et pas de compte de débordement. Lignes d'épargne concernées : {rows}. Choisissez le compte qui reçoit le surplus.",
         "selectLabel": "Compte de débordement de {account}",
-        "permanent": "Le compte choisi devient définitivement le compte de débordement de {account}, à l'import d'un fichier. Fermer cette fenêtre n'enregistre rien.",
+        "permanent": "Le compte choisi devient définitivement le compte de débordement de {account}, à l'import d'un fichier. Rien n'est enregistré avant.",
         "chooseRequired": "Choisissez d'abord un compte.",
         "choose": "Utiliser comme compte de débordement",
         "createLegend": "Ou créer un compte",
@@ -1823,6 +1823,7 @@
         "nothingNew": "Rien de nouveau"
       },
       "blockers": {
+        "overflowToChoose": "Choisissez où va le surplus de {account}, juste en dessous.",
         "rereadFailed": "{name} : les nouvelles colonnes n'ont pas pu être lues. Relisez le fichier ou laissez-le de côté.",
         "rowsToFix": "{name} : {count, plural, one {corrigez la ligne signalée} other {corrigez les # lignes signalées}} pour importer.",
         "enteredToChoose": "{name} : {count, plural, one {choisissez quoi faire de l'opération qui ressemble à une entrée saisie à la main.} other {choisissez quoi faire des # opérations qui ressemblent à des entrées saisies à la main.}}",

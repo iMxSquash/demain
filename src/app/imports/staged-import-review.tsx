@@ -371,7 +371,7 @@ function ReviewBody({
         details.type === "savings" && details.savingsAccountId === null && !isDuplicate,
     ),
   );
-  const blockers = state.files.flatMap((file, index) => {
+  const fileBlockers = state.files.flatMap((file, index) => {
     const settled = entered[index]?.settled ?? NO_ENTERED_CHOICES;
     return importBlockers(file, settled).map((blocker) =>
       t(`blockers.${blocker}`, {
@@ -383,6 +383,15 @@ function ReviewBody({
       }),
     );
   });
+  // The ledger would refuse a surplus that fits nowhere: the choice is asked before.
+  const blockers = [
+    ...fileBlockers,
+    ...demands.map(({ accountId: id }) =>
+      t("blockers.overflowToChoose", {
+        account: accounts.find((account) => account.id === id)?.name ?? t("unknownAccount"),
+      }),
+    ),
+  ];
 
   return (
     <>

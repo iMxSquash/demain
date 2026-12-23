@@ -2562,7 +2562,7 @@ The pencil opens the row in place; "Done" (secondary) closes it and returns the 
 
 ### Signalling a blocking choice
 
-- The import button is blocked while a file has a choice missing (a row to fix, an entered payment to decide or chosen twice, a reread that failed) or a reading is in progress. Above it, a polite live region lists each reason, naming its file, as the section 25 warning notice. Colour is never the only signal: the word and the sentence say it.
+- The import button is blocked while a file has a choice missing (a row to fix, an entered payment to decide or chosen twice, a reread that failed, a surplus that fits nowhere) or a reading is in progress. Above it, a polite live region lists each reason, naming its file, as the section 25 warning notice. Colour is never the only signal: the word and the sentence say it.
 - The button stays focusable and announced: `aria-disabled="true"` with `aria-describedby` to the notices and the note. Pressing it does nothing while blocked.
 - **One primary per screen.** "Continue" on `/imports`, the import button on the review, then on the result the alignment or "See the transactions". Every other action is secondary.
 - Inside narrow cards long button labels wrap on two centred lines instead of overflowing.

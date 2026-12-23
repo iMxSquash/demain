@@ -143,10 +143,6 @@ test("the four statements give their movements once, imported by one button", as
 test("a movement in a CSV and an OFX file of one review is announced once", async ({
   page,
 }, testInfo) => {
-  // Known defect: the review compares bank identifiers or content keys, never one with the other
-  // (review-state.ts, withRepeatsFlagged), while the ledger does (imports.ts, isKnown): it
-  // announces 6 movements and records 4. Remove this line once the review agrees.
-  test.fail();
   const account = `Formats ${testInfo.workerIndex}-${Date.now()}`;
   await page.goto("/accounts");
   await addOpenAccount(page, account);

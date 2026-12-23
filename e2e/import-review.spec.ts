@@ -100,11 +100,11 @@ test("a savings ceiling asks for an overflow account before the file can be reco
     const prompt = region(page, `Overflow account for ${capped}`);
     await expect(prompt).toBeVisible();
 
-    await test.step("without a choice the file is refused with its reason and nothing is recorded", async () => {
-      await importButton(page).click();
-      const summary = region(page, "4 movements to import");
-      await expect(summary).toContainText(`${name}: This file cannot be imported as it is`);
-      await expect(summary).toContainText("fits in no account of the overflow chain");
+    await test.step("the import is held with its reason until a choice is made", async () => {
+      await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+      await expect(importButton(page)).toHaveAccessibleDescription(
+        /Choose where the surplus of Capped .* goes/,
+      );
     });
 
     await test.step("the sign of a savings row is a coloured 44 by 32 px segment", async () => {
@@ -140,6 +140,7 @@ test("a savings ceiling asks for an overflow account before the file can be reco
           .getByRole("status")
           .filter({ hasText: `${spill} will be the overflow account of ${capped}` }),
       ).toBeFocused();
+      await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
       await importButton(page).click();
       await expect(region(page, "4 movements imported")).toBeVisible();
     });

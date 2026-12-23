@@ -1769,7 +1769,7 @@
         "heading": "Overflow account for {account}",
         "shortfall": "{amount} does not fit in {account}, which has a ceiling and no overflow account. Savings rows concerned: {rows}. Choose the account that receives the surplus.",
         "selectLabel": "Overflow account of {account}",
-        "permanent": "The account you choose becomes the overflow account of {account} for good, when a file is imported. Closing this window saves nothing.",
+        "permanent": "The account you choose becomes the overflow account of {account} for good, when a file is imported. Nothing is saved before.",
         "chooseRequired": "Choose an account first.",
         "choose": "Use as overflow account",
         "createLegend": "Or create an account",
@@ -1823,6 +1823,7 @@
         "nothingNew": "Nothing new"
       },
       "blockers": {
+        "overflowToChoose": "Choose where the surplus of {account} goes, just below.",
         "rereadFailed": "{name}: the new columns could not be read. Read the file again or leave it out.",
         "rowsToFix": "{name}: {count, plural, one {fix the flagged row} other {fix the # flagged rows}} to import.",
         "enteredToChoose": "{name}: {count, plural, one {choose what to do with the movement that looks like an entry you recorded by hand.} other {choose what to do with the # movements that look like entries you recorded by hand.}}",
