@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
@@ -222,3 +222,80 @@ export const colouredAmounts = (page: Page) =>
         )
         .map((node) => node.textContent),
     );
+
+const SIGN_IN_WIDTHS = [375, 768, 1440] as const;
+
+/**
+ * The frame of sign in, second factor and setup: the logo over one card, in the middle of the screen,
+ * at three widths in both colour schemes. The page must already be open.
+ */
+export async function expectSignInCard(
+  page: Page,
+  { title, fields, submit }: { title: string; fields: string[]; submit: string },
+) {
+  const h1 = page.getByRole("heading", { level: 1 });
+  const logo = page.getByRole("img", { name: "Demain" });
+  // A card has no role: it is the box around the title.
+  const card = h1.locator("..");
+  const button = page.getByRole("button", { name: submit, exact: true });
+
+  for (const scheme of COLOR_SCHEMES) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    for (const width of SIGN_IN_WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const label = `${title} ${scheme} ${width}`;
+      // DESIGN.md section 25: the compact rules apply under 761 px.
+      const padding = width < 761 ? 20 : 32;
+      const radius = width < 761 ? "24px" : "28px";
+
+      await test.step(`${label}: one h1, 20 px on 28 px`, async () => {
+        await expect(h1).toHaveCount(1);
+        await expect(h1).toHaveText(title);
+        await expect(h1).toHaveCSS("font-size", "20px");
+        await expect(h1).toHaveCSS("line-height", "28px");
+      });
+
+      await test.step(`${label}: logo 28 px high, centred, 24 px above the card`, async () => {
+        const [logoBox, cardBox] = [await requireBox(logo), await requireBox(card)];
+        near(logoBox.height, 28, `${label}: logo height`);
+        near(logoBox.x + logoBox.width / 2, cardBox.x + cardBox.width / 2, `${label}: logo centre`);
+        near(cardBox.y - (logoBox.y + logoBox.height), 24, `${label}: logo to card`);
+      });
+
+      await test.step(`${label}: surface card, its width, padding and radius`, async () => {
+        const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+        near((await requireBox(card)).width, Math.min(400, viewport - 32), `${label}: card width`);
+        await expect(card).toHaveCSS("background-color", await tokenColor(page, "--color-surface"));
+        await expect(card).toHaveCSS("padding", `${padding}px`);
+        await expect(card).toHaveCSS("border-radius", radius);
+      });
+
+      await test.step(`${label}: fields 48 px, submit 44 px across the card`, async () => {
+        for (const field of fields) {
+          const box = await requireBox(page.getByLabel(field, { exact: true }));
+          near(box.height, 48, `${label}: ${field} height`);
+        }
+        const [buttonBox, cardBox] = [await requireBox(button), await requireBox(card)];
+        near(buttonBox.height, 44, `${label}: submit height`);
+        near(buttonBox.x, cardBox.x + padding, `${label}: submit left`);
+        near(buttonBox.width, cardBox.width - 2 * padding, `${label}: submit width`);
+      });
+
+      await test.step(`${label}: logo and card in the middle of the screen`, async () => {
+        const [logoBox, cardBox] = [await requireBox(logo), await requireBox(card)];
+        const [viewportWidth, viewportHeight] = await page.evaluate(() => [
+          document.documentElement.clientWidth,
+          document.documentElement.clientHeight,
+        ]);
+        near(cardBox.x, viewportWidth! - (cardBox.x + cardBox.width), `${label}: centred across`);
+        near(logoBox.y, viewportHeight! - (cardBox.y + cardBox.height), `${label}: centred down`);
+      });
+
+      await test.step(`${label}: no navigation, no horizontal scroll, sound for axe`, async () => {
+        await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+        await expectNoHorizontalScroll(page, width);
+        expect(await seriousViolations(page), label).toEqual([]);
+      });
+    }
+  }
+}
