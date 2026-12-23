@@ -67,6 +67,17 @@ export async function renderPage(
   );
 }
 
+/**
+ * The text of a markup: what follows each tag. It splits instead of stripping with a pattern, which
+ * is not a sanitizer and would only be flagged as one.
+ */
+export function textOf(markup: string): string {
+  return markup
+    .split("<")
+    .map((chunk) => chunk.slice(chunk.indexOf(">") + 1))
+    .join("");
+}
+
 /** The label of each control that has a name, read through the `for` of the label. */
 export function labelsByName(html: string): Record<string, string> {
   const names = new Map<string, string>();

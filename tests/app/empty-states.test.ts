@@ -39,7 +39,7 @@ import { createAccount } from "../../src/ledger/accounts";
 import { createCategory } from "../../src/ledger/categories";
 import type { AppDatabase } from "../../src/storage/database";
 import { migrateDatabase, openDatabase } from "../../src/storage/database";
-import { renderPage } from "./render-page";
+import { renderPage, textOf } from "./render-page";
 
 vi.mock("next/cache", () => ({
   cacheTag: () => undefined,
@@ -87,7 +87,7 @@ const CLIENT = [
 /** The words of each button that opens an add dialog, in order. */
 const addButtons = (html: string) =>
   [...html.matchAll(/<button[^>]*aria-haspopup="dialog"[^>]*>(.*?)<\/button>/gs)].map((match) =>
-    match[1]!.replace(/<[^>]*>/g, ""),
+    textOf(match[1]!),
   );
 
 describe("a page without content", () => {
