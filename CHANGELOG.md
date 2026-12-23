@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Rules, currencies and monthly synthesis in the Brume look (#334), Brume B33, on `/rules`, `/currencies` and `/synthesis`: the page title, back link and section cards of the inner page template. Moving or deleting a rule, changing, removing or restoring a word of the vocabulary and deleting a rate are round buttons with a tooltip. The figures of the synthesis are uncoloured: the net, the savings and the cumulative figures show + or −, a balance only its minus. These figures and the recorded rates follow Hide amounts. A currency without a rate now shows as a warning notice above the table. The European Central Bank fetch stays off until you enable it.
+
 - Sign in, second factor and setup in the Brume look (#335), Brume B34, on `/login`, `/login/totp` and `/setup`: the 28 px logo over one card of 400 px at most, in the middle of the screen, with a full-width button. No change to the words, the fields or the way to sign in.
 - Settings, security and backup in the Brume look (#333), Brume B32, on `/settings`, `/security` and `/backup`: the title and section cards of the inner page template, on the narrow width (640 px). The other pages listed in Settings are 64 px rows between rules, in one card. On `/backup`, only "Download the snapshot" is a primary button; the JSON export and the restore open from secondary buttons, and the restore is still confirmed by the red button of its dialog. "Preparing the file" is written in the button only, no longer repeated under it, and is still announced. No change to the sessions, the second factor, the downloads or the restore.
 

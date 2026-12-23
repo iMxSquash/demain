@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { Button } from "../../components/button";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import type { VocabularyField } from "../../ledger/type-vocabulary";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { VocabularyFormState } from "./vocabulary-form-data";
 import { Select } from "../../components/select";
@@ -26,7 +26,7 @@ export function VocabularyForm({ action }: VocabularyFormProps) {
   const errorOf = (field: VocabularyField) => (state?.field === field ? state.message : undefined);
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       <FormField
         id="vocabulary-word"
         label={t("word")}
@@ -56,6 +56,7 @@ export function VocabularyForm({ action }: VocabularyFormProps) {
 
       <Button
         type="submit"
+        variant="secondary"
         pending={isPending}
         pendingLabel={t("addSubmitPending")}
         className="self-start"

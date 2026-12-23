@@ -5,9 +5,15 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Amount } from "../../components/amount";
+import { BackLink } from "../../components/back-link";
 import { DataTable, EmptyState } from "../../components/data-display";
+import { Notice } from "../../components/notice";
+import { Page } from "../../components/page";
+import { PageHeader } from "../../components/page-header";
+import { PageSection } from "../../components/page-section";
 import { SkeletonRegion, SkeletonTable } from "../../components/skeleton";
-import { formatAmount } from "../../domain/money";
+import { formatDisplayAmount } from "../../domain/money";
 import { monthOf, type Month } from "../../domain/synthesis";
 import { formatMonth, todayIn } from "../../i18n/dates";
 import { listAccounts } from "../../ledger/accounts";
@@ -22,23 +28,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-const PAGE_GAP = "gap-6";
-
 // The title and the link show at once; the table, whose caption and columns hold the currency and the
 // names of the accounts, waits for the database.
 export default async function SynthesisPage() {
   const [t, common] = await Promise.all([getTranslations("synthesis"), getTranslations("common")]);
 
   return (
-    <main className={`mx-auto flex max-w-6xl flex-col ${PAGE_GAP} p-8`}>
-      <Link href="/" className="self-start underline">
-        {common("backToHome")}
-      </Link>
-      <h1 className="text-heading font-medium">{t("title")}</h1>
-      <Suspense fallback={<SynthesisLoading />}>
-        <Synthesis />
-      </Suspense>
-    </main>
+    <Page width="wide">
+      <PageHeader title={t("title")} back={<BackLink href="/">{common("backToHome")}</BackLink>} />
+      <PageSection id="months-heading" heading={t("monthsHeading")} card>
+        <Suspense fallback={<SynthesisLoading />}>
+          <Synthesis />
+        </Suspense>
+      </PageSection>
+    </Page>
   );
 }
 
@@ -46,7 +49,7 @@ function SynthesisLoading() {
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("table")} className={`flex flex-col ${PAGE_GAP}`}>
+    <SkeletonRegion label={loading("table")}>
       <SkeletonTable columns={6} rows={6} />
     </SkeletonRegion>
   );
@@ -77,14 +80,21 @@ async function Synthesis() {
   ]);
   const throughMonth = monthOf(todayIn(timeZone, new Date()));
   const { accounts, months, referenceCurrency } = await readSynthesis(throughMonth);
-  const money = (minorUnits: number, currency = referenceCurrency) =>
-    formatAmount(minorUnits, currency, locale);
+  const balance = (minorUnits: number, currency = referenceCurrency) => (
+    <Amount>{formatDisplayAmount(minorUnits, currency, locale)}</Amount>
+  );
+  // A flow says its direction with + or −, a balance only when it is below zero.
+  const flow = (minorUnits: number) => (
+    <Amount>{formatDisplayAmount(minorUnits, referenceCurrency, locale, "exceptZero")}</Amount>
+  );
   const unconverted = [...new Set(months.flatMap((month) => month.unconvertedCurrencies))].sort();
 
   return (
     <>
       {unconverted.length > 0 ? (
-        <p role="status">{t("unconverted", { currencies: unconverted.join(", ") })}</p>
+        <div role="status">
+          <Notice>{t("unconverted", { currencies: unconverted.join(", ") })}</Notice>
+        </div>
       ) : null}
 
       {months.length === 0 ? (
@@ -133,22 +143,22 @@ async function Synthesis() {
               const balanceOf = new Map(month.balances.map((entry) => [entry.accountId, entry]));
               return (
                 <tr key={month.month}>
-                  <th scope="row" className="tabular-nums">
+                  <th scope="row">
                     <time dateTime={month.month}>{formatMonth(month.month, locale)}</time>
                   </th>
-                  <td className="text-right">{money(month.net)}</td>
-                  <td className="text-right">{money(month.savings)}</td>
-                  <td className="text-right">{money(month.cumulativeSavings)}</td>
-                  <td className="text-right">{money(month.cumulativeAccount)}</td>
+                  <td className="text-right">{flow(month.net)}</td>
+                  <td className="text-right">{flow(month.savings)}</td>
+                  <td className="text-right">{flow(month.cumulativeSavings)}</td>
+                  <td className="text-right">{flow(month.cumulativeAccount)}</td>
                   {accounts.map((account) => {
                     const entry = balanceOf.get(account.id);
                     return (
                       <td key={account.id} className="text-right">
-                        {entry === undefined ? "" : money(entry.balance, entry.currency)}
+                        {entry === undefined ? "" : balance(entry.balance, entry.currency)}
                       </td>
                     );
                   })}
-                  <td className="text-right font-medium">{money(month.total)}</td>
+                  <td className="text-right">{balance(month.total)}</td>
                 </tr>
               );
             })}

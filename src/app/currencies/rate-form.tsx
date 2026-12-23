@@ -5,7 +5,7 @@ import { useActionState } from "react";
 
 import { Button } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { RateFormState, RateFormValues } from "./currency-form-data";
 
@@ -30,37 +30,44 @@ export function RateForm({ action, initialValues }: RateFormProps) {
   });
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       <FormField id="date" label={t("form.date")} error={errorOf("date")}>
         <DatePicker {...controlProps("date")} required />
       </FormField>
 
-      <FormField id="base" label={t("form.base")} hint={t("form.baseHint")} error={errorOf("base")}>
-        <input
-          {...controlProps("base")}
-          className={CONTROL_CLASS}
-          type="text"
-          maxLength={3}
-          required
-          autoComplete="off"
-        />
-      </FormField>
+      <FormRow>
+        <FormField
+          id="base"
+          label={t("form.base")}
+          hint={t("form.baseHint")}
+          error={errorOf("base")}
+        >
+          <input
+            {...controlProps("base")}
+            className={CONTROL_CLASS}
+            type="text"
+            maxLength={3}
+            required
+            autoComplete="off"
+          />
+        </FormField>
 
-      <FormField
-        id="quote"
-        label={t("form.quote")}
-        hint={t("form.quoteHint")}
-        error={errorOf("quote")}
-      >
-        <input
-          {...controlProps("quote")}
-          className={CONTROL_CLASS}
-          type="text"
-          maxLength={3}
-          required
-          autoComplete="off"
-        />
-      </FormField>
+        <FormField
+          id="quote"
+          label={t("form.quote")}
+          hint={t("form.quoteHint")}
+          error={errorOf("quote")}
+        >
+          <input
+            {...controlProps("quote")}
+            className={CONTROL_CLASS}
+            type="text"
+            maxLength={3}
+            required
+            autoComplete="off"
+          />
+        </FormField>
+      </FormRow>
 
       <FormField id="rate" label={t("form.rate")} hint={t("form.rateHint")} error={errorOf("rate")}>
         <input

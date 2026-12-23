@@ -9,11 +9,12 @@ import { TextWithAmounts } from "../../../components/amount";
 import { Button, buttonClass } from "../../../components/button";
 import { renderedElement } from "../../../components/focus-after-removal";
 import { Icon } from "../../../components/icon";
+import { IconButton, IconButtonSlot } from "../../../components/icon-button";
 import { Notice } from "../../../components/notice";
 import { FLOATING_SURFACE_CLASS } from "../../../components/picker-class";
 import { RowActionLink } from "../../../components/row-actions";
 import { afterSubmit, ConfirmationBody, Modal } from "../../modal";
-import { IconButton, KeepItButton } from "../scenario-controls";
+import { KeepItButton } from "../scenario-controls";
 import { deleteModificationAction, moveModificationAction } from "./modification-actions";
 import { ModificationName } from "./modification-name";
 import type { MenuItem, ModificationRow } from "./scenario-view";
@@ -21,11 +22,6 @@ import type { MenuItem, ModificationRow } from "./scenario-view";
 type Direction = "up" | "down";
 
 const moveButtonId = (id: number, direction: Direction) => `move-${id}-${direction}`;
-
-/** A 44 px place that keeps the icons in columns when a button is not drawn (DESIGN 19). */
-function Slot() {
-  return <span aria-hidden="true" className="size-11 flex-none" />;
-}
 
 /** The siblings that hold the row, and its index among them. */
 function placeOf(
@@ -79,10 +75,10 @@ function RowActions({ row, isFirst, isLast, onMove, onDelete }: Omit<RowProps, "
   return (
     // On a phone the first icon lines up with the text: 12 px of its 44 px are around it.
     <div className="row-actions justify-start! @max-[640px]:-ml-3">
-      {isFirst ? <Slot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
-      {isLast ? <Slot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
+      {isFirst ? <IconButtonSlot /> : <MoveButton row={row} direction="up" onMove={onMove} />}
+      {isLast ? <IconButtonSlot /> : <MoveButton row={row} direction="down" onMove={onMove} />}
       {row.editHref === null ? (
-        <Slot />
+        <IconButtonSlot />
       ) : (
         <RowActionLink
           href={row.editHref}

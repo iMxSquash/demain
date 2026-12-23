@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
 import { Button } from "../../components/button";
-import { CONTROL_CLASS, FormField } from "../form-field";
+import { CONTROL_CLASS, FORM_CLASS, FormField } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { ReferenceCurrencyFormState } from "./currency-form-data";
 
@@ -22,7 +22,7 @@ export function ReferenceCurrencyForm({ action, currentCurrency }: ReferenceCurr
   const formRef = useFocusFirstError(state);
 
   return (
-    <form ref={formRef} action={formAction} className="flex max-w-md flex-col gap-5" noValidate>
+    <form ref={formRef} action={formAction} className={FORM_CLASS} noValidate>
       <FormField
         id="currency"
         label={t("referenceLabel")}
@@ -42,6 +42,7 @@ export function ReferenceCurrencyForm({ action, currentCurrency }: ReferenceCurr
       </FormField>
       <Button
         type="submit"
+        variant="secondary"
         pending={isPending}
         pendingLabel={t("referenceSubmitPending")}
         className="self-start"
