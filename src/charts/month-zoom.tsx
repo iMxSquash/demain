@@ -11,16 +11,23 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
+import { cubicBezier } from "motion/react";
 
+import { useMotion } from "../app/motion-provider";
 import { Amount } from "../components/amount";
+import { buttonClass } from "../components/button-class";
 import { Icon } from "../components/icon";
+import { roundButtonClass } from "../components/round-button";
 import { moveCursor } from "./cursor";
+import { LineSample } from "./line-sample";
 import {
+  blendWindow,
   canZoomIn,
   fullWindow,
   isZoomed,
   panWindow,
   showMonth,
+  stepWindow,
   zoomWindow,
   type MonthWindow,
   type ZoomDirection,
@@ -31,7 +38,7 @@ import { fillTemplate, type SimulationReading, type TextPart } from "./trajector
 
 /**
  * The month axis of a comparison chart, zoomed and read by month (DESIGN.md section 20, "Zoom
- * and pan" and "Reading"), shared by its diagrams 1 and 2. The chart owns the months shown and
+ * and pan" and "Reading", and section 29, "Charts"), shared by its diagrams 1 and 2. The chart owns the months shown and
  * the month read (`useMonthView`), draws its geometry from them, then hands the geometry to
  * `useMonthReading` for the keyboard, the pointer and the wheel.
  */
@@ -48,22 +55,21 @@ export interface ZoomText {
   showing: string;
 }
 
-// The plot and margins shared by the comparison charts, which stack on one page with the same
-// plot edges (DESIGN.md section 20).
+// The plot and margins shared by the comparison charts (DESIGN.md section 29).
+export const HEIGHT = 300;
 export const TOP = 28;
-const PLOT_HEIGHT = 280;
 export const BOTTOM = 36;
-export const HEIGHT = TOP + PLOT_HEIGHT + BOTTOM;
 export const LEFT = 52;
 export const MIN_LABEL_GAP = 52;
 export const AXIS_LABEL_OFFSET = 8;
 export const X_LABEL_BASELINE = 22;
-export const ESTIMATE_INSET = 8;
-// The names live in the right margin, narrower on a small chart.
-const RIGHT = { wide: 120, narrow: 108, below: 560 };
+export const BAND_RADIUS = 12;
+const TIP_TOP = TOP + 8;
 
+/** The names live in the right margin, wider when the chart has the room. */
 export function rightMargin(width: number): number {
-  return width < RIGHT.below ? RIGHT.narrow : RIGHT.wide;
+  if (width >= 900) return 168;
+  return width >= 560 ? 120 : 108;
 }
 
 // React ids are not valid in every `url(#...)` reference.
@@ -71,23 +77,59 @@ export function svgId(id: string, suffix: string): string {
   return `${id.replace(/[^\w-]/g, "")}-${suffix}`;
 }
 
-const PAN_STEP = 3;
+const PAN_STEP = 1;
 // Pixels of a pinch (ctrl and wheel) for one zoom step.
 const WHEEL_ZOOM_STEP = 40;
+const MS_PER_SECOND = 1000;
 
+/**
+ * The months shown and the month read. `setView` is instant; `glideTo` moves the months drawn to the
+ * new view, from where they are when a zoom interrupts another.
+ */
 export function useMonthView(count: number) {
-  const [view, setView] = useState<MonthWindow>(() => fullWindow(count));
+  const { duration, ease } = useMotion();
+  const [view, showView] = useState<MonthWindow>(() => fullWindow(count));
   const [cursor, setCursor] = useState<number | null>(null);
+  const [gliding, setGliding] = useState<MonthWindow | null>(null);
+  const frame = useRef(0);
+  // Stops with the chart, and when its months change under it.
+  useEffect(() => () => cancelAnimationFrame(frame.current), [count]);
 
   // A new range (another horizon) starts again on every month.
   const [shownCount, setShownCount] = useState(count);
   if (shownCount !== count) {
     setShownCount(count);
-    setView(fullWindow(count));
+    showView(fullWindow(count));
     setCursor(null);
+    setGliding(null);
   }
 
-  return { view, setView, cursor, setCursor };
+  function setView(target: MonthWindow) {
+    cancelAnimationFrame(frame.current);
+    setGliding(null);
+    showView(target);
+  }
+
+  function glideTo(target: MonthWindow) {
+    setView(target);
+    if (duration.zoom === 0) return;
+    const from = gliding ?? view;
+    const progressAt = cubicBezier(...ease.zoom);
+    const startedAt = performance.now();
+    const draw = (now: number) => {
+      const elapsed = Math.max(0, now - startedAt) / (duration.zoom * MS_PER_SECOND);
+      if (elapsed >= 1) {
+        setGliding(null);
+        return;
+      }
+      setGliding(blendWindow(from, target, progressAt(elapsed)));
+      frame.current = requestAnimationFrame(draw);
+    };
+    setGliding(from);
+    frame.current = requestAnimationFrame(draw);
+  }
+
+  return { view, drawn: gliding ?? view, setView, glideTo, cursor, setCursor };
 }
 
 export interface MonthReadingInput extends ReturnType<typeof useMonthView> {
@@ -107,6 +149,7 @@ export function useMonthReading({
   count,
   view,
   setView,
+  glideTo,
   cursor,
   setCursor,
   plotRef,
@@ -158,13 +201,14 @@ export function useMonthReading({
 
   function read(index: number, announce: boolean) {
     setCursor(index);
-    setView((shown) => showMonth(shown, index));
+    const shown = showMonth(view, index);
+    if (shown !== view) setView(shown);
     if (announce) setAnnounced(announcement(index));
   }
 
-  function zoom(direction: ZoomDirection) {
-    setView((shown) => zoomWindow(shown, count, direction, cursor ?? undefined));
-  }
+  // A button moves the months on screen; a key is repeated, so it is instant (DESIGN section 29).
+  const stepped = (direction: ZoomDirection) =>
+    stepWindow(view, count, direction, cursor ?? undefined);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     // Ctrl or Cmd with plus, minus or 0 zooms the page, Alt with an arrow goes back: the
@@ -178,12 +222,12 @@ export function useMonthReading({
     }
     if (key === "+" || key === "=") {
       event.preventDefault();
-      zoom("in");
+      setView(stepped("in"));
       return;
     }
     if (key === "-" || key === "_") {
       event.preventDefault();
-      zoom("out");
+      setView(stepped("out"));
       return;
     }
     if (key === "0") {
@@ -254,7 +298,14 @@ export function useMonthReading({
     },
   };
 
-  return { zoomed, announced, panning, zoom, plotHandlers };
+  return {
+    zoomed,
+    announced,
+    panning,
+    zoom: (direction: ZoomDirection) => glideTo(stepped(direction)),
+    showAll: () => glideTo(fullWindow(count)),
+    plotHandlers,
+  };
 }
 
 interface ZoomRowProps {
@@ -284,11 +335,13 @@ export function ZoomRow({
   const zoomed = isZoomed(view, count);
 
   function zoomButton(direction: ZoomDirection, enabled: boolean) {
+    const name = direction === "in" ? text.zoomIn : text.zoomOut;
     return (
       <button
         type="button"
-        className={styles.iconButton}
-        aria-label={direction === "in" ? text.zoomIn : text.zoomOut}
+        className={roundButtonClass("plain")}
+        aria-label={name}
+        data-tip={name}
         // Not `disabled`: the focus would fall to the page when the last step makes it useless.
         aria-disabled={enabled ? undefined : true}
         onClick={() => {
@@ -310,7 +363,7 @@ export function ZoomRow({
       {zoomButton("in", canZoomIn(view))}
       <button
         type="button"
-        className={styles.showAll}
+        className={`${buttonClass("link")} ${styles.showAll ?? ""}`}
         aria-disabled={zoomed ? undefined : true}
         onClick={() => {
           if (zoomed) onShowAll();
@@ -327,36 +380,41 @@ export function ZoomRow({
 
 interface ReadingTipProps {
   reading: Pick<SimulationReading, "month" | "kind" | "rows"> | null;
+  /** The position each row draws the line of; none for a month every simulation shares. */
+  positions: readonly number[];
   /** The month read: the tooltip goes after it, or before it when it would pass `width`. */
   from: number;
   to: number;
   width: number;
 }
 
-/** The inverted tooltip of the month read, placed through the CSSOM (no style attribute). */
-export function ReadingTip({ reading, from, to, width }: ReadingTipProps) {
+/** The glass tooltip of the month read, placed through the CSSOM (no style attribute). */
+export function ReadingTip({ reading, positions, from, to, width }: ReadingTipProps) {
   const tipRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const tip = tipRef.current;
     if (tip === null) return;
     tip.style.left = `${tooltipLeft({ from, to }, tip.offsetWidth, width)}px`;
-    tip.style.top = `${TOP + ESTIMATE_INSET}px`;
+    tip.style.top = `${TIP_TOP}px`;
   }, [reading, from, to, width]);
 
   if (reading === null) return null;
   return (
-    <div ref={tipRef} className={styles.tip}>
-      <p className={styles.tipHead}>
-        {reading.month} <span>{reading.kind}</span>
-      </p>
-      {reading.rows.map((row, position) => (
-        <p key={position} className={styles.tipRow}>
-          <span>{row.label}</span>
-          <b>
-            <Amount>{row.value}</Amount>
-          </b>
-        </p>
-      ))}
+    <div ref={tipRef} className={`glass ${styles.tip ?? ""}`}>
+      <p className={styles.tipMonth}>{reading.month}</p>
+      <p className={styles.tipKind}>{reading.kind}</p>
+      {reading.rows.map((row, index) => {
+        const position = positions[index];
+        return (
+          <p key={index} className={styles.tipRow}>
+            {position === undefined ? null : <LineSample position={position} />}
+            <span className={styles.tipName}>{row.label}</span>
+            <span className={styles.tipValue}>
+              <Amount>{row.value}</Amount>
+            </span>
+          </p>
+        );
+      })}
     </div>
   );
 }

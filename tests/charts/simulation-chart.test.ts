@@ -21,16 +21,13 @@ const KIND_TEXT = {
 };
 const CHART_TEXT = {
   ...KIND_TEXT,
-  upToToday: "Up to today",
-  simulatedZone: "Simulated",
-  estimate: "Estimate",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   showAll: "Show all",
   zoomGroup: "Zoom, {chart}",
   range: "{from} to {to}",
   showing: "Showing {from} to {to}",
-  legend: "Real months solid, up to the blue Today rule.",
+  legend: "Real months solid, up to the Today rule.",
 };
 const TABLE_TEXT = {
   ...KIND_TEXT,
@@ -135,12 +132,51 @@ describe("SimulationChart on the server", () => {
     expect(zoomIn).toContain('aria-disabled="true"');
   });
 
-  it("marks the simulated part with the blur and the Estimate tag, out of the accessibility tree", () => {
+  it("puts the simulated part on the estimate band, without a visible tag or the blur", () => {
     const markup = renderChart(2);
 
-    expect(markup).toMatch(/<div[^>]*aria-hidden="true"[^>]*class="holo /);
-    expect(markup).toContain(">Estimate<");
+    expect(occurrences(markup, "data-estimate-band=")).toBe(1);
+    expect(markup).not.toContain("holo");
+    expect(markup).not.toContain(">Estimate<");
+    expect(markup).not.toContain(">Up to today<");
     expect(markup).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+
+  it("marks today with one rule and its word, and labels the month as the others", () => {
+    const markup = renderChart(2);
+
+    expect(occurrences(markup, "data-today=")).toBe(1);
+    expect(occurrences(markup, ">Today<")).toBe(1);
+    expect(markup).toContain(">tick-2026-11<");
+  });
+
+  it("says the months after today are estimates at the end of the name of the plot", () => {
+    const note = "The months after today are estimates.";
+    const markup = renderToString(
+      createElement(SimulationChart, {
+        ...props(2),
+        text: { ...CHART_TEXT, estimateNote: note },
+      }),
+    );
+
+    expect(markup).toContain(`aria-label="Checking, label-2026-09 to label-2027-02. ${note}"`);
+  });
+
+  it("gives each simulation the colour of its position and the real months that of the account", () => {
+    const className = (tag: string) => /class="([^"]*)"/.exec(tag)?.[1] ?? "";
+    const drawn = (account: "checking" | "savings") => {
+      const markup = renderToString(createElement(SimulationChart, { ...props(4), account }));
+      return {
+        real: className(/<path[^>]*data-real=[^>]*>/.exec(markup)?.[0] ?? ""),
+        lines: (markup.match(/<path[^>]*data-simulation=[^>]*>/g) ?? []).map(className),
+      };
+    };
+
+    drawn("checking").lines.forEach((name, position) =>
+      expect(name).toContain(`series${position + 1}`),
+    );
+    expect(drawn("checking").real).toContain("checking");
+    expect(drawn("savings").real).toContain("savings");
   });
 
   it("writes no style attribute, which the content security policy would block", () => {

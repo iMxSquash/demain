@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
+import { useAmountsHidden } from "../components/amount";
 import { formatAxisAmount } from "./axis-format";
 import { barMonthAt, buildBarGeometry } from "./bar-chart-geometry";
 import {
@@ -13,11 +14,11 @@ import {
   type BarPattern,
   type BarReadingText,
 } from "./bar-chart-types";
-import { fullWindow } from "./month-window";
+import { seriesClass } from "./line-sample";
 import {
   AXIS_LABEL_OFFSET,
+  BAND_RADIUS,
   BOTTOM,
-  ESTIMATE_INSET,
   HEIGHT,
   LEFT,
   MIN_LABEL_GAP,
@@ -38,8 +39,8 @@ import { fillTemplate } from "./trajectory-types";
 import { FALLBACK_WIDTH, useElementWidth } from "./use-element-width";
 
 export interface BarChartText extends ZoomText, BarReadingText {
-  /** The tag on the blur. */
-  estimate: string;
+  /** Says, at the end of the name of the plot, that every month shown is an estimate. */
+  estimateNote?: string;
   /** Direct labels above and below zero. */
   income: string;
   expenses: string;
@@ -62,28 +63,32 @@ export interface BarChartProps extends BarChartData {
   shownId?: string;
 }
 
-// "Income" sits under the Estimate tag, "Expenses" above the bottom of the plot.
-const DIRECT_LABEL = { x: 8, income: 54, expenses: 10 };
+// "Income" sits under the top of the plot, "Expenses" above its bottom.
+const DIRECT_LABEL = { x: 8, income: 18, expenses: 10 };
 // Names in the right margin: from 14 px under the top, 20 px apart, each after its swatch.
-// A swatch sits on a chip of the cream of the blur, so it shows its bars as drawn there, in
-// both themes.
-const NAMES = { top: 14, gap: 20, x: 10, swatch: { width: 10, height: 12, chip: 2 }, text: 26 };
-const BAND_RADIUS = 4;
+const NAMES = { top: 14, gap: 20, x: 10, swatch: { width: 10, height: 12 }, text: 26, room: 8 };
+const MONTH_READ_RADIUS = 4;
 
-/** How a bar or a swatch is painted: ink, a pattern on the cream ground, or the ground alone. */
-function paint(pattern: BarPattern, patternId: (name: string) => string) {
-  if (pattern === "solid") return { fill: "currentColor" };
-  if (pattern === "hollow")
-    return { className: `${styles.barOutline ?? ""} ${styles.barHollow ?? ""}` };
-  return { fill: `url(#${patternId(pattern)})`, className: styles.barOutline };
+/** How a bar or a swatch is painted: filled, with a pattern, or its outline alone. */
+function paint(
+  pattern: BarPattern,
+  position: number,
+  patternId: (pattern: BarPattern, position: number) => string,
+) {
+  const series = seriesClass(position);
+  if (pattern === "solid") return { fill: "currentColor", className: series };
+  const outlined = `${styles.barOutline ?? ""} ${series}`;
+  if (pattern === "hollow") return { className: `${outlined} ${styles.barHollow ?? ""}` };
+  return { fill: `url(#${patternId(pattern, position)})`, className: outlined };
 }
 
 /**
- * Diagram 2 of the comparison (DESIGN.md section 20): income above zero and expenses below, per
- * month, on the blur, since every month shown is simulated. By default every simulation is drawn,
- * its bars grouped by month and told apart by the pattern of its position and its name on the
- * right; with `shownId`, one simulation alone, its expenses hatched and the constant pace of each
- * month as ticks. The month axis zooms and pans as diagram 1; the data table keeps every month.
+ * Diagram 2 of the comparison (DESIGN.md sections 20 and 29): income above zero and expenses below,
+ * per month, on the band of the estimates, since every month shown is simulated. By default every
+ * simulation is drawn, its bars grouped by month and told apart by the pattern of its position and
+ * its name on the right; with `shownId`, one simulation alone, its expenses hatched and the constant
+ * pace of each month as ticks. The month axis zooms and pans as diagram 1; the data table keeps
+ * every month.
  */
 export function BarChart({ label, hint, currency, locale, text, shownId, ...data }: BarChartProps) {
   assertBarData(data);
@@ -91,18 +96,19 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
   const { months, simulations } = data;
   const count = months.length;
 
+  const isHidden = useAmountsHidden();
   const reactId = useId();
   const hintId = `${reactId}-hint`;
-  const patternId = (name: string) => svgId(reactId, name);
+  const clipId = svgId(reactId, "clip");
+  const patternId = (pattern: BarPattern, position: number) =>
+    svgId(reactId, `${pattern}-${position}`);
   const plotRef = useRef<HTMLDivElement>(null);
-  const zoneRef = useRef<HTMLDivElement>(null);
-  const estimateRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<SVGTextElement>(null);
   const width = useElementWidth(plotRef, FALLBACK_WIDTH);
   const fontsReady = useFontsReady();
 
   const monthView = useMonthView(count);
-  const { view, setView, cursor } = monthView;
+  const { view, drawn, cursor } = monthView;
   const named = shown === null ? simulations : simulations.slice(shown, shown + 1);
   const [names, setNames] = useState<string[]>(() => named.map((entry) => entry.label));
 
@@ -113,7 +119,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
     margin: { top: TOP, right, bottom: BOTTOM, left: LEFT },
     series: simulations,
     shown,
-    window: view,
+    window: drawn,
     minLabelGap: MIN_LABEL_GAP,
   });
   const { plot, xs, slot } = geometry;
@@ -121,51 +127,42 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
     from: months[view.first]?.label ?? "",
     to: months[view.last]?.label ?? "",
   };
-  const nameRoom = right - (shown === null ? NAMES.text : NAMES.x) - ESTIMATE_INSET;
+  const nameRoom = right - (shown === null ? NAMES.text : NAMES.x) - NAMES.room;
 
   // A name longer than the right margin ends with an ellipsis; the full name stays in its title.
+  // In a hidden diagram no word has a width: measured once it is shown.
+  const isDrawn = width > 0;
   const nameKey = named.map((entry) => entry.label).join("\n");
   useLayoutEffect(() => {
     const measure = measureRef.current;
-    if (measure === null) return;
+    if (measure === null || !isDrawn) return;
     setNames(nameKey.split("\n").map((name) => ellipsize(measure, name, nameRoom)));
-  }, [nameKey, nameRoom, fontsReady]);
+  }, [nameKey, nameRoom, fontsReady, isDrawn]);
 
-  // The blur and its tag are HTML over the plot, placed after render through the CSSOM: the
-  // content security policy forbids style attributes.
-  useLayoutEffect(() => {
-    const zone = zoneRef.current;
-    const estimate = estimateRef.current;
-    if (zone === null || estimate === null) return;
-    estimate.style.left = `${plot.left + ESTIMATE_INSET}px`;
-    estimate.style.top = `${plot.top + ESTIMATE_INSET}px`;
-    zone.style.left = `${plot.left}px`;
-    zone.style.top = `${plot.top}px`;
-    zone.style.width = `${Math.max(0, plot.right - plot.left)}px`;
-    zone.style.height = `${plot.bottom - plot.top}px`;
-  }, [plot]);
-
-  const { zoomed, announced, panning, zoom, plotHandlers } = useMonthReading({
+  const { zoomed, announced, panning, zoom, showAll, plotHandlers } = useMonthReading({
     ...monthView,
     count,
     plotRef,
     step: slot,
-    monthAt: (x) => barMonthAt(geometry, view, x),
+    monthAt: (x) => barMonthAt(geometry, drawn, x),
     // Every month is simulated: focus starts on the first month shown.
     startMonth: () => cursor ?? view.first,
     announcement: (index) => readBarMonth(data, index, shown, text).announcement,
   });
 
-  const cursorShown = cursor !== null && cursor >= view.first && cursor <= view.last;
+  const cursorShown = cursor !== null && cursor >= drawn.first && cursor <= drawn.last;
   const cursorX = cursor === null ? 0 : (xs[cursor] ?? plot.left);
   const reading = cursorShown ? readBarMonth(data, cursor, shown, text) : null;
   const shownName = shown === null ? null : simulations[shown]?.label;
   const plotLabel = [label, shownName, fillTemplate(text.range, range)]
     .filter((part) => part !== null && part !== undefined)
     .join(", ");
+  // The order of the rows of `readBarMonth`.
+  const readPositions =
+    shown === null ? simulations.map((_, position) => position) : [...new Set([shown, 0])];
 
   return (
-    <div className={styles.root}>
+    <div data-chart="" className={styles.root}>
       <ZoomRow
         label={label}
         view={view}
@@ -174,22 +171,19 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
         panning={panning}
         text={text}
         onZoom={zoom}
-        onShowAll={() => setView(fullWindow(count))}
+        onShowAll={showAll}
       />
 
       <div
         ref={plotRef}
         role="group"
-        aria-label={plotLabel}
+        aria-label={text.estimateNote ? `${plotLabel}. ${text.estimateNote}` : plotLabel}
         aria-describedby={hintId}
         tabIndex={0}
         className={styles.plot}
         data-zoomed={zoomed ? "" : undefined}
         {...plotHandlers}
       >
-        {/* Every month shown is simulated: the blur fills the plot. */}
-        <div ref={zoneRef} aria-hidden="true" className={`holo ${styles.zone ?? ""}`} />
-
         <svg
           aria-hidden="true"
           focusable="false"
@@ -198,26 +192,57 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
           className={styles.svg}
         >
           <defs>
+            <clipPath id={clipId}>
+              <rect
+                x={plot.left}
+                y={plot.top}
+                width={plot.right - plot.left}
+                height={plot.bottom - plot.top}
+              />
+            </clipPath>
             {/* 45 degrees: the expenses of the simulation shown. */}
+            {shown === null ? null : (
+              <pattern
+                id={patternId("hatched", shown)}
+                width={4}
+                height={4}
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+                className={seriesClass(shown)}
+              >
+                <rect width={2} height={4} fill="currentColor" />
+              </pattern>
+            )}
             <pattern
-              id={patternId("hatched")}
+              id={patternId("striped", 1)}
               width={4}
               height={4}
               patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
+              className={seriesClass(1)}
             >
-              <rect width={4} height={4} className={styles.patternGround} />
-              <line x1={0} y1={0} x2={0} y2={4} className={styles.patternLine} />
+              <rect width={4} height={2} fill="currentColor" />
             </pattern>
-            <pattern id={patternId("striped")} width={4} height={4} patternUnits="userSpaceOnUse">
-              <rect width={4} height={4} className={styles.patternGround} />
-              <line x1={0} y1={1} x2={4} y2={1} className={styles.patternLine} />
-            </pattern>
-            <pattern id={patternId("dotted")} width={4} height={4} patternUnits="userSpaceOnUse">
-              <rect width={4} height={4} className={styles.patternGround} />
-              <circle cx={2} cy={2} r={1} className={styles.patternDot} />
+            <pattern
+              id={patternId("dotted", 2)}
+              width={4}
+              height={4}
+              patternUnits="userSpaceOnUse"
+              className={seriesClass(2)}
+            >
+              <circle cx={2} cy={2} r={1} fill="currentColor" />
             </pattern>
           </defs>
+
+          {/* Every month shown is simulated: the band fills the plot. */}
+          <rect
+            data-estimate-band=""
+            className={styles.estimateBand}
+            x={plot.left}
+            y={plot.top}
+            width={plot.right - plot.left}
+            height={plot.bottom - plot.top}
+            rx={BAND_RADIUS}
+          />
 
           {geometry.yTicks.map((tick) => (
             <g key={tick.value}>
@@ -226,9 +251,12 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
                 x2={plot.right}
                 y1={tick.y}
                 y2={tick.y}
-                className={tick.value === 0 ? styles.zeroInk : styles.gridInk}
+                className={tick.value === 0 ? styles.zero : styles.grid}
               />
+              {/* An axis is made of amounts too: `Amount` is HTML, which an SVG cannot hold. */}
               <text
+                data-amount=""
+                className={isHidden ? "amount-hidden" : undefined}
                 x={plot.left - AXIS_LABEL_OFFSET}
                 y={tick.y}
                 textAnchor="end"
@@ -239,15 +267,15 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
             </g>
           ))}
 
-          <g className={styles.onBlur}>
+          <g clipPath={`url(#${clipId})`}>
             {cursorShown ? (
               <rect
-                className={styles.band}
+                className={styles.monthRead}
                 x={cursorX - slot / 2}
                 y={plot.top}
                 width={slot}
                 height={plot.bottom - plot.top}
-                rx={BAND_RADIUS}
+                rx={MONTH_READ_RADIUS}
               />
             ) : null}
             {geometry.bars.map((bar) => (
@@ -256,7 +284,7 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
                 d={bar.path}
                 data-bar={bar.flow}
                 data-pattern={bar.pattern}
-                {...paint(bar.pattern, patternId)}
+                {...paint(bar.pattern, bar.position, patternId)}
               />
             ))}
             {geometry.ticks.map((tick) => (
@@ -286,33 +314,23 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
             </text>
           </g>
 
-          {/* The simulations named in the right margin, on the card, each after a swatch of its
-              bars when they are grouped, so a pattern is never read alone. */}
-          <g className={`${styles.onCard ?? ""} ${styles.endName ?? ""}`}>
+          {/* The simulations named in the right margin, each after a swatch of its bars when they
+              are grouped, so a pattern is never read alone. */}
+          <g className={styles.endName}>
             {named.map((entry, rank) => {
               const y = plot.top + NAMES.top + rank * NAMES.gap;
               const textX = plot.right + (shown === null ? NAMES.text : NAMES.x);
               return (
                 <g key={entry.id}>
                   {shown === null ? (
-                    <g className={styles.onBlur}>
-                      <rect
-                        x={plot.right + NAMES.x - NAMES.swatch.chip}
-                        y={y - NAMES.swatch.height / 2 - NAMES.swatch.chip}
-                        width={NAMES.swatch.width + 2 * NAMES.swatch.chip}
-                        height={NAMES.swatch.height + 2 * NAMES.swatch.chip}
-                        rx={BAND_RADIUS}
-                        className={styles.barHollow}
-                      />
-                      <rect
-                        x={plot.right + NAMES.x}
-                        y={y - NAMES.swatch.height / 2}
-                        width={NAMES.swatch.width}
-                        height={NAMES.swatch.height}
-                        rx={1}
-                        {...paint(BAR_PATTERNS[rank] ?? "solid", patternId)}
-                      />
-                    </g>
+                    <rect
+                      x={plot.right + NAMES.x}
+                      y={y - NAMES.swatch.height / 2}
+                      width={NAMES.swatch.width}
+                      height={NAMES.swatch.height}
+                      rx={1}
+                      {...paint(BAR_PATTERNS[rank] ?? "solid", rank, patternId)}
+                    />
                   ) : null}
                   <text x={textX} y={y} dominantBaseline="middle">
                     {names[rank] ?? entry.label}
@@ -336,17 +354,9 @@ export function BarChart({ label, hint, currency, locale, text, shownId, ...data
           ))}
         </svg>
 
-        {/* Over the bars, as in the references: a tall bar of the first months never hides it. */}
-        <span
-          ref={estimateRef}
-          aria-hidden="true"
-          className={`${styles.estimate ?? ""} ${styles.estimateOver ?? ""}`}
-        >
-          {text.estimate}
-        </span>
-
         <ReadingTip
           reading={reading}
+          positions={readPositions}
           from={cursorX - slot / 2}
           to={cursorX + slot / 2}
           width={width}

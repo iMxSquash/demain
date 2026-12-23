@@ -45,7 +45,6 @@ const TEXT = {
   zoomGroup: "Zoom, {chart}",
   range: "{from} to {to}",
   showing: "Showing {from} to {to}",
-  estimate: "Estimate",
   income: "Income",
   expenses: "Expenses",
   simulated: "Simulated",
@@ -118,13 +117,14 @@ describe("BarChart", () => {
     expect(() => renderChart(2, "s3")).toThrow(/s3/);
   });
 
-  it("is one named tab stop after its zoom controls, on the blur, with no style attribute", () => {
+  it("is one named tab stop after its zoom controls, on the estimate band, with no style attribute", () => {
     const markup = renderChart(2);
 
     expect(markup).toContain('aria-label="Zoom, Income and expenses per month"');
     expect(markup.indexOf("Zoom in")).toBeLessThan(markup.indexOf('tabindex="0"'));
-    expect(markup).toMatch(/<div[^>]*aria-hidden="true"[^>]*class="holo /);
-    expect(markup).toContain(">Estimate<");
+    expect(markup.match(/data-estimate-band=/g)).toHaveLength(1);
+    expect(markup).not.toContain("holo");
+    expect(markup).not.toContain(">Estimate<");
     expect(markup).not.toContain("style=");
   });
 });

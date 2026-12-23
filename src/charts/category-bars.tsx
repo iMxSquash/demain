@@ -1,24 +1,25 @@
 import { Amount } from "../components/amount";
+import { DataTable } from "../components/data-display";
+import { ESTIMATE_FRAME_CLASS } from "../components/estimate-block";
 import { formatAmount } from "../domain/money";
 import {
   buildCategoryRows,
   type CategoryRow,
   type CategorySimulation,
 } from "./category-bars-geometry";
-import styles from "./simulation-chart.module.css";
+import { LineSample, seriesClass } from "./line-sample";
 import { fillTemplate } from "./trajectory-types";
 
 export interface CategoryBarsText {
-  /** The pill on each block. */
-  estimate: string;
   /** Name of the null category. */
   uncategorized: string;
   /** Name of the Other row. */
   other: string;
   /** Accessible name of a block, with `{name}`: "{name}, expenses by category, estimate". */
   group: string;
-  /** Names the table and its scroll region. */
+  /** Above the table. It also names its scroll region without a `regionLabel`. */
   caption: string;
+  regionLabel?: string;
   /** First column heading of the table. */
   category: string;
 }
@@ -77,8 +78,8 @@ function formatExpense(amount: number, currency: string, locale: string): string
 }
 
 /**
- * Diagram 3 of the comparison (DESIGN.md section 20): small multiples on the holographic blur,
- * one block per simulation, sharing one category order and one bar scale.
+ * Diagram 3 of the comparison (DESIGN.md sections 20 and 29): small multiples, one dashed
+ * block per simulation in the colour of its position, sharing one category order and one bar scale.
  */
 export function CategoryBars({
   simulations,
@@ -92,7 +93,6 @@ export function CategoryBars({
   const widest = rows
     .flatMap((row) => row.amounts.map((amount) => formatExpense(amount, currency, locale)))
     .reduce((a, b) => (b.length > a.length ? b : a), "");
-  const estimateClass = `${styles.estimate ?? ""} ${styles.estimateInline ?? ""}`;
 
   return (
     <div className="@container">
@@ -102,11 +102,12 @@ export function CategoryBars({
             key={simulation.id}
             role="group"
             aria-label={fillTemplate(text.group, { name: simulation.label })}
-            className="holo rounded-control p-4"
+            data-estimate=""
+            className={ESTIMATE_FRAME_CLASS}
           >
-            <p className="mb-3 flex items-center justify-between gap-2">
-              <span className="min-w-0 font-medium break-words">{simulation.label}</span>
-              <span className={estimateClass}>{text.estimate}</span>
+            <p className="mb-3 flex items-center gap-3">
+              <LineSample position={simulationIndex} />
+              <span className="min-w-0 wrap-anywhere">{simulation.label}</span>
             </p>
             {/* The rows share the columns of the list, so a short amount never widens a bar track. */}
             <ul className="grid grid-cols-[7.5em_minmax(0,1fr)_auto] gap-2 text-caption">
@@ -121,7 +122,7 @@ export function CategoryBars({
                     focusable="false"
                     width="100%"
                     height={BAR_HEIGHT}
-                    className="block"
+                    className={`block ${seriesClass(simulationIndex)}`}
                   >
                     <rect
                       width={`${row.widths[simulationIndex] ?? 0}%`}
@@ -154,7 +155,7 @@ export function CategoryBars({
 
 /**
  * The data table of diagram 3: the same rows as `CategoryBars`, with the grouped category names
- * listed under Other. Figures stay ink; it scrolls inside its own focusable region.
+ * listed under Other. Figures stay ink (DESIGN.md section 29).
  */
 export function CategoryTable({
   simulations,
@@ -166,45 +167,40 @@ export function CategoryTable({
   const rows = buildLabelledRows(simulations, categoryNames, text);
 
   return (
-    <div role="region" aria-label={text.caption} tabIndex={0} className="relative overflow-x-auto">
-      <table className="w-full border-collapse text-left">
-        <caption className="sr-only">{text.caption}</caption>
-        <thead>
-          <tr className="border-b border-border-control">
-            <th scope="col" className="py-2 pr-4">
-              {text.category}
+    <DataTable caption={text.caption} regionLabel={text.regionLabel}>
+      <thead>
+        <tr>
+          <th scope="col">{text.category}</th>
+          {simulations.map((entry) => (
+            <th key={entry.id} scope="col" className="text-right">
+              {entry.label}
             </th>
-            {simulations.map((entry) => (
-              <th key={entry.id} scope="col" className="py-2 pl-4 text-right">
-                {entry.label}
-              </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.key}>
+            <th scope="row">
+              {row.label}
+              {row.otherNames !== null ? (
+                <>
+                  {/* Read as "Other: Utilities, Telecom" rather than one run of words. */}
+                  <span className="sr-only">: </span>
+                  <span className="block text-caption whitespace-normal text-text-muted">
+                    {row.otherNames}
+                  </span>
+                </>
+              ) : null}
+            </th>
+            {simulations.map((entry, index) => (
+              <td key={entry.id} className="text-right tabular-nums">
+                <Amount>{formatExpense(row.amounts[index] ?? 0, currency, locale)}</Amount>
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="border-b border-divider">
-              <th scope="row" className="py-2 pr-4 align-top font-medium">
-                {row.label}
-                {row.otherNames !== null ? (
-                  <>
-                    {/* Read as "Other: Utilities, Telecom" rather than one run of words. */}
-                    <span className="sr-only">: </span>
-                    <span className="block text-caption font-regular text-text-muted">
-                      {row.otherNames}
-                    </span>
-                  </>
-                ) : null}
-              </th>
-              {simulations.map((entry, index) => (
-                <td key={entry.id} className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
-                  <Amount>{formatExpense(row.amounts[index] ?? 0, currency, locale)}</Amount>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </DataTable>
   );
 }
