@@ -1,15 +1,14 @@
 "use client";
 
-import { CheckCircle } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
 import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
-import { Icon } from "../../components/icon";
+import { CheckLine } from "../../components/check-line";
 import { Notice } from "../../components/notice";
-import type { BankBalance } from "../../domain/bank-balance";
+import type { EndedStatement } from "../../domain/bank-balance";
 import { checkBankBalanceAction, keepBankBalanceAction } from "./checks-actions";
 import type { BalanceCheckState, BankBalanceState } from "./import-form-data";
 
@@ -19,12 +18,13 @@ import type { BalanceCheckState, BankBalanceState } from "./import-form-data";
  */
 export function BankBalanceCheck({
   batchId,
-  balance: { date, amount },
+  statement,
   currency,
   onAlignable,
 }: {
   batchId: number;
-  balance: BankBalance;
+  /** A stable object: the check runs again when it changes. */
+  statement: EndedStatement;
   currency: string;
   /** Whether starting the account from the balance is the next thing to do: its button leads then. */
   onAlignable: (isAlignable: boolean) => void;
@@ -39,7 +39,7 @@ export function BankBalanceCheck({
 
   useEffect(() => {
     let isCurrent = true;
-    checkBankBalanceAction(batchId, { date, amount })
+    checkBankBalanceAction(batchId, statement)
       .catch((error: unknown): BankBalanceState => {
         console.error("Bank balance check failed", error);
         return { status: "error", message: failedMessage };
@@ -52,7 +52,7 @@ export function BankBalanceCheck({
     return () => {
       isCurrent = false;
     };
-  }, [batchId, date, amount, failedMessage, onAlignable]);
+  }, [batchId, statement, failedMessage, onAlignable]);
 
   // The button leaves once the balance is kept.
   useEffect(() => {
@@ -62,7 +62,7 @@ export function BankBalanceCheck({
   function keep(how: "record" | "align") {
     startTransition(async () => {
       try {
-        const state = await keepBankBalanceAction(batchId, { date, amount }, how);
+        const state = await keepBankBalanceAction(batchId, statement, how);
         setKept(state);
         if (state.status === "recorded") onAlignable(false);
       } catch (error) {
@@ -80,14 +80,9 @@ export function BankBalanceCheck({
       <div ref={statusRef} role="status" tabIndex={-1} className="max-w-[72ch] outline-none">
         {check === null ? <p className="text-text-muted">{t("checking")}</p> : null}
         {check !== null && matches ? (
-          <p className="flex items-start gap-3">
-            <span className="mt-px shrink-0">
-              <Icon icon={CheckCircle} />
-            </span>
-            <span className="min-w-0">
-              <TextWithAmounts text={isKept ? kept.message : check.message} currency={currency} />
-            </span>
-          </p>
+          <CheckLine>
+            <TextWithAmounts text={isKept ? kept.message : check.message} currency={currency} />
+          </CheckLine>
         ) : null}
         {check === null || matches ? null : canAlign ? (
           <p>

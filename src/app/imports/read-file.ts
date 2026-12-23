@@ -1,6 +1,6 @@
 import { formatCsv } from "../../domain/import-csv";
 import { looksLikeOfx } from "../../domain/import-ofx";
-import { readStatementPages, type StatementBalance } from "../../domain/import-pdf";
+import { readStatementPages, type PdfStatement } from "../../domain/import-pdf";
 import { importParseError } from "../../domain/import-row";
 import { looksLikeXls, readXls } from "../../domain/import-xls";
 import type { ImportFormat } from "../../ledger/imports";
@@ -12,7 +12,7 @@ export interface ImportFileText {
   /** The file as text: an OFX statement, or a CSV whatever the table came from. */
   text: string;
   /** What a PDF statement says it starts from and ends on. */
-  balances: { opening: StatementBalance | null; closing: StatementBalance | null } | null;
+  balances: Pick<PdfStatement, "opening" | "closing"> | null;
 }
 
 const PDF_HEADER = ["Date", "Libellé", "Débit", "Crédit"];

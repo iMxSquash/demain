@@ -268,7 +268,12 @@ export function withKnownLabels(
         details: { ...details, type: "savings", savingsAccountId },
       };
     }
-    const rule = findMatchingRule(rules, { label: draft.label, accountId });
+    // A rule written on the operation text of the bank still answers for the shorter label.
+    const rule =
+      findMatchingRule(rules, { label: draft.label, accountId }) ??
+      (details.description === null
+        ? null
+        : findMatchingRule(rules, { label: details.description, accountId }));
     return rule === null ? row : { ...row, details: { ...details, categoryId: rule.categoryId } };
   });
 }

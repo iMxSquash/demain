@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
@@ -8,7 +7,7 @@ import { EntitySelect } from "../entity-select";
 import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
 import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
-import { Icon } from "../../components/icon";
+import { CheckLine } from "../../components/check-line";
 import { NOTICE_BOX_CLASS } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
 import {
@@ -234,14 +233,7 @@ export function OverflowPrompt({
         tabIndex={-1}
         className="rounded-control empty:-mt-6 max-[761px]:empty:-mt-4"
       >
-        {notice === null ? null : (
-          <p className={NOTICE_BOX_CLASS}>
-            <span className="mt-px shrink-0">
-              <Icon icon={CheckCircle} />
-            </span>
-            {notice}
-          </p>
-        )}
+        {notice === null ? null : <CheckLine className={NOTICE_BOX_CLASS}>{notice}</CheckLine>}
       </div>
     </>
   );

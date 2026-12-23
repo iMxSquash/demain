@@ -1,13 +1,12 @@
 "use client";
 
-import { CheckCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode, type Ref } from "react";
 
 import { Amount, TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
 import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
-import { Icon } from "../../components/icon";
+import { CheckLine } from "../../components/check-line";
 import { Notice } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
 import { formatAmount, formatDisplayAmount } from "../../domain/money";
@@ -63,6 +62,7 @@ export function ReviewSummary({
     { label: t("summary.incoming"), value: <Amount>{money(totals.incoming)}</Amount> },
     { label: t("summary.outgoing"), value: <Amount>{money(totals.outgoing)}</Amount> },
   ];
+  const isRowToFix = reviewed.some(({ rows }) => rows.some(({ problem }) => problem !== null));
   const isBlocked = blockers.length > 0 || isBusy;
 
   return (
@@ -72,7 +72,7 @@ export function ReviewSummary({
         reviewed.length === 0
           ? t("summary.nothing")
           : totals.count === 0
-            ? t("summary.allKnown")
+            ? t(isRowToFix ? "summary.toFix" : "summary.allKnown")
             : t("summary.heading", { count: totals.count })
       }
       headingRef={headingRef}
@@ -99,14 +99,7 @@ export function ReviewSummary({
           </dl>
         </div>
       )}
-      {isComplete ? (
-        <p className="flex items-start gap-3">
-          <span className="mt-px shrink-0">
-            <Icon icon={CheckCircle} />
-          </span>
-          {t("summary.complete")}
-        </p>
-      ) : null}
+      {isComplete ? <CheckLine>{t("summary.complete")}</CheckLine> : null}
       {totals.duplicates === 0 ? null : (
         <p className="text-text-muted">{t("summary.duplicates", { count: totals.duplicates })}</p>
       )}

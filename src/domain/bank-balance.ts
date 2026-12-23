@@ -3,7 +3,7 @@
  * read whole and whether the account agrees with the bank. Pure functions: no database, no clock.
  */
 
-import { CSV_DATE_FORMATS, parseDate } from "./import-csv";
+import { parseDateOfAnyFormat } from "./import-csv";
 import { MoneyParseError, parseAmount } from "./money";
 
 export interface BankBalance {
@@ -19,16 +19,12 @@ export interface StatementBalances {
   closing: BankBalance | null;
 }
 
-export const NO_BALANCES: StatementBalances = { opening: null, closing: null };
-
-// Day first: the only order among the banks whose statements carry a balance here.
-function readDate(text: string): string | null {
-  for (const format of CSV_DATE_FORMATS) {
-    const date = parseDate(text.trim(), format);
-    if (date !== null) return date;
-  }
-  return null;
+/** A statement that says what it ends on: the account can be compared with it. */
+export interface EndedStatement extends StatementBalances {
+  closing: BankBalance;
 }
+
+export const NO_BALANCES: StatementBalances = { opening: null, closing: null };
 
 /** A balance as the bank writes it; null when its date or its amount cannot be read. */
 export function readBankBalance(
@@ -36,7 +32,7 @@ export function readBankBalance(
   currency: string,
 ): BankBalance | null {
   if (balance === null) return null;
-  const date = readDate(balance.date);
+  const date = parseDateOfAnyFormat(balance.date);
   if (date === null) return null;
   try {
     return { date, amount: parseAmount(balance.amount, currency) };

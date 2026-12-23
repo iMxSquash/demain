@@ -15,6 +15,7 @@ import { ImportBatchNotFoundError } from "../../src/ledger/import-batch-lookup";
 import { commitImport } from "../../src/ledger/imports";
 import {
   alignOpeningBalance,
+  canAlignOpeningBalance,
   batchBalanceGap,
   getBatchBalanceCheck,
   ImportBatchWithoutMovementError,
@@ -327,7 +328,10 @@ describe("import checks", () => {
     it("moves the opening balance so that the account ends on the balance of the bank", () => {
       const batchId = importFile([row("2026-03-10", -1_000, "A"), row("2026-03-31", -500, "B")]);
 
-      const account = alignOpeningBalance(db, batchId, { date: "2026-04-05", amount: 50_000 });
+      const account = alignOpeningBalance(db, batchId, {
+        opening: null,
+        closing: { date: "2026-04-05", amount: 50_000 },
+      });
 
       expect(account).toMatchObject({ openingBalance: 51_500, openingDate: "2026-01-01" });
       expect(listBalanceAssertions(db, accountId)).toMatchObject([
@@ -338,21 +342,47 @@ describe("import checks", () => {
     it("opens the account on its first movement when the file goes further back", () => {
       const batchId = importFile([row("2025-06-10", -1_000, "A"), row("2026-03-31", -500, "B")]);
 
-      const account = alignOpeningBalance(db, batchId, { date: "2025-12-31", amount: 0 });
+      const account = alignOpeningBalance(db, batchId, {
+        opening: null,
+        closing: { date: "2025-12-31", amount: 0 },
+      });
 
       expect(account).toMatchObject({ openingBalance: 1_000, openingDate: "2025-06-10" });
     });
 
     it("follows the bank again when a forgotten statement shifts every checked balance alike", () => {
       const recent = importFile([row("2026-03-10", -1_000, "A")]);
-      alignOpeningBalance(db, recent, { date: "2026-03-10", amount: 50_000 });
+      alignOpeningBalance(db, recent, {
+        opening: null,
+        closing: { date: "2026-03-10", amount: 50_000 },
+      });
       const forgotten = importFile([row("2026-01-15", -300, "B"), row("2026-01-20", -200, "C")]);
 
       // The bank held 51 000 before the movement of March: the forgotten file ends there.
-      const account = alignOpeningBalance(db, forgotten, { date: "2026-01-20", amount: 51_000 });
+      const account = alignOpeningBalance(db, forgotten, {
+        opening: null,
+        closing: { date: "2026-01-20", amount: 51_000 },
+      });
 
       expect(account.openingBalance).toBe(51_500);
       expect(listBalanceAssertions(db, accountId).map(({ gap }) => gap)).toEqual([0, 0]);
+    });
+
+    it("refuses a gap that appeared inside the statement: a movement was not read", () => {
+      const batchId = importFile([row("2026-03-10", -1_000, "A")]);
+      const statement = {
+        opening: { date: "2026-03-01", amount: OPENING_BALANCE },
+        closing: { date: "2026-03-31", amount: OPENING_BALANCE - 3_000 },
+      };
+
+      expect(canAlignOpeningBalance(db, batchId, statement)).toBe(false);
+      expect(() => alignOpeningBalance(db, batchId, statement)).toThrow(OpeningBalanceLockedError);
+      expect(
+        canAlignOpeningBalance(db, batchId, {
+          opening: { date: "2026-03-01", amount: OPENING_BALANCE - 2_000 },
+          closing: statement.closing,
+        }),
+      ).toBe(true);
     });
 
     it("refuses an account whose balance was already checked, and changes nothing", () => {
@@ -360,7 +390,10 @@ describe("import checks", () => {
       saveBalanceAssertion(db, { accountId, date: "2026-02-01", amount: OPENING_BALANCE });
 
       expect(() =>
-        alignOpeningBalance(db, batchId, { date: "2026-03-10", amount: 50_000 }),
+        alignOpeningBalance(db, batchId, {
+          opening: null,
+          closing: { date: "2026-03-10", amount: 50_000 },
+        }),
       ).toThrow(OpeningBalanceLockedError);
       expect(getAccount(db, accountId).openingBalance).toBe(OPENING_BALANCE);
       expect(listBalanceAssertions(db, accountId)).toHaveLength(1);

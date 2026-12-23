@@ -322,6 +322,15 @@ describe("withKnownLabels", () => {
     expect(rows[1]?.details).toMatchObject({ type: "expense", categoryId: 7 });
   });
 
+  it("applies a rule written on the operation text the label was taken from", () => {
+    const rows = withKnownLabels(
+      staged("Date;Label;Amount\n02/02/2026;CARTE X1234 01/02 GREEN GROCER;-5,00"),
+      { ...KNOWN, rules: [{ ...RULE, value: "carte x1234" }] },
+    );
+
+    expect(rows[0]).toMatchObject({ draft: { label: "GREEN GROCER" }, details: { categoryId: 7 } });
+  });
+
   it("leaves the type the file gives, and a label nothing is known of", () => {
     const rows = staged(
       "Date;Label;Amount;Type\n01/02/2026;Jane Doe;-90,00;Expense\n02/02/2026;Else;-5,00;Expense",

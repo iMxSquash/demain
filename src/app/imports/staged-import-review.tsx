@@ -527,6 +527,7 @@ function ReviewBody({
                     accountNames={accountNames}
                     lookups={lookups}
                     isBusy={isBusy}
+                    isImporting={importing !== null}
                     canBeLeftOut={readable > 1}
                     onChangeColumns={(choices) => restageFile(index, choices)}
                     onUndone={(message) =>

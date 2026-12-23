@@ -5,7 +5,7 @@
  */
 
 import { foldAccents } from "./fold-accents";
-import { CSV_DATE_FORMATS, parseDate, suggestMappingColumns } from "./import-csv";
+import { parseDateOfAnyFormat, suggestMappingColumns } from "./import-csv";
 import { importParseError } from "./import-row";
 
 /** A horizontal text of a page, in points from the bottom left corner. */
@@ -46,6 +46,9 @@ const SAME_COLUMN_POINTS = 4;
 const LINE_SPACING = 1.5;
 
 const AMOUNT = /^[+-]?\s*\d[\d.,\s]*[.,]\d{2}$/;
+/** The name of a balance on a line that starts with its date, as a movement does. */
+const BALANCE_NAME =
+  /^(?:(?:ancien|nouveau|opening|closing|previous) )?(?:solde|balance)(?: (?:precedent|anterieur|initial|final|crediteur|debiteur|reporte|au|brought|carried|forward)\b.*)?$/;
 const DATE_IN_TEXT = /\d{2}[/.-]\d{2}[/.-]\d{4}/;
 
 type Line = PdfText[];
@@ -54,6 +57,8 @@ interface Columns {
   /** Where the amounts start; an amount ends under its own header, which is the last one it reaches. */
   debit: number;
   credit: number;
+  /** Where the next column starts, as a running balance: its amounts are not movements. */
+  end: number;
 }
 
 function toLines(page: readonly PdfText[]): Line[] {
@@ -72,11 +77,11 @@ function findColumns(line: Line): Columns | null {
   if (dateColumn === null || amount?.kind !== "split") return null;
   const debit = line[amount.debitColumn]?.x;
   const credit = line[amount.creditColumn]?.x;
-  return debit === undefined || credit === undefined || debit >= credit ? null : { debit, credit };
+  if (debit === undefined || credit === undefined || debit >= credit) return null;
+  return { debit, credit, end: line.find(({ x }) => x > credit)?.x ?? Infinity };
 }
 
-const isDate = (text: string): boolean =>
-  CSV_DATE_FORMATS.some((format) => parseDate(text, format) !== null);
+const isDate = (text: string): boolean => parseDateOfAnyFormat(text) !== null;
 
 const joinTexts = (texts: readonly PdfText[]): string =>
   texts.map(({ text }) => text.trim()).join(" ");
@@ -84,7 +89,8 @@ const joinTexts = (texts: readonly PdfText[]): string =>
 /** The amount of a line and its column; null for a line without one. */
 function findAmount(line: Line, columns: Columns): { text: PdfText; isDebit: boolean } | null {
   const text = line.findLast(
-    (candidate) => candidate.right > columns.debit && AMOUNT.test(candidate.text.trim()),
+    ({ text: written, right }) =>
+      right > columns.debit && right <= columns.end && AMOUNT.test(written.trim()),
   );
   return text === undefined ? null : { text, isDebit: text.right < columns.credit };
 }
@@ -100,13 +106,17 @@ function readBalance(line: Line, columns: Columns): StatementBalance | null {
   return { date, amount: amount.isDebit && !unsigned.startsWith("-") ? `-${unsigned}` : unsigned };
 }
 
-/** The movement a line starts: a date first, an amount under a column. */
+/** The movement a line starts: a date first, an amount under a column. Null for a dated balance. */
 function readRow(line: Line, columns: Columns): { row: StatementRow; labelX: number } | null {
   if (!isDate(line[0]?.text.trim() ?? "")) return null;
   const amount = findAmount(line, columns);
   // Dates come first (booking, value), then the label.
   const label = line.slice(line.findIndex(({ text }) => !isDate(text.trim())));
-  const labelTexts = label.filter((text) => text !== amount?.text);
+  // The amounts of the columns that are not read are no part of the label either.
+  const labelTexts = label.filter(
+    ({ text, right }) => !(right > columns.debit && AMOUNT.test(text.trim())),
+  );
+  if (BALANCE_NAME.test(foldAccents(joinTexts(labelTexts)))) return null;
   return {
     row: {
       date: line[0]?.text.trim() ?? "",
@@ -122,6 +132,7 @@ function readRow(line: Line, columns: Columns): { row: StatementRow; labelX: num
 export function readStatementPages(pages: readonly (readonly PdfText[])[]): PdfStatement {
   const statement: PdfStatement = { rows: [], opening: null, closing: null };
   let columns: Columns | null = null;
+  let labelX: number | null = null;
   for (const page of pages) {
     // The label a next line may continue; a page, a balance or a gap ends it.
     let open: { row: StatementRow; labelX: number; y: number } | null = null;
@@ -133,6 +144,13 @@ export function readStatementPages(pages: readonly (readonly PdfText[])[]): PdfS
 
       const started = readRow(line, columns);
       if (started !== null) {
+        const isAmountRead = started.row.debit !== "" || started.row.credit !== "";
+        if (isAmountRead) labelX ??= started.labelX;
+        // The date of a page footer, not a movement whose amount cannot be read.
+        else if (labelX !== null && Math.abs(started.labelX - labelX) >= SAME_COLUMN_POINTS) {
+          open = null;
+          continue;
+        }
         statement.rows.push(started.row);
         open = { ...started, y: first.y };
         continue;

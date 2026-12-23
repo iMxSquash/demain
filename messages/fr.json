@@ -1594,6 +1594,7 @@
       "summary": {
         "heading": "{count, plural, one {# opération à importer} other {# opérations à importer}}",
         "allKnown": "Tout est déjà importé",
+        "toFix": "Des opérations à corriger",
         "nothing": "Rien à importer",
         "incoming": "Entrées",
         "outgoing": "Sorties",
@@ -1964,6 +1965,7 @@
     "importXlsUnreadable": "Ce fichier Excel est illisible. Exportez-le de nouveau depuis la banque, ou enregistrez-le en CSV.",
     "importXlsxUnsupported": "Le format Excel .xlsx n'est pas lu. Enregistrez le fichier en .xls ou en .csv.",
     "importPdfUnreadable": "Ce PDF ne s'ouvre pas : il est abîmé ou protégé par un mot de passe.",
+    "openingBalanceLocked": "Le solde de ce compte a changé entre-temps. Vérifiez-le depuis la page du compte.",
     "importPdfTooLong": "Ce PDF a plus de 100 pages : ce n'est pas un relevé de compte.",
     "importPdfNoText": "Ce PDF est une image : il ne contient aucun texte à lire. Téléchargez le relevé depuis le site de la banque.",
     "importPdfNoTable": "Ce PDF ne contient pas de tableau d'opérations (date, débit, crédit). Choisissez un relevé de compte.",

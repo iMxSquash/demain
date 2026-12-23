@@ -888,6 +888,34 @@ describe("a movement that two files hold", () => {
     ).toEqual([[false, false], [true]]);
   });
 
+  it("is a duplicate when one file gives a bank identifier and the other none", () => {
+    const identified = stagedRow({
+      draft: { ...stagedRow().draft, externalId: "BANK-1" },
+    });
+
+    const { files } = start([
+      stagedFile("march.ofx", [identified], { format: "ofx" }),
+      stagedFile("march.csv", [stagedRow()]),
+    ]);
+
+    expect(reviewTotals(files)).toMatchObject({ count: 1, duplicates: 1 });
+  });
+
+  it("is no longer one once the row of the first file is corrected", () => {
+    const edited = reviewReducer(
+      start([stagedFile("a.csv", [stagedRow()]), stagedFile("b.csv", [stagedRow()])]),
+      {
+        type: "edit",
+        file: 0,
+        row: 0,
+        field: "date",
+        value: "2026-03-04",
+      },
+    );
+
+    expect(duplicatesOf(edited)).toEqual([[false], [false]]);
+  });
+
   it("stays a duplicate when the account already holds it", () => {
     const state = start([stagedFile("march.csv", [stagedRow({ isDuplicate: true })])]);
     const back = reviewReducer(state, { type: "setPhase", file: 0, phase: "reviewing" });

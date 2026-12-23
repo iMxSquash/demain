@@ -38,8 +38,6 @@ export function listSavingsLabels(db: AppDatabase, accountId: number): Map<strin
 export interface RecentImport {
   batchId: number;
   fileName: string;
-  /** ISO 8601 instant. */
-  importedAt: string;
   accountId: number;
   accountName: string;
   /** Movements of the file on its account: the other side of a transfer is not counted. */
@@ -55,7 +53,6 @@ export function listRecentImports(db: AppDatabase, limit: number): RecentImport[
     .select({
       batchId: importBatches.id,
       fileName: importBatches.fileName,
-      importedAt: importBatches.importedAt,
       accountId: importBatches.accountId,
       accountName: accounts.name,
       movementCount: count(),

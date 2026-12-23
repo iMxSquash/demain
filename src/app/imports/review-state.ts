@@ -15,7 +15,12 @@ import {
   type ConfirmReason,
   type FilePhase,
 } from "../../domain/import-review";
-import { fingerprintRows, type ImportedRow } from "../../domain/import-row";
+import {
+  fingerprintRows,
+  isKnownMovement,
+  type ImportedRow,
+  type KnownKeys,
+} from "../../domain/import-row";
 import {
   compareDates,
   firstMovementDate,
@@ -211,18 +216,23 @@ function readAgain(
 // others are duplicates from the start, as long as the first file is imported. The occurrence
 // number of the fingerprint keeps two real twins of one file apart.
 function withRepeatsFlagged(files: readonly ReviewFile[]): ReviewFile[] {
-  const seen = new Set<string>();
+  const seen: KnownKeys = { fingerprints: new Set(), contentKeys: new Set() };
   return files.map((file) => {
     if (!isFileRecorded(file)) return file;
     const read = file.rows.flatMap((row, index) => {
       const reading = readImportDraft(row.draft, file.currency);
       return reading.ok ? [{ index, row: reading.row }] : [];
     });
-    const prints = fingerprintRows(read.map(({ row }) => row)).map((row) => row.fingerprint);
+    const prints = fingerprintRows(read.map(({ row }) => row));
     const repeated = new Set(
-      prints.flatMap((print, position) => (seen.has(print) ? [read[position]?.index] : [])),
+      prints.flatMap((print, position) =>
+        isKnownMovement(print, seen) ? [read[position]?.index] : [],
+      ),
     );
-    prints.forEach((print) => seen.add(print));
+    for (const { fingerprint, contentKey } of prints) {
+      seen.fingerprints.add(fingerprint);
+      seen.contentKeys.add(contentKey);
+    }
     const rows = file.rows.map((row, index) => {
       const isDuplicate = row.isInAccount || repeated.has(index);
       return isDuplicate === row.isDuplicate ? row : { ...row, isDuplicate };
@@ -240,14 +250,12 @@ function reviewFiles(
   const chosen = files.map((file, index) => ({ ...file, sourceIndex: index }));
   return {
     defaultSavingsAccountId,
-    files: withRepeatsFlagged(
-      orderFilesByDate(chosen).map(({ sourceIndex, ...file }) => {
-        const previous = earlier.get(sourceIndex);
-        return previous === undefined
-          ? reviewFile(file, sourceIndex, defaultSavingsAccountId)
-          : readAgain(file, previous, defaultSavingsAccountId);
-      }),
-    ),
+    files: orderFilesByDate(chosen).map(({ sourceIndex, ...file }) => {
+      const previous = earlier.get(sourceIndex);
+      return previous === undefined
+        ? reviewFile(file, sourceIndex, defaultSavingsAccountId)
+        : readAgain(file, previous, defaultSavingsAccountId);
+    }),
   };
 }
 
@@ -255,7 +263,8 @@ export function initReview(
   files: readonly StagedFile[],
   defaultSavingsAccountId: number | null,
 ): ReviewState {
-  return reviewFiles(files, defaultSavingsAccountId, new Map());
+  const { files: reviewed } = reviewFiles(files, defaultSavingsAccountId, new Map());
+  return { defaultSavingsAccountId, files: withRepeatsFlagged(reviewed) };
 }
 
 /** Why a file cannot be imported yet: one reason per choice it waits for. */
@@ -449,11 +458,13 @@ function applyCorrection(
   );
 }
 
-function refreshRepeats(previous: ReviewState, next: ReviewState): ReviewState {
-  return next === previous ? previous : { ...next, files: withRepeatsFlagged(next.files) };
+/** Any change to a row or a file may make or undo a repeat in the files after it. */
+export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
+  const next = applyAction(state, action);
+  return next === state ? state : { ...next, files: withRepeatsFlagged(next.files) };
 }
 
-export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
+function applyAction(state: ReviewState, action: ReviewAction): ReviewState {
   const { defaultSavingsAccountId } = state;
 
   switch (action.type) {
@@ -492,13 +503,8 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       );
 
     case "replaceFile":
-      return refreshRepeats(
-        state,
-        updateFile(state, action.file, (file) =>
-          file.phase === "reviewing"
-            ? readAgain(action.staged, file, defaultSavingsAccountId)
-            : file,
-        ),
+      return updateFile(state, action.file, (file) =>
+        file.phase === "reviewing" ? readAgain(action.staged, file, defaultSavingsAccountId) : file,
       );
 
     case "replaceAll":
@@ -540,13 +546,10 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       };
 
     case "setPhase":
-      return refreshRepeats(
-        state,
-        updateFile(state, action.file, (file) => ({
-          ...file,
-          phase: action.phase,
-          outcome: action.outcome ?? null,
-        })),
-      );
+      return updateFile(state, action.file, (file) => ({
+        ...file,
+        phase: action.phase,
+        outcome: action.outcome ?? null,
+      }));
   }
 }

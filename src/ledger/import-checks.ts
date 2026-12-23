@@ -1,10 +1,10 @@
 import { asc, eq } from "drizzle-orm";
 
-import type { BankBalance } from "../domain/bank-balance";
+import type { EndedStatement } from "../domain/bank-balance";
 import { lastMovementDate } from "../domain/batch-balance";
 import { computeUnexplainedGap } from "../domain/balance-assertion";
 import { readRuleLabel } from "../domain/categorization-rule";
-import { proposeRules, type RuleProposal } from "../domain/import-rule-proposals";
+import { proposeRules } from "../domain/import-rule-proposals";
 import type { AppDatabase } from "../storage/database";
 import { transactions } from "../storage/schema";
 import { getAccount, updateAccount, type Account } from "./accounts";
@@ -101,14 +101,22 @@ export function recordBatchBalanceAssertion(
 }
 
 /**
- * Whether the opening balance of an account may absorb a gap with the bank. A balance already
- * checked must be off by the same gap, as after a forgotten statement: otherwise the difference
- * came later, and it is something to explain.
+ * Whether the opening balance of the account of a file may absorb its gap with the bank. The
+ * balance the statement starts from and those already checked must be off by the same gap, as after
+ * a forgotten statement: otherwise the difference came later, and it is something to explain.
  */
-export function canAlignOpeningBalance(db: AppDatabase, accountId: number, gap: number): boolean {
+export function canAlignOpeningBalance(
+  db: AppDatabase,
+  batchId: number,
+  { opening, closing }: EndedStatement,
+): boolean {
+  const check = getBatchBalanceCheck(db, batchId, closing.date);
+  const gap = batchBalanceGap(check, closing.amount);
   return (
-    !getAccount(db, accountId).archived &&
-    listBalanceAssertions(db, accountId).every((assertion) => assertion.gap === gap)
+    !getAccount(db, check.accountId).archived &&
+    listBalanceAssertions(db, check.accountId).every((assertion) => assertion.gap === gap) &&
+    (opening === null ||
+      batchBalanceGap(getBatchBalanceCheck(db, batchId, opening.date), opening.amount) === gap)
   );
 }
 
@@ -124,15 +132,22 @@ export class OpeningBalanceLockedError extends Error {
  * bank gives, and records that balance as an assertion. The account opens no later than its first
  * movement: the history just imported starts from the new balance.
  */
-export function alignOpeningBalance(db: AppDatabase, batchId: number, bank: BankBalance): Account {
-  const check = getBatchBalanceCheck(db, batchId, bank.date);
+export function alignOpeningBalance(
+  db: AppDatabase,
+  batchId: number,
+  statement: EndedStatement,
+): Account {
+  const { date, amount } = statement.closing;
+  const check = getBatchBalanceCheck(db, batchId, date);
   const { accountId } = check;
   return db.transaction(() => {
-    const gap = batchBalanceGap(check, bank.amount);
-    if (!canAlignOpeningBalance(db, accountId, gap)) throw new OpeningBalanceLockedError(accountId);
+    const gap = batchBalanceGap(check, amount);
+    if (!canAlignOpeningBalance(db, batchId, statement)) {
+      throw new OpeningBalanceLockedError(accountId);
+    }
     const account = getAccount(db, accountId);
     const openingDate = listAccountMovements(db, accountId).reduce(
-      (first, { date }) => (date < first ? date : first),
+      (first, movement) => (movement.date < first ? movement.date : first),
       account.openingDate,
     );
     const updated = updateAccount(db, accountId, {
@@ -140,32 +155,9 @@ export function alignOpeningBalance(db: AppDatabase, batchId: number, bank: Bank
       openingBalance: account.openingBalance - gap,
       openingDate,
     });
-    saveBalanceAssertion(db, { accountId, date: bank.date, amount: bank.amount, note: null });
+    saveBalanceAssertion(db, { accountId, date, amount, note: null });
     return updated;
   });
-}
-
-function deriveRuleProposals(
-  db: AppDatabase,
-  batchId: number,
-): { accountId: number; proposals: RuleProposal[] } {
-  const batch = getImportBatch(db, batchId);
-
-  const proposals = proposeRules({
-    rows: db
-      .select({
-        label: transactions.label,
-        kind: transactions.kind,
-        categoryId: transactions.categoryId,
-      })
-      .from(transactions)
-      .where(eq(transactions.importBatchId, batchId))
-      .orderBy(asc(transactions.date), asc(transactions.id))
-      .all(),
-    rules: listApplicableRules(db),
-    accountId: batch.accountId,
-  });
-  return { accountId: batch.accountId, proposals };
 }
 
 /**
@@ -179,7 +171,21 @@ export function rememberLabels(
   batchId: number,
   labels: readonly string[],
 ): number {
-  const { accountId, proposals } = deriveRuleProposals(db, batchId);
+  const { accountId } = getImportBatch(db, batchId);
+  const proposals = proposeRules({
+    rows: db
+      .select({
+        label: transactions.label,
+        kind: transactions.kind,
+        categoryId: transactions.categoryId,
+      })
+      .from(transactions)
+      .where(eq(transactions.importBatchId, batchId))
+      .orderBy(asc(transactions.date), asc(transactions.id))
+      .all(),
+    rules: listApplicableRules(db),
+    accountId,
+  });
   const wanted = new Set(labels.map(readRuleLabel));
   let written = 0;
   // `db` is the one connection the transaction runs on, so createRule writes inside it (same as

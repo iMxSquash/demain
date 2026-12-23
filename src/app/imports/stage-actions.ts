@@ -97,7 +97,7 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
 
     const rows = withKnownLabels(statement.rows, known);
     const readings = readRows(rows, currency);
-    const isDuplicate = duplicateFlags(accountId, readings);
+    const isDuplicate = duplicateFlags(accountId, rows, readings);
     const bankBalances = {
       opening: readBankBalance(balances?.opening ?? null, currency),
       closing: readBankBalance(balances?.closing ?? null, currency) ?? statement.balance,
@@ -148,8 +148,14 @@ function readRows(staged: readonly TypedStagedRow[], currency: string): DraftRea
 }
 
 // A row the file gives unreadably cannot be compared yet: it is not flagged.
-function duplicateFlags(accountId: number, readings: readonly DraftReading[]): boolean[] {
-  const rows = readings.flatMap((reading) => (reading.ok ? [reading.row] : []));
+function duplicateFlags(
+  accountId: number,
+  staged: readonly TypedStagedRow[],
+  readings: readonly DraftReading[],
+): boolean[] {
+  const rows = readings.flatMap((reading, index) =>
+    reading.ok ? [{ ...reading.row, details: staged[index]?.details }] : [],
+  );
   const flags = withDatabase((db) => findDuplicateRows(db, { accountId, rows }));
 
   let next = 0;

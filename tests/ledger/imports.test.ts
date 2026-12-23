@@ -385,6 +385,49 @@ describe("imports", () => {
       expect(flags).toEqual([false, true]);
     });
 
+    // Before the labels were shortened to the merchant, they kept the operation text, cut or whole.
+    it("flags a movement recorded under the operation text of the bank, once per movement", () => {
+      const text = "CARTE X1234 01/02 CARD SHOP";
+      const details = {
+        type: "expense",
+        categoryId: null,
+        paymentMode: "card",
+        description: text,
+        savingsAccountId: null,
+      } as const;
+      importRows([row({ label: "CARTE X1234 01/02" })]);
+
+      const flags = findDuplicateRows(db, {
+        accountId,
+        rows: [
+          { ...row(), details },
+          { ...row(), details },
+          { ...row({ amount: -99 }), details },
+        ],
+      });
+
+      expect(flags).toEqual([true, false, false]);
+    });
+
+    it("keeps the twin of a movement whose label starts its operation text", () => {
+      const label = "FRAIS HORS ZONE";
+      const details = {
+        type: "expense",
+        categoryId: null,
+        paymentMode: null,
+        description: `${label} CARTE X1234`,
+        savingsAccountId: null,
+      } as const;
+      importRows([row({ label })]);
+
+      const twins = [
+        { ...row({ label }), details },
+        { ...row({ label }), details },
+      ];
+
+      expect(findDuplicateRows(db, { accountId, rows: twins })).toEqual([true, false]);
+    });
+
     it("flags nothing in an account that has no such movement", () => {
       expect(findDuplicateRows(db, { accountId, rows: [row(), row()] })).toEqual([false, false]);
     });

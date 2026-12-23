@@ -108,7 +108,6 @@ describe("the history of the imports", () => {
       {
         batchId: last,
         fileName: "b.csv",
-        importedAt: NOW.toISOString(),
         accountId: checking,
         accountName: "Checking",
         movementCount: 2,

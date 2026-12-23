@@ -79,6 +79,64 @@ describe("readStatementPages", () => {
     expect(closing).toEqual({ date: "10/07/2026", amount: "1.288,00" });
   });
 
+  it("leaves out the running balance printed after the credit column", () => {
+    const { rows } = readStatementPages([
+      [
+        ...HEADER,
+        at(600, 440, "Solde"),
+        at(31, 416, "13/06/2026"),
+        at(124, 416, "GREEN GROCER"),
+        endingAt(476, 416, "18,40"),
+        endingAt(640, 416, "1.977,47"),
+      ],
+    ]);
+
+    expect(rows).toEqual([
+      { date: "13/06/2026", label: "GREEN GROCER", debit: "18,40", credit: "" },
+    ]);
+  });
+
+  it("reads a balance whose line starts with its date, not a payment that names one", () => {
+    const { rows, opening, closing } = readStatementPages([
+      [
+        ...HEADER,
+        at(31, 428, "01/06/2026"),
+        at(124, 428, "SOLDE PRÉCÉDENT"),
+        endingAt(559, 428, "2.000,00"),
+        at(31, 416, "13/06/2026"),
+        at(124, 416, "SOLDE DE TOUT COMPTE ACME CORP"),
+        endingAt(559, 416, "1.300,00"),
+        at(31, 402, "30/06/2026"),
+        at(124, 402, "Nouveau solde créditeur"),
+        endingAt(559, 402, "3.300,00"),
+      ],
+    ]);
+
+    expect(rows.map(({ label }) => label)).toEqual(["SOLDE DE TOUT COMPTE ACME CORP"]);
+    expect(opening).toEqual({ date: "01/06/2026", amount: "2.000,00" });
+    expect(closing).toEqual({ date: "30/06/2026", amount: "3.300,00" });
+  });
+
+  it("leaves out a dated footer, and keeps a movement whose amount cannot be read", () => {
+    const { rows } = readStatementPages([
+      [
+        ...HEADER,
+        at(31, 416, "13/06/2026"),
+        at(124, 416, "GREEN GROCER"),
+        endingAt(476, 416, "18,40"),
+        at(31, 402, "14/06/2026"),
+        at(124, 402, "BOOKSHOP"),
+        at(31, 40, "30/06/2026"),
+        at(300, 40, "Page 1/2"),
+      ],
+    ]);
+
+    expect(rows.map(({ label, debit }) => [label, debit])).toEqual([
+      ["GREEN GROCER", "18,40"],
+      ["BOOKSHOP", ""],
+    ]);
+  });
+
   it("refuses a document that holds no table of movements", () => {
     expect(() => readStatementPages([[at(60, 700, "Relevé de frais")]])).toThrow(ImportParseError);
   });

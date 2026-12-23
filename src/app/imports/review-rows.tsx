@@ -2,12 +2,13 @@
 
 import { Check, PencilSimple } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { Amount } from "../../components/amount";
 import { Button } from "../../components/button";
 import { Icon } from "../../components/icon";
 import { IconButton, IconButtonSlot } from "../../components/icon-button";
+import { TwoLines } from "../../components/two-lines";
 import { isCalendarDate } from "../../domain/account";
 import { readImportDraft } from "../../domain/import-draft";
 import { formatDisplayAmount } from "../../domain/money";
@@ -27,8 +28,11 @@ export function hasRowToCheck({ rows }: Pick<ReviewFile, "rows">): boolean {
   return rows.some((row) => partOf(row) === "toCheck");
 }
 
-/** One row as text: its label, then its date and how it is classified, then its amount. */
-function RowText({
+/**
+ * One row as text: its label, then its date and how it is classified, then its amount. Memoized:
+ * typing in one row does not draw the hundreds of others again.
+ */
+const RowText = memo(function RowText({
   row,
   currency,
   lookups,
@@ -61,11 +65,13 @@ function RowText({
 
   return (
     <>
-      <span className={`flex min-w-0 flex-col gap-0.5 ${row.isDuplicate ? "text-text-muted" : ""}`}>
-        <span className="wrap-anywhere">{label}</span>
-        <span className="text-caption text-text-muted">{facts.join(", ")}</span>
+      <TwoLines
+        title={label}
+        facts={facts.join(", ")}
+        className={row.isDuplicate ? "text-text-muted" : ""}
+      >
         <RowNotes row={row} currency={currency} splitText={splitText} />
-      </span>
+      </TwoLines>
       <span className={`text-right whitespace-nowrap ${row.isDuplicate ? "text-text-muted" : ""}`}>
         <Amount>
           {reading.ok
@@ -75,24 +81,31 @@ function RowText({
       </span>
     </>
   );
-}
+});
 
 interface ReviewRowsProps {
   file: ReviewFile;
   fileIndex: number;
   splitTexts: ReadonlyMap<number, string>;
   lookups: RowLookups;
+  isEditable: boolean;
   dispatch: ReviewDispatch;
 }
 
 /** The rows of a file as text, those to check first; each one opens its editor in place. */
-export function ReviewRows({ file, fileIndex, splitTexts, lookups, dispatch }: ReviewRowsProps) {
+export function ReviewRows({
+  file,
+  fileIndex,
+  splitTexts,
+  lookups,
+  isEditable,
+  dispatch,
+}: ReviewRowsProps) {
   const t = useTranslations("imports.staged");
   const headingId = useId();
   const [editing, setEditing] = useState<ReadonlyMap<number, Part>>(new Map());
   const editButtons = useRef(new Map<number, HTMLButtonElement>());
   const closedLine = useRef<number | null>(null);
-  const isEditable = file.phase === "reviewing";
 
   // A row to fix is open from the start, and stays open once it reads well: the user is typing in it.
   const toOpen = file.rows.filter(({ problem, line }) => problem !== null && !editing.has(line));
@@ -153,7 +166,7 @@ export function ReviewRows({ file, fileIndex, splitTexts, lookups, dispatch }: R
                   lookups={lookups}
                   splitText={splitText}
                 />
-                {isEditable ? (
+                {isEditable && !row.isDuplicate ? (
                   <IconButton
                     ref={(node) => {
                       if (node === null) editButtons.current.delete(row.line);

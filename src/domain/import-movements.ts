@@ -210,8 +210,11 @@ export function readMovementFile(text: string, options: MovementFileOptions): Mo
         (paymentMode === null ? null : readPaymentMode(paymentMode)) ??
         operation?.paymentMode ??
         null,
-      // The operation text is kept whole beside the short label: nothing the bank says is lost.
-      description: label === fullLabel ? (isLabelCut ? null : description) : fullLabel,
+      // The operation text is kept whole beside the short label: nothing the file says is lost.
+      description:
+        [label === fullLabel ? null : fullLabel, isLabelCut ? null : description]
+          .filter((text) => text !== null)
+          .join(" - ") || null,
       labelFromCategory,
     };
   });

@@ -3,10 +3,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 
-import { isCalendarDate } from "../../domain/account";
+import { AccountValidationError, isCalendarDate } from "../../domain/account";
 import { readBalanceSide } from "../../domain/amount-syntax";
 import { BalanceAssertionValidationError } from "../../domain/balance-assertion";
-import type { BankBalance } from "../../domain/bank-balance";
+import type { EndedStatement } from "../../domain/bank-balance";
 import { parseRealBalance, RealBalanceError } from "../../domain/batch-balance";
 import { messageRef, type FeedbackKey } from "../../domain/message";
 import { formatAmount } from "../../domain/money";
@@ -18,6 +18,7 @@ import {
   canAlignOpeningBalance,
   getBatchBalanceCheck,
   ImportBatchWithoutMovementError,
+  OpeningBalanceLockedError,
   recordBatchBalanceAssertion,
 } from "../../ledger/import-checks";
 import { ImportBatchNotFoundError } from "../../ledger/import-batch-lookup";
@@ -177,23 +178,29 @@ const bankBalanceSchema = z.strictObject({
   amount: z.number().int(),
 });
 
+const statementSchema = z.strictObject({
+  opening: bankBalanceSchema.nullable(),
+  closing: bankBalanceSchema,
+});
+
 /** Tells how the account stands beside the balance the bank wrote in the file. Nothing is written. */
 export async function checkBankBalanceAction(
   batchId: number,
-  bank: BankBalance,
+  statement: EndedStatement,
 ): Promise<BankBalanceState> {
   await requireSession();
   const { t, locale, fail } = await loadActionContext("imports.staged.balanceCheck");
 
   const id = batchIdSchema.safeParse(batchId);
-  const balance = bankBalanceSchema.safeParse(bank);
-  if (!id.success || !balance.success) return fail("balanceCheckFailed");
+  const balances = statementSchema.safeParse(statement);
+  if (!id.success || !balances.success) return fail("balanceCheckFailed");
+  const { closing } = balances.data;
 
   try {
     const { check, gap, canAlign } = withDatabase((db) => {
-      const check = getBatchBalanceCheck(db, id.data, balance.data.date);
-      const gap = batchBalanceGap(check, balance.data.amount);
-      return { check, gap, canAlign: canAlignOpeningBalance(db, check.accountId, gap) };
+      const check = getBatchBalanceCheck(db, id.data, closing.date);
+      const gap = batchBalanceGap(check, closing.amount);
+      return { check, gap, canAlign: canAlignOpeningBalance(db, id.data, balances.data) };
     });
     return {
       status: gap === 0 ? "match" : "gap",
@@ -214,22 +221,22 @@ export async function checkBankBalanceAction(
  */
 export async function keepBankBalanceAction(
   batchId: number,
-  bank: BankBalance,
+  statement: EndedStatement,
   how: "record" | "align",
 ): Promise<BalanceCheckState> {
   await requireSession();
   const { t, translate, locale, fail } = await loadActionContext("imports.staged.balanceCheck");
 
   const id = batchIdSchema.safeParse(batchId);
-  const balance = bankBalanceSchema.safeParse(bank);
-  if (!id.success || !balance.success) return fail("balanceAssertionNotSaved");
-  const { date, amount } = balance.data;
+  const balances = statementSchema.safeParse(statement);
+  if (!id.success || !balances.success) return fail("balanceAssertionNotSaved");
+  const { date, amount } = balances.data.closing;
 
   try {
     const message = withDatabase((db) => {
       const values = { date: formatCalendarDate(date, locale) };
       if (how === "align") {
-        const account = alignOpeningBalance(db, id.data, balance.data);
+        const account = alignOpeningBalance(db, id.data, balances.data);
         return t("aligned", {
           ...values,
           openingDate: formatCalendarDate(account.openingDate, locale),
@@ -242,12 +249,16 @@ export async function keepBankBalanceAction(
     refreshData();
     return { status: "recorded", message };
   } catch (error) {
-    if (error instanceof BalanceAssertionValidationError) {
+    if (
+      error instanceof BalanceAssertionValidationError ||
+      error instanceof AccountValidationError
+    ) {
       return { status: "error", message: translate(error.ref) };
     }
     if (error instanceof BalanceAssertionOnArchivedAccountError) {
       return fail("balanceAssertionOnArchivedAccount");
     }
+    if (error instanceof OpeningBalanceLockedError) return fail("openingBalanceLocked");
     if (isBatchGone(error)) return fail("importBatchGone");
     // Unexpected failures are logged with their detail, the user sees a generic message.
     console.error("Keeping the bank balance failed", error);

@@ -1594,6 +1594,7 @@
       "summary": {
         "heading": "{count, plural, one {# movement to import} other {# movements to import}}",
         "allKnown": "Everything is already imported",
+        "toFix": "Movements to correct",
         "nothing": "Nothing to import",
         "incoming": "Money in",
         "outgoing": "Money out",
@@ -1964,6 +1965,7 @@
     "importXlsUnreadable": "This Excel file cannot be read. Export it again from the bank, or save it as CSV.",
     "importXlsxUnsupported": "Excel files in the .xlsx format are not read. Save the file as .xls or .csv.",
     "importPdfUnreadable": "This PDF cannot be opened: it is damaged or protected by a password.",
+    "openingBalanceLocked": "The balance of this account changed in the meantime. Check it from the page of the account.",
     "importPdfTooLong": "This PDF has more than 100 pages: it is not an account statement.",
     "importPdfNoText": "This PDF is an image: it holds no text to read. Download the statement from the bank's website.",
     "importPdfNoTable": "This PDF holds no table of movements (date, debit, credit). Choose an account statement.",

@@ -10,7 +10,7 @@ import { buttonClass } from "../../components/button-class";
 import { Disclosure } from "../../components/disclosure";
 import { Notice } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
-import type { BankBalance } from "../../domain/bank-balance";
+import type { EndedStatement } from "../../domain/bank-balance";
 import { BalanceCheckPanel } from "./balance-check-panel";
 import { BankBalanceCheck } from "./bank-balance-check";
 import type { Outcome, ReviewFile } from "./review-state";
@@ -24,13 +24,19 @@ export function isRecordedFile(file: ReviewFile): file is RecordedFile {
   return phase === "done" && outcome !== null && outcome.batchId !== null;
 }
 
+const saysItsEnd = (balances: ReviewFile["balances"]): balances is EndedStatement =>
+  balances.closing !== null;
+
 /** The file that ends last with a balance written by the bank: its balance covers the others. */
-function lastBankBalance(files: readonly RecordedFile[]) {
-  return files.reduce<{ file: RecordedFile; balance: BankBalance } | null>((last, file) => {
-    const balance = file.balances.closing;
-    if (balance === null || (last !== null && last.balance.date >= balance.date)) return last;
-    return { file, balance };
-  }, null);
+function lastStatement(files: readonly RecordedFile[]) {
+  return files.reduce<{ batchId: number; statement: EndedStatement } | null>(
+    (last, { balances, outcome }) =>
+      !saysItsEnd(balances) ||
+      (last !== null && last.statement.closing.date >= balances.closing.date)
+        ? last
+        : { batchId: outcome.batchId, statement: balances },
+    null,
+  );
 }
 
 /** What the import recorded, whether the account agrees with the bank, and where to go next. */
@@ -61,7 +67,7 @@ export function ImportResult({
         !isDuplicate && details.type !== "savings" && details.categoryId === null,
     ).length;
   const warnings = files.flatMap(({ outcome }) => outcome?.warnings ?? []);
-  const bank = lastBankBalance(recorded);
+  const bank = lastStatement(recorded);
   const last = recorded.reduce<RecordedFile | null>(
     (latest, file) =>
       latest !== null && latest.outcome.endDate >= file.outcome.endDate ? latest : file,
@@ -78,9 +84,9 @@ export function ImportResult({
       {/* A file left to import would make the account look wrong. */}
       {bank === null || !isLast ? null : (
         <BankBalanceCheck
-          key={bank.file.outcome.batchId}
-          batchId={bank.file.outcome.batchId}
-          balance={bank.balance}
+          key={bank.batchId}
+          batchId={bank.batchId}
+          statement={bank.statement}
           currency={currency}
           onAlignable={setIsAlignable}
         />

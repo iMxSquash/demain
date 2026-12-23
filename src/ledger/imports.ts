@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../domain/import-csv";
@@ -13,7 +13,14 @@ import {
   type RowDetails,
 } from "../domain/import-draft";
 import { digestBatchTransactions } from "../domain/import-digest";
-import { fingerprintRows, type FingerprintedRow, type ImportedRow } from "../domain/import-row";
+import {
+  fingerprintRows,
+  isKnownMovement,
+  normalizeLabel,
+  type FingerprintedRow,
+  type ImportedRow,
+  type KnownKeys,
+} from "../domain/import-row";
 import {
   checkSavingsAccount,
   compareDates,
@@ -193,13 +200,6 @@ interface ImportPlan {
   replacements: CheckedReplacement[];
 }
 
-interface KnownKeys {
-  /** Fingerprints of the stored movements: bank identifiers, or content keys when there was none. */
-  fingerprints: Set<string>;
-  /** Content keys of every stored movement. */
-  contentKeys: Set<string>;
-}
-
 function findKnownKeys(
   db: AppDatabase,
   accountId: number,
@@ -231,16 +231,6 @@ function findKnownKeys(
     }
   }
   return known;
-}
-
-// A bank identifier is authoritative against other identifiers. Against a stored
-// movement that had none (a CSV export) only the content can be compared, and
-// the other way round: a file without identifiers is compared with all stored content.
-function isKnown(row: FingerprintedRow, known: KnownKeys): boolean {
-  if (known.fingerprints.has(row.fingerprint)) return true;
-  return row.externalId === null
-    ? known.contentKeys.has(row.contentKey)
-    : known.fingerprints.has(row.contentKey);
 }
 
 function toTransactionInput(
@@ -306,7 +296,67 @@ function fingerprintWithDuplicateFlags(
     ),
   );
   const known = findKnownKeys(db, request.accountId, fingerprinted);
-  return fingerprinted.map((row) => ({ row, isDuplicate: isKnown(row, known) }));
+  const flagged = fingerprinted.map((row) => ({ row, isDuplicate: isKnownMovement(row, known) }));
+  const earlier = findUnderEarlierLabel(
+    db,
+    request.accountId,
+    new Set(fingerprinted.map(({ contentKey }) => contentKey)),
+    flagged.flatMap(({ row, isDuplicate }, index) =>
+      isDuplicate || row.externalId !== null
+        ? []
+        : [{ index, row, texts: [row.label, request.rows[index]?.details?.description ?? ""] }],
+    ),
+  );
+  return flagged.map(({ row, isDuplicate }, index) => ({
+    row,
+    isDuplicate: isDuplicate || earlier.has(index),
+  }));
+}
+
+/**
+ * The rows the account already holds under the label an earlier version gave them: the start of the
+ * operation text, before it was shortened to the merchant. A stored movement answers for one row
+ * only, and never when its own key is in the file: it is then the twin of another row.
+ */
+function findUnderEarlierLabel(
+  db: AppDatabase,
+  accountId: number,
+  keysOfFile: ReadonlySet<string>,
+  rows: readonly { index: number; row: FingerprintedRow; texts: string[] }[],
+): Set<number> {
+  const found = new Set<number>();
+  if (rows.length === 0) return found;
+  const dates = rows.map(({ row }) => row.date).toSorted();
+  const stored = db
+    .select({
+      date: transactions.date,
+      amount: transactions.amount,
+      label: transactions.label,
+      contentKey: transactions.importContentKey,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.accountId, accountId),
+        isNotNull(transactions.importContentKey),
+        between(transactions.date, dates[0] ?? "", dates.at(-1) ?? ""),
+      ),
+    )
+    .orderBy(asc(transactions.id))
+    .all()
+    .filter(({ contentKey }) => contentKey !== null && !keysOfFile.has(contentKey));
+  const byMovement = Map.groupBy(stored, ({ date, amount }) => `${date}|${amount}`);
+  for (const { index, row, texts } of rows) {
+    const candidates = byMovement.get(`${row.date}|${row.amount}`) ?? [];
+    const operations = texts.map(normalizeLabel);
+    const match = candidates.findIndex(({ label }) =>
+      operations.some((operation) => operation.startsWith(normalizeLabel(label))),
+    );
+    if (match === -1) continue;
+    candidates.splice(match, 1);
+    found.add(index);
+  }
+  return found;
 }
 
 /** For each row, in order, whether the account already holds that movement. Writes nothing. */

@@ -1,6 +1,6 @@
 import { balanceAboveTable, type BankBalance } from "../../domain/bank-balance";
 import type { ColumnChoices } from "../../domain/import-columns";
-import { parseCsvFile, type CsvMapping } from "../../domain/import-csv";
+import { DEFAULT_DELIMITER, parseCsvFile, type CsvMapping } from "../../domain/import-csv";
 import { draftOfRow } from "../../domain/import-draft";
 import type { TypeVocabulary } from "../../domain/import-guess";
 import {
@@ -99,9 +99,12 @@ export function stageStatement(
 ): StagedStatement {
   if (format === "ofx") return stageOfx(text, context.currency);
 
+  // The table of a workbook or a PDF is written by us: a title full of commas must not hide it.
+  const delimiter = format === "csv" ? undefined : DEFAULT_DELIMITER;
   const staged = stageMovementFile(
     text,
     {
+      delimiter,
       currency: context.currency,
       source: context.fileName,
       columns: context.columns,
@@ -115,7 +118,7 @@ export function stageStatement(
   if (analysis.issues.some((issue) => issue.kind === "dateYearMissing")) {
     return { status: "yearMissing" };
   }
-  const file = parseCsvFile(text);
+  const file = parseCsvFile(text, delimiter);
   return {
     status: "ready",
     format,

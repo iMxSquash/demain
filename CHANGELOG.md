@@ -241,7 +241,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The import review is one screen: a summary with one button that imports every file, the classification by merchant, then the files, closed until something is to check. The import button of each file, the bulk edit, the filter, the order of processing card, the ten-column table and the rules to create are gone. Rows are read as text and edited one at a time.
-- A bank operation text is shortened to the merchant or the other party, and the whole text is kept as the description. Movements imported before this change kept their longer label: importing the same period again does not recognize them as duplicates, except those the bank identifies itself (OFX).
+- A bank operation text is shortened to the merchant or the other party, and the whole text is kept as the description. Movements imported before this change keep their longer label and are still recognized as duplicates; transfers to savings recorded with such a label are not.
 
 - The app moves to the Brume identity: every screen, in light and dark, follows DESIGN.md sections 22 to 29 (epic [#337](https://github.com/iMxSquash/demain/issues/337)). The entries of this section and of "Added" give the detail per screen.
 - On `/settings`, the appearance, the language and the default payment mode apply as soon as they are chosen: the buttons "Apply appearance", "Change language" and "Apply payment mode" are gone. A line under each choice says "Saved.", and a refused save puts the previous choice back with an error. These three choices now need JavaScript; the theme button of the top bar still works without it.

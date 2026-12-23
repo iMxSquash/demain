@@ -8,6 +8,7 @@ import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { Pill } from "../../components/data-display";
 import { Disclosure } from "../../components/disclosure";
 import { Notice } from "../../components/notice";
+import { TwoLines } from "../../components/two-lines";
 import type { AssertionLinks } from "../../domain/import-assertions";
 import { isPendingAccount, pendingAccountName } from "../../domain/import-overflow";
 import type { FilePlan } from "../../domain/import-review";
@@ -32,6 +33,8 @@ interface FileDetailsProps {
   accountNames: ReadonlyMap<number, string>;
   lookups: RowLookups;
   isBusy: boolean;
+  /** What is sent was fixed when the button was pressed: the rows wait for the end. */
+  isImporting: boolean;
   /** The other files can be imported without this one. */
   canBeLeftOut: boolean;
   /** Reads the file again with other columns. */
@@ -49,6 +52,7 @@ export function FileDetails({
   accountNames,
   lookups,
   isBusy,
+  isImporting,
   canBeLeftOut,
   onChangeColumns,
   onUndone,
@@ -91,7 +95,7 @@ export function FileDetails({
     segments.some(({ direction }) => direction === "unplaced"),
   );
 
-  const { count, duplicates, firstDate, lastDate } = reviewTotals([file]);
+  const { count, duplicates, firstDate, lastDate } = useMemo(() => reviewTotals([file]), [file]);
   const facts = [
     phase === "done" && outcome !== null
       ? t("file.imported", { count: outcome.importedCount })
@@ -120,10 +124,7 @@ export function FileDetails({
       edges="none"
       summary={
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="wrap-anywhere">{file.fileName}</span>
-            <span className="text-caption text-text-muted">{facts.join(", ")}</span>
-          </span>
+          <TwoLines title={file.fileName} facts={facts.join(", ")} />
           {state}
         </span>
       }
@@ -162,6 +163,7 @@ export function FileDetails({
           fileIndex={fileIndex}
           splitTexts={splitTexts}
           lookups={lookups}
+          isEditable={phase === "reviewing" && !isImporting}
           dispatch={dispatch}
         />
         {!isReviewing || assertionLinks === null || assertionLinks.checked === 0 ? null : (

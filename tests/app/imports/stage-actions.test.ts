@@ -5,6 +5,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { commitStagedFileAction, stageFileAction } from "../../../src/app/imports/stage-actions";
+import { stageStatement } from "../../../src/app/imports/stage-statement";
+import { formatCsv } from "../../../src/domain/import-csv";
+import { DEFAULT_TYPE_VOCABULARY } from "../../../src/domain/import-guess";
 import type { CommitStagedRequest } from "../../../src/app/imports/commit-request";
 import {
   createAccount,
@@ -830,6 +833,24 @@ VERSION:102
 
     expect(file).toMatchObject({ status: "ready", format: "xls" });
     expect(file.rows.length).toBeGreaterThan(0);
+  });
+
+  it("finds the table of a workbook under a title full of commas", () => {
+    const text = formatCsv([
+      ["Statement, Centre branch, current account, June"],
+      ["Date", "Label", "Amount"],
+      ["02/06/2026", "SHOP", "-12,50"],
+    ]);
+
+    const statement = stageStatement(text, "xls", {
+      fileName: "june.xls",
+      accountId: CHECKING_ID,
+      currency: "EUR",
+      categories: [],
+      vocabulary: DEFAULT_TYPE_VOCABULARY,
+    });
+
+    expect(statement).toMatchObject({ status: "ready", rows: [{ draft: { label: "SHOP" } }] });
   });
 
   it("recognizes the rows of a PDF once they are recorded", async () => {

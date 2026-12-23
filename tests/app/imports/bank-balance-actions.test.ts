@@ -9,6 +9,7 @@ import {
   keepBankBalanceAction,
 } from "../../../src/app/imports/checks-actions";
 import { createAccount, getAccount } from "../../../src/ledger/accounts";
+import { saveBalanceAssertion } from "../../../src/ledger/balance-assertions";
 import { commitImport } from "../../../src/ledger/imports";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { balanceAssertions } from "../../../src/storage/schema";
@@ -65,13 +66,19 @@ describe("bank balance actions", () => {
   });
 
   it("says that the account matches the balance of the statement", async () => {
-    const state = await checkBankBalanceAction(batchId, { date: "2026-03-31", amount: -1_250 });
+    const state = await checkBankBalanceAction(batchId, {
+      opening: null,
+      closing: { date: "2026-03-31", amount: -1_250 },
+    });
 
     expect(state).toMatchObject({ status: "match", canAlign: false });
   });
 
   it("tells the gap and offers to align the opening balance, without writing", async () => {
-    const state = await checkBankBalanceAction(batchId, { date: "2026-03-31", amount: 98_750 });
+    const state = await checkBankBalanceAction(batchId, {
+      opening: null,
+      closing: { date: "2026-03-31", amount: 98_750 },
+    });
 
     expect(state).toMatchObject({ status: "gap", canAlign: true });
     expect(state.message).toContain("gapLess");
@@ -80,7 +87,7 @@ describe("bank balance actions", () => {
   });
 
   it("moves the opening balance so that the account ends on the statement", async () => {
-    const bank = { date: "2026-03-31", amount: 98_750 };
+    const bank = { opening: null, closing: { date: "2026-03-31", amount: 98_750 } };
 
     expect(await keepBankBalanceAction(batchId, bank, "align")).toMatchObject({
       status: "recorded",
@@ -90,7 +97,7 @@ describe("bank balance actions", () => {
   });
 
   it("records the balance as an assertion and leaves the opening balance alone", async () => {
-    const bank = { date: "2026-03-31", amount: 98_750 };
+    const bank = { opening: null, closing: { date: "2026-03-31", amount: 98_750 } };
 
     expect(await keepBankBalanceAction(batchId, bank, "record")).toMatchObject({
       status: "recorded",
@@ -99,8 +106,18 @@ describe("bank balance actions", () => {
     expect(db.select().from(balanceAssertions).all()).toHaveLength(1);
   });
 
+  it("says that the opening balance can no longer follow the bank", async () => {
+    const bank = { opening: null, closing: { date: "2026-03-31", amount: 98_750 } };
+    saveBalanceAssertion(db, { accountId, date: "2026-02-01", amount: 0, note: null });
+
+    expect(await keepBankBalanceAction(batchId, bank, "align")).toEqual({
+      status: "error",
+      message: "openingBalanceLocked",
+    });
+  });
+
   it("refuses an unknown batch and a balance that is not one", async () => {
-    const bank = { date: "2026-03-31", amount: 98_750 };
+    const bank = { opening: null, closing: { date: "2026-03-31", amount: 98_750 } };
 
     expect(await checkBankBalanceAction(999, bank)).toEqual({
       status: "error",
@@ -110,7 +127,12 @@ describe("bank balance actions", () => {
       status: "error",
       message: "importBatchGone",
     });
-    expect(await checkBankBalanceAction(batchId, { date: "31/03/2026", amount: 1 })).toEqual({
+    expect(
+      await checkBankBalanceAction(batchId, {
+        opening: null,
+        closing: { date: "31/03/2026", amount: 1 },
+      }),
+    ).toEqual({
       status: "error",
       message: "balanceCheckFailed",
     });

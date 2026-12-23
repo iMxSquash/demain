@@ -14,6 +14,8 @@ const DIRECTORY_ENTRY_SIZE = 128;
 const ROOT_ENTRY = 5;
 /** The format has no column after IV: a cell placed further would only fill the memory. */
 const MAX_COLUMNS = 256;
+/** Characters and cells of a sheet: one shared text repeated in every cell would fill the memory. */
+const MAX_SHEET_SIZE = 10_000_000;
 
 const RECORD = {
   formula: 0x06,
@@ -265,8 +267,11 @@ function readFirstSheet(stream: Uint8Array): string[][] {
   const strings = textChunks.length === 0 ? [] : readSharedStrings(textChunks);
 
   const rows: string[][] = [];
+  let size = 0;
   const write = (row: number, column: number, text: string): void => {
     if (column >= MAX_COLUMNS) throw unreadable("a cell out of the sheet");
+    size += text.length + 1;
+    if (size > MAX_SHEET_SIZE) throw unreadable("too much text for a statement");
     while (rows.length <= row) rows.push([]);
     const cells = rows[row] ?? [];
     while (cells.length < column) cells.push("");

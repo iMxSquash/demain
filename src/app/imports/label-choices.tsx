@@ -9,6 +9,7 @@ import { Checkbox } from "../../components/checkbox";
 import { Disclosure } from "../../components/disclosure";
 import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
 import { Select, type SelectHandle } from "../../components/select";
+import { TwoLines } from "../../components/two-lines";
 import { formatDisplayAmount } from "../../domain/money";
 import { AddCategory } from "../categories/add-category";
 import { detailsOfChoice, isUndecided, LATER, MIXED, type LabelGroup } from "./label-groups";
@@ -44,12 +45,7 @@ function GroupList({
           key={group.key}
           className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-divider py-2.5 not-first:border-t @min-[640px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,17rem)]"
         >
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="wrap-anywhere">{group.label}</span>
-            <span className="text-caption text-text-muted">
-              {t("count", { count: group.rows.length })}
-            </span>
-          </span>
+          <TwoLines title={group.label} facts={t("count", { count: group.rows.length })} />
           <span className="text-right whitespace-nowrap">
             <Amount>{formatDisplayAmount(group.total, currency, locale, "exceptZero")}</Amount>
           </span>

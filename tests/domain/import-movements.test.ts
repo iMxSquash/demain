@@ -414,6 +414,18 @@ describe("readMovementFile with columns chosen by the user", () => {
     ]);
   });
 
+  it("keeps the note of the file beside the operation text it shortens", () => {
+    const reading = readMovementFile(
+      "Date;Label;Description;Amount\n30/06/2026;CARTE X1234 29/06 GREEN GROCER;for Paul;-4,25",
+      OPTIONS,
+    );
+
+    expect(reading.rows[0]).toMatchObject({
+      label: "GREEN GROCER",
+      description: "CARTE X1234 29/06 GREEN GROCER - for Paul",
+    });
+  });
+
   it("keeps a detail that says something else beside its label", () => {
     const reading = readMovementFile(
       "Date;Libellé;Détail;Montant\n30/06/2026;Shop;Birthday gift;-4,25",
