@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { AuthForm } from "../../auth/auth-form";
 import { readSession } from "../../auth/session";
+import { SignInPage } from "../../auth/sign-in-page";
 import { verifyTotpAction } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,14 +20,13 @@ export default async function TotpPage() {
   const t = await getTranslations("auth.totp");
 
   return (
-    <main className="p-8">
-      <h1 className="mb-4 text-heading font-medium">{t("title")}</h1>
-      <p className="mb-4 max-w-md">{t("intro")}</p>
+    <SignInPage title={t("title")} intro={t("intro")}>
       <AuthForm
         action={verifyTotpAction}
         fields={[{ name: "code", label: t("code"), type: "text", autoComplete: "one-time-code" }]}
         submitLabel={t("submit")}
+        fullWidthSubmit
       />
-    </main>
+    </SignInPage>
   );
 }
