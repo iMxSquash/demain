@@ -87,17 +87,17 @@ export function CompareForm({
   const ticked = drafts.filter(({ id }) => form.scenarioIds.includes(id));
 
   function apply(change: Partial<CompareFormValues>) {
-    const next = { ...form, ...change };
-    if (next.scenarioIds.length === 0 && form.scenarioIds.length > 0) {
+    const wanted = change.scenarioIds ?? form.scenarioIds;
+    // In the order of the list, as the browser would send them: one address per comparison.
+    const chosen = drafts.filter(({ id }) => wanted.includes(id));
+    const next = { ...form, ...change, scenarioIds: chosen.map(({ id }) => id) };
+    if (chosen.length === 0 && form.scenarioIds.length > 0) {
       setIsLastRefused(true);
       return;
     }
     setIsLastRefused(false);
     setUpdatedNames(null);
-    const names = [
-      t("reference"),
-      ...drafts.filter(({ id }) => next.scenarioIds.includes(id)).map(({ name }) => name),
-    ];
+    const names = [t("reference"), ...chosen.map(({ name }) => name)];
     startTransition(() => {
       setForm(next);
       router.replace(compareHref(next, bars), { scroll: false });

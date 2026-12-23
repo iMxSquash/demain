@@ -2756,6 +2756,20 @@ The modification forms and the estimation settings are built. What differs from 
 - **Type picker:** it lives in `modification-list.tsx` and is restyled with the scenario page (B29, #330).
 - **Hide amounts** does not blur the amounts written in the options of a native select, as on Link.
 
+### As built (#332)
+
+`/simulations/compare` and its charts are built. This section replaces the layout of section 20 ("Order of the cards", "Update comparison", "Validate a draft"). What differs from the text above, or what it does not say:
+
+- **Custom horizon kept:** a fourth chip, "Custom", and its field "Ends on" (DOMAIN, D12), which the mockup does not draw. Choosing it starts from the end already shown.
+- **Final balances:** every draft has one, compared or not, at the end of the chosen horizon. Those the comparison leaves out are evaluated in groups of three.
+- **Change at once:** the form is still a GET form, with "Update comparison" in a `noscript`. The choice shows at once and the old diagrams stay until the new ones are ready, without a skeleton. The status says the names once they are drawn and leaves after 4 s. A choice made before hydration is applied when the page becomes interactive.
+- **Segments:** native radios read by the stylesheet (`charts-card.module.css`), so they work without JavaScript and keep their choice when the comparison changes. A link of "Simulation shown" replaces the address and always carries `bars` (`all` for every simulation): without JavaScript, the page then opens on that diagram. The rail keeps `bars` too.
+- **Bars:** they keep the zoom, the keyboard reading and the tooltip of section 20 instead of the single image above, in a 300 px plot. Their vertical scale is the one of all the months, as for the balances.
+- **Today:** the rule stands on the point of today's month, where the simulations start, and the band starts on it.
+- **Zoom:** the shared range is `month-window.ts`; the pinch keeps its proportional step. A plot clips its drawing sideways.
+- **Hide amounts** also blurs the amounts of the axes of these charts.
+- **Shared pieces:** `SplitColumns` (`src/components/split-columns.tsx`) is the rail and the main column, here and on the settings; `PageSection` takes a `control` at the end of its heading row; `LineSample` (`src/charts/line-sample.tsx`) is the only drawing of a line and its marker.
+
 ### Owner decisions (2026-12-12)
 
 The owner reviewed the first pass on #307 and approved the second ("approuve, a garde, b bouton"), with these answers, all written above:

@@ -106,7 +106,8 @@ describe("month grid selected-state text classes", () => {
 });
 
 describe.each(["light", "dark"] as const)("month grid contrast, %s theme", (theme) => {
-  const ratio = (a: string, b: string) => contrast(tokenRgb(`color-${a}`, theme), tokenRgb(`color-${b}`, theme));
+  const ratio = (a: string, b: string) =>
+    contrast(tokenRgb(`color-${a}`, theme), tokenRgb(`color-${b}`, theme));
 
   it("keeps the text of the selected cell at 4.5:1 or more", () => {
     expect(ratio("on-primary", "primary")).toBeGreaterThanOrEqual(4.5);

@@ -199,3 +199,34 @@ export async function createScenario(page: Page, name: string): Promise<string> 
   expect(match?.[1]).toBeTruthy();
   return match![1]!;
 }
+
+/** Adds a one-off purchase to a scenario, whose page is `scenarioPath`. */
+export async function addOneOffPurchase(
+  page: Page,
+  scenarioPath: string,
+  purchase: { label: string; account: string; date: string; amount: string },
+) {
+  await openSettled(page, `${scenarioPath}/modifications/new?type=one_off_purchase`);
+  const form = page.getByRole("main").locator("form");
+  await form.getByRole("textbox", { name: "Label", exact: true }).fill(purchase.label);
+  await chooseOption(form, "accountId", purchase.account);
+  await setDate(form, "date", purchase.date);
+  await form.getByRole("textbox", { name: "Amount", exact: true }).fill(purchase.amount);
+  await form.getByRole("button", { name: "Add one-off purchase", exact: true }).click();
+  await expect(page).toHaveURL(scenarioPath);
+  await expect(page.getByRole("region", { name: "Modifications", exact: true })).toContainText(
+    purchase.label,
+  );
+}
+
+export async function deleteScenarioIfPresent(page: Page, name: string) {
+  await openSettled(page, "/simulations");
+  const button = page.getByRole("region", { name: "Scenarios", exact: true }).getByRole("button", {
+    name: `Delete ${name}`,
+    exact: true,
+  });
+  if ((await button.count()) === 0) return;
+  await button.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(button).toHaveCount(0);
+}

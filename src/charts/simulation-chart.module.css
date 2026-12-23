@@ -42,6 +42,8 @@
 .plot {
   position: relative;
   container-type: inline-size;
+  /* When the page narrows, the drawing keeps its old width for a frame. */
+  overflow-x: clip;
   margin-top: var(--space-2);
   border-radius: 12px;
   touch-action: pan-y pinch-zoom;

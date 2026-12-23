@@ -133,6 +133,8 @@ export const amountsOutsideMarkers = (page: Page) =>
     const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement!;
+      // A hidden copy that only keeps the width of a column is never read or seen.
+      if (getComputedStyle(parent).visibility === "hidden") continue;
       if (money.test(node.textContent ?? "") && !parent.closest("[data-amount]")) {
         leaks.push((node.textContent ?? "").trim());
       }
