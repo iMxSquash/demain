@@ -2,6 +2,7 @@
 
 import { Check } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
@@ -27,13 +28,60 @@ import { MAX_COMPARED_SCENARIOS } from "../../../domain/simulation-comparison";
 import { formatCalendarDate } from "../../../i18n/dates";
 import { FIELD_LABEL_CLASS, FieldError, FormField } from "../../form-field";
 import type { CompareErrorField, CompareFormValues } from "./query";
-import { COMPARE_PATH, compareHref, REFERENCE_ID } from "./view";
+import { barsHref, COMPARE_PATH, compareHref, REFERENCE_ID } from "./view";
 
 const HORIZONS = ["6", "12", "24", "custom"] as const;
+const FORM_ID = "compare-form";
 const DRAFTS_HINT_ID = "compare-drafts-hint";
 const DRAFTS_ERROR_ID = "compare-drafts-error";
 /** How long the status stays (DESIGN.md section 29, "Saving on change"). */
 const STATUS_MS = 4000;
+
+/** What the controls hold now, which is ahead of the page while the server compares. */
+function formChoices(form: HTMLFormElement, values: CompareFormValues): CompareFormValues {
+  const data = new FormData(form);
+  // A refused value has no radio checked, or no date in the native input: it stays, with its error.
+  const text = (name: "h" | "end" | "at") => String(data.get(name) || values[name]);
+  const h = text("h");
+  return {
+    scenarioIds: data.getAll("s").map(Number),
+    h,
+    // A preset empties the end date: only "Custom" can hold a refused one.
+    end: h === "custom" ? text("end") : String(data.get("end") ?? ""),
+    at: text("at"),
+  };
+}
+
+/** A chip of "Simulation shown": it keeps a choice of the rail the page does not show yet. */
+export function ShownLink({
+  values,
+  shown,
+  ...props
+}: {
+  values: CompareFormValues;
+  shown: string;
+  className: string;
+  "aria-current": "true" | undefined;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  return (
+    <Link
+      {...props}
+      href={barsHref(values, shown)}
+      replace
+      scroll={false}
+      onNavigate={(event) => {
+        const form = document.getElementById(FORM_ID) as HTMLFormElement | null;
+        if (form === null) return;
+        event.preventDefault();
+        // For a change in the rail made before the page shows this chip.
+        form.dataset.shown = shown;
+        router.replace(barsHref(formChoices(form, values), shown), { scroll: false });
+      }}
+    />
+  );
+}
 
 export interface CompareFormProps {
   /** Today in the time zone of the app: the horizons count from it (D12). */
@@ -86,6 +134,10 @@ export function CompareForm({
   const isFull = form.scenarioIds.length >= MAX_COMPARED_SCENARIOS;
   const ticked = drafts.filter(({ id }) => form.scenarioIds.includes(id));
 
+  useEffect(() => {
+    delete formRef.current!.dataset.shown;
+  }, [bars]);
+
   function apply(change: Partial<CompareFormValues>) {
     const wanted = change.scenarioIds ?? form.scenarioIds;
     // In the order of the list, as the browser would send them: one address per comparison.
@@ -99,22 +151,14 @@ export function CompareForm({
     setIsUpdated(false);
     startTransition(() => {
       setForm(next);
-      router.replace(compareHref(next, bars), { scroll: false });
+      router.replace(compareHref(next, formRef.current!.dataset.shown ?? bars), { scroll: false });
       // Said with the new diagrams, not before them.
       setIsUpdated(true);
     });
   }
 
   const applyEarlyChoice = useEffectEvent(() => {
-    const data = new FormData(formRef.current!);
-    // A refused value has no radio checked, or no date in the native input: it stays, with its error.
-    const text = (name: "h" | "end" | "at") => String(data.get(name) || values[name]);
-    const early = {
-      scenarioIds: data.getAll("s").map(Number),
-      h: text("h"),
-      end: text("end"),
-      at: text("at"),
-    };
+    const early = formChoices(formRef.current!, values);
     if (compareHref(early, bars) !== compareHref(values, bars)) apply(early);
   });
   // React keeps a control changed before hydration, without a change event: it is applied here.
@@ -140,6 +184,7 @@ export function CompareForm({
   return (
     <form
       ref={formRef}
+      id={FORM_ID}
       method="get"
       action={COMPARE_PATH}
       noValidate

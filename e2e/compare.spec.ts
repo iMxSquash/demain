@@ -239,6 +239,40 @@ test("the comparison page: composition, charts, change at once, zoom, amounts an
       await expect(status(page)).toHaveText("", { timeout: 8000 });
     });
 
+    await test.step("a diagram 2 chip keeps a choice the server has not answered yet", async () => {
+      await openSettled(page, two);
+      await show(page, "Income and expenses");
+      // The comparison is slow to come back, so the chip is clicked while the old page shows.
+      await page.route("**/simulations/compare?**", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await route.continue();
+      });
+      await draft(page, trip).click();
+      await charts(page).getByRole("link", { name: bike, exact: true }).click();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.searchParams.get("bars") === ids[bike] &&
+          url.searchParams.getAll("s").includes(ids[trip]!),
+      );
+      await page.unrouteAll({ behavior: "wait" });
+
+      // The other way round: the rail changes before the chip is answered.
+      await openSettled(page, two);
+      await show(page, "Income and expenses");
+      await page.route("**/simulations/compare?**", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await route.continue();
+      });
+      await charts(page).getByRole("link", { name: bike, exact: true }).click();
+      await draft(page, trip).click();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.searchParams.get("bars") === ids[bike] &&
+          url.searchParams.getAll("s").includes(ids[trip]!),
+      );
+      await page.unrouteAll({ behavior: "wait" });
+    });
+
     await test.step("the last draft cannot be unticked", async () => {
       await openSettled(page, `/simulations/compare?s=${ids[bike]}&h=12`);
       await expect(async () => {

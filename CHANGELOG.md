@@ -276,6 +276,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A chip of "Simulation shown" on `/simulations/compare`, clicked right after a change in the rail, no longer undoes that change.
 - Name of the failed test in the gate output: `.claude/ship/gate.py` printed the last lines of the two outputs joined, so the traces of the e2e server pushed the failed test out. Each output now keeps its own last 40 lines.
 
 - End-to-end tests from several worktrees at once (#379): `npm run test:e2e` always used port 3100, so a second run stopped, or tested the app of another worktree. The system now gives each run a free port. Set `DEMAIN_E2E_PORT` to force one.
