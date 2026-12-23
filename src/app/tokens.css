@@ -114,11 +114,13 @@
   --motion-duration-shimmer: 1500ms; /* one sweep of the loading skeleton, the only repeating motion */
   --motion-duration-fade: 160ms; /* the horizon fade (DESIGN.md section 22, Motion) */
   --motion-duration-blur: 180ms; /* Hide amounts: the figures blur and clear */
+  --motion-duration-zoom: 240ms; /* the months of a comparison chart zoomed by a button (section 29) */
   --motion-ease-enter: cubic-bezier(0.2, 0, 0, 1); /* decelerates: arrives fast, settles */
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1); /* accelerates: leaves without lingering */
   --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* from one place or tone to another */
   /* The sliding segment, with the enter duration; the press uses the state duration with the enter easing */
   --motion-ease-slide: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-ease-zoom: cubic-bezier(0.77, 0, 0.175, 1); /* something already on screen that moves */
   --motion-offset: 8px; /* rise of a layer or a page as it fades in */
   --motion-offset-step: 12px; /* slide of a flow step, towards where the user is going */
 
@@ -153,6 +155,12 @@
   --color-on-selection: light-dark(oklch(0.255 0.012 286), oklch(0.145 0.002 286));
   --chart-savings: light-dark(oklch(0.6 0.13 52), #f1b28d);
   --chart-checking: light-dark(oklch(0.55 0.16 251), #6eb1f8);
+  /* The simulations of a comparison, by position (DESIGN.md section 29): ink for the reference, then
+     the logo gradient after its sky (aqua, rose, sand). Never alone: each also has a line and a marker. */
+  --series-1: var(--color-text);
+  --series-2: light-dark(oklch(0.5 0.08 205), oklch(0.84 0.1 205));
+  --series-3: light-dark(oklch(0.5 0.12 350), oklch(0.78 0.1 350));
+  --series-4: light-dark(oklch(0.52 0.09 80), oklch(0.88 0.09 92));
   --mist-sky: light-dark(oklch(0.72 0.13 251), #6eb1f8);
   --mist-aqua: light-dark(oklch(0.84 0.08 213), #bbebf6);
   --mist-rose: light-dark(oklch(0.82 0.08 345), #f2cee1);
@@ -230,6 +238,7 @@
     --motion-duration-shimmer: 0ms; /* a zero active duration applies nothing: the band stays outside its block */
     --motion-duration-fade: 0ms;
     --motion-duration-blur: 0ms;
+    --motion-duration-zoom: 0ms;
     --motion-offset: 0px;
     --motion-offset-step: 0px;
   }
