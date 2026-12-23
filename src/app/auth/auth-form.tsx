@@ -20,6 +20,8 @@ interface AuthFormProps {
   action: AuthFormAction;
   fields: AuthFormField[];
   submitLabel: string;
+  /** The submit button takes the width of the form, as on the sign-in card. */
+  fullWidthSubmit?: boolean;
   /** Values the form must send back unchanged, such as a secret being enrolled. */
   hidden?: Record<string, string>;
 }
@@ -29,7 +31,13 @@ interface AuthFormProps {
  * field: the server never says which part of a credential was wrong, and tells
  * the refusal in a toast.
  */
-export function AuthForm({ action, fields, submitLabel, hidden = {} }: AuthFormProps) {
+export function AuthForm({
+  action,
+  fields,
+  submitLabel,
+  fullWidthSubmit = false,
+  hidden = {},
+}: AuthFormProps) {
   const common = useTranslations("common");
   const [, formAction, isPending] = useActionState(action, null);
 
@@ -70,7 +78,7 @@ export function AuthForm({ action, fields, submitLabel, hidden = {} }: AuthFormP
         type="submit"
         pending={isPending}
         pendingLabel={common("pending")}
-        className="self-start"
+        className={fullWidthSubmit ? "w-full" : "self-start"}
       >
         {submitLabel}
       </Button>

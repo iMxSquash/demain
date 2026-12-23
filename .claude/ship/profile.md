@@ -21,7 +21,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 
 - Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`, and for views `formatDisplayAmount`, `splitAmount`, `splitAmountsInText`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
 - UI components, in `src/components/` unless a path is given:
-  - Pages and layout: `page`, `page-header`, `back-link`, `page-section`, `split-columns` (a rail beside the main column), `card-class`, `src/app/edit-page-loading.tsx`.
+  - Pages and layout: `page`, `page-header`, `back-link`, `page-section`, `split-columns` (a rail beside the main column), `card-class`, `src/app/edit-page-loading.tsx`, `src/app/auth/sign-in-page.tsx` (the logo and one card, for a page outside the shell).
   - Buttons and links: `button` (`Button blocked` for an action refused with its reasons in view), `IconSubmit` for a submit button with only an icon and its tooltip, `row-actions`, `src/app/confirm-action-button.tsx`. `data-tip` on an icon button draws its tooltip, styled in `globals.css`.
   - Fields: `select`, `date-picker`, `checkbox`, `radio`, `src/app/entity-select.tsx` (accounts or categories), `src/app/balance-side-field.tsx` (`SideSegments`, the + or − control).
   - Amount fields: `src/app/amount-input.tsx` (`AmountInput`, `CurrencyAmountInput` with the symbol of a known currency).

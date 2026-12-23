@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { hasOwner } from "../../auth/owner";
 import { withDatabase } from "../../storage/with-database";
 import { AuthForm } from "../auth/auth-form";
+import { SignInPage } from "../auth/sign-in-page";
 import { loginAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,8 +23,7 @@ export default async function LoginPage() {
   const t = await getTranslations("auth.login");
 
   return (
-    <main className="p-8">
-      <h1 className="mb-4 text-heading font-medium">{t("title")}</h1>
+    <SignInPage title={t("title")}>
       <AuthForm
         action={loginAction}
         fields={[
@@ -35,7 +35,8 @@ export default async function LoginPage() {
           },
         ]}
         submitLabel={t("submit")}
+        fullWidthSubmit
       />
-    </main>
+    </SignInPage>
   );
 }

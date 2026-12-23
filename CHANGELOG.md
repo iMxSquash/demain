@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Sign in, second factor and setup in the Brume look (#335), Brume B34, on `/login`, `/login/totp` and `/setup`: the 28 px logo over one card of 400 px at most, in the middle of the screen, with a full-width button. No change to the words, the fields or the way to sign in.
+
 - Logs of a red `ship-gate` run: the workflow uploads the log of each check and the Playwright traces as the `ship-gate-logs` artifact, kept for 7 days.
 
 - Comparison page in the Brume look (#332), Brume B31, on `/simulations/compare`. What to compare sits in a rail beside the charts from 1120 px, above them below. Ticking a draft or choosing a horizon or a date updates the page at once: the "Update comparison" button only remains without JavaScript, and the last draft cannot be unticked. Each simulation of the rail shows its line and its final balance, compared or not. One card holds the three charts, chosen with a segmented control, and the indicators table ends with a "Validate" link per draft. The simulations take the colours of the logo, still told apart by their line, marker or pattern; the estimated months sit on a plain band after today instead of the holographic blur, without a visible "Estimate" tag. The zoom buttons move smoothly, at once under reduced motion. Hide amounts covers the final balances, the tooltips and the axes.
