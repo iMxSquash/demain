@@ -112,6 +112,8 @@ interface FormResult {
 
 // Across the two columns of `FormRow`.
 const FULL_WIDTH_CLASS = "@min-[584px]:col-span-2";
+// A live region is there from the first render: empty, it takes back the 20 px gap of its row.
+const LIVE_REGION_CLASS = `${FULL_WIDTH_CLASS} empty:-mt-5`;
 const HINT_CLASS = "mt-2 text-caption text-text-muted";
 
 interface ModificationFormProps {
@@ -727,7 +729,7 @@ function CurrentEstimate({
 
   return (
     // Present from the first render, so that a change of account or category is announced.
-    <p aria-live="polite" className={`${FULL_WIDTH_CLASS} text-caption text-text-muted`}>
+    <p aria-live="polite" className={`${LIVE_REGION_CLASS} text-caption text-text-muted`}>
       {text === null || currency === undefined ? null : (
         <TextWithAmounts text={text} currency={currency} />
       )}
@@ -970,7 +972,7 @@ function GoalResult({ preview, mode }: { preview: GoalPreview; mode: string }) {
   else if (mode === "target") content = <p className="text-text-muted">{t("goalWaiting")}</p>;
 
   return (
-    <div aria-live="polite" className={FULL_WIDTH_CLASS}>
+    <div aria-live="polite" className={LIVE_REGION_CLASS}>
       {content}
     </div>
   );
@@ -1026,11 +1028,13 @@ export function SavingsGoalFields(props: FieldsProps) {
           {options(savingsAccounts, savings, archivedName)}
         </Select>
       </FormField>
-      <DateField
-        name="firstTransferDate"
-        label={t("form.firstTransfer")}
-        hint={t("form.firstTransferHint")}
-      />
+      <div className={FULL_WIDTH_CLASS}>
+        <DateField
+          name="firstTransferDate"
+          label={t("form.firstTransfer")}
+          hint={t("form.firstTransferHint")}
+        />
+      </div>
       <div className={FULL_WIDTH_CLASS}>
         <ChoiceChips
           key={modeField.key}

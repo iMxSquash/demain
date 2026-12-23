@@ -292,7 +292,7 @@ export function EstimateLinesForm({ rows }: { rows: readonly EstimateRowText[] }
                       </td>
 
                       <td className={`block ${TD_CLASS} @min-[640px]:py-2`}>
-                        <div className="flex flex-col gap-1.5 @min-[640px]:w-34">
+                        <div className="flex flex-col gap-1.5 @min-[640px]:ml-auto @min-[640px]:w-34">
                           <label
                             htmlFor={inputId}
                             className={`${FIELD_LABEL_CLASS} @min-[640px]:sr-only`}
