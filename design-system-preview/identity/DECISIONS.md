@@ -636,6 +636,7 @@ Mockups in [`../redesign/`](../redesign/): `a-encre.html`, `b-brume.html` and `c
 | Home figures | Available today, planned month end and lowest point of the checking account as defined in #301, question 9; B07 (#308) writes them into `docs/DOMAIN.md` | Owner, 10 Dec 2026, #301 answer 9 A |
 | Font source | Outfit variable TTF and `OFL.txt` downloaded once from `google/fonts`, subset with fontTools in development only; WOFF2 and licence committed, nothing fetched at runtime | Owner, 10 Dec 2026, #301 answer 10 A |
 | Tracking | GitHub milestone "Brume redesign" holding B00 to B35 (#301 to #336), worked in the order of the epic #337 | Owner, 10 Dec 2026, #301 answer 11 A |
+| Brume integrated in the app | 23 Dec 2026: every screen is on Brume; the holographic utility, the shadow tokens and the unused tokens of the previous identity are deleted, and a guard test refuses their return (B35, #336) | Epic [#337](https://github.com/iMxSquash/demain/issues/337) |
 
 Contrast pairs of Brume are in DESIGN.md section 22, "Measured contrast".
 

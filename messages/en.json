@@ -207,7 +207,6 @@
     "uncategorized": "Uncategorized",
     "other": "Other",
     "group": "{name}, expenses by category, estimate",
-    "caption": "Expenses by category, data table",
     "category": "Category"
   },
   "accounts": {
@@ -1088,7 +1087,6 @@
     "allEmptyNoAccount": "No balance recorded yet.",
     "allCaption": "Balances recorded for all accounts, most recent first",
     "accountColumn": "Account",
-    "accountBalancesLink": "Balances of the account",
     "accountsLink": "To record a balance, add an account first.",
     "chooseAccount": "Choose an account",
     "summaryLink": "Record the balances of the Summary tab",

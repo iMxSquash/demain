@@ -1,6 +1,6 @@
 /*
  * Brume Overview page (DESIGN.md section 24). Every colour is a token from tokens.css, widths use
- * container queries on the app shell frame, and no rule sets a box-shadow.
+ * container queries on the app shell frame, and no rule draws a shadow.
  */
 
 /* AppShell already supplies the bottom clearance above the floating capsule (120 px, 100 px compact). */

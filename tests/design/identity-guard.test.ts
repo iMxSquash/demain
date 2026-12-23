@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { readSourceFiles } from "../source-files";
 import { findIdentityViolations } from "./identity-guard";
 
-const SOURCE_FILES = readSourceFiles("src").map(({ relative, text }) => ({
+const SOURCE_FILES = readSourceFiles("src", /\.(tsx?|css)$/).map(({ relative, text }) => ({
   file: relative,
   source: text,
 }));
@@ -15,6 +15,13 @@ const SOURCE_FILES = readSourceFiles("src").map(({ relative, text }) => ({
 describe("identity guard", () => {
   it("scans the components of src", () => {
     expect(SOURCE_FILES.map(({ file }) => file)).toContain(path.join("src", "app", "layout.tsx"));
+  });
+
+  it("scans the stylesheets of src", () => {
+    const files = SOURCE_FILES.map(({ file }) => file);
+
+    expect(files).toContain(path.join("src", "app", "globals.css"));
+    expect(files).toContain(path.join("src", "app", "home", "home.module.css"));
   });
 
   it("finds no refused class or colour in src", () => {
@@ -71,6 +78,43 @@ describe("identity guard", () => {
     ]);
   });
 
+  it("rejects the holo class in a component", () => {
+    const source = `<section className="rounded-card holo p-6">Estimate</section>`;
+
+    expect(findIdentityViolations(source, "card.tsx")).toEqual(["holo"]);
+  });
+
+  it("rejects the classes of the tokens the old identity took away", () => {
+    const classes =
+      "shadow-overlay shadow-raised drop-shadow-md shadow-[0_1px_2px_black] bg-surface-sunken text-accent text-on-accent hover:bg-accent-tint bg-warning-tint rounded-tile";
+
+    expect(findIdentityViolations(`const CLASS = "${classes}";`, "card.ts")).toEqual(
+      classes.split(" "),
+    );
+  });
+
+  it.each([
+    ["box-shadow", ".card { box-shadow: 0 1px 2px black; }"],
+    ["drop-shadow", ".line { filter: drop-shadow(0 0 5px currentColor); }"],
+  ])("rejects %s in a stylesheet", (violation, source) => {
+    expect(findIdentityViolations(source, "card.module.css")).toEqual([violation]);
+  });
+
+  it.each(["tokens.css", "card.module.css", "card.tsx", "card.ts"])(
+    "rejects the holographic gradient in %s",
+    (fileName) => {
+      const source = "background: var(--gradient-holo);";
+
+      expect(findIdentityViolations(source, fileName)).toEqual(["--gradient-holo"]);
+    },
+  );
+
+  it("accepts the colour stops of the logo", () => {
+    const source = ".sky { stop-color: var(--holo-sky); }";
+
+    expect(findIdentityViolations(source, "logo.module.css")).toEqual([]);
+  });
+
   it("accepts the static utilities that still compile", () => {
     const source = `const CLASS = "rounded-full rounded-none leading-none leading-6 ease-linear animate-none border-t-divider";`;
 
@@ -78,7 +122,7 @@ describe("identity guard", () => {
   });
 
   it("accepts the identity utilities and in-page anchors", () => {
-    const source = `<a href="#content" className="bg-surface text-text-muted border-border-control bg-accent-tint text-label rounded-pill shadow-overlay font-medium tabular-nums font-mono stroke-divider fill-text">Skip</a>`;
+    const source = `<a href="#content" className="bg-surface text-text-muted border-border-control bg-control text-label rounded-pill font-medium tabular-nums font-mono stroke-divider fill-text">Skip</a>`;
 
     expect(findIdentityViolations(source, "link.tsx")).toEqual([]);
   });

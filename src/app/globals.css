@@ -55,7 +55,6 @@
 
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
-  --color-surface-sunken: var(--color-surface-sunken);
   --color-surface-glass: var(--color-surface-glass);
   --color-surface-float: var(--color-surface-float);
   --color-glass-hover: var(--color-glass-hover);
@@ -71,15 +70,9 @@
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
   --color-on-primary: var(--color-on-primary);
-  --color-accent: var(--color-accent);
-  --color-on-accent: var(--color-on-accent);
-  --color-accent-tint: var(--color-accent-tint);
   --color-positive: var(--color-positive);
-  --color-positive-tint: var(--color-positive-tint);
   --color-negative: var(--color-negative);
-  --color-negative-tint: var(--color-negative-tint);
   --color-warning: var(--color-warning);
-  --color-warning-tint: var(--color-warning-tint);
   --color-danger: var(--color-danger);
   --color-danger-hover: var(--color-danger-hover);
   --color-on-danger: var(--color-on-danger);
@@ -128,13 +121,9 @@
   --radius-card: var(--radius-card);
   --radius-card-compact: var(--radius-card-compact);
   --radius-capsule: var(--radius-capsule);
-  --radius-tile: var(--radius-tile);
   --radius-pill: var(--radius-pill);
   --radius-option: var(--radius-option);
   --radius-checkbox: var(--radius-checkbox);
-
-  --shadow-overlay: var(--shadow-overlay);
-  --shadow-raised: var(--shadow-raised);
 
   /* `transition-colors` and the other transition utilities take the state duration and the
      move easing, so a component never writes `duration-*` or `ease-*` (DESIGN section 6). */
@@ -174,24 +163,6 @@
     &:active:not(:disabled, :has(:disabled), [aria-disabled="true"]) {
       transform: scale(0.97);
     }
-  }
-}
-
-/* The holographic blur sits behind its content on a pseudo-element, as on the board. */
-@utility holo {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background-color: var(--holo-cream);
-  color: var(--color-on-holo);
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -20%;
-    z-index: -1;
-    background: var(--gradient-holo);
-    filter: blur(var(--holo-blur));
   }
 }
 

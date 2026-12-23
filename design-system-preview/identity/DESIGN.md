@@ -103,6 +103,8 @@ The icons (section 7) need `@phosphor-icons/react`, added the same way, in its o
 
 ## 4. Colour
 
+> Superseded by section 22 (Brume). Kept for history.
+
 Brume gives these tokens new values, adds glass, dim text, chart, mist and category tokens ([section 22](#22-brume-the-identity-of-the-redesign), "Tokens"). [section 25](#25-brume-components-and-inner-pages) gives the state colours, the control, floating and dialog tokens, and lists the tokens removed with their replacement.
 
 **As built** (#312, 13 Dec 2026): `src/app/tokens.css` carries the Brume values of sections 22 and 25. Each colour is declared once on `:root` as `light-dark(light, dark)`, as #310 did for the category marks; the three theme blocks keep their selectors and set `color-scheme` and the mist opacities. The removed tokens stay until B35 with the replacement section 25 names (`surface-sunken`, the tints and `accent-tint` are `control`; `chart-real` is `chart-checking`, `chart-planned` is `chart-savings`). Until the screens that draw the today mark, `accent` and `chart-today` take `focus` and `on-accent` takes `on-primary` (owner, 13 Dec 2026). `on-holo` stays a fixed ink in both themes while the holographic surfaces remain. New utilities: `bg-surface-glass`, `text-text-dim`, `border-border-glass`, `bg-glass-hover`, `bg-selection`, `text-on-selection`. `surface-float`, `control-fill-hover`, `on-positive` and `danger-hover` are declared and not mapped yet. The manifest ground is `#f2f2f5`.
@@ -599,6 +601,8 @@ Built for diagram 1 of the comparison (#240): `SimulationChart` in `src/charts/s
 
 ## 12. The holographic signature
 
+> Superseded by section 29 (Brume). Kept for history.
+
 Brume replaces it for brand moments with one mist behind the balance; simulations mark an estimate with a dashed outline on blocks and a `control` band after Today on charts, without a visible tag ([section 29](#29-brume-simulations-and-comparison)).
 
 - **What it is:** soft radial fields of sky, aqua, rose and peach over a blue-to-sand base, blurred 28 px, clipped by their container, on a cream ground. The `holo` utility draws it on a `::before` layer and sets the text colour to ink.
@@ -665,6 +669,8 @@ Run through it for every new screen or component (WCAG 2.2 AA):
 - [ ] Motion follows [section 6](#motion): tokens only, nothing rendered by the server starts hidden or offset in a `style` attribute, everything instant with `prefers-reduced-motion: reduce`, focus never waits for a motion.
 
 ## 16. Migrating the current classes
+
+> Superseded by section 25 (Brume). Kept for history.
 
 With `tailwind.css`, Tailwind's default palette, sizes, weights, radii and shadows no longer exist. Compiling `src/` against it shows 40 classes that stop compiling; replace them as follows.
 

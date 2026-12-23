@@ -207,7 +207,6 @@
     "uncategorized": "Sans catégorie",
     "other": "Autres",
     "group": "{name}, dépenses par catégorie, estimation",
-    "caption": "Dépenses par catégorie, tableau de données",
     "category": "Catégorie"
   },
   "accounts": {
@@ -1088,7 +1087,6 @@
     "allEmptyNoAccount": "Aucun solde enregistré pour l'instant.",
     "allCaption": "Soldes enregistrés pour tous les comptes, du plus récent au plus ancien",
     "accountColumn": "Compte",
-    "accountBalancesLink": "Soldes du compte",
     "accountsLink": "Pour enregistrer un solde, ajoutez d'abord un compte.",
     "chooseAccount": "Choisir un compte",
     "summaryLink": "Enregistrer les soldes de l'onglet Summary",

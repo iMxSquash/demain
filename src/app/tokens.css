@@ -14,26 +14,14 @@
    The root layout loads it with next/font/local and sets --font-outfit on <html>. */
 
 :root {
-  /* ---- Primitives: the two neutrals that stay fixed in both themes ---- */
-  --gray-0: #ffffff; /* the plate of the simulation chart on the holographic blur */
-  --gray-950: #080808; /* ink on the holographic blur, in both themes */
-
-  /* ---- Primitives: holographic blur (the graphic signature, 11:54, 12:21, 12:47) ---- */
+  /* ---- Primitives: the colour stops of the logo gradient (11:54, 12:21, 12:47) ---- */
   --holo-sky: #6eb1f8; /* 12:21 */
   --holo-blue: #9ac6f8; /* 12:21 */
   --holo-aqua: #bbebf6; /* 12:21 */
   --holo-rose: #f2cee1; /* 12:47 */
   --holo-peach: #f1b28d; /* 12:21 */
   --holo-sand: #f9e1cf; /* 11:54 */
-  --holo-cream: #f9f6e4; /* 12:21, ground under the blur */
-  /* Blurred mesh: soft radial fields, blurred again by the component that uses it */
-  --gradient-holo:
-    radial-gradient(42% 52% at 14% 18%, var(--holo-sky) 0%, transparent 70%),
-    radial-gradient(38% 48% at 42% 78%, var(--holo-aqua) 0%, transparent 72%),
-    radial-gradient(40% 50% at 74% 26%, var(--holo-rose) 0%, transparent 72%),
-    radial-gradient(46% 56% at 92% 88%, var(--holo-peach) 0%, transparent 72%),
-    linear-gradient(135deg, var(--holo-blue), var(--holo-sand));
-  --holo-blur: 28px;
+  --holo-cream: #f9f6e4; /* 12:21 */
 
   /* ---- Typography ---- */
   /* The fallback name keeps the value valid if the variable is ever missing. */
@@ -67,7 +55,6 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --space-12: 48px;
   --space-16: 64px;
 
   /* ---- Radii (measured, see audit) ---- */
@@ -75,7 +62,6 @@
   --radius-card: 28px; /* cards and dialogs (DESIGN.md section 22) */
   --radius-card-compact: 24px; /* cards under 761 px */
   --radius-capsule: 16px; /* the floating capsule */
-  --radius-tile: 20%; /* app-icon tile, 12:59, 13:19 */
   --radius-pill: 999px; /* pills, chips, segmented controls, 01, 07:32, 13:19 */
   --radius-option: 10px; /* an option of a list (DESIGN.md section 25) */
   --radius-checkbox: 6px;
@@ -191,26 +177,6 @@
   --color-on-positive: var(--color-on-danger);
   --color-cat-neutral: var(--color-text-dim);
   --logo-ink: var(--color-text);
-  /* Removed by DESIGN.md section 25, kept with the replacement it names until B35 deletes them,
-     so the classes not migrated yet keep working */
-  --color-surface-sunken: var(--color-control);
-  --color-positive-tint: var(--color-control);
-  --color-negative-tint: var(--color-control);
-  --color-warning-tint: var(--color-control);
-  --color-accent-tint: var(--color-control);
-  --chart-real: var(--chart-checking);
-  --chart-planned: var(--chart-savings);
-  /* Today stays blue until the screens that draw its mark (owner, 13 Dec 2026, #312) */
-  --color-accent: var(--color-focus);
-  --chart-today: var(--color-focus);
-  --color-on-accent: var(--color-on-primary);
-  --color-on-holo: var(--gray-950); /* only ink text on holographic surfaces, in both themes */
-  /* One soft, wide shadow, only for floating layers (12:47) */
-  --shadow-overlay:
-    0 24px 48px -16px light-dark(rgb(8 8 8 / 0.16), rgb(0 0 0 / 0.6)),
-    0 2px 6px light-dark(rgb(8 8 8 / 0.05), transparent);
-  /* A small, tight shadow for a control lifted from its own track, such as the selected type segment (owner, 12 Nov 2026) */
-  --shadow-raised: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
 }
 
 @media (prefers-color-scheme: dark) {

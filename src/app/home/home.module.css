@@ -1,6 +1,6 @@
 /*
  * Brume Home page (DESIGN.md section 23). Every colour is a token from tokens.css, widths use
- * container queries on the app shell frame, and no rule sets a box-shadow.
+ * container queries on the app shell frame, and no rule draws a shadow.
  */
 
 /* AppShell gives 120 px of bottom clearance (100 px under 761 px); add 12 px wide for 132 px. */
