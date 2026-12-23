@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Text is measured once the web font is in, or widths are those of the fallback. */
 export function useFontsReady(): boolean {
@@ -31,4 +31,21 @@ export function ellipsize(measure: SVGTextElement, text: string, room: number): 
     measure.textContent = `${cut.trimEnd()}…`;
   }
   return measure.textContent;
+}
+
+/**
+ * Names as they fit in `room` pixels, the full name staying in the title of a cut one. `measureRef`
+ * goes on a hidden text node. In a hidden diagram no word has a width: measured once `isDrawn`.
+ */
+export function useFittedNames(labels: string[], room: number, isDrawn: boolean) {
+  const measureRef = useRef<SVGTextElement>(null);
+  const fontsReady = useFontsReady();
+  const [names, setNames] = useState(labels);
+  const key = labels.join("\n");
+  useLayoutEffect(() => {
+    const measure = measureRef.current;
+    if (measure === null || !isDrawn) return;
+    setNames(key.split("\n").map((name) => ellipsize(measure, name, room)));
+  }, [key, room, fontsReady, isDrawn]);
+  return { names, measureRef };
 }

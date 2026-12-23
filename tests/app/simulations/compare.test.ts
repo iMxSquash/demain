@@ -27,6 +27,7 @@ import {
   unplacedByAccount,
 } from "../../../src/app/simulations/compare/view";
 import { BarChart } from "../../../src/charts/bar-chart";
+import { TextWithAmounts } from "../../../src/components/amount";
 import { SimulationChart } from "../../../src/charts/simulation-chart";
 import { lastCompleteMonth } from "../../../src/domain/synthesis";
 import { loadMessages } from "../../../src/i18n/message-files";
@@ -45,6 +46,7 @@ vi.mock("next/cache", () => ({
   cacheLife: () => undefined,
   updateTag: () => undefined,
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
@@ -130,6 +132,14 @@ describe("the comparison query", () => {
         "choose 1 to 3 drafts.",
       ]);
     }
+  });
+
+  it("asks for no draft yet when only the horizon is chosen", () => {
+    const parsed = parseCompareQuery({ h: "24" }, TODAY, scenarios);
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.request).toBeNull();
+    expect(parsed.form.h).toBe("24");
   });
 
   it("compares a scenario repeated in the query once", () => {
@@ -377,6 +387,7 @@ describe("the comparison form", () => {
             { id: 12, name: "Music yearly" },
           ],
           values: { scenarioIds: [12], h: "12", end: "", at: "" },
+          finalBalances: null,
           errors: {},
           ...props,
         }),
@@ -412,6 +423,26 @@ describe("the comparison form", () => {
     expect(markup).toContain('value="2036-12-08"');
     expect(markup).toContain('name="h" checked="" value="custom"');
     expect(markup).toContain("Error: choose an end date from 7 Jan 2027 to 7 Dec 2036.");
+  });
+
+  it("ends each row with the final balance it has, said with its date", () => {
+    const markup = render({
+      finalBalances: { date: "2027-12-31", amounts: { reference: "€10.00", "12": "−€5.00" } },
+    });
+
+    expect(markup.match(/Final balance on Dec 31, 2027:/g)).toHaveLength(2);
+    const rows = markup.match(/<li[^>]*>.*?<\/li>/g)!;
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatch(/Constant pace.*Reference.*<span data-amount="">€10\.00<\/span>/);
+    expect(rows[1]).toMatch(/Save more/);
+    expect(rows[1]).not.toContain("data-amount");
+    expect(rows[2]).toMatch(/Music yearly.*<span data-amount="">−€5\.00<\/span>/);
+  });
+
+  it("draws the line of a compared simulation only", () => {
+    const rows = render().match(/<li[^>]*>.*?<\/li>/g)!;
+
+    expect(rows.map((row) => row.includes("<line"))).toEqual([true, false, true]);
   });
 
   it("leaves every draft choosable without JavaScript, where the server counts them", () => {
@@ -551,6 +582,7 @@ describe("the comparison page", () => {
       CompareForm,
       SimulationChart,
       BarChart,
+      TextWithAmounts,
     ]);
   }
 
@@ -567,20 +599,21 @@ describe("the comparison page", () => {
     const html = await renderCompare(query());
 
     const headings = [
-      "Month-end balances",
-      "Indicators",
-      "Income and expenses per month",
-      "Expenses by category",
-      "Validate a draft",
-    ].map((heading) => html.search(new RegExp(`<h2[^>]*>${heading}</h2>`)));
+      ["h2", "What to compare"],
+      ["h2", "Charts"],
+      ["h3", "Month-end balances"],
+      ["h3", "Income and expenses per month"],
+      ["h3", "Expenses by category"],
+      ["h2", "Indicators"],
+    ].map(([tag, heading]) => html.search(new RegExp(`<${tag}[^>]*>${heading}</${tag}>`)));
     expect(headings.every((index) => index > -1)).toBe(true);
     expect(headings).toEqual([...headings].sort((a, b) => a - b));
     for (const label of [
       "Data table, Checking",
       "Data table, Savings",
       "Indicators table",
-      "Income and expenses per month in EUR, one column group per simulation",
-      "Expenses by category, data table",
+      "Data table, income and expenses",
+      "Data table, expenses by category",
     ])
       expect(region(html, label)).toContain("<table");
     expect(html).toContain("<summary");
@@ -589,21 +622,84 @@ describe("the comparison page", () => {
       [ids.sofa, "Buy a sofa"],
       [ids.nothing, "Nothing yet"],
     ] as const)
-      expect(html).toContain(`href="/simulations/${id}/validate">Validate ${name}</a>`);
+      expect(html).toMatch(
+        new RegExp(
+          `<a aria-label="Validate ${name}"[^>]*href="/simulations/${id}/validate">Validate</a>`,
+        ),
+      );
+  });
+
+  it("keeps the ids that links and the focus use, once each", async () => {
+    const html = await renderCompare(query());
+
+    for (const id of [
+      "compare-form-heading",
+      "compare-end",
+      "compare-at",
+      "compare-balances",
+      "compare-indicators",
+      "compare-income-expenses",
+      "compare-income-expenses-heading",
+      "compare-categories",
+    ])
+      expect(html.split(` id="${id}"`)).toHaveLength(2);
+  });
+
+  it("shows one diagram at a time, the balances first or the one a link chose", async () => {
+    const checked = (html: string) =>
+      [...html.matchAll(/<input[^>]*name="(compare-[a-z]+)" checked="" value="([a-z-]+)"/g)].map(
+        ([, name, value]) => `${name}=${value}`,
+      );
+
+    expect(checked(await renderCompare(query()))).toEqual([
+      "compare-view=balances",
+      "compare-account=checking",
+    ]);
+    expect(checked(await renderCompare({ ...query(), bars: "all" }))).toEqual([
+      "compare-view=income-expenses",
+      "compare-account=checking",
+    ]);
+  });
+
+  it("says the estimates in words for assistive technology, without a visible tag", async () => {
+    const html = await renderCompare(query());
+
+    expect(html).toContain("The months after today are estimates.");
+    expect(html).toContain("Estimated indicators from Dec 7, 2026 to Dec 31, 2027");
+    expect(html).not.toMatch(/>Estimate<\/(span|p|div)>/);
+    expect(html).not.toContain("Up to today");
+  });
+
+  it("gives a final balance to every simulation, a draft that is not compared included", async () => {
+    const amounts = (html: string) => {
+      const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
+      return [...form.matchAll(/data-amount="">([^<]*)</g)].map(([, amount]) => amount);
+    };
+    const all = ["€4,000.00", "€4,000.00", "€3,500.00"];
+
+    expect(amounts(await renderCompare(query()))).toEqual(all);
+    expect(amounts(await renderCompare({ s: String(ids.sofa), h: "12" }))).toEqual(all);
+    expect(amounts(await renderCompare({}))).toEqual(all);
+    expect(amounts(await renderCompare({ s: String(ids.sofa), h: "5" }))).toEqual([]);
+  });
+
+  it("asks for a choice, without a diagram, before anything is chosen", async () => {
+    const html = await renderCompare({});
+
+    expect(html).toContain("Choose 1 to 3 drafts and a horizon to see the comparison.");
+    expect(html).not.toContain('<h2 id="compare-charts"');
+    expect(html).not.toContain("Error:");
   });
 
   it("the tables list every simulation of the comparison", async () => {
     const html = await renderCompare({ ...query(), bars: String(ids.sofa) });
 
-    for (const label of [
-      "Income and expenses per month in EUR, one column group per simulation",
-      "Expenses by category, data table",
-    ]) {
+    for (const label of ["Data table, income and expenses", "Data table, expenses by category"]) {
       const table = region(html, label);
       for (const name of ["Constant pace", "Buy a sofa", "Nothing yet"])
         expect(table).toContain(`>${name}</th>`);
     }
-    expect(region(html, "Expenses by category, data table")).toContain("Home");
+    expect(region(html, "Data table, expenses by category")).toContain("Home");
   });
 
   it("shows the simulation chosen in the selector alone, keeping the comparison", async () => {
@@ -623,6 +719,8 @@ describe("the comparison page", () => {
     const html = await renderCompare({ ...query(), bars: "999" });
 
     expect(html).toContain("Income above zero, expenses below.");
-    expect(html).toMatch(/<a aria-current="true"[^>]*href="[^"]*h=12#compare-income-expenses"/);
+    expect(html).toMatch(
+      /<a aria-current="true"[^>]*href="[^"]*h=12&amp;bars=all#compare-income-expenses"/,
+    );
   });
 });

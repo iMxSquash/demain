@@ -1,5 +1,5 @@
 /**
- * Geometry of diagram 2 of the comparison (DESIGN.md section 20): income above zero and expenses
+ * Geometry of diagram 2 of the comparison (DESIGN.md sections 20 and 29): income above zero and expenses
  * below, per month, for every simulation grouped or for one alone. Scales come from `d3-scale`;
  * there is no rendering, so the layout is tested without a DOM (ADR-012).
  */
@@ -9,7 +9,7 @@ import { scaleLinear } from "d3-scale";
 import type { BarPattern, BarSimulation } from "./bar-chart-types";
 import { BAR_PATTERNS } from "./bar-chart-types";
 import type { ChartMargin } from "./line-chart-geometry";
-import type { MonthWindow } from "./month-window";
+import { wholeMonths, type MonthWindow } from "./month-window";
 import { placeMonthLabels, roundCoordinate, type TrajectoryGeometry } from "./trajectory-geometry";
 
 export type BarFlow = "income" | "expenses";
@@ -109,13 +109,9 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
     roundCoordinate(plot.left + slot * (month - window.first + 0.5)),
   );
 
-  // Every simulation sets the axis, so it does not jump from one simulation shown to another.
-  let peak = 0;
-  for (const entry of series) {
-    for (let month = window.first; month <= window.last; month += 1) {
-      peak = Math.max(peak, entry.income[month] ?? 0, entry.expenses[month] ?? 0);
-    }
-  }
+  // Every simulation and every month set the axis, so it does not jump from one simulation shown to
+  // another, nor when the months are zoomed (DESIGN.md section 29, "Zoom").
+  const peak = Math.max(0, ...series.flatMap((entry) => [...entry.income, ...entry.expenses]));
   const high = peak === 0 ? FLAT_AXIS_MAX : peak;
   const yScale = scaleLinear()
     .domain([-high, high])
@@ -132,7 +128,8 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
   const tickWidth = Math.min(slot * TICK.maxRatio, barWidth + TICK.extra);
   const reference = shown === null || shown === 0 ? undefined : series[0];
 
-  for (let month = window.first; month <= window.last; month += 1) {
+  // Between two zooms, a month cut by an edge of the plot is drawn too: the chart clips it.
+  for (let month = Math.floor(window.first); month <= Math.ceil(window.last); month += 1) {
     const centre = xs[month] ?? plot.left;
     drawn.forEach((position, rank) => {
       const entry = series[position];
@@ -175,12 +172,13 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
     }
   }
 
-  const visibleXs = xs.slice(window.first, window.last + 1);
+  const visible = wholeMonths(window);
+  const visibleXs = xs.slice(visible.first, visible.last + 1);
   const xTicks = placeMonthLabels(
     {
       categoryCount: visibleXs.length,
       // The rhythm of the labels is counted from today's month, the first of the range.
-      todayIndex: -window.first,
+      todayIndex: -visible.first,
       minLabelGap: input.minLabelGap,
       todayLabelHalfWidth: 0,
       labelToday: true,
@@ -189,7 +187,7 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
     slot,
     // The first and last labels align on the centres of their bars, as the references.
     { ...plot, left: visibleXs[0] ?? plot.left, right: visibleXs.at(-1) ?? plot.right },
-  ).map((tick) => ({ ...tick, index: tick.index + window.first }));
+  ).map((tick) => ({ ...tick, index: tick.index + visible.first }));
 
   return {
     plot,
@@ -207,7 +205,8 @@ export function buildBarGeometry(input: BarGeometryInput): BarGeometry {
 
 /** The month whose slot holds a horizontal position in the plot, among the months shown. */
 export function barMonthAt(geometry: BarGeometry, window: MonthWindow, x: number): number {
-  if (geometry.slot <= 0) return window.first;
-  const index = window.first + Math.floor((x - geometry.plot.left) / geometry.slot);
-  return Math.min(Math.max(index, window.first), window.last);
+  const { first, last } = wholeMonths(window);
+  if (geometry.slot <= 0) return first;
+  const index = Math.floor(window.first + (x - geometry.plot.left) / geometry.slot);
+  return Math.min(Math.max(index, first), last);
 }

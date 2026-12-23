@@ -4,9 +4,11 @@ import { seriousViolations } from "./axe";
 import { rgbaOf, tokenColor } from "./colors";
 import {
   addAccount,
+  addOneOffPurchase,
   archiveAccount,
   chooseOption,
   deletePlannedItem,
+  deleteScenarioIfPresent,
   openSettled,
   setDate,
 } from "./forms";
@@ -54,22 +56,6 @@ async function createScenarioFromList(page: Page, name: string) {
   return new URL(page.url()).pathname;
 }
 
-async function addOneOffPurchase(
-  page: Page,
-  scenarioPath: string,
-  purchase: { label: string; account: string; date: string; amount: string },
-) {
-  await openSettled(page, `${scenarioPath}/modifications/new?type=one_off_purchase`);
-  const form = main(page).locator("form");
-  await form.getByRole("textbox", { name: "Label", exact: true }).fill(purchase.label);
-  await chooseOption(form, "accountId", purchase.account);
-  await setDate(form, "date", purchase.date);
-  await form.getByRole("textbox", { name: "Amount", exact: true }).fill(purchase.amount);
-  await form.getByRole("button", { name: "Add one-off purchase", exact: true }).click();
-  await expect(page).toHaveURL(scenarioPath);
-  await expect(region(page, "Modifications")).toContainText(purchase.label);
-}
-
 async function addNewIncome(
   page: Page,
   scenarioPath: string,
@@ -85,18 +71,6 @@ async function addNewIncome(
   await form.getByRole("button", { name: "Add income change", exact: true }).click();
   await expect(page).toHaveURL(scenarioPath);
   await expect(region(page, "Modifications")).toContainText(income.label);
-}
-
-async function deleteScenarioIfPresent(page: Page, name: string) {
-  await openSettled(page, "/simulations");
-  const button = region(page, "Scenarios").getByRole("button", {
-    name: `Delete ${name}`,
-    exact: true,
-  });
-  if ((await button.count()) === 0) return;
-  await button.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(button).toHaveCount(0);
 }
 
 async function expectBackBeforeHeading(page: Page, backName: string) {

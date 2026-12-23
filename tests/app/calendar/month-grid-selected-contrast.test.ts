@@ -1,15 +1,14 @@
 // The selected cell fills with `primary` (DESIGN.md section 26), where `text`, `text-muted`, `negative`
 // and the category marks do not show. The link switches to `on-primary` so that every child follows,
 // and each child with a colour of its own switches as well. The pairs are measured from tokens.css.
-import { readFileSync } from "node:fs";
-
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { contrast, type Rgb } from "../../../e2e/colors";
+import { contrast } from "../../../e2e/colors";
 import { MonthGrid, type MonthGridText } from "../../../src/app/calendar/month-grid";
 import type { CalendarDay, CalendarEntry, CalendarMonth } from "../../../src/ledger/calendar";
+import { tokenRgb } from "../../design/token-rgb";
 
 const TEXT: MonthGridText = {
   label: "November 2026",
@@ -106,30 +105,9 @@ describe("month grid selected-state text classes", () => {
   });
 });
 
-const TOKENS_CSS = readFileSync("src/app/tokens.css", "utf8");
-
-/** The oklch value a token takes in a theme, as sRGB (the CSS Color 4 matrices). */
-function tokenRgb(token: string, theme: "light" | "dark"): Rgb {
-  const value = new RegExp(`--color-${token}: light-dark\\((.+)\\);`).exec(TOKENS_CSS)?.[1] ?? "";
-  const [l = 0, c = 0, hue = 0] = [...value.matchAll(/oklch\(([^)]*)\)/g)]
-    [theme === "light" ? 0 : 1]![1]!.split(" ")
-    .map(Number);
-  const a = c * Math.cos((hue * Math.PI) / 180);
-  const b = c * Math.sin((hue * Math.PI) / 180);
-  const long = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const medium = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const short = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const channel = (linear: number) =>
-    255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055);
-  return {
-    r: channel(4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short),
-    g: channel(-1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short),
-    b: channel(-0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short),
-  };
-}
-
 describe.each(["light", "dark"] as const)("month grid contrast, %s theme", (theme) => {
-  const ratio = (a: string, b: string) => contrast(tokenRgb(a, theme), tokenRgb(b, theme));
+  const ratio = (a: string, b: string) =>
+    contrast(tokenRgb(`color-${a}`, theme), tokenRgb(`color-${b}`, theme));
 
   it("keeps the text of the selected cell at 4.5:1 or more", () => {
     expect(ratio("on-primary", "primary")).toBeGreaterThanOrEqual(4.5);

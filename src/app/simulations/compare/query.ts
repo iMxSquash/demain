@@ -69,7 +69,7 @@ function list(value: string | string[] | undefined): string[] {
 function parseScenarios(
   values: readonly string[],
   scenarios: readonly CompareScenario[],
-  isSubmitted: boolean,
+  isChosen: boolean,
 ): { ids: number[]; errors: CompareError[] } {
   const byId = new Map(scenarios.map((scenario) => [scenario.id, scenario]));
   const wanted = new Set<number>();
@@ -85,11 +85,7 @@ function parseScenarios(
   if (isUnknown) errors.unshift({ field: "scenarios", kind: "unknown" });
   // The order of the list, newest first, which is also the order a GET form sends the boxes in.
   const ids = scenarios.filter(({ id }) => wanted.has(id)).map(({ id }) => id);
-  if (
-    errors.length === 0 &&
-    isSubmitted &&
-    (ids.length === 0 || ids.length > MAX_COMPARED_SCENARIOS)
-  )
+  if (errors.length === 0 && isChosen && (ids.length === 0 || ids.length > MAX_COMPARED_SCENARIOS))
     errors.push({ field: "scenarios", kind: "size" });
   return { ids, errors };
 }
@@ -102,8 +98,8 @@ export function parseCompareQuery(
   const h = single(query.h);
   const end = single(query.end);
   const at = single(query.at);
-  const isSubmitted = ["s", "h", "end", "at"].some((key) => query[key] !== undefined);
-  const scenarioPart = parseScenarios(list(query.s), scenarios, isSubmitted);
+  // Without `s`, a horizon chosen before any draft is no mistake: the page asks for the drafts.
+  const scenarioPart = parseScenarios(list(query.s), scenarios, query.s !== undefined);
   const errors = [...scenarioPart.errors];
   const form = {
     scenarioIds: scenarioPart.ids,

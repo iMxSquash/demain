@@ -4,8 +4,6 @@
  * a server component cannot call a function exported from one.
  */
 
-import type { MonthKind } from "./trajectory-geometry";
-
 export type TrajectoryTone = "primary" | "secondary";
 
 /** A month: full label for the reading, short label with the year for the axis. */
@@ -24,18 +22,6 @@ export interface TrajectorySeries {
   values: number[];
   /** The values as the reader sees them, one per month. */
   valueLabels: string[];
-}
-
-/** Words for real, today and planned months, shared by the chart and its table. */
-export interface TrajectoryKindText {
-  real: string;
-  realToday: string;
-  planned: string;
-}
-
-export function kindLabel(kind: MonthKind, text: TrajectoryKindText): string {
-  if (kind === "real") return text.real;
-  return kind === "today" ? text.realToday : text.planned;
 }
 
 /* ---- Comparison of simulations (DESIGN.md section 20, diagram 1) ---- */

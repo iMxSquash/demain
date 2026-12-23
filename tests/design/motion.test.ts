@@ -36,6 +36,7 @@ describe("motion values", () => {
       draw: readNumber("motion-duration-draw") / MS_PER_SECOND,
       fade: readNumber("motion-duration-fade") / MS_PER_SECOND,
       blur: readNumber("motion-duration-blur") / MS_PER_SECOND,
+      zoom: readNumber("motion-duration-zoom") / MS_PER_SECOND,
     });
   });
 
@@ -45,6 +46,7 @@ describe("motion values", () => {
       exit: readBezier("motion-ease-exit"),
       move: readBezier("motion-ease-move"),
       slide: readBezier("motion-ease-slide"),
+      zoom: readBezier("motion-ease-zoom"),
     });
   });
 
@@ -82,7 +84,7 @@ describe("resolveMotion", () => {
   it("returns 0 for every duration when motion is reduced, fades included", () => {
     const { duration } = resolveMotion(true);
 
-    expect(Object.values(duration)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(Object.values(duration)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("returns 0 for every offset when motion is reduced", () => {

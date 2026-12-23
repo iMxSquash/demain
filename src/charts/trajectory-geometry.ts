@@ -9,7 +9,7 @@ import { scaleLinear } from "d3-scale";
 import { curveMonotoneX, line } from "d3-shape";
 
 import type { ChartMargin, ChartPoint } from "./line-chart-geometry";
-import type { MonthWindow } from "./month-window";
+import { wholeMonths, type MonthWindow } from "./month-window";
 
 /** Where a month stands against today. */
 export type MonthKind = "real" | "today" | "planned";
@@ -124,7 +124,8 @@ export function placeMonthLabels(
       anchor === "start" ? plot.left : anchor === "end" ? plot.right : (xs[index] ?? plot.left);
     const from = anchor === "start" ? x : anchor === "end" ? x - minLabelGap : x - minLabelGap / 2;
     const span = { from, to: from + minLabelGap };
-    if (overlaps(span, pill) || placed.some((label) => overlaps(span, label.span))) continue;
+    const isUnderPill = input.labelToday !== true && overlaps(span, pill);
+    if (isUnderPill || placed.some((label) => overlaps(span, label.span))) continue;
     placed.push({ index, x, anchor, span });
   }
   return placed
@@ -191,7 +192,7 @@ export function monthAt(geometry: Pick<TrajectoryGeometry, "xs" | "step">, x: nu
   return Math.min(Math.max(index, 0), lastIndex);
 }
 
-/* ---- Comparison of simulations (DESIGN.md section 20, diagram 1) ---- */
+/* ---- Comparison of simulations (DESIGN.md sections 20 and 29, diagram 1) ---- */
 
 export interface SimulationGeometryInput {
   width: number;
@@ -203,10 +204,15 @@ export interface SimulationGeometryInput {
   real: readonly number[];
   /** One list per simulation, from today's month to the last month. */
   simulations: readonly (readonly number[])[];
-  /** The months shown: they fill the plot, the others lie outside it. */
+  /** The months shown: they fill the plot, the others lie outside it. Between two zooms its ends
+   * fall between two months. */
   window: MonthWindow;
   minLabelGap: number;
   todayLabelHalfWidth: number;
+  /** The Today pill is off the month axis, so today's month is labelled like the others. */
+  labelToday?: boolean;
+  /** The vertical axis fits every month, not only those shown: a zoom never moves the curves. */
+  fitsEveryMonth?: boolean;
 }
 
 export interface SimulationLineGeometry {
@@ -227,12 +233,12 @@ export interface SimulationGeometry {
   /** The real months, from the first one to today, drawn once. */
   realPath: string;
   lines: SimulationLineGeometry[];
-  /** The holographic blur: from `from` to `to`, faded over its first 64 px when `faded`. */
+  /** The simulated zone with a lead-in: from `from` to `to`, over 64 px before today when `faded`. */
   blur: { from: number; to: number; faded: boolean } | null;
 }
 
-/** Width over which the blur comes in before the Today rule (owner, 29 Nov 2026). */
-export const BLUR_FADE = 64;
+/** Width of the lead-in of the simulated zone before the Today rule. */
+const BLUR_FADE = 64;
 // d3 picks a step of 1, 2 or 5 per power of ten for this many intervals: about four ticks with
 // the plot of 280 px, the axis of the references (a step of 5K over -4K to 6.5K, not 2K).
 const SIMULATION_Y_TICK_TARGET = 3;
@@ -307,8 +313,10 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
     );
   const xs = Array.from({ length: count }, (_, month) => toX(month));
 
+  const visible = wholeMonths(window);
+  const fitted = input.fitsEveryMonth === true ? { first: 0, last: count - 1 } : visible;
   const shown: number[] = [];
-  for (let month = window.first; month <= window.last; month += 1) {
+  for (let month = fitted.first; month <= fitted.last; month += 1) {
     // A real month is the same in every line: counted once.
     const lines = month < todayIndex ? input.simulations.slice(0, 1) : input.simulations;
     for (const values of lines) shown.push(valueAt(input, values, month));
@@ -329,19 +337,20 @@ export function buildSimulationGeometry(input: SimulationGeometryInput): Simulat
 
   const todayX = toX(todayIndex);
   const blurFrom = Math.min(Math.max(todayX - BLUR_FADE, plot.left), plot.right);
-  const visibleXs = xs.slice(window.first, window.last + 1);
+  const visibleXs = xs.slice(visible.first, visible.last + 1);
   const todayShown = todayIndex >= window.first && todayIndex <= window.last;
   const xTicks = placeMonthLabels(
     {
       categoryCount: visibleXs.length,
-      todayIndex: todayIndex - window.first,
+      todayIndex: todayIndex - visible.first,
       minLabelGap: input.minLabelGap,
       todayLabelHalfWidth: todayShown ? input.todayLabelHalfWidth : 0,
+      ...(input.labelToday === undefined ? {} : { labelToday: input.labelToday }),
     },
     visibleXs,
     step,
     plot,
-  ).map((tick) => ({ ...tick, index: tick.index + window.first }));
+  ).map((tick) => ({ ...tick, index: tick.index + visible.first }));
 
   return {
     xs,
@@ -403,13 +412,21 @@ export function placeEndLabels(ys: readonly number[], bottom: number): number[] 
   return placed;
 }
 
+/** The height of a line at the right end of the months shown, between two months during a zoom. */
+export function endOfLine(points: readonly ChartPoint[], window: MonthWindow): number {
+  const before = points[Math.floor(window.last)]?.y ?? 0;
+  const after = points[Math.ceil(window.last)]?.y ?? before;
+  return before + (after - before) * (window.last % 1);
+}
+
 /** The month nearest to a horizontal position in the plot, among the months shown, for the pointer. */
 export function simulationMonthAt(
   geometry: SimulationGeometry,
   window: MonthWindow,
   x: number,
 ): number {
-  if (geometry.step === 0) return window.first;
-  const index = window.first + Math.round((x - geometry.plot.left) / geometry.step);
-  return Math.min(Math.max(index, window.first), window.last);
+  const { first, last } = wholeMonths(window);
+  if (geometry.step === 0) return first;
+  const index = Math.round(window.first + (x - geometry.plot.left) / geometry.step);
+  return Math.min(Math.max(index, first), last);
 }

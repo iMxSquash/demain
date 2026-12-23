@@ -164,8 +164,6 @@ interface CreatedItem {
   detail: string;
 }
 
-export const CARD_CLASS = "rounded-card bg-surface p-4 @min-[640px]:p-6";
-
 /** What the validation ended, changed and noted, one sentence each (DESIGN section 19). */
 export function alsoChangedTexts(
   record: ValidationRecord | null,

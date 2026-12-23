@@ -171,10 +171,8 @@
   },
   "comparisonChart": {
     "hint": "Arrow keys move one month, Home and End go to the ends, plus and minus zoom on the months, Shift with an arrow moves the view, 0 shows every month, Escape hides the reading. The data table below holds the same values.",
-    "legend": "Real months solid, up to the blue Today rule. After it, on the blur, each simulation by its line, its round markers and its name at the end.",
-    "upToToday": "Up to today",
-    "simulatedZone": "Simulated",
-    "estimate": "Estimate",
+    "legend": "Real months solid, up to the Today rule. After it, each simulation by its line, its round markers and its name at the end.",
+    "estimateNote": "The months after today are estimates.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "showAll": "Show all",
@@ -191,7 +189,7 @@
       "realShared": "Real, shared",
       "todayShared": "Today, shared",
       "today": "Today",
-      "simulated": "Simulated"
+      "simulated": "Estimate"
     }
   },
   "incomeExpenseChart": {
@@ -511,18 +509,19 @@
       "title": "Compare simulations",
       "back": "Simulations",
       "summary": "The constant pace and {count, plural, one {# draft} other {# drafts}}, from {from} to {to}.",
-      "chooseFirst": "Choose 1 to 3 drafts and a horizon, then update the comparison.",
+      "chooseFirst": "Choose 1 to 3 drafts and a horizon to see the comparison.",
       "empty": "No draft to compare yet. Create a scenario, then compare it with the constant pace.",
       "emptyAction": "Simulations",
       "form": {
         "heading": "What to compare",
-        "drafts": "Drafts",
-        "draftsHint": "1 to 3 drafts, each compared with the constant pace.",
+        "drafts": "Simulations",
+        "draftsHint": "1 to 3 drafts, each compared with the constant pace. On the right, the final balance.",
         "draftsFull": "3 drafts chosen, the most a comparison holds. Untick one to choose another.",
+        "lastDraft": "keep at least one draft.",
+        "finalBalanceOn": "Final balance on {date}:",
         "reference": "Constant pace",
         "referencePill": "Reference",
         "horizon": "Horizon",
-        "horizonHint": "From today to the end of the month 6, 12 or 24 months ahead.",
         "months6": "6 months",
         "months12": "12 months",
         "months24": "24 months",
@@ -530,9 +529,9 @@
         "endsOn": "Ends on",
         "endsOnHint": "From {min} to {max}.",
         "savingsAt": "Savings at",
-        "savingsAtHint": "A date in the horizon, from {from} to {to}. Empty means its last day.",
-        "savingsAtHintOpen": "A date in the horizon. Empty means its last day.",
-        "submit": "Update comparison"
+        "savingsAtHint": "A date in the horizon. Empty means its last day.",
+        "submit": "Update comparison",
+        "updated": "Comparison updated: {names}."
       },
       "errors": {
         "size": "choose 1 to 3 drafts.",
@@ -544,19 +543,24 @@
         "atInvalid": "enter a date as year, month and day."
       },
       "missingRate": "no rate from {currency} to {reference} is known, so every total, curve and cost leaves out {accounts}.",
+      "charts": {
+        "heading": "Charts",
+        "balances": "Balances",
+        "incomeExpenses": "Income and expenses",
+        "categories": "Categories",
+        "accounts": "Accounts"
+      },
       "balances": {
         "heading": "Month-end balances",
-        "intro": "The real months are shared and drawn once. Every simulation starts from today.",
         "checking": "Checking",
         "savings": "Savings",
         "chartLabel": "Month-end balances, {kind}",
         "tableSummary": "Data table, {kind}",
-        "tableCaption": "Month-end balances of the {kind} accounts in {currency}, one column per simulation"
+        "tableCaption": "Month-end balances of the {kind} accounts in {currency}, one column per simulation. The simulated months are estimates."
       },
       "indicators": {
         "heading": "Indicators",
-        "estimate": "Estimate",
-        "caption": "Indicators from {from} to {to}, one column per simulation",
+        "caption": "Estimated indicators from {from} to {to}, one column per simulation",
         "regionLabel": "Indicators table",
         "reference": "Reference",
         "draft": "Draft",
@@ -578,18 +582,17 @@
       "incomeExpenses": {
         "shown": "Simulation shown",
         "tableSummary": "Data table, income and expenses",
-        "tableCaption": "Income and expenses per month in {currency}, one column group per simulation"
+        "tableCaption": "Income and expenses per month in {currency}, one column group per simulation. The months are estimates."
       },
       "categories": {
-        "tableSummary": "Data table, expenses by category"
+        "tableSummary": "Data table, expenses by category",
+        "tableCaption": "Expenses by category in {currency}, one column per simulation. The amounts are estimates."
       },
       "cost": {
         "more": "costs {amount} more",
         "less": "costs {amount} less",
         "same": "costs the same"
-      },
-      "validateHeading": "Validate a draft",
-      "validateIntro": "Its modifications become planned items. The next page lists every change before anything is written."
+      }
     },
     "settings": {
       "metaTitle": "Estimation settings | Demain",

@@ -1,12 +1,22 @@
 // Mirrors the motion tokens of tokens.css (DESIGN.md, Motion). Motion takes seconds, the CSS tokens
 // are in milliseconds: tests/design/motion.test.ts keeps the two in step.
 export const MOTION = {
-  duration: { state: 0.12, exit: 0.14, enter: 0.2, step: 0.2, draw: 0.6, fade: 0.16, blur: 0.18 },
+  duration: {
+    state: 0.12,
+    exit: 0.14,
+    enter: 0.2,
+    step: 0.2,
+    draw: 0.6,
+    fade: 0.16,
+    blur: 0.18,
+    zoom: 0.24,
+  },
   ease: {
     enter: [0.2, 0, 0, 1],
     exit: [0.4, 0, 1, 1],
     move: [0.4, 0, 0.2, 1],
     slide: [0.23, 1, 0.32, 1],
+    zoom: [0.77, 0, 0.175, 1],
   },
   offset: { rise: 8, step: 12 },
 } as const;
@@ -21,7 +31,7 @@ export type MotionValues = {
 };
 
 const REDUCED_MOTION: MotionValues = {
-  duration: { state: 0, exit: 0, enter: 0, step: 0, draw: 0, fade: 0, blur: 0 },
+  duration: { state: 0, exit: 0, enter: 0, step: 0, draw: 0, fade: 0, blur: 0, zoom: 0 },
   // Easings stay: a zero duration ignores them, and a component needs a curve to read.
   ease: MOTION.ease,
   offset: { rise: 0, step: 0 },

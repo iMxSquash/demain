@@ -1,7 +1,5 @@
-/* Comparison chart (DESIGN.md section 20, diagram 1). Every colour is an identity token. After
-   today the plot sits on the holographic blur, where everything is ink (`--color-on-holo`); the
-   zoom row, the Today pill, the names at the end, the tooltip and the focus ring stay on the card.
-   Nothing here animates: the comparison charts appear without motion (section 20, "Motion"). */
+/* The diagrams of the comparison (DESIGN.md section 29). Every colour is a token. What is after today
+   sits on a `control` band: a simulation has the colour, the line and the marker of its position. */
 
 .root {
   display: flex;
@@ -12,62 +10,42 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
-  /* The round buttons sit optically on the card edge: their 44 px circle is mostly empty. */
-  margin: 0 0 var(--space-2) calc(-1 * var(--space-2));
+  gap: var(--space-1) var(--space-2);
 }
 
-.iconButton {
-  display: inline-grid;
-  place-items: center;
-  width: var(--target-min);
-  height: var(--target-min);
-  border-radius: var(--radius-pill);
-  color: var(--color-text);
-  transition-property: background-color;
+/* The round buttons sit optically on the card edge: their 44 px circle is mostly empty. */
+.zoom > :first-child {
+  margin-left: calc(-1 * var(--space-3));
 }
 
 .showAll {
-  min-height: var(--target-min);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  font-weight: var(--weight-medium);
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .iconButton:not([aria-disabled="true"]):hover {
-    background: var(--color-control);
-  }
-
-  .showAll:not([aria-disabled="true"]):hover {
-    text-decoration-thickness: 2px;
-  }
-}
-
-/* Still focusable when they can do nothing, so the focus never falls to the page; muted text
-   and the cursor say it, never opacity. */
-.iconButton[aria-disabled="true"],
-.showAll[aria-disabled="true"] {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-}
-
-.showAll[aria-disabled="true"] {
   text-decoration: none;
 }
 
+/* Still focusable when they can do nothing, so the focus never falls to the page. The cursor says it
+   too, never opacity. */
+.zoom [aria-disabled="true"],
+.zoom [aria-disabled="true"]:hover {
+  background: none;
+  color: var(--color-text-dim);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
 .status {
-  margin-left: var(--space-2);
   font-size: var(--text-caption);
+  line-height: var(--leading-caption);
   color: var(--color-text-muted);
 }
 
+/* The tooltip puts an amount under its name when the plot is narrow. */
 .plot {
   position: relative;
-  border-radius: var(--radius-control);
+  container-type: inline-size;
+  /* When the page narrows, the drawing keeps its old width for a frame. */
+  overflow-x: clip;
+  margin-top: var(--space-2);
+  border-radius: 12px;
   touch-action: pan-y pinch-zoom;
 }
 
@@ -82,56 +60,10 @@
 
 .plot:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* `holo` sets `position: relative`; the blur is placed over the plot from the geometry. */
-.zone {
-  position: absolute;
-  pointer-events: none;
-  border-radius: var(--radius-control);
-}
-
-/* The blur comes in over the 64 px before the Today rule (BLUR_FADE) and is opaque on it: an
-   eased ramp, plus three faint lobes at different heights in the right half of the fade, for a
-   light organic edge. The lobes stay right of the point where the real line turns to ink. */
-.zone[data-faded="true"] {
-  --fade-mask:
-    radial-gradient(20px 72px at 50px 20%, rgb(0 0 0 / 0.22), transparent),
-    radial-gradient(24px 60px at 46px 60%, rgb(0 0 0 / 0.16), transparent),
-    radial-gradient(18px 52px at 52px 92%, rgb(0 0 0 / 0.2), transparent),
-    linear-gradient(
-      to right,
-      transparent 0,
-      rgb(0 0 0 / 0.08) 12px,
-      rgb(0 0 0 / 0.22) 24px,
-      rgb(0 0 0 / 0.45) 36px,
-      rgb(0 0 0 / 0.75) 48px,
-      rgb(0 0 0 / 0.93) 58px,
-      #000 64px
-    );
-  border-radius: 0 var(--radius-control) var(--radius-control) 0;
-  -webkit-mask-image: var(--fade-mask);
-  mask-image: var(--fade-mask);
-}
-
-/* The glass "Estimate" tag, 8 px right of the Today rule and 8 px from the top. */
-.estimate {
-  position: absolute;
-  top: var(--space-2);
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--gray-0) 55%, transparent);
-  color: var(--color-on-holo);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
+  outline-offset: 4px;
 }
 
 .svg {
-  position: relative;
   display: block;
   overflow: visible;
 }
@@ -141,6 +73,39 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   fill: var(--color-text-muted);
+}
+
+/* ---- The colour of each position; a pattern, a line and a marker draw in `currentColor`. ---- */
+
+.series1 {
+  color: var(--series-1);
+}
+
+.series2 {
+  color: var(--series-2);
+}
+
+.series3 {
+  color: var(--series-3);
+}
+
+.series4 {
+  color: var(--series-4);
+}
+
+.checking {
+  color: var(--chart-checking);
+}
+
+.savings {
+  color: var(--chart-savings);
+}
+
+/* ---- The plot ---- */
+
+/* After today nothing is real yet. */
+.estimateBand {
+  fill: var(--color-control);
 }
 
 .grid {
@@ -153,56 +118,17 @@
   stroke-width: 1;
 }
 
-.gridInk {
-  stroke: var(--color-on-holo);
-  stroke-opacity: 0.14;
-  stroke-width: 1;
-}
-
-.zeroInk {
-  stroke: var(--color-on-holo);
-  stroke-width: 1;
-}
-
-.real {
+.curve {
   fill: none;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--chart-real) 40%, transparent));
-}
-
-.stopReal {
-  stop-color: var(--chart-real);
-}
-
-.stopInk {
-  stop-color: var(--color-on-holo);
-}
-
-/* No glow on the blur: it would thicken the dashes that tell the simulations apart. */
-.simulated {
-  fill: none;
-  stroke: var(--color-on-holo);
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
-/* Markers take the colour of their ground: ink on the blur, text on the card. A ring is filled
-   with the ground, so a line never shows through it. */
-.onBlur {
-  --marker-ground: var(--holo-cream);
-  color: var(--color-on-holo);
-}
-
-.onCard {
-  --marker-ground: var(--color-surface);
-  color: var(--color-text);
-}
-
-.readReal {
-  color: var(--chart-real);
+/* A ring is filled with what it is drawn on, so a line never shows through it. */
+.onBand {
+  --marker-ground: var(--color-control);
 }
 
 .sample {
@@ -220,138 +146,128 @@
 }
 
 .markerRing {
-  fill: var(--marker-ground);
+  fill: var(--marker-ground, var(--color-surface));
   stroke: currentColor;
   stroke-width: 1.5;
 }
 
 .svg .endName text {
   fill: var(--color-text);
-  font-weight: var(--weight-medium);
 }
 
 .svg .measure {
-  font-weight: var(--weight-medium);
   visibility: hidden;
 }
 
+/* The today mark of the month-end chart: one rule and one glass pill for both. */
 .today {
-  stroke: var(--chart-today);
-  stroke-width: 1.5;
+  composes: todayRule from "./month-end-chart.module.css";
 }
 
-.svg .todayPill {
-  fill: var(--chart-today);
+.todayPill {
+  composes: todayPill from "./month-end-chart.module.css";
 }
 
 .svg .todayText {
-  fill: var(--color-on-accent);
-  font-weight: var(--weight-medium);
+  fill: var(--color-text);
 }
 
 .crosshair {
-  stroke: currentColor;
+  stroke: var(--color-text);
   stroke-width: 1;
 }
+
+/* ---- The glass tooltip of the month read ---- */
 
 .tip {
   position: absolute;
   z-index: 2;
-  min-width: 180px;
-  max-width: 260px;
-  padding: var(--space-2) var(--space-3);
+  width: max-content;
+  min-width: min(200px, calc(100% - 16px));
+  max-width: min(300px, calc(100% - 16px));
+  padding: 10px 14px;
   border-radius: var(--radius-control);
-  background: var(--color-text);
-  color: var(--color-surface);
-  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
   font-size: var(--text-caption);
+  line-height: var(--leading-caption);
   pointer-events: none;
 }
 
-.tip p {
-  margin: 0;
+.tipMonth {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
 }
 
-.tipHead {
-  margin-bottom: 2px;
-  font-weight: var(--weight-medium);
-}
-
-.tipHead span {
-  font-weight: var(--weight-regular);
-}
-
-.tipRow {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.tipRow b {
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.legend {
-  margin: var(--space-2) 0 var(--space-3);
-  font-size: var(--text-caption);
+.tipKind {
   color: var(--color-text-muted);
 }
 
-/* ---- Diagram 2, income and expenses per month (bar-chart.tsx). Every bar is on the blur, so
-   every mark is ink; a pattern sits on the cream ground of the blur. ---- */
-
-.estimateOver {
-  z-index: 1;
-  pointer-events: none;
+.tipRow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding-top: 6px;
 }
 
-.svg .patternGround,
+.tipName {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+.tipValue {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (width < 420px) {
+  .tipRow {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .tipValue {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+.legend {
+  max-width: 90ch;
+  margin-block: var(--space-3);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+}
+
+/* ---- Diagram 2, income and expenses per month (bar-chart.tsx) ---- */
+
 .barHollow {
-  fill: var(--holo-cream);
+  fill: none;
 }
 
-.patternLine {
-  stroke: var(--color-on-holo);
-  stroke-width: 2;
-}
-
-.patternDot {
-  fill: var(--color-on-holo);
-}
-
-/* Every bar but a solid one has a 1 px ink outline, so its edge reads on the cream. */
+/* Every bar but a solid one has a 1 px outline, so its edge reads on the band. */
 .barOutline {
-  stroke: var(--color-on-holo);
+  stroke: currentColor;
   stroke-width: 1;
 }
 
 .tick {
-  stroke: currentColor;
+  stroke: var(--series-1);
   stroke-width: 2;
   stroke-linecap: round;
 }
 
-.band {
-  fill: currentColor;
+.monthRead {
+  fill: var(--color-text);
   fill-opacity: 0.1;
 }
 
-/* Ink with a 4 px cream halo, so a bar under it never cuts the word. */
+/* A 4 px halo of the band, so a bar under it never cuts the word. */
 .svg .directLabel {
-  fill: currentColor;
-  font-weight: var(--weight-medium);
+  fill: var(--color-text);
   paint-order: stroke;
-  stroke: var(--holo-cream);
+  stroke: var(--color-control);
   stroke-width: 4px;
   stroke-linejoin: round;
-}
-
-/* ---- Diagram 3, expenses by category (category-bars.tsx). ---- */
-
-/* The Estimate tag sits in the heading row of each block rather than over a plot. */
-.estimateInline {
-  position: static;
-  flex-shrink: 0;
 }

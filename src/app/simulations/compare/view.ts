@@ -1,5 +1,5 @@
 // What the comparison page draws, from a `Comparison` and the real months of the real chart
-// (DESIGN.md section 20). Pure: the words and the formats are arguments.
+// (DESIGN.md sections 20 and 29). Pure: the words and the formats are arguments.
 
 import type { BarChartData } from "../../../charts/bar-chart-types";
 import type { CategorySimulation } from "../../../charts/category-bars-geometry";
@@ -9,8 +9,11 @@ import type { ComparedSimulation, Comparison } from "../../../domain/simulation-
 import type { MonthlySynthesis } from "../../../domain/synthesis";
 import type { CompareFormValues } from "./query";
 
+export const COMPARE_PATH = "/simulations/compare";
 export const REFERENCE_ID = "reference";
-/** The card of diagram 2: a link of the selector brings the reader back to it without JavaScript. */
+/** The value of `bars` that shows every simulation: any that names none does. */
+export const EVERY_SIMULATION = "all";
+/** The panel of diagram 2: a link of its selector brings the reader back to it without JavaScript. */
 export const INCOME_EXPENSES_ID = "compare-income-expenses";
 
 /** The id of a simulation in the charts and the tables: the scenario id, or the reference. */
@@ -109,14 +112,19 @@ export function shownBars(
   return simulations.some((simulation) => simulationKey(simulation) === first) ? first : undefined;
 }
 
-/** The comparison as the form sent it, with the simulation diagram 2 shows. */
-export function barsHref(form: CompareFormValues, bars: string | undefined): string {
+/** The page of a comparison, with the simulation diagram 2 shows. */
+export function compareHref(form: CompareFormValues, bars: string | undefined): string {
   const params = new URLSearchParams(form.scenarioIds.map((id) => ["s", String(id)]));
   params.set("h", form.h);
   if (form.end !== "") params.set("end", form.end);
   if (form.at !== "") params.set("at", form.at);
   if (bars !== undefined) params.set("bars", bars);
-  return `/simulations/compare?${params.toString()}#${INCOME_EXPENSES_ID}`;
+  return `${COMPARE_PATH}?${params.toString()}`;
+}
+
+/** The same comparison, at diagram 2. */
+export function barsHref(form: CompareFormValues, bars: string | undefined): string {
+  return `${compareHref(form, bars)}#${INCOME_EXPENSES_ID}`;
 }
 
 /** The total cost in words (D10): the reference, or more, less or the same as it. */

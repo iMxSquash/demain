@@ -16,6 +16,7 @@ import {
   SkeletonRegion,
   SkeletonRows,
 } from "../../../components/skeleton";
+import { SplitColumns } from "../../../components/split-columns";
 import { formatDisplayAmount } from "../../../domain/money";
 import { todayIn } from "../../../i18n/dates";
 import { requireSession } from "../../auth/session";
@@ -47,23 +48,22 @@ export default async function EstimationSettingsPage() {
   );
 }
 
-/** The window and the total in a rail, the lines beside them from a 1120 px column (DESIGN section 29). */
+/** The window and the total in the rail, the lines in the main column (DESIGN section 29). */
 function SettingsColumns({ rail, lines }: { rail: ReactNode; lines: ReactNode }) {
   const t = useTranslations("simulations.settings");
 
   return (
-    <div className="@container">
-      <div className="grid items-start gap-6 max-[761px]:gap-4 @min-[1120px]:grid-cols-[336px_minmax(0,1fr)]">
-        <div className="min-w-0 @min-[1120px]:sticky @min-[1120px]:top-4">
-          <PageSection id="estimation-window-heading" heading={t("windowFormLabel")} card>
-            {rail}
-          </PageSection>
-        </div>
-        <PageSection id="estimate-lines-heading" heading={t("linesHeading")} card>
-          {lines}
+    <SplitColumns
+      rail={
+        <PageSection id="estimation-window-heading" heading={t("windowFormLabel")} card>
+          {rail}
         </PageSection>
-      </div>
-    </div>
+      }
+    >
+      <PageSection id="estimate-lines-heading" heading={t("linesHeading")} card>
+        {lines}
+      </PageSection>
+    </SplitColumns>
   );
 }
 

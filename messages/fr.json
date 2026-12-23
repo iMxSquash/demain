@@ -171,10 +171,8 @@
   },
   "comparisonChart": {
     "hint": "Les flèches avancent d'un mois, Début et Fin vont aux extrémités, plus et moins zooment sur les mois, Maj avec une flèche déplace la vue, 0 montre tous les mois, Échap masque la lecture. Le tableau de données ci-dessous contient les mêmes valeurs.",
-    "legend": "Mois réels en trait plein, jusqu'à la règle bleue Aujourd'hui. Après elle, sur le flou, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne.",
-    "upToToday": "Jusqu'à aujourd'hui",
-    "simulatedZone": "Simulé",
-    "estimate": "Estimation",
+    "legend": "Mois réels en trait plein jusqu'à la règle Aujourd'hui. Après elle, chaque simulation se reconnaît à son trait, à ses repères ronds et à son nom en fin de ligne.",
+    "estimateNote": "Les mois après aujourd'hui sont des estimations.",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "showAll": "Tout afficher",
@@ -191,7 +189,7 @@
       "realShared": "Réel, commun",
       "todayShared": "Aujourd'hui, commun",
       "today": "Aujourd'hui",
-      "simulated": "Simulé"
+      "simulated": "Estimation"
     }
   },
   "incomeExpenseChart": {
@@ -511,18 +509,19 @@
       "title": "Comparer des simulations",
       "back": "Simulations",
       "summary": "Le rythme constant et {count, plural, one {# brouillon} other {# brouillons}}, du {from} au {to}.",
-      "chooseFirst": "Choisissez 1 à 3 brouillons et un horizon, puis mettez à jour la comparaison.",
+      "chooseFirst": "Choisissez 1 à 3 brouillons et un horizon pour voir la comparaison.",
       "empty": "Aucun brouillon à comparer pour l'instant. Créez un scénario, puis comparez-le au rythme constant.",
       "emptyAction": "Simulations",
       "form": {
         "heading": "Que comparer",
-        "drafts": "Brouillons",
-        "draftsHint": "1 à 3 brouillons, chacun comparé au rythme constant.",
+        "drafts": "Simulations",
+        "draftsHint": "1 à 3 brouillons, chacun comparé au rythme constant. À droite, le solde final.",
         "draftsFull": "3 brouillons choisis, le maximum d'une comparaison. Décochez-en un pour en choisir un autre.",
+        "lastDraft": "gardez au moins un brouillon.",
+        "finalBalanceOn": "Solde final au {date} :",
         "reference": "Rythme constant",
         "referencePill": "Référence",
         "horizon": "Horizon",
-        "horizonHint": "D'aujourd'hui à la fin du mois dans 6, 12 ou 24 mois.",
         "months6": "6 mois",
         "months12": "12 mois",
         "months24": "24 mois",
@@ -530,9 +529,9 @@
         "endsOn": "Se termine le",
         "endsOnHint": "Du {min} au {max}.",
         "savingsAt": "Épargne au",
-        "savingsAtHint": "Une date de l'horizon, du {from} au {to}. Vide : son dernier jour.",
-        "savingsAtHintOpen": "Une date de l'horizon. Vide : son dernier jour.",
-        "submit": "Mettre à jour la comparaison"
+        "savingsAtHint": "Une date de l'horizon. Vide : son dernier jour.",
+        "submit": "Mettre à jour la comparaison",
+        "updated": "Comparaison à jour : {names}."
       },
       "errors": {
         "size": "choisissez 1 à 3 brouillons.",
@@ -544,19 +543,24 @@
         "atInvalid": "saisissez une date avec l'année, le mois et le jour."
       },
       "missingRate": "aucun taux de {currency} vers {reference} n'est connu : chaque total, courbe et coût laisse de côté {accounts}.",
+      "charts": {
+        "heading": "Diagrammes",
+        "balances": "Soldes",
+        "incomeExpenses": "Revenus et dépenses",
+        "categories": "Catégories",
+        "accounts": "Comptes"
+      },
       "balances": {
         "heading": "Soldes de fin de mois",
-        "intro": "Les mois réels sont communs et tracés une seule fois. Chaque simulation part d'aujourd'hui.",
         "checking": "Comptes courants",
         "savings": "Épargne",
         "chartLabel": "Soldes de fin de mois, {kind}",
         "tableSummary": "Tableau de données, {kind}",
-        "tableCaption": "Soldes de fin de mois, {kind}, en {currency}, une colonne par simulation"
+        "tableCaption": "Soldes de fin de mois, {kind}, en {currency}, une colonne par simulation. Les mois simulés sont des estimations."
       },
       "indicators": {
         "heading": "Indicateurs",
-        "estimate": "Estimation",
-        "caption": "Indicateurs du {from} au {to}, une colonne par simulation",
+        "caption": "Indicateurs estimés du {from} au {to}, une colonne par simulation",
         "regionLabel": "Tableau des indicateurs",
         "reference": "Référence",
         "draft": "Brouillon",
@@ -578,18 +582,17 @@
       "incomeExpenses": {
         "shown": "Simulation affichée",
         "tableSummary": "Tableau de données, revenus et dépenses",
-        "tableCaption": "Revenus et dépenses par mois en {currency}, un groupe de colonnes par simulation"
+        "tableCaption": "Revenus et dépenses par mois en {currency}, un groupe de colonnes par simulation. Les mois sont des estimations."
       },
       "categories": {
-        "tableSummary": "Tableau de données, dépenses par catégorie"
+        "tableSummary": "Tableau de données, dépenses par catégorie",
+        "tableCaption": "Dépenses par catégorie en {currency}, une colonne par simulation. Les montants sont des estimations."
       },
       "cost": {
         "more": "coûte {amount} de plus",
         "less": "coûte {amount} de moins",
         "same": "coûte autant"
-      },
-      "validateHeading": "Valider un brouillon",
-      "validateIntro": "Ses modifications deviennent des éléments planifiés. La page suivante liste chaque changement avant toute écriture."
+      }
     },
     "settings": {
       "metaTitle": "Réglages de l'estimation | Demain",

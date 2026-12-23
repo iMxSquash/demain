@@ -54,7 +54,6 @@ const SIMULATIONS: CategorySimulation[] = [
 ];
 
 const TEXT = {
-  estimate: "Estimate",
   uncategorized: "Uncategorized",
   other: "Other",
   group: "{name}, expenses by category, estimate",
@@ -241,13 +240,14 @@ describe("CategoryBars", () => {
   const markup = renderToString(createElement(CategoryBars, props()));
   const groups = markup.match(/<[^>]*role="group"[^>]*>/g) ?? [];
 
-  it("every simulation has its own labelled group with the Estimate tag", () => {
+  it("every simulation has its own labelled group in the dashed frame of an estimate", () => {
     expect(groups).toHaveLength(4);
     for (const name of ["Constant pace", "Music yearly", "Buy a car", "Save more"]) {
       expect(markup).toContain(`aria-label="${name}, expenses by category, estimate"`);
     }
-    expect(markup.match(/>Estimate</g)).toHaveLength(4);
-    expect(markup).toContain("holo");
+    expect(groups.every((group) => group.includes("border-dashed"))).toBe(true);
+    expect(markup).not.toContain(">Estimate<");
+    expect(markup).not.toContain("holo");
   });
 
   it("every group draws the same seven rows, in the common order, on one scale", () => {
