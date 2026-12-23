@@ -15,7 +15,7 @@ The owner's general conventions (language, commits, security, accessibility, tes
 
 - The milestones M1 (Ledger), M2 (Planning) and M3 (Simulations) are closed on GitHub. The current milestone is "Brume redesign". The milestones on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
 - Next step: take the next open issue of the current milestone whose dependencies are closed.
-- Redesign: the Brume identity (`design-system-preview/identity/DESIGN.md` sections 22 to 29, mockups in `design-system-preview/redesign/`) is being built screen by screen, in the order of the epic #337. Its tokens and shell are in place. A screen whose Brume issue is still open keeps the layout of its current section until that issue is done.
+- Redesign: the Brume identity (DESIGN.md sections 22 to 29) is built. New screens follow sections 22 to 29 and the kit of section 25.
 - Small items still open: the Discussions link in `.github/ISSUE_TEMPLATE/config.yml` points to a feature that is not enabled, and secret scanning and private vulnerability reporting must be enabled when the repository becomes public.
 - Undecided points are listed in the open questions of the roadmap. Do not invent an answer for them: ask.
 

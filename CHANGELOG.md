@@ -234,6 +234,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The app moves to the Brume identity: every screen, in light and dark, follows DESIGN.md sections 22 to 29 (epic [#337](https://github.com/iMxSquash/demain/issues/337)). The entries of this section and of "Added" give the detail per screen.
+
 - `Referrer-Policy` is now `same-origin` instead of `no-referrer` (#324). No referrer leaves for another site, as before. With `no-referrer` the browser sent `Origin: null` on a form posted without JavaScript, and the server actions check refused it, so no form worked without JavaScript; the check itself is unchanged.
 
 - Brume feedback (#320), B19: notices, toasts, confirmation dialogs, disclosures, empty states and skeletons follow DESIGN.md section 25, with no shadow. A notice is a `control` panel with a 20 px icon, and has an error tone announced at once. Toasts are centred above the capsule, on a solid bordered surface, and the green of a success is gone. Dialogs have a 28 px padding and a regular title, and their message is muted. The summary of a disclosure is 48 px high. An empty state has no fill, and an optional icon in a circle: the empty queue of `/categories` shows a check. Skeleton lines are pills. The live regions, the 8 s timer and the keyboard behaviour are unchanged.
@@ -275,6 +277,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The first-run rule of the sheet migration (refuse an account that already has transactions) is replaced by the deduplication of the import. Opening balances are set only when an account is created.
 
 ### Removed
+
+- The leftovers of the previous identity (#336), Brume B35: the holographic utility `holo` with its gradient, the shadow tokens `--shadow-overlay` and `--shadow-raised`, the tokens and the two messages nothing used any more. The identity guard test refuses the `holo` class, the classes of the deleted tokens, shadows in stylesheets and the holographic gradient. No page changes.
 
 - The old real chart (#317): `RealChart`, its view, its skeleton, `TrajectoryChart` and their messages. Home and Overview draw the month-end chart instead.
 - The one-time sheet migration: the `/migration` screen, its link on the home page, its messages and its code. The monthly tabs go through the file import and the Summary tab through `/balances/summary`. No data is deleted and no database migration is needed (ADR-018).
