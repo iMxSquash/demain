@@ -125,6 +125,13 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
   return rows;
 }
 
+/** Rows of cells as CSV text that `parseCsv` reads back as they are. */
+export function formatCsv(rows: readonly (readonly string[])[]): string {
+  const quote = (cell: string): string =>
+    /[";\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
+  return rows.map((row) => row.map(quote).join(DEFAULT_DELIMITER)).join("\n");
+}
+
 const DATE_PATTERN = /^(\d{1,4})[/.-](\d{1,4})[/.-](\d{1,4})$/;
 
 function pad(value: string, length: number): string {

@@ -8,6 +8,7 @@ import {
   parseCsv,
   suggestCsvMapping,
   type CsvMapping,
+  formatCsv,
 } from "../../src/domain/import-csv";
 import { ImportParseError } from "../../src/domain/import-row";
 
@@ -347,5 +348,16 @@ describe("detectDateFormat", () => {
 
   it("returns null when day-first dates are mixed with year-first dates", () => {
     expect(detectDateFormat(["13/02/2026", "2026-02-01"])).toBeNull();
+  });
+});
+
+describe("formatCsv", () => {
+  it("writes cells that parseCsv reads back as they are", () => {
+    const rows = [
+      ["a;b", 'say "hi"', "two\nlines"],
+      ["plain", "", "1,50"],
+    ];
+
+    expect(parseCsv(formatCsv(rows), ";")).toEqual(rows);
   });
 });

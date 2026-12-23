@@ -52,7 +52,7 @@ const replacementSchema = z.strictObject({
 export const commitRequestSchema = z.strictObject({
   accountId: id,
   fileName: z.string().max(MAX_FILE_NAME_LENGTH),
-  format: z.enum(["csv", "ofx"]),
+  format: z.enum(["csv", "ofx", "xls", "pdf"]),
   mapping: csvMappingSchema.nullable(),
   /** The savings account of the savings rows that name none. */
   savingsAccountId: id.nullable().optional(),
