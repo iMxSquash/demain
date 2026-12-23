@@ -1,0 +1,124 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useId, useState, type Ref } from "react";
+
+import { TextWithAmounts } from "../../components/amount";
+import { Button } from "../../components/button";
+import { buttonClass } from "../../components/button-class";
+import { Disclosure } from "../../components/disclosure";
+import { Notice } from "../../components/notice";
+import { PageSection } from "../../components/page-section";
+import type { BankBalance } from "../../domain/bank-balance";
+import { BalanceCheckPanel } from "./balance-check-panel";
+import { BankBalanceCheck } from "./bank-balance-check";
+import type { Outcome, ReviewFile } from "./review-state";
+
+interface RecordedFile extends ReviewFile {
+  outcome: Outcome & { batchId: number; endDate: string };
+}
+
+export function isRecordedFile(file: ReviewFile): file is RecordedFile {
+  const { phase, outcome } = file;
+  return phase === "done" && outcome !== null && outcome.batchId !== null;
+}
+
+/** The file that ends last with a balance written by the bank: its balance covers the others. */
+function lastBankBalance(files: readonly RecordedFile[]) {
+  return files.reduce<{ file: RecordedFile; balance: BankBalance } | null>((last, file) => {
+    const balance = file.balances.closing;
+    if (balance === null || (last !== null && last.balance.date >= balance.date)) return last;
+    return { file, balance };
+  }, null);
+}
+
+/** What the import recorded, whether the account agrees with the bank, and where to go next. */
+export function ImportResult({
+  files,
+  currency,
+  isLast,
+  onLeave,
+  headingRef,
+}: {
+  /** The files settled by an import, those that held nothing new included. */
+  files: readonly ReviewFile[];
+  currency: string;
+  /** No file is left to import: the next step is offered. */
+  isLast: boolean;
+  onLeave: () => void;
+  headingRef: Ref<HTMLHeadingElement>;
+}) {
+  const t = useTranslations("imports.staged");
+  const headingId = useId();
+  const [isAlignable, setIsAlignable] = useState(false);
+  const recorded = files.filter(isRecordedFile);
+  const count = recorded.reduce((sum, { outcome }) => sum + outcome.importedCount, 0);
+  const toClassify = recorded
+    .flatMap(({ rows }) => rows)
+    .filter(
+      ({ isDuplicate, details }) =>
+        !isDuplicate && details.type !== "savings" && details.categoryId === null,
+    ).length;
+  const warnings = files.flatMap(({ outcome }) => outcome?.warnings ?? []);
+  const bank = lastBankBalance(recorded);
+  const last = recorded.reduce<RecordedFile | null>(
+    (latest, file) =>
+      latest !== null && latest.outcome.endDate >= file.outcome.endDate ? latest : file,
+    null,
+  );
+
+  return (
+    <PageSection
+      id={headingId}
+      heading={t("result.heading", { count })}
+      headingRef={headingRef}
+      card
+    >
+      {bank === null ? null : (
+        <BankBalanceCheck
+          key={bank.file.outcome.batchId}
+          batchId={bank.file.outcome.batchId}
+          balance={bank.balance}
+          currency={currency}
+          onAlignable={setIsAlignable}
+        />
+      )}
+      {warnings.length === 0 ? null : (
+        <ul className="flex flex-col gap-3">
+          {warnings.map((warning, position) => (
+            <li key={position}>
+              <Notice>
+                <TextWithAmounts text={warning} currency={currency} />
+              </Notice>
+            </li>
+          ))}
+        </ul>
+      )}
+      {bank !== null || last === null ? null : (
+        <Disclosure summary={t("balanceCheck.heading")}>
+          <BalanceCheckPanel
+            batchId={last.outcome.batchId}
+            endDate={last.outcome.endDate}
+            currency={currency}
+          />
+        </Disclosure>
+      )}
+      {isLast ? (
+        <div className="flex flex-wrap gap-3">
+          <Link href="/transactions" className={buttonClass(isAlignable ? "secondary" : "primary")}>
+            {t("result.transactions")}
+          </Link>
+          {toClassify === 0 ? null : (
+            <Link href="/categories" className={buttonClass("secondary")}>
+              {t("result.classify", { count: toClassify })}
+            </Link>
+          )}
+          <Button type="button" variant="secondary" onClick={onLeave}>
+            {t("result.another")}
+          </Button>
+        </div>
+      ) : null}
+    </PageSection>
+  );
+}

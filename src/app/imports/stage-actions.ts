@@ -14,7 +14,7 @@ import { AccountValidationError } from "../../domain/account";
 import { AccountNotFoundError, getAccount } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
 import { listApplicableRules } from "../../ledger/categorization-rules";
-import { getBatchEndDate } from "../../ledger/import-checks";
+import { getBatchEndDate, rememberLabels } from "../../ledger/import-checks";
 import { listSavingsLabels } from "../../ledger/import-history";
 import { findDuplicateRows } from "../../ledger/imports";
 import { commitDrafts } from "../../ledger/staged-import";
@@ -22,7 +22,7 @@ import { getTypeVocabulary } from "../../ledger/type-vocabulary";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
-import { flashError, flashSuccess } from "../feedback/flash";
+import { flashError } from "../feedback/flash";
 import { getTranslator } from "../translator";
 import {
   commitRequestSchema,
@@ -156,6 +156,18 @@ function duplicateFlags(accountId: number, readings: readonly DraftReading[]): b
   return readings.map((reading) => (reading.ok ? (flags[next++] ?? false) : false));
 }
 
+// The file is already recorded: a failure here is told, and does not undo it.
+function rememberBatchLabels(batchId: number | null, labels: readonly string[]): boolean {
+  if (batchId === null || labels.length === 0) return true;
+  try {
+    withDatabase((db) => rememberLabels(db, batchId, labels));
+    return true;
+  } catch (error) {
+    console.error("Remembering the labels of an import failed", error);
+    return false;
+  }
+}
+
 /**
  * Records one reviewed file, as the user left it. This is the only moment
  * anything is written. Every text is read again: the browser is not trusted.
@@ -179,12 +191,13 @@ export async function commitStagedFileAction(
     issues: [],
     batchId: null,
     endDate: null,
+    importedCount: 0,
     replacedCount: 0,
   });
 
   const parsed = commitRequestSchema.safeParse(request);
   if (!parsed.success) return fail(translate(messageRef("importFailed")));
-  const { savingsAccountId, overflowChoices, ...file } = parsed.data;
+  const { savingsAccountId, overflowChoices, rememberedLabels, ...file } = parsed.data;
 
   try {
     const now = new Date();
@@ -215,6 +228,7 @@ export async function commitStagedFileAction(
         issues: [],
         batchId: null,
         endDate: null,
+        importedCount: 0,
         replacedCount: 0,
       };
     }
@@ -235,16 +249,13 @@ export async function commitStagedFileAction(
         issues: outcome.issues.map((issue) => describeImportIssue(issue, say)),
         batchId: null,
         endDate: null,
+        importedCount: 0,
         replacedCount: 0,
       };
     }
 
+    const isRemembered = rememberBatchLabels(outcome.batchId, rememberedLabels);
     refreshData();
-    await flashSuccess("importDone", {
-      imported: outcome.newCount,
-      matched: outcome.matchedCount,
-      duplicates: outcome.duplicateCount,
-    });
     const warnings = outcome.ceilingWarnings.slice(0, WARNING_COUNT).map((warning) =>
       t("ceilingWarning", {
         label: warning.label,
@@ -253,6 +264,7 @@ export async function commitStagedFileAction(
       }),
     );
     if (outcome.accountArchived) warnings.push(t("archivedWarning"));
+    if (!isRemembered) warnings.push(t("labelsNotRemembered"));
     return {
       status: "done",
       message:
@@ -268,6 +280,7 @@ export async function commitStagedFileAction(
       issues: [],
       batchId: outcome.batchId,
       endDate,
+      importedCount: outcome.newCount,
       replacedCount: outcome.replacedCount,
     };
   } catch (error) {

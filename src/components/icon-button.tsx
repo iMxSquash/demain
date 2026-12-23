@@ -1,10 +1,10 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithRef } from "react";
 
 import { Icon } from "./icon";
 import { roundButtonClass } from "./round-button";
 
-type IconButtonProps = Omit<ComponentPropsWithoutRef<"button">, "className" | "children"> & {
+type IconButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "children"> & {
   icon: PhosphorIcon;
   /** Its name: the action and what it acts on. */
   label: string;

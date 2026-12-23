@@ -122,8 +122,7 @@ describe("detailsOfChoice", () => {
     const group = groupByLabel(state.files, null).find(({ label }) => label === "SHOP")!;
     const next = reviewReducer(state, {
       type: "setDetailsMany",
-      file: 0,
-      rows: group.rows.map(({ row }) => row),
+      rows: group.rows,
       details: detailsOfChoice("savings:2", true)!,
     });
 

@@ -15,12 +15,7 @@ import {
   type RowProblem,
 } from "./import-draft";
 import type { TypeEvidence, TypeGuess, VocabularyOrigin } from "./import-guess";
-import {
-  compareDates,
-  planFilesInDateOrder,
-  type SavingsMovement,
-  type SavingsTransfer,
-} from "./import-savings";
+import { planFilesInDateOrder, type SavingsMovement, type SavingsTransfer } from "./import-savings";
 import { isPendingAccount, type OverflowShortfall } from "./import-overflow";
 import type { AccountMovement, AccountRef, OverflowAccount } from "./overflow";
 
@@ -146,51 +141,6 @@ export type FilePhase = "reviewing" | "importing" | "done" | "cancelled" | "fail
 /** Whether the file still counts in the plan: a cancelled or failed file records nothing. */
 export function isFileRecorded({ phase }: { phase: FilePhase }): boolean {
   return phase !== "cancelled" && phase !== "failed";
-}
-
-const SETTLED_PHASES: readonly FilePhase[] = ["done", "cancelled", "failed"];
-
-/**
- * The first file before `index` that is still to be imported or cancelled, or
- * null when the file may be imported now. Files are recorded one after the
- * other because each is planned from the balances the previous one leaves.
- */
-export function nextFileToSettle(phases: readonly FilePhase[], index: number): number | null {
-  const found = phases.slice(0, index).findIndex((phase) => !SETTLED_PHASES.includes(phase));
-  return found === -1 ? null : found;
-}
-
-export interface OrderedFile {
-  /** Place of the file among those the user chose. */
-  sourceIndex: number;
-  firstDate: string | null;
-  lastDate: string | null;
-}
-
-export interface ProcessingOrder {
-  /** The files are not taken in the order the user chose them. */
-  isReordered: boolean;
-  /** Positions of the files that start before an earlier file ends. */
-  overlapping: number[];
-}
-
-/**
- * What to tell the user about the order the files are processed in. `files` are
- * already in processing order (by first date, ties in the order chosen). Files
- * are recorded whole, one after the other: when dates overlap, the movements of
- * the later file are planned after all those of the earlier one, not interleaved.
- */
-export function processingOrder(files: readonly OrderedFile[]): ProcessingOrder {
-  // Source indexes are a permutation of the positions: any other value is a move.
-  const isReordered = files.some((file, position) => file.sourceIndex !== position);
-  const overlapping: number[] = [];
-  let latestEnd: string | null = null;
-  files.forEach(({ firstDate, lastDate }, position) => {
-    if (firstDate === null || lastDate === null) return;
-    if (latestEnd !== null && compareDates(firstDate, latestEnd) <= 0) overlapping.push(position);
-    if (latestEnd === null || compareDates(lastDate, latestEnd) > 0) latestEnd = lastDate;
-  });
-  return { isReordered, overlapping };
 }
 
 /** What is wrong with a row as the user left it, or null; the server reads it again on import. */

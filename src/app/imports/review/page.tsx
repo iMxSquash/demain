@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ImportReviewPage() {
   return (
-    <Page width="wide">
+    <Page>
       <ReviewHeading />
       <Suspense fallback={<ReviewLoading />}>
         <ReviewSection />
@@ -31,7 +31,7 @@ function ReviewLoading() {
   const loading = useTranslations("loading");
 
   return (
-    <SkeletonRegion label={loading("form")} className="max-w-[960px]">
+    <SkeletonRegion label={loading("form")}>
       <SkeletonFields count={2} />
     </SkeletonRegion>
   );

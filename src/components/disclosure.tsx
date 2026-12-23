@@ -17,16 +17,20 @@ interface DisclosureProps {
 /**
  * A native `details` between two divider hairlines (DESIGN section 25, "Disclosure"). It opens and
  * closes without JavaScript. The chevron and the content take their motion from the stylesheet,
- * which is instant under reduced motion.
+ * which is instant under reduced motion. The chevron turns by a child selector: a disclosure can sit
+ * inside another one.
  */
 export function Disclosure({ summary, open, edges = "both", children }: DisclosureProps) {
   return (
-    <details open={open} className={`group ${EDGE_CLASS[edges]} border-divider`}>
+    <details
+      open={open}
+      className={`${EDGE_CLASS[edges]} border-divider [&[open]>summary>span:last-child]:rotate-180`}
+    >
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-body hover-fine:[&>span:last-child]:text-text [&::-webkit-details-marker]:hidden">
         {summary}
         <span
           aria-hidden="true"
-          className="text-text-muted transition-transform [transition-duration:var(--motion-duration-enter)] group-open:rotate-180"
+          className="text-text-muted transition-transform [transition-duration:var(--motion-duration-enter)]"
         >
           <Icon icon={CaretDown} />
         </span>

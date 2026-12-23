@@ -182,7 +182,7 @@ describe("MonthEndChart", () => {
     const firstRow = tbody.match(/<tr[^>]*>([\s\S]*?)<\/tr>/)?.[1] ?? "";
 
     expect(detailsOpenTag).not.toBe("");
-    expect(detailsOpenTag).not.toMatch(/\bopen\b/);
+    expect(detailsOpenTag).not.toMatch(/\sopen=/);
     expect(markup).toContain("See the values");
     expect(markup).toMatch(
       /<th[^>]*>Month<\/th><th[^>]*>Kind<\/th><th[^>]*>Checking accounts<\/th><th[^>]*>Savings<\/th>/,

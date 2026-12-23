@@ -1,6 +1,6 @@
-import { readImportDraft, type RowDetails } from "../../domain/import-draft";
+import type { RowDetails } from "../../domain/import-draft";
 import { normalizeLabel } from "../../domain/import-row";
-import type { ReviewFile, ReviewRow } from "./review-state";
+import { rowToImport, type ReviewFile, type RowPlace } from "./review-state";
 
 /** A choice as an option value holds it: "" to decide later, "category:3" or "savings:2". */
 export type LabelChoice = "" | `category:${number}` | `savings:${number}`;
@@ -17,8 +17,7 @@ export interface LabelGroup {
   isOutgoing: boolean;
   /** Signed sum, in minor units. */
   total: number;
-  /** Where the rows are: file, then row. */
-  rows: { file: number; row: number }[];
+  rows: RowPlace[];
   choice: LabelChoice | typeof MIXED;
 }
 
@@ -29,13 +28,6 @@ function choiceOf(
   if (type !== "savings") return categoryId === null ? LATER : (`category:${categoryId}` as const);
   const accountId = savingsAccountId ?? defaultSavings;
   return accountId === null ? LATER : (`savings:${accountId}` as const);
-}
-
-// A duplicate is not imported, and a row that cannot be read is fixed by hand first.
-function amountToGroup(row: ReviewRow, currency: string): number | null {
-  if (row.isDuplicate) return null;
-  const reading = readImportDraft(row.draft, currency);
-  return reading.ok ? reading.row.amount : null;
 }
 
 /**
@@ -50,8 +42,9 @@ export function groupByLabel(
   files.forEach((file, fileIndex) => {
     if (file.phase !== "reviewing") return;
     file.rows.forEach((row, rowIndex) => {
-      const amount = amountToGroup(row, file.currency);
-      if (amount === null) return;
+      const movement = rowToImport(row, file.currency);
+      if (movement === null) return;
+      const { amount } = movement;
       const isOutgoing = amount < 0;
       const key = `${isOutgoing ? "out" : "in"}|${normalizeLabel(row.draft.label)}`;
       const choice = choiceOf(row.details, defaultSavingsAccountId);

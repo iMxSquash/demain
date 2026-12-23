@@ -9,6 +9,7 @@ import type { MatchPair } from "../../domain/planned-matching";
 import { formatCalendarDate } from "../../i18n/dates";
 import { Button } from "../../components/button";
 import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
+import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { Notice } from "../../components/notice";
 import { Radio } from "../../components/radio";
 import { confirmMatchAction, listBatchMatchesAction, undoMatchAction } from "./match-actions";
@@ -140,7 +141,7 @@ function MatchedList({ matched, currency, isPending, onUndo }: MatchedListProps)
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <h4 className={SUBHEADING_CLASS}>{t("matchedHeading")}</h4>
+      <h3 className={SUBHEADING_CLASS}>{t("matchedHeading")}</h3>
       <ul>
         {matched.map((match) => (
           <li
@@ -234,22 +235,27 @@ export function PlannedMatchesPanel({
 
   const { matched, groups } = matches?.status === "ready" ? matches : NO_MATCHES;
 
+  // Most files match nothing: the card shows once there is something to say, and stays after that.
+  if (matches === null) return null;
+  if (matches.status === "ready" && matched.length + groups.length === 0 && result === null) {
+    return null;
+  }
+
   return (
-    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
-      <h3 id={headingId} ref={headingRef} tabIndex={-1} className="text-title outline-none">
+    <section
+      aria-labelledby={headingId}
+      className={`@container flex flex-col items-start gap-4 ${SURFACE_CARD_CLASS}`}
+    >
+      <h2 id={headingId} ref={headingRef} tabIndex={-1} className="text-title outline-none">
         {t("heading")}
-      </h3>
-      {matches === null ? <p className="text-caption text-text-muted">{t("loading")}</p> : null}
-      {matches?.status === "error" ? <p>{matches.message}</p> : null}
-      {matches?.status === "ready" && matched.length === 0 && groups.length === 0 ? (
-        <p className="max-w-[72ch] text-text-muted">{t("empty")}</p>
-      ) : null}
+      </h2>
+      {matches.status === "error" ? <p>{matches.message}</p> : null}
       {matched.length > 0 ? (
         <MatchedList matched={matched} currency={currency} isPending={isPending} onUndo={undo} />
       ) : null}
       {groups.length > 0 ? (
         <div className="flex flex-col gap-4">
-          <h4 className={SUBHEADING_CLASS}>{t("toConfirmHeading")}</h4>
+          <h3 className={SUBHEADING_CLASS}>{t("toConfirmHeading")}</h3>
           <p className="max-w-[72ch] text-text-muted">{t("toConfirmIntro")}</p>
           {groups.map((group, index) => (
             <ProposedGroup

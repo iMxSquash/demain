@@ -1,19 +1,27 @@
-import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import {
   amountTextForType,
+  readImportDraft,
   type ImportDraft,
   type RowDetails,
   type RowProblem,
 } from "../../domain/import-draft";
+import { daysBetween } from "../../domain/calendar-date";
 import {
   confirmReasons,
+  isFileRecorded,
   reviewRowProblem,
   rowConfirmReasons,
   typeAgainstSignReason,
   type ConfirmReason,
   type FilePhase,
 } from "../../domain/import-review";
-import { orderFilesByDate } from "../../domain/import-savings";
+import { fingerprintRows, type ImportedRow } from "../../domain/import-row";
+import {
+  compareDates,
+  firstMovementDate,
+  lastMovementDate,
+  orderFilesByDate,
+} from "../../domain/import-savings";
 import type { ReportedImportIssue } from "./describe-issues";
 import type { SettledEnteredChoices } from "./entered-payments";
 import type { StagedFile, StagedRowView } from "./import-form-data";
@@ -39,6 +47,8 @@ export interface ReviewRow extends StagedRowView {
    */
   sourceAmount: string;
   problem: RowProblem | null;
+  /** The account held the movement when the file was read; `isDuplicate` also counts the other files. */
+  isInAccount: boolean;
   /** Why the guessed type is doubtful; emptied once the user chooses a type. */
   guessReasons: ConfirmReason[];
   /** Everything the user is asked to confirm, in text: the guess and a sign taken from the type. */
@@ -58,6 +68,8 @@ export interface Outcome {
   batchId: number | null;
   /** The date the file ends on, YYYY-MM-DD, shown before the balance is typed; null when no batch. */
   endDate: string | null;
+  /** Movements recorded, without the duplicates. */
+  importedCount: number;
   /** Entries marked as paid that the file replaced: the undo says it does not bring them back. */
   replacedCount: number;
 }
@@ -91,11 +103,17 @@ export interface ReviewState {
   defaultSavingsAccountId: number | null;
 }
 
+/** Where a row is: its file, then its place in it. */
+export interface RowPlace {
+  file: number;
+  row: number;
+}
+
 export type ReviewAction =
   | { type: "edit"; file: number; row: number; field: EditableField; value: string }
   | { type: "settleAmount"; file: number; row: number }
   | { type: "setDetails"; file: number; row: number; details: Partial<RowDetails> }
-  | { type: "setDetailsMany"; file: number; rows: readonly number[]; details: Partial<RowDetails> }
+  | { type: "setDetailsMany"; rows: readonly RowPlace[]; details: Partial<RowDetails> }
   /** The file was read again, with other columns: the corrections follow their line. */
   | { type: "replaceFile"; file: number; staged: StagedFile }
   /** Every file was read again, for another account: the corrections follow their line too. */
@@ -140,6 +158,7 @@ function reviewRow(
     withShownAmount(
       {
         ...row,
+        isInAccount: row.isDuplicate,
         sourceAmount: row.draft.amount,
         problem: reviewRowProblem(row.draft, row.details, currency, defaultSavingsAccountId),
         guessReasons: confirmReasons(row.guess),
@@ -188,6 +207,30 @@ function readAgain(
   return { ...base, rows, lastReread: { kept, dropped: corrections.size - kept } };
 }
 
+// Two exports of the same period hold the same movements: the import keeps the first one, so the
+// others are duplicates from the start, as long as the first file is imported. The occurrence
+// number of the fingerprint keeps two real twins of one file apart.
+function withRepeatsFlagged(files: readonly ReviewFile[]): ReviewFile[] {
+  const seen = new Set<string>();
+  return files.map((file) => {
+    if (!isFileRecorded(file)) return file;
+    const read = file.rows.flatMap((row, index) => {
+      const reading = readImportDraft(row.draft, file.currency);
+      return reading.ok ? [{ index, row: reading.row }] : [];
+    });
+    const prints = fingerprintRows(read.map(({ row }) => row)).map((row) => row.fingerprint);
+    const repeated = new Set(
+      prints.flatMap((print, position) => (seen.has(print) ? [read[position]?.index] : [])),
+    );
+    prints.forEach((print) => seen.add(print));
+    const rows = file.rows.map((row, index) => {
+      const isDuplicate = row.isInAccount || repeated.has(index);
+      return isDuplicate === row.isDuplicate ? row : { ...row, isDuplicate };
+    });
+    return rows.some((row, index) => row !== file.rows[index]) ? { ...file, rows } : file;
+  });
+}
+
 // The files are listed by date; a file the user already corrected is read again, the others are new.
 function reviewFiles(
   files: readonly StagedFile[],
@@ -197,12 +240,14 @@ function reviewFiles(
   const chosen = files.map((file, index) => ({ ...file, sourceIndex: index }));
   return {
     defaultSavingsAccountId,
-    files: orderFilesByDate(chosen).map(({ sourceIndex, ...file }) => {
-      const previous = earlier.get(sourceIndex);
-      return previous === undefined
-        ? reviewFile(file, sourceIndex, defaultSavingsAccountId)
-        : readAgain(file, previous, defaultSavingsAccountId);
-    }),
+    files: withRepeatsFlagged(
+      orderFilesByDate(chosen).map(({ sourceIndex, ...file }) => {
+        const previous = earlier.get(sourceIndex);
+        return previous === undefined
+          ? reviewFile(file, sourceIndex, defaultSavingsAccountId)
+          : readAgain(file, previous, defaultSavingsAccountId);
+      }),
+    ),
   };
 }
 
@@ -213,74 +258,85 @@ export function initReview(
   return reviewFiles(files, defaultSavingsAccountId, new Map());
 }
 
-/** What the bulk form holds: an empty string keeps the field as it is. */
-export interface BulkChoice {
-  type: string;
-  /** "none" clears the category. */
-  category: string;
-  /** "default" sends the row back to the savings account of the file. */
-  savingsAccount: string;
-}
-
-export const NO_CATEGORY_CHOICE = "none";
-export const DEFAULT_SAVINGS_CHOICE = "default";
-
-/** The change the bulk form asks for; empty when it keeps every field. */
-export function bulkPatch({ type, category, savingsAccount }: BulkChoice): Partial<RowDetails> {
-  const patch: Partial<RowDetails> = {};
-  const movementType = MOVEMENT_TYPES.find((candidate) => candidate === type);
-  if (movementType !== undefined) patch.type = movementType;
-  if (category !== "") {
-    patch.categoryId = category === NO_CATEGORY_CHOICE ? null : Number(category);
-  }
-  if (savingsAccount !== "") {
-    patch.savingsAccountId =
-      savingsAccount === DEFAULT_SAVINGS_CHOICE ? null : Number(savingsAccount);
-  }
-  return patch;
-}
-
-/** The rows that wait for the user to confirm them. */
-export function countRowsToConfirm(rows: readonly ReviewRow[]): number {
-  return rows.filter((row) => row.needsConfirmation).length;
-}
-
-/** Why a file cannot be imported yet: one reason per choice or event it waits for. */
-export type ImportBlocker =
-  "reading" | "rereadFailed" | "rowsToFix" | "enteredToChoose" | "entryChosenTwice" | "earlierFile";
-
-interface ImportConditions {
-  isReading: boolean;
-  /** Name of the earlier file to import or cancel first. */
-  waitFor: string | null;
-  /** The choices about the entries marked as paid. */
-  entered?: Pick<SettledEnteredChoices, "unsettledCount" | "isEntryChosenTwice">;
-}
+/** Why a file cannot be imported yet: one reason per choice it waits for. */
+export type ImportBlocker = "rereadFailed" | "rowsToFix" | "enteredToChoose" | "entryChosenTwice";
 
 /** The reasons that hold the import of a file, in the order they are told. */
 export function importBlockers(
   file: ReviewFile,
-  { isReading, waitFor, entered }: ImportConditions,
+  entered: Pick<SettledEnteredChoices, "unsettledCount" | "isEntryChosenTwice">,
 ): ImportBlocker[] {
+  if (file.phase !== "reviewing") return [];
   const blockers: [ImportBlocker, boolean][] = [
-    ["reading", isReading],
     ["rereadFailed", file.rereadError !== null],
     ["rowsToFix", file.rows.some((row) => row.problem !== null)],
-    ["enteredToChoose", (entered?.unsettledCount ?? 0) > 0],
-    ["entryChosenTwice", entered?.unsettledCount === 0 && entered.isEntryChosenTwice],
-    ["earlierFile", waitFor !== null],
+    ["enteredToChoose", entered.unsettledCount > 0],
+    ["entryChosenTwice", entered.unsettledCount === 0 && entered.isEntryChosenTwice],
   ];
   return blockers.flatMap(([blocker, holds]) => (holds ? [blocker] : []));
 }
 
-/** Whether the file may be imported now: in review, and nothing holds it. */
-export function canImportFile(file: ReviewFile, conditions: ImportConditions): boolean {
-  return file.phase === "reviewing" && importBlockers(file, conditions).length === 0;
+/** The movement a row would record; null for a duplicate and for a row still to fix. */
+export function rowToImport(row: ReviewRow, currency: string): ImportedRow | null {
+  if (row.isDuplicate) return null;
+  const reading = readImportDraft(row.draft, currency);
+  return reading.ok ? reading.row : null;
 }
 
-/** Positions of the rows the table shows: all of them, or only those to confirm. */
-export function visibleRowIndexes(rows: readonly ReviewRow[], onlyToConfirm: boolean): number[] {
-  return rows.flatMap((row, index) => (onlyToConfirm && !row.needsConfirmation ? [] : [index]));
+export interface ReviewTotals {
+  /** Movements to import. */
+  count: number;
+  incoming: number;
+  /** Negative, in minor units. */
+  outgoing: number;
+  duplicates: number;
+  /** YYYY-MM-DD; null without a movement to import. */
+  firstDate: string | null;
+  lastDate: string | null;
+}
+
+// Statements are monthly at most, so a longer silence between two files is a missing one.
+const MISSING_STATEMENT_DAYS = 45;
+
+/** The spans no file covers: a statement of the period was probably forgotten. */
+export function uncoveredSpans(files: readonly ReviewFile[]): { after: string; before: string }[] {
+  const covered = files
+    .flatMap(({ rows, balances }) => {
+      const dates = rows.map(({ draft }) => draft.date);
+      const from = balances.opening?.date ?? firstMovementDate(dates);
+      const to = balances.closing?.date ?? lastMovementDate(dates);
+      return from === null || to === null ? [] : [{ from, to }];
+    })
+    .toSorted((a, b) => compareDates(a.from, b.from));
+  let last: string | null = null;
+  return covered.flatMap(({ from, to }) => {
+    const span =
+      last !== null && daysBetween(last, from) > MISSING_STATEMENT_DAYS
+        ? [{ after: last, before: from }]
+        : [];
+    if (last === null || compareDates(to, last) > 0) last = to;
+    return span;
+  });
+}
+
+/** What the given files hold together, before anything is recorded. */
+export function reviewTotals(files: readonly ReviewFile[]): ReviewTotals {
+  const rows = files.flatMap((file) =>
+    file.rows.flatMap((row) => rowToImport(row, file.currency) ?? []),
+  );
+  const amounts = rows.map(({ amount }) => amount);
+  const dates = rows.map(({ date }) => date);
+  return {
+    count: rows.length,
+    incoming: amounts.filter((amount) => amount > 0).reduce((sum, amount) => sum + amount, 0),
+    outgoing: amounts.filter((amount) => amount < 0).reduce((sum, amount) => sum + amount, 0),
+    duplicates: files.reduce(
+      (sum, file) => sum + file.rows.filter(({ isDuplicate }) => isDuplicate).length,
+      0,
+    ),
+    firstDate: firstMovementDate(dates),
+    lastDate: lastMovementDate(dates),
+  };
 }
 
 // A savings row has no category and a row of another type has no savings account.
@@ -393,6 +449,10 @@ function applyCorrection(
   );
 }
 
+function refreshRepeats(previous: ReviewState, next: ReviewState): ReviewState {
+  return next === previous ? previous : { ...next, files: withRepeatsFlagged(next.files) };
+}
+
 export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
   const { defaultSavingsAccountId } = state;
 
@@ -419,13 +479,26 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       );
 
     case "setDetailsMany":
-      return updateRows(state, action.file, action.rows, (row, file) =>
-        applyDetails(row, file.currency, action.details, defaultSavingsAccountId),
+      return [...Map.groupBy(action.rows, ({ file }) => file)].reduce(
+        (next, [file, places]) =>
+          updateRows(
+            next,
+            file,
+            places.map(({ row }) => row),
+            (row, { currency }) =>
+              applyDetails(row, currency, action.details, defaultSavingsAccountId),
+          ),
+        state,
       );
 
     case "replaceFile":
-      return updateFile(state, action.file, (file) =>
-        file.phase === "reviewing" ? readAgain(action.staged, file, defaultSavingsAccountId) : file,
+      return refreshRepeats(
+        state,
+        updateFile(state, action.file, (file) =>
+          file.phase === "reviewing"
+            ? readAgain(action.staged, file, defaultSavingsAccountId)
+            : file,
+        ),
       );
 
     case "replaceAll":
@@ -467,10 +540,13 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       };
 
     case "setPhase":
-      return updateFile(state, action.file, (file) => ({
-        ...file,
-        phase: action.phase,
-        outcome: action.outcome ?? null,
-      }));
+      return refreshRepeats(
+        state,
+        updateFile(state, action.file, (file) => ({
+          ...file,
+          phase: action.phase,
+          outcome: action.outcome ?? null,
+        })),
+      );
   }
 }

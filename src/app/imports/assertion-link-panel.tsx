@@ -46,7 +46,7 @@ export function AssertionLinkPanel({
         {t("heading")}
       </h3>
       <p aria-live="polite" className="max-w-[72ch]">
-        {summary ?? t("empty")}
+        {summary}
       </p>
       {rows.length === 0 ? null : (
         <DataTable

@@ -14,7 +14,7 @@ import {
   updateAccount,
 } from "../../../src/ledger/accounts";
 import { createCategory } from "../../../src/ledger/categories";
-import { createRule } from "../../../src/ledger/categorization-rules";
+import { createRule, listRules } from "../../../src/ledger/categorization-rules";
 import { commitImport, listImportBatches } from "../../../src/ledger/imports";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { markOccurrencePaid } from "../../../src/ledger/planned-matching";
@@ -141,6 +141,27 @@ describe("commitStagedFileAction", () => {
       paymentMode: "card",
       description: "weekly shop",
     });
+  });
+
+  it("remembers the labels the user asked for, and only them", async () => {
+    const groceries = createCategory(db, { name: "Groceries" });
+    const details = { ...EXPENSE_DETAILS, categoryId: groceries.id };
+
+    const state = await commit(
+      [draft({ details }), draft({ label: "ONE OFF", amount: "-3,00", details })],
+      { rememberedLabels: ["CARD SHOP"] },
+    );
+
+    expect(state).toMatchObject({ status: "done", importedCount: 2, warnings: [] });
+    expect(listRules(db)).toMatchObject([
+      { operator: "equals", categoryId: groceries.id, accountId: CHECKING_ID },
+    ]);
+  });
+
+  it("creates no rule when nothing is to remember", async () => {
+    await commit([draft()]);
+
+    expect(listRules(db)).toEqual([]);
   });
 
   it("carries the id of the batch the file was recorded in", async () => {

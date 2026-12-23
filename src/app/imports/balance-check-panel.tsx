@@ -43,7 +43,6 @@ export function BalanceCheckPanel({
   const t = useTranslations("imports.staged.balanceCheck");
   const common = useTranslations("common");
   const locale = useLocale();
-  const headingId = useId();
   const inputId = useId();
   const hintId = useId();
   const resultId = useId();
@@ -72,10 +71,7 @@ export function BalanceCheckPanel({
   const isError = result?.status === "error";
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col items-start gap-4">
-      <h3 id={headingId} className="text-title">
-        {t("heading")}
-      </h3>
+    <div className="flex flex-col items-start gap-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -168,6 +164,6 @@ export function BalanceCheckPanel({
           </p>
         )}
       </div>
-    </section>
+    </div>
   );
 }

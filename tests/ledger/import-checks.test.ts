@@ -5,7 +5,7 @@ import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { archiveAccount, createAccount } from "../../src/ledger/accounts";
+import { archiveAccount, createAccount, getAccount } from "../../src/ledger/accounts";
 import {
   BalanceAssertionOnArchivedAccountError,
   listBalanceAssertions,
@@ -14,12 +14,13 @@ import {
 import { ImportBatchNotFoundError } from "../../src/ledger/import-batch-lookup";
 import { commitImport } from "../../src/ledger/imports";
 import {
+  alignOpeningBalance,
   batchBalanceGap,
   getBatchBalanceCheck,
   ImportBatchWithoutMovementError,
-  listRuleProposals,
+  OpeningBalanceLockedError,
   recordBatchBalanceAssertion,
-  saveRuleProposals,
+  rememberLabels,
 } from "../../src/ledger/import-checks";
 import { createCategory } from "../../src/ledger/categories";
 import { createRule, listRules } from "../../src/ledger/categorization-rules";
@@ -91,6 +92,15 @@ describe("import checks", () => {
       accountId,
       currency: "EUR",
       computedBalance: OPENING_BALANCE - 1_500,
+    });
+  });
+
+  it("computes the balance on the day the bank gives its own for", () => {
+    const batchId = importFile([row("2026-03-10", -1_000, "A"), row("2026-03-31", -500, "B")]);
+
+    expect(getBatchBalanceCheck(db, batchId, "2026-03-15")).toMatchObject({
+      endDate: "2026-03-15",
+      computedBalance: OPENING_BALANCE - 1_000,
     });
   });
 
@@ -232,7 +242,7 @@ describe("import checks", () => {
     });
   });
 
-  describe("rule proposals", () => {
+  describe("rememberLabels", () => {
     let groceries: number;
     let leisure: number;
 
@@ -248,7 +258,7 @@ describe("import checks", () => {
         .run();
     }
 
-    function proposalBatch(): number {
+    function categorizedBatch(): number {
       const batchId = importFile([
         row("2026-03-02", -100, "Card Shop"),
         row("2026-03-09", -200, "CARD SHOP"),
@@ -263,125 +273,97 @@ describe("import checks", () => {
       return batchId;
     }
 
-    it("proposes a pair shared by two rows of the batch once", () => {
-      const proposals = listRuleProposals(db, proposalBatch());
+    it("writes one rule per label, for the account of the file only", () => {
+      expect(rememberLabels(db, categorizedBatch(), ["Card Shop"])).toBe(1);
 
-      expect(proposals.filter(({ label }) => label === "card shop")).toHaveLength(1);
-    });
-
-    it("does not propose a pair already covered by an applicable rule", () => {
-      createRule(db, { operator: "contains", value: "shop", categoryId: groceries });
-
-      const labels = listRuleProposals(db, proposalBatch()).map(({ label }) => label);
-
-      expect(labels).toEqual(["cinema"]);
-    });
-
-    it("proposes the same label with another category than the existing rule", () => {
-      createRule(db, { operator: "equals", value: "cinema", categoryId: groceries });
-
-      const proposals = listRuleProposals(db, proposalBatch());
-
-      expect(proposals).toContainEqual(
-        expect.objectContaining({ label: "cinema", categoryId: leisure }),
-      );
-    });
-
-    it("names the category of the rule that would hide a proposal", () => {
-      createRule(db, { operator: "equals", value: "cinema", categoryId: groceries });
-
-      const proposals = listRuleProposals(db, proposalBatch());
-
-      expect(proposals.find(({ label }) => label === "cinema")?.shadowingCategoryName).toBe(
-        "Groceries",
-      );
-      expect(
-        proposals.find(({ label }) => label === "card shop")?.shadowingCategoryName,
-      ).toBeNull();
-    });
-
-    it("ignores transfer rows and rows without a category", () => {
-      const labels = listRuleProposals(db, proposalBatch()).map(({ label }) => label);
-
-      expect(labels).not.toContain("moving");
-      expect(labels).not.toContain("unknown");
-    });
-
-    it("names the category of each proposal", () => {
-      const proposals = listRuleProposals(db, proposalBatch());
-
-      expect(proposals.find(({ label }) => label === "cinema")?.categoryName).toBe("Leisure");
-    });
-
-    it("creates no rule when the selection is empty", () => {
-      const batchId = proposalBatch();
-
-      const result = saveRuleProposals(db, batchId, []);
-
-      expect(result.created).toBe(0);
-      expect(listRules(db)).toHaveLength(0);
-    });
-
-    it("creates one equals rule scoped to the account for a selected proposal", () => {
-      const batchId = proposalBatch();
-      const cinema = listRuleProposals(db, batchId).find(({ label }) => label === "cinema");
-      if (cinema === undefined) throw new Error("no proposal for cinema");
-
-      const result = saveRuleProposals(db, batchId, [cinema.key]);
-
-      expect(result.created).toBe(1);
       expect(listRules(db)).toMatchObject([
-        { operator: "equals", value: "cinema", categoryId: leisure, accountId },
+        { operator: "equals", value: "card shop", categoryId: groceries, accountId },
       ]);
     });
 
-    it("creates no rule at all when one of the selected rules cannot be created", () => {
-      const batchId = proposalBatch();
-      const keys = listRuleProposals(db, batchId).map(({ key }) => key);
-      expect(keys).toHaveLength(2);
-      // Fails on the second proposal, after the first rule was inserted.
+    it("writes nothing for a transfer, a row without a category or a label of another file", () => {
+      expect(rememberLabels(db, categorizedBatch(), ["Moving", "Unknown", "Elsewhere"])).toBe(0);
+      expect(listRules(db)).toHaveLength(0);
+    });
+
+    it("gives the rule of an earlier import the new category", () => {
+      const rule = createRule(db, {
+        operator: "equals",
+        value: "cinema",
+        accountId,
+        categoryId: groceries,
+      });
+
+      expect(rememberLabels(db, categorizedBatch(), ["Cinema"])).toBe(1);
+
+      expect(listRules(db)).toEqual([{ ...rule, categoryId: leisure }]);
+    });
+
+    it("leaves a label to the broader rule that already answers it", () => {
+      createRule(db, { operator: "contains", value: "cine", categoryId: groceries });
+
+      expect(rememberLabels(db, categorizedBatch(), ["Cinema"])).toBe(0);
+      expect(listRules(db)).toHaveLength(1);
+    });
+
+    it("writes no rule at all when one of them cannot be written", () => {
+      const batchId = categorizedBatch();
+      // Fails on the second label, after the first rule was inserted.
       db.$client.exec(
         `CREATE TRIGGER fail_cinema_rule BEFORE INSERT ON categorization_rules
          WHEN NEW.value = 'cinema' BEGIN SELECT RAISE(ABORT, 'insert refused'); END`,
       );
 
-      expect(() => saveRuleProposals(db, batchId, keys)).toThrow("insert refused");
-
+      expect(() => rememberLabels(db, batchId, ["Card Shop", "Cinema"])).toThrow("insert refused");
       expect(listRules(db)).toHaveLength(0);
-    });
-
-    it("creates no rule for a selection that is not derived from the batch", () => {
-      const batchId = proposalBatch();
-
-      const result = saveRuleProposals(db, batchId, ["999:not-a-label"]);
-
-      expect(result.created).toBe(0);
-      expect(listRules(db)).toHaveLength(0);
-    });
-
-    it("creates a rule once when the same key is selected twice", () => {
-      const batchId = proposalBatch();
-      const cinema = listRuleProposals(db, batchId).find(({ label }) => label === "cinema");
-      if (cinema === undefined) throw new Error("no proposal for cinema");
-
-      saveRuleProposals(db, batchId, [cinema.key, cinema.key]);
-
-      expect(listRules(db)).toHaveLength(1);
-    });
-
-    it("no longer proposes a pair that has just been saved", () => {
-      const batchId = proposalBatch();
-      const cinema = listRuleProposals(db, batchId).find(({ label }) => label === "cinema");
-      if (cinema === undefined) throw new Error("no proposal for cinema");
-
-      saveRuleProposals(db, batchId, [cinema.key]);
-
-      expect(listRuleProposals(db, batchId).map(({ label }) => label)).not.toContain("cinema");
     });
 
     it("refuses an unknown batch", () => {
-      expect(() => listRuleProposals(db, 999)).toThrow(ImportBatchNotFoundError);
-      expect(() => saveRuleProposals(db, 999, [])).toThrow(ImportBatchNotFoundError);
+      expect(() => rememberLabels(db, 999, [])).toThrow(ImportBatchNotFoundError);
+    });
+  });
+
+  describe("alignOpeningBalance", () => {
+    it("moves the opening balance so that the account ends on the balance of the bank", () => {
+      const batchId = importFile([row("2026-03-10", -1_000, "A"), row("2026-03-31", -500, "B")]);
+
+      const account = alignOpeningBalance(db, batchId, { date: "2026-04-05", amount: 50_000 });
+
+      expect(account).toMatchObject({ openingBalance: 51_500, openingDate: "2026-01-01" });
+      expect(listBalanceAssertions(db, accountId)).toMatchObject([
+        { date: "2026-04-05", amount: 50_000, gap: 0 },
+      ]);
+    });
+
+    it("opens the account on its first movement when the file goes further back", () => {
+      const batchId = importFile([row("2025-06-10", -1_000, "A"), row("2026-03-31", -500, "B")]);
+
+      const account = alignOpeningBalance(db, batchId, { date: "2025-12-31", amount: 0 });
+
+      expect(account).toMatchObject({ openingBalance: 1_000, openingDate: "2025-06-10" });
+    });
+
+    it("follows the bank again when a forgotten statement shifts every checked balance alike", () => {
+      const recent = importFile([row("2026-03-10", -1_000, "A")]);
+      alignOpeningBalance(db, recent, { date: "2026-03-10", amount: 50_000 });
+      const forgotten = importFile([row("2026-01-15", -300, "B"), row("2026-01-20", -200, "C")]);
+
+      // The bank held 51 000 before the movement of March: the forgotten file ends there.
+      const account = alignOpeningBalance(db, forgotten, { date: "2026-01-20", amount: 51_000 });
+
+      expect(account.openingBalance).toBe(51_500);
+      expect(listBalanceAssertions(db, accountId).map(({ gap }) => gap)).toEqual([0, 0]);
+    });
+
+    it("refuses an account whose balance was already checked, and changes nothing", () => {
+      const batchId = importFile([row("2026-03-10", -1_000, "A")]);
+      saveBalanceAssertion(db, { accountId, date: "2026-02-01", amount: OPENING_BALANCE });
+
+      expect(() =>
+        alignOpeningBalance(db, batchId, { date: "2026-03-10", amount: 50_000 }),
+      ).toThrow(OpeningBalanceLockedError);
+      expect(getAccount(db, accountId).openingBalance).toBe(OPENING_BALANCE);
+      expect(listBalanceAssertions(db, accountId)).toHaveLength(1);
     });
   });
 });

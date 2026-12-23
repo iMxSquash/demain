@@ -2,7 +2,7 @@
 
 import { CheckCircle } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 
 import { EntitySelect } from "../entity-select";
 import { TextWithAmounts } from "../../components/amount";
@@ -194,8 +194,6 @@ interface OverflowPromptProps {
   receivingAccountId: number;
   isBusy: boolean;
   onChosen: (accountId: number, target: OverflowTarget) => void;
-  /** The card of the order of the files, beside the demands when the column has the room; null without one. */
-  children: ReactNode;
 }
 
 /**
@@ -209,36 +207,26 @@ export function OverflowPrompt({
   receivingAccountId,
   isBusy,
   onChosen,
-  children,
 }: OverflowPromptProps) {
   const noticeRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
     <>
-      {children === null && demands.length === 0 ? null : (
-        <div className="grid items-start gap-6 *:only:col-span-full max-[761px]:gap-4 @min-[1088px]:grid-cols-2">
-          {children}
-          {demands.length === 0 ? null : (
-            <div className="flex min-w-0 flex-col gap-4">
-              {demands.map((demand) => (
-                <DemandCard
-                  key={demand.accountId}
-                  demand={demand}
-                  accounts={accounts}
-                  receivingAccountId={receivingAccountId}
-                  isBusy={isBusy}
-                  onChosen={(target, chosenNotice) => {
-                    setNotice(chosenNotice);
-                    onChosen(demand.accountId, target);
-                    noticeRef.current?.focus();
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {demands.map((demand) => (
+        <DemandCard
+          key={demand.accountId}
+          demand={demand}
+          accounts={accounts}
+          receivingAccountId={receivingAccountId}
+          isBusy={isBusy}
+          onChosen={(target, chosenNotice) => {
+            setNotice(chosenNotice);
+            onChosen(demand.accountId, target);
+            noticeRef.current?.focus();
+          }}
+        />
+      ))}
       {/* Always in the page: the card that held the focus is gone once its choice is made, so the focus comes here. */}
       <div
         ref={noticeRef}

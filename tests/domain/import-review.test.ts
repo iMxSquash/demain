@@ -7,14 +7,11 @@ import type { RowDetails } from "../../src/domain/import-draft";
 import type { TypeGuess } from "../../src/domain/import-guess";
 import {
   confirmReasons,
-  nextFileToSettle,
-  processingOrder,
   rowConfirmReasons,
   planReview,
   reviewRowProblem,
   splitSegments,
   typeAgainstSignReason,
-  type FilePhase,
   type ReviewedFile,
   type ReviewedRow,
 } from "../../src/domain/import-review";
@@ -194,33 +191,6 @@ describe("splitSegments", () => {
     };
 
     expect(splitSegments(transfer)).toEqual([{ direction: "from", accountId: 2, amount: 5_000 }]);
-  });
-});
-
-describe("nextFileToSettle", () => {
-  const phases = (...list: FilePhase[]) => list;
-
-  it("lets the first file be imported at once", () => {
-    expect(nextFileToSettle(phases("reviewing", "reviewing"), 0)).toBeNull();
-  });
-
-  it("points at the first earlier file that is still to be imported or cancelled", () => {
-    expect(nextFileToSettle(phases("done", "reviewing", "reviewing"), 2)).toBe(1);
-  });
-
-  it("waits for a file that is being imported", () => {
-    expect(nextFileToSettle(phases("importing", "reviewing"), 1)).toBe(0);
-  });
-
-  it.each(["done", "cancelled", "failed"] as const)(
-    "does not wait for a file that is %s",
-    (phase) => {
-      expect(nextFileToSettle(phases(phase, "reviewing"), 1)).toBeNull();
-    },
-  );
-
-  it("does not wait for the files after it", () => {
-    expect(nextFileToSettle(phases("done", "reviewing", "reviewing"), 1)).toBeNull();
   });
 });
 
@@ -665,76 +635,5 @@ describe("planReview shortfalls", () => {
     });
 
     expect(plan([deposit("-30,00")], [a, b])?.shortfalls).toEqual([]);
-  });
-});
-
-describe("processingOrder", () => {
-  const dated = (sourceIndex: number, first: string | null, last: string | null = first) => ({
-    sourceIndex,
-    firstDate: first,
-    lastDate: last,
-  });
-
-  it("is not reordered when the files come in date order", () => {
-    const order = processingOrder([dated(0, "2026-01-01"), dated(1, "2026-02-01")]);
-
-    expect(order).toEqual({ isReordered: false, overlapping: [] });
-  });
-
-  it("is reordered when the order chosen differs from the date order", () => {
-    const order = processingOrder([dated(1, "2026-01-01"), dated(0, "2026-02-01")]);
-
-    expect(order.isReordered).toBe(true);
-  });
-
-  it("is neither reordered nor overlapping for a single file or none", () => {
-    expect(processingOrder([dated(0, "2026-01-01", "2026-01-31")])).toEqual({
-      isReordered: false,
-      overlapping: [],
-    });
-    expect(processingOrder([])).toEqual({ isReordered: false, overlapping: [] });
-  });
-
-  it("flags a file that starts before an earlier file ends", () => {
-    const order = processingOrder([
-      dated(0, "2026-03-02", "2026-03-18"),
-      dated(1, "2026-03-10", "2026-03-28"),
-    ]);
-
-    expect(order.overlapping).toEqual([1]);
-  });
-
-  it("does not flag files that follow each other", () => {
-    const order = processingOrder([
-      dated(0, "2026-03-01", "2026-03-31"),
-      dated(1, "2026-04-01", "2026-04-30"),
-    ]);
-
-    expect(order.overlapping).toEqual([]);
-  });
-
-  it("flags a file that starts the day an earlier file ends", () => {
-    const order = processingOrder([
-      dated(0, "2026-03-01", "2026-03-31"),
-      dated(1, "2026-03-31", "2026-04-30"),
-    ]);
-
-    expect(order.overlapping).toEqual([1]);
-  });
-
-  it("compares with every earlier file, not only the previous one", () => {
-    const order = processingOrder([
-      dated(0, "2026-01-01", "2026-03-31"),
-      dated(1, "2026-01-05", "2026-01-10"),
-      dated(2, "2026-02-01", "2026-02-10"),
-    ]);
-
-    expect(order.overlapping).toEqual([1, 2]);
-  });
-
-  it("ignores a file with no movement", () => {
-    const order = processingOrder([dated(0, "2026-03-01", "2026-03-31"), dated(1, null)]);
-
-    expect(order.overlapping).toEqual([]);
   });
 });

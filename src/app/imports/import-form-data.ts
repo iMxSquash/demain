@@ -88,6 +88,20 @@ export function toImportView(
   };
 }
 
+/**
+ * The account a statement most likely belongs to: that of the last import, else the only account
+ * or the only checking one. Null when it is for the user to say.
+ */
+export function defaultImportAccountId(
+  accounts: readonly ImportAccountOption[],
+  lastImportAccountId: number | undefined,
+): number | null {
+  if (accounts.some(({ id }) => id === lastImportAccountId)) return lastImportAccountId ?? null;
+  const checking = accounts.filter(({ kind }) => kind === "checking");
+  const candidates = checking.length > 0 ? checking : accounts;
+  return candidates.length === 1 ? (candidates[0]?.id ?? null) : null;
+}
+
 export interface StagedRowView extends TypedStagedRow {
   /** The account already holds this movement: it is left out when the file is imported. */
   isDuplicate: boolean;
@@ -163,6 +177,8 @@ export interface CommitStagedState {
   batchId: number | null;
   /** The date the file ends on (its last movement), YYYY-MM-DD; null exactly when `batchId` is. */
   endDate: string | null;
+  /** Movements recorded, without the duplicates. */
+  importedCount: number;
   /** Entries marked as paid that rows of the file replaced: the undo does not bring them back. */
   replacedCount: number;
 }
@@ -179,26 +195,16 @@ export interface UndoImportState {
   message: string;
 }
 
-/** One rule the user may create from a recorded file. */
-export interface RuleProposalView {
-  /** Stable identity of the pair, sent back to select it. */
-  key: string;
-  /** The text the `equals` rule would compare with the label. */
-  label: string;
-  categoryName: string;
-  /** Category of an existing rule that matches the label first and would hide this one; null if none. */
-  shadowingCategoryName: string | null;
-}
-
-export type RuleProposalsState =
-  | { status: "ready"; proposals: RuleProposalView[]; hasCategorizedRow: boolean }
+/** How the account stands beside the balance the bank wrote in the file. */
+export type BankBalanceState =
+  | {
+      status: "match" | "gap";
+      /** Translated. */
+      message: string;
+      /** The gap can be put on the opening balance of the account. */
+      canAlign: boolean;
+    }
   | { status: "error"; message: string };
-
-export interface RuleProposalsSaveState {
-  status: "saved" | "error";
-  /** Translated: how many rules were created, or why none was. */
-  message: string;
-}
 
 export type BatchMatchesState =
   | { status: "ready"; matched: BatchMatchedItem[]; groups: ProposedMatchGroup[] }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { SURFACE_CARD_CLASS } from "./card-class";
 import { INTRO_CLASS } from "./page-header";
@@ -18,6 +18,7 @@ export function PageSection({
   badge,
   control,
   takesFocus = false,
+  headingRef,
   card = false,
   children,
 }: {
@@ -29,6 +30,8 @@ export function PageSection({
   control?: ReactNode;
   /** The heading receives the focus when the control that had it leaves the page. */
   takesFocus?: boolean;
+  /** The same, for a client component that moves the focus itself. */
+  headingRef?: Ref<HTMLHeadingElement>;
   /**
    * The `surface` card of DESIGN.md section 25. A page turns it on when it moves to the inner page
    * template: the others still put their own cards in the section. A `DataTable` inside drops its card.
@@ -36,6 +39,8 @@ export function PageSection({
   card?: boolean;
   children: ReactNode;
 }) {
+  const isFocusable = takesFocus || headingRef !== undefined;
+
   return (
     <section
       aria-labelledby={id}
@@ -47,8 +52,9 @@ export function PageSection({
       >
         <h2
           id={id}
-          tabIndex={takesFocus ? -1 : undefined}
-          className={takesFocus ? "text-title outline-none" : "text-title"}
+          ref={headingRef}
+          tabIndex={isFocusable ? -1 : undefined}
+          className={isFocusable ? "text-title outline-none" : "text-title"}
         >
           {heading}
         </h2>

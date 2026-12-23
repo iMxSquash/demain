@@ -19,6 +19,7 @@ import { ReferenceCurrencyForm } from "../../src/app/currencies/reference-curren
 import { BalanceAssertionForm } from "../../src/app/accounts/[id]/balances/balance-assertion-form";
 import { CategoryForm } from "../../src/app/categories/category-form";
 import ImportsPage from "../../src/app/imports/page";
+import { RecentImports } from "../../src/app/imports/recent-imports";
 import PlannedPage from "../../src/app/planned/page";
 import RulesPage from "../../src/app/rules/page";
 import { RuleForm } from "../../src/app/rules/rule-form";
@@ -78,6 +79,7 @@ const CLIENT = [
   FocusKeeper,
   IconButton,
   RateForm,
+  RecentImports,
   ReferenceCurrencyForm,
   RuleForm,
   Select,

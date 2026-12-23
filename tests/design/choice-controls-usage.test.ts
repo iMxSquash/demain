@@ -23,10 +23,10 @@ describe("the four forms use the shared choice controls", () => {
   });
 
   it.each([
-    "src/app/imports/staged-file-card.tsx",
-    "src/app/imports/staged-file-tools.tsx",
+    "src/app/imports/column-roles.tsx",
+    "src/app/imports/label-choices.tsx",
+    "src/app/imports/review-file.tsx",
     "src/app/imports/staged-row-editor.tsx",
-    "src/app/imports/rule-proposals-panel.tsx",
   ])("%s has no bare checkbox or details", (file) => {
     const source = readFileSync(path.join(process.cwd(), file), "utf8");
 
@@ -39,8 +39,7 @@ describe("warnings use the Notice", () => {
   it.each([
     "src/app/backup/page.tsx",
     "src/app/balances/summary/summary-balances-form.tsx",
-    "src/app/imports/staged-file-card.tsx",
-    "src/app/imports/rule-proposals-panel.tsx",
+    "src/app/imports/review-summary.tsx",
   ])("%s writes its warnings through Notice", (file) => {
     const source = readFileSync(path.join(process.cwd(), file), "utf8");
 
