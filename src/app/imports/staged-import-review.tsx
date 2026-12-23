@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 
+import { FocusKeeper } from "../../components/focus-keeper";
 import { PageSection } from "../../components/page-section";
 import { Select, type SelectHandle } from "../../components/select";
 import { linkReviewAssertions, type AssertionLinkSnapshot } from "../../domain/import-assertions";
@@ -509,34 +510,39 @@ function ReviewBody({
 
       {readable === 0 ? null : (
         <PageSection id={filesHeadingId} heading={t("files", { count: readable })} takesFocus card>
-          <div className="@container -mt-2 -mb-3 flex flex-col divide-y divide-divider">
-            {state.files.map((file, index) =>
-              file.phase === "failed" ? null : (
-                <FileDetails
-                  key={`${batch}-${file.sourceIndex}`}
-                  file={file}
-                  fileIndex={index}
-                  plan={plans[index] ?? emptyFilePlan()}
-                  assertionLinks={assertionLinks[index] ?? null}
-                  accountNames={accountNames}
-                  lookups={lookups}
-                  isBusy={isBusy}
-                  canBeLeftOut={readable > 1}
-                  onChangeColumns={(choices) => restageFile(index, choices)}
-                  onUndone={(message) => {
-                    dispatch({
-                      type: "setPhase",
-                      file: index,
-                      phase: "cancelled",
-                      outcome: { ...NOTHING_RECORDED, message },
-                    });
-                    document.getElementById(filesHeadingId)?.focus();
-                  }}
-                  dispatch={dispatch}
-                />
-              ),
-            )}
-          </div>
+          {/* The undo button leaves with the import it removed. */}
+          <FocusKeeper
+            ids={done.filter(isRecordedFile).map(({ outcome }) => String(outcome.batchId))}
+            headingId={filesHeadingId}
+          >
+            <div className="@container -mt-2 -mb-3 flex flex-col divide-y divide-divider">
+              {state.files.map((file, index) =>
+                file.phase === "failed" ? null : (
+                  <FileDetails
+                    key={`${batch}-${file.sourceIndex}`}
+                    file={file}
+                    fileIndex={index}
+                    plan={plans[index] ?? emptyFilePlan()}
+                    assertionLinks={assertionLinks[index] ?? null}
+                    accountNames={accountNames}
+                    lookups={lookups}
+                    isBusy={isBusy}
+                    canBeLeftOut={readable > 1}
+                    onChangeColumns={(choices) => restageFile(index, choices)}
+                    onUndone={(message) =>
+                      dispatch({
+                        type: "setPhase",
+                        file: index,
+                        phase: "cancelled",
+                        outcome: { ...NOTHING_RECORDED, message },
+                      })
+                    }
+                    dispatch={dispatch}
+                  />
+                ),
+              )}
+            </div>
+          </FocusKeeper>
         </PageSection>
       )}
     </>

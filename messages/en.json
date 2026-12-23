@@ -1604,7 +1604,7 @@
         "gap": "{name}: {amount} of difference between the movements read and the balances of the statement. A movement may have been misread, compare with the file before importing.",
         "note": "Nothing is recorded before this click, and each imported file can be undone.",
         "noteUndecided": "{count, plural, one {# movement has no category: classify it below if you like, or later.} other {# movements have no category: classify them below if you like, or later.}}",
-        "uncovered": "No file covers the time between {after} and {before}. If a statement is missing, you can also import it later."
+        "uncovered": "No file covers the time between {after} and {before}. If a statement is missing, you can import it later."
       },
       "tableCaption": "Movements of {name}",
       "stateDuplicate": "Duplicate",
@@ -1653,7 +1653,7 @@
         "title": "Undo the import of {name}?",
         "message": "Every movement recorded from this file will be removed, the other side of the transfers included, and the file can be imported again. This works only if nothing in it was changed since the import. The rules, the balance checks, the opening balance and the accounts created with it stay.",
         "confirm": "Remove the movements of this file",
-        "done": "Import undone. Movements removed: {count}.",
+        "done": "{count, plural, one {Import undone: # movement removed.} other {Import undone: # movements removed.}}",
         "failed": "Something went wrong, nothing was removed.",
         "replacedNote": "{count, plural, one {This file replaced an entry you recorded by hand. Undoing it does not bring the entry back: its occurrence becomes unsettled again, and you can mark it again.} other {This file replaced # entries you recorded by hand. Undoing it does not bring them back: their occurrences become unsettled again, and you can mark them again.}}",
         "replacedMaybe": "If the file had replaced an entry recorded by hand, it does not come back."

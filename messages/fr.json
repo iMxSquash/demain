@@ -1604,7 +1604,7 @@
         "gap": "{name} : {amount} d'écart entre les opérations lues et les soldes du relevé. Une opération a peut-être été mal lue, comparez avec le fichier avant d'importer.",
         "note": "Rien n'est enregistré avant ce clic, et chaque fichier importé peut être annulé.",
         "noteUndecided": "{count, plural, one {# opération n'a pas de catégorie : classez-la ci-dessous si vous voulez, ou plus tard.} other {# opérations n'ont pas de catégorie : classez-les ci-dessous si vous voulez, ou plus tard.}}",
-        "uncovered": "Aucun fichier ne couvre la période du {after} au {before}. S'il manque un relevé, vous pouvez aussi l'importer plus tard."
+        "uncovered": "Aucun fichier ne couvre la période du {after} au {before}. S'il manque un relevé, vous pourrez l'importer plus tard."
       },
       "tableCaption": "Opérations de {name}",
       "stateDuplicate": "En double",
@@ -1652,8 +1652,8 @@
         "subject": "du fichier {name}",
         "title": "Annuler l'import de {name} ?",
         "message": "Toutes les opérations enregistrées depuis ce fichier seront supprimées, y compris de l'autre côté des virements, et le fichier pourra être importé de nouveau. Cela ne fonctionne que si rien n'a été modifié dedans depuis l'import. Les règles, les contrôles de solde, le solde de départ et les comptes créés avec lui restent.",
-        "confirm": "Supprimer les mouvements de ce fichier",
-        "done": "Import annulé. Mouvements supprimés : {count}.",
+        "confirm": "Supprimer les opérations de ce fichier",
+        "done": "{count, plural, one {Import annulé : # opération supprimée.} other {Import annulé : # opérations supprimées.}}",
         "failed": "Une erreur est survenue, rien n'a été supprimé.",
         "replacedNote": "{count, plural, one {Ce fichier a remplacé une entrée saisie à la main. L'annuler ne fait pas revenir l'entrée : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau.} other {Ce fichier a remplacé # entrées saisies à la main. L'annuler ne les fait pas revenir : leurs occurrences redeviennent non réglées, et vous pourrez les marquer de nouveau.}}",
         "replacedMaybe": "Si le fichier avait remplacé une entrée saisie à la main, elle ne revient pas."
