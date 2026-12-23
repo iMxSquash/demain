@@ -1,5 +1,6 @@
 /**
- * Keeps the classes that the identity removed out of `src/` (DESIGN.md section 16).
+ * Keeps the classes, shadows and gradient that the identity removed out of `src/`
+ * (DESIGN.md sections 16, 22 and 25).
  * Tailwind drops an unknown class without any error, so a class of the old palette
  * would build and leave its element unstyled.
  */
@@ -14,7 +15,6 @@ const FORBIDDEN_CLASSES: readonly RegExp[] = [
   ),
   // The other namespaces that globals.css resets: their named steps no longer compile.
   /^rounded(-[trblse]{1,2})?(-(xs|sm|md|lg|xl|\dxl))?$/,
-  /^shadow(-(2xs|xs|sm|md|lg|xl|2xl|inner))?$/,
   /^font-(thin|extralight|normal|semibold|bold|extrabold|black)$/,
   /^text-(xs|sm|base|lg|xl|\dxl)$/,
   /^leading-(tight|snug|normal|relaxed|loose)$/,
@@ -24,7 +24,16 @@ const FORBIDDEN_CLASSES: readonly RegExp[] = [
   // Tailwind does not read durations from the theme, so `duration-*` still compiles;
   // transitions take the motion tokens through their defaults (DESIGN.md section 6).
   /^duration-/,
+  // The old identity: its holographic utility, its shadows and its tokens
+  /^holo$/,
+  /^((drop|inset)-)?shadow(-(?!none$).+)?$/,
+  /-(surface-sunken|(on-)?accent|(accent|positive|negative|warning)-tint)(\/\d+)?$/,
+  /^rounded(-[trblse]{1,2})?-tile$/,
 ];
+
+// No shadow in Brume: depth comes from the surfaces and the glass (DESIGN.md section 22).
+const SHADOW = /(?:box|drop)-shadow/g;
+const HOLO_GRADIENT = /--gradient-holo/g;
 
 // A colour is a token of tokens.css, never a value written in a component. The
 // lookahead keeps in-page anchors such as `#add-row` out.
@@ -47,8 +56,13 @@ function findForbiddenClasses(source: string): string[] {
   });
 }
 
-/** Every class of `source` that the identity refuses, then every hex colour of a component. */
+/** Every class, colour, shadow or holographic gradient of `source` that the identity refuses. */
 export function findIdentityViolations(source: string, fileName: string): string[] {
-  const hexColours = fileName.endsWith(".tsx") ? (source.match(HEX_COLOUR) ?? []) : [];
-  return [...findForbiddenClasses(source), ...hexColours];
+  const isStylesheet = fileName.endsWith(".css");
+  return [
+    ...(isStylesheet ? [] : findForbiddenClasses(source)),
+    ...(fileName.endsWith(".tsx") ? (source.match(HEX_COLOUR) ?? []) : []),
+    ...(isStylesheet ? (source.match(SHADOW) ?? []) : []),
+    ...(source.match(HOLO_GRADIENT) ?? []),
+  ];
 }
