@@ -21,7 +21,7 @@ async function deleteRate(page: Page, quote: string) {
   await expect(row).toHaveCount(0);
 }
 
-// The exchange rates table is a data table in a card of its own that never stacks.
+// The exchange rates table sits straight in the card of its section and never stacks.
 test("a data table takes the Brume sizes and scrolls inside its card", async ({ page }) => {
   // An ISO code no other spec records, so the row is found by its pair.
   const quote = "NOK";
@@ -32,11 +32,14 @@ test("a data table takes the Brume sizes and scrolls inside its card", async ({ 
     const table = page.getByRole("table").filter({ hasText: quote });
     const region = page.getByRole("region").filter({ has: table }).last();
     const card = page.locator("div:has(> [role=region])").filter({ has: table });
+    const section = page.getByRole("region", { name: "Recorded rates", exact: true });
 
     for (const width of [375, 768, 1024, 1440]) {
       await test.step(`${width}: card, caption, headings, rows and figures`, async () => {
         await page.setViewportSize({ width, height: 900 });
-        await expect(card).toHaveCSS("padding-left", width < 761 ? "20px" : "28px");
+        await expect(section).toHaveCSS("padding-left", width < 761 ? "20px" : "28px");
+        await expect(card).toHaveCSS("padding-left", "0px");
+        await expect(card).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         const heading = table.getByRole("columnheader").first();
         expect(await stylesOf(heading, ["font-size", "font-weight", "text-transform"])).toEqual([
           "13px",
