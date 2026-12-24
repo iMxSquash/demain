@@ -9,6 +9,8 @@ import { z } from "zod";
 import * as schema from "./schema.ts";
 
 export const DATABASE_FILE_NAME = "demain.db";
+/** Mode of the plain copies of the data. */
+export const OWNER_ONLY = 0o600;
 
 // Resolved from the working directory: the app is always started from the
 // project root (or the image workdir), where drizzle-kit writes its output.
@@ -43,4 +45,19 @@ export function latestKnownMigrationTime(): number {
     JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")),
   );
   return Math.max(...journal.entries.map((entry) => entry.when));
+}
+
+/**
+ * Creation time of the newest migration applied to a database, null when there
+ * is none. Throws a SqliteError without the table drizzle keeps them in: only a
+ * database made by Demain has it.
+ */
+export function latestAppliedMigrationTime(sqlite: Database.Database): number | null {
+  return (
+    sqlite
+      .prepare<[], { latest: number | null }>(
+        "select max(created_at) as latest from __drizzle_migrations",
+      )
+      .get()?.latest ?? null
+  );
 }

@@ -6,7 +6,13 @@ import Database from "better-sqlite3";
 import { revokeAllSessions } from "../auth/sessions";
 import { AccountValidationError } from "../domain/account";
 import { assertOverflowTargetAllowed, type OverflowLink } from "../domain/overflow";
-import { type AppDatabase, latestKnownMigrationTime, migrateDatabase } from "../storage/database";
+import {
+  type AppDatabase,
+  latestAppliedMigrationTime,
+  latestKnownMigrationTime,
+  migrateDatabase,
+  OWNER_ONLY,
+} from "../storage/database";
 import { BackupError } from "./backup-error";
 import { decryptPayload, encryptPayload } from "./envelope";
 
@@ -14,7 +20,6 @@ import { decryptPayload, encryptPayload } from "./envelope";
 export const BEFORE_RESTORE_FILE_NAME = "before-restore.db";
 const SCRATCH_DIR_PREFIX = ".snapshot-";
 const SCRATCH_FILE_NAME = "database.db";
-const OWNER_ONLY = 0o600;
 
 /**
  * A consistent copy of the database taken with SQLite's online backup, so the
@@ -71,12 +76,7 @@ function assertRestorable(file: string): void {
     const isIntact =
       candidate.pragma("integrity_check", { simple: true }) === "ok" &&
       (candidate.pragma("foreign_key_check") as unknown[]).length === 0;
-    // Only a database made by Demain has the table drizzle keeps its migrations in.
-    const latest = candidate
-      .prepare<[], { latest: number | null }>(
-        "select max(created_at) as latest from __drizzle_migrations",
-      )
-      .get()?.latest;
+    const latest = latestAppliedMigrationTime(candidate);
     if (!isIntact) {
       throw new BackupError("invalidDatabase");
     }
