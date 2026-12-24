@@ -508,11 +508,12 @@ Docker volume (SQLite file)
 
 - **Configuration:** environment variables only, listed with placeholder values in `.env.example`. The app validates them at startup and refuses to start if a required one is missing or invalid.
 - **Compose:** one service, one named volume, attached to the external network of the reverse proxy (`compose.yaml` at the root of the repository, explained in the [README](../README.md#installation)). The proxy is not in this file.
+- **Health:** `GET /health` answers 200 when the migrated database can be read and 503 when it cannot, with a status and nothing else (the reason is in the logs). It is public, because Docker has no session, and opens the database read-only. The `HEALTHCHECK` of the image calls it.
 - **Host firewall:** only ports 22 (SSH), 80 and 443 are open.
 - **Upgrades:** pulling a new image applies pending database migrations at startup, after an unencrypted copy of the database in the data directory (the last three are kept). If the copy fails, or if the database comes from a newer version, the app stops without changing anything (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)). Migrations are versioned and never edited once released. Taking a backup before upgrading is documented as the standard procedure.
 - **First run:** the setup page that creates the single user account is protected by a one-time setup token provided through the environment, and is disabled as soon as an account exists. Anyone reaching a fresh instance before the owner cannot take it over without that token.
 - **Lost password:** there is no e-mail reset (no third party). A documented command run inside the container resets the password, access to the host being the proof of ownership. The image therefore ships `scripts/`, `src/` and `drizzle/` and runs on a Node.js that executes TypeScript natively (24 or later), so that `node scripts/reset-password.ts` works inside the container. TOTP enrollment generates backup codes.
-- **Repository:** public, with the full `.github/` structure from its initialization. The image is published on GitHub Container Registry for each version tag.
+- **Repository:** public, with the full `.github/` structure from its initialization. The image is published on GitHub Container Registry for each version tag. The same workflow refuses a tag that differs from the version of `package.json`, signs a build attestation and creates the GitHub release (steps in [CONTRIBUTING.md](../CONTRIBUTING.md#releasing-a-version)).
 
 ### Backups
 

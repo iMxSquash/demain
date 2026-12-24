@@ -171,6 +171,18 @@ No code change is needed: the language shows up in the selector and in the langu
 
 Rules for developers: no user-facing string in the code, read it with `useTranslations` (client) or `getTranslations` (server). The domain stays free of any language: it raises a `MessageRef` (a key of the `feedback` namespace plus values) that the application translates. Calendar dates and months go through `src/i18n/dates.ts`, amounts through `formatAmount` with the locale of the request.
 
+## Releasing a version
+
+1. Pick the number `<x.y.z>` with [Semantic Versioning](https://semver.org/). While the major is 0, a new minor may break things and a patch only fixes.
+2. On a branch, run `npm version <x.y.z> --no-git-tag-version`, which writes `package.json` and `package-lock.json`.
+3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<x.y.z>] - <date>` and add an empty `## [Unreleased]` above it. Open the section with a short summary, before its first `###`: it becomes the notes of the GitHub release.
+4. For a new minor, update the supported versions in [SECURITY.md](SECURITY.md).
+5. Open the pull request, wait for a green CI and merge it.
+6. The owner tags the merge commit on `main` and pushes the tag: `git tag v<x.y.z> && git push origin v<x.y.z>`. The Docker workflow stops if the tag and `package.json` disagree. Otherwise it publishes the image for both architectures, signs its build attestation and creates the release. If a job fails, re-run only the failed jobs: running all of them again replaces a published image.
+7. After the first release only, the owner sets the visibility of the `demain` package to public in its settings on GitHub, so that the image can be pulled without signing in.
+
+To check where an image comes from: `gh attestation verify oci://ghcr.io/imxsquash/demain:<x.y.z> --repo iMxSquash/demain`.
+
 ## Reporting bugs and proposing features
 
 Use the issue forms: bug report or feature request. Security vulnerabilities must **not** be reported in a public issue: see [SECURITY.md](SECURITY.md).

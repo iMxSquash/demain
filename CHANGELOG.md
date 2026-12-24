@@ -6,16 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+First published version of Demain, a personal budget app that you host yourself, in one Docker container for `linux/amd64` and `linux/arm64`.
+
+- **Accounts and transactions**: deposit ceilings, overflow accounts, transfers, categories and rules, balance checks, monthly synthesis, several currencies.
+- **Statement import**: PDF, Excel `.xls`, CSV and OFX, with a review before anything is recorded.
+- **Planning**: recurring and dated items, calendar, month-end trajectory.
+- **Simulations**: what-if scenarios, compared side by side, apart from your real data.
+- **Your data**: encrypted backup and restore, JSON export, deletion of everything from Settings, no outbound call unless you turn one on.
+
+This is a `0.x` version: anything may still change between minor versions. Back up before each upgrade.
+
 ### Added
 
 - The Backup page shows the copy made before the last restore (`before-restore.db`, unencrypted) with its date, and a button to delete it after a confirmation (#397).
 - The JSON export has the original label of imported transactions, in the new field `importContentKey` (null for the others). `schemaVersion` is now 6 (#397).
 - At startup, Demain deletes the expired sessions and the `.snapshot-*` folders left by an interrupted snapshot (#397).
 - The telemetry of Next.js is off in `npm run dev`, `npm run build` and `npm run start` too, not only in the Docker image (#397).
+- `GET /health` answers without a session whether the database can be read (200 or 503) and shows nothing else. The Docker image uses it as its health check, so `docker ps` shows whether the app is healthy (#399).
+- Pushing a version tag creates the GitHub release with its notes and signs a build attestation for the image, and fails when the tag and `package.json` disagree (#399).
 - The Docker image contains `LICENSE` and `THIRD_PARTY_NOTICES`, with the licence of every production npm package, of the Outfit font and of the Phosphor icons. `npm run notices` writes the file, and the CI fails when it is stale or when a package has no known licence (#396).
 - A Danger zone at the bottom of Settings erases all data after asking for your password: accounts, transactions, plans, simulations, categories, rules, rates, settings and the copies of the database kept on the server. The sign-in is kept and the other devices are signed out (#400).
 - An "About and privacy" page on `/about`, the last row of the More list of Settings: version, licence and source links, what is stored and where, the cookies and how long each lasts, the outbound calls with their current state, and the way to export or back up the data (#395).
-- The README has a section "Hosting Demain for someone else": what the GDPR expects from whoever hosts an instance for other people, with the official sources. It also says how to build the image until the first version is published (#398).
+- The README has a section "Hosting Demain for someone else": what the GDPR expects from whoever hosts an instance for other people, with the official sources. It also says how to build the image from a clone of the repository (#398).
 - Before applying database migrations, Demain copies the database into the data directory (`before-migration-<timestamp>.db`, unencrypted, the last three are kept) and stops if the copy fails. It also refuses to start on a database migrated by a newer version, and the log says which copy to restore or which version to run (#394).
 - PDF statements and Excel 97-2003 workbooks (`.xls`) can be imported, beside CSV and OFX. A scanned PDF, a PDF without a table of movements and an `.xlsx` file are refused with a message. Several files can be dropped on the file field.
 - The review checks each statement against its opening and closing balances, warns when no file covers a period of more than 45 days, and counts a movement found in two files once.

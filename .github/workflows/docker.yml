@@ -1,6 +1,7 @@
 # Builds the image on every change that can affect it, and publishes it to the
-# GitHub Container Registry for each version tag (ADR-004). Third-party actions are
-# pinned by full commit SHA, with the release in a comment.
+# GitHub Container Registry for each version tag (ADR-004), with a build attestation
+# and a GitHub release. Third-party actions are pinned by full commit SHA, with the
+# release in a comment.
 name: Docker
 
 on:
@@ -31,8 +32,20 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # The two below sign and store the build attestation.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check that the tag matches package.json
+        if: github.event_name == 'push'
+        run: |
+          version="$(jq -r .version package.json)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version of package.json"
+            exit 1
+          fi
 
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
@@ -55,11 +68,12 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
 
       # A pull request only checks that the image builds, on one architecture to
       # keep it fast. A tag builds both and pushes them.
       - name: Build and publish
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -69,3 +83,42 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Attest the build
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          # Storage records only exist for repositories of an organization.
+          create-storage-record: false
+
+  release:
+    name: Create the GitHub release
+    if: github.event_name == 'push'
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The notes are the summary that opens the section of the version, before its
+      # first "###": the whole section can exceed the size GitHub accepts.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v heading="## [${GITHUB_REF_NAME#v}]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^###? / { exit }
+            found
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no summary for $GITHUB_REF_NAME"
+            exit 1
+          fi
+          printf '\nFull list of changes: [CHANGELOG.md](%s/%s/blob/%s/CHANGELOG.md).\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
