@@ -139,6 +139,19 @@ describe("third-party notices", () => {
     expect(notices).toContain("GNU GENERAL PUBLIC LICENSE");
   });
 
+  it("adds to the text of the parent the licences that only the binary has", () => {
+    add(
+      "lib",
+      { license: "Apache-2.0", optionalDependencies: { "lib-linux": "1.0.0" } },
+      { LICENSE: "Copyright of lib" },
+    );
+    add("lib-linux", { license: "Apache-2.0 AND MIT", optional: true, os: ["linux"] });
+
+    expect(buildNotices(root)).toMatch(
+      /lib-linux 1\.0\.0\n.+\n=+\n\nCopyright of lib\n\n.+\n\nPermission is hereby granted/,
+    );
+  });
+
   it("skips an optional package that is not installed and fails on a required one", () => {
     add("extra", { license: "MIT", optional: true });
     expect(titles(buildNotices(root))).toEqual(["Outfit (font)"]);
