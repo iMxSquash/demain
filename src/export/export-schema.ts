@@ -97,7 +97,7 @@ const transaction = z.strictObject({
     .string()
     .nullable()
     .describe(
-      "The date, amount and label of the movement as imported, the label in lower case. Null: no imported movement, such as a transaction entered by hand or the other leg of a transfer.",
+      "The date, amount and label of the movement as imported, the label in lower case with single spaces. Null: no imported movement, such as a transaction entered by hand or the other leg of a transfer.",
     ),
 });
 

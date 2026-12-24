@@ -1,4 +1,4 @@
-import { existsSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, test } from "@playwright/test";
@@ -18,6 +18,9 @@ test("the copy made before the last restore is shown and deleted from the backup
   const dialog = page.getByRole("dialog", {
     name: "Delete the copy made before the last restore?",
   });
+
+  // A retry finds the directory as the failed run left it.
+  rmSync(file, { force: true });
 
   await test.step("nothing is shown without a copy", async () => {
     await openSettled(page, "/backup");

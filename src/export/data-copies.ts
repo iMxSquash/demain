@@ -1,4 +1,4 @@
-import { type Dirent, readdirSync, rmSync, statSync } from "node:fs";
+import { type Dirent, lstatSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { isMigrationCopy } from "../storage/upgrade";
@@ -50,8 +50,8 @@ export function deleteLeftoverScratchDirectories(dataDir: string): unknown[] {
 
 /** When the last restore put aside what it replaced. Null: there is no such copy. */
 export function beforeRestoreCopyDate(dataDir: string): Date | null {
-  const file = path.join(dataDir, BEFORE_RESTORE_FILE_NAME);
-  return statSync(file, { throwIfNoEntry: false })?.mtime ?? null;
+  const entry = lstatSync(path.join(dataDir, BEFORE_RESTORE_FILE_NAME), { throwIfNoEntry: false });
+  return entry?.isFile() ? entry.mtime : null;
 }
 
 export function deleteBeforeRestoreCopy(dataDir: string): void {

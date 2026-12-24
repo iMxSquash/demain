@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -44,6 +52,13 @@ describe("the copy made before the last restore", () => {
     deleteBeforeRestoreCopy(dataDir);
 
     expect(readdirSync(dataDir).sort()).toEqual([...kept, ".snapshot-running"].sort());
+  });
+
+  it("is only ever a real file: a link of that name is not shown as a copy", () => {
+    write("elsewhere.db");
+    symlinkSync(path.join(dataDir, "elsewhere.db"), path.join(dataDir, "before-restore.db"));
+
+    expect(beforeRestoreCopyDate(dataDir)).toBeNull();
   });
 
   it("cannot be deleted twice: the second time is a refusal the user can read", () => {
