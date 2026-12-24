@@ -106,7 +106,7 @@ Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VP
 
 The compose file declares one service and one named volume (`demain-data`, mounted on `/data`, which holds the SQLite database), attached to the network of your reverse proxy. The port is never published on the host and the proxy is not part of this file, so several applications can share one host. The container runs as an unprivileged user, makes no outbound network call by default, and stops at startup, with a message in `docker compose logs demain`, when the environment is invalid.
 
-To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup. Back up first, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](docs/BACKUPS.md)). A forgotten password is reset with `docker compose exec demain node scripts/reset-password.ts`.
+To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup, after a copy of the database is written in the data volume (unencrypted, the last three are kept). Back up first all the same, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](docs/BACKUPS.md)). An older version refuses to start on a database migrated by a newer one: see [Going back to the previous version](docs/BACKUPS.md#going-back-to-the-previous-version). A forgotten password is reset with `docker compose exec demain node scripts/reset-password.ts`.
 
 ### Reverse proxy
 

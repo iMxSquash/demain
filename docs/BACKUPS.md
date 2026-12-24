@@ -112,8 +112,44 @@ docker compose up -d
 
 The archive keeps the owner of the files (the unprivileged user of the image), which is why the restore runs as root in a throwaway container. The archive is **not encrypted** and holds the database as is: store it on an encrypted disk, or encrypt it yourself.
 
-Before an upgrade, take either an encrypted snapshot or this volume backup.
+Before an upgrade, take either an encrypted snapshot or this volume backup. The copy described below is made on its own, but it stays in the same volume: it does not replace a backup.
+
+## Copies made before an upgrade
+
+When a new version has database migrations to apply, Demain first copies the database into the data folder, as `before-migration-<timestamp>.db` (the time is in UTC, for example `before-migration-2026-12-24T09-30-00-000Z.db`). The copy is taken with SQLite's online backup.
+
+- The three newest copies are kept, the older ones are deleted once the migrations are applied.
+- A new database, or a start with no migration to apply, makes no copy.
+- If the copy fails (disk full, for example), no migration is applied and Demain stops with a message in the log.
+- If a migration fails, it is rolled back and the copy, identical to the database, is removed. The previous version still starts on this database.
+
+These copies are **not encrypted**, like `before-restore.db`. Only the user the app runs as can read them. Delete them once you are sure of the upgrade.
+
+### Going back to the previous version
+
+An older version cannot read a database migrated by a newer one. It refuses to start, changes nothing, and its log names the copy to restore. **What was entered since that copy is lost**: to keep it, run the newer version again.
+
+1. Stop the app and archive the volume, which keeps the current database (`VOLUME_NAME` is found as in [Volume backup](#volume-backup)). The app must stay stopped until step 4.
+
+   ```sh
+   docker compose stop demain
+   docker run --rm -v VOLUME_NAME:/data:ro -v "$PWD":/backup alpine:3 \
+     tar czf /backup/demain-volume-$(date +%F).tgz -C /data .
+   ```
+
+2. In `compose.yaml`, replace the tag of the image with the version you want to go back to.
+3. Put the copy in place of the database, with the name given by the log of the older version (`docker compose logs demain`) or, if you have not started it, the newest name in the list of the first command:
+
+   ```sh
+   docker compose run --rm --no-deps demain ls /data
+   docker compose run --rm --no-deps demain sh -c \
+     'cd /data && rm -f demain.db-wal demain.db-shm && cp COPY_NAME demain.db'
+   ```
+
+4. Start the app: `docker compose up -d`.
+
+Without Docker, stop the app, run the command between the quotes in the folder set by `DEMAIN_DATA_DIR`, and start the older version.
 
 ### What was tested
 
-The snapshot (creation, restore in the same instance and in a new one, every refusal listed above) and the JSON export (validity against the schema, planned items, scenarios and simulation settings, absence of credentials, encryption) are covered by automated tests in `tests/export/`. The volume procedure was run by hand with Docker: a volume holding a migrated database was archived, deleted, restored into a new volume with the commands above, and the database read back with its integrity check and its data intact.
+The snapshot (creation, restore in the same instance and in a new one, every refusal listed above) and the JSON export (validity against the schema, planned items, scenarios and simulation settings, absence of credentials, encryption) are covered by automated tests in `tests/export/`. The copies made before an upgrade and the refusal of a newer database are covered by `tests/instrumentation-node.test.ts`. The volume procedure was run by hand with Docker: a volume holding a migrated database was archived, deleted, restored into a new volume with the commands above, and the database read back with its integrity check and its data intact.
