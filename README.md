@@ -93,7 +93,7 @@ Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VP
 
 - Docker with the Compose plugin.
 - A reverse proxy that terminates HTTPS on a dedicated subdomain (for example `demain.example.com`), attached to a Docker network. A Caddy setup is given below.
-- The image is published on the GitHub Container Registry for each version tag. No version has been published yet: until the first one, build the image from a clone of the repository with `docker build -t ghcr.io/imxsquash/demain:latest .`, the name `compose.yaml` expects, and build it again to upgrade instead of pulling.
+- The image is published on the GitHub Container Registry for each version tag. To run code that is not released yet, build the image from a clone of the repository with `docker build -t ghcr.io/imxsquash/demain:latest .`, the name `compose.yaml` expects, and build it again to upgrade instead of pulling.
 
 ### Steps
 
@@ -104,7 +104,7 @@ Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VP
 5. Point your reverse proxy at `demain:3000` (see below).
 6. Open the app in a browser, create the single user account with the setup token, then remove the token from `.env`. Import your first bank statements (PDF, Excel `.xls`, CSV or OFX, 20 MB at most per file, several files at once if you like) from the Import screen.
 
-The compose file declares one service and one named volume (`demain-data`, mounted on `/data`, which holds the SQLite database), attached to the network of your reverse proxy. The port is never published on the host and the proxy is not part of this file, so several applications can share one host. The container runs as an unprivileged user, makes no outbound network call by default, and stops at startup, with a message in `docker compose logs demain`, when the environment is invalid.
+The compose file declares one service and one named volume (`demain-data`, mounted on `/data`, which holds the SQLite database), attached to the network of your reverse proxy. The port is never published on the host and the proxy is not part of this file, so several applications can share one host. The container runs as an unprivileged user, makes no outbound network call by default, and stops at startup, with a message in `docker compose logs demain`, when the environment is invalid. `docker compose ps` shows `healthy` once the app answers and can read its database.
 
 To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup, after a copy of the database is written in the data volume (unencrypted, the last three are kept). Back up first all the same, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](docs/BACKUPS.md)). An older version refuses to start on a database migrated by a newer one: see [Going back to the previous version](docs/BACKUPS.md#going-back-to-the-previous-version). A forgotten password is reset with `docker compose exec demain node scripts/reset-password.ts`.
 
