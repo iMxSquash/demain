@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- An "About and privacy" page on `/about`, the last row of the More list of Settings: version, licence and source links, what is stored and where, the cookies and how long each lasts, the outbound calls with their current state, and the way to export or back up the data (#395).
 - The README has a section "Hosting Demain for someone else": what the GDPR expects from whoever hosts an instance for other people, with the official sources. It also says how to build the image until the first version is published (#398).
 - Before applying database migrations, Demain copies the database into the data directory (`before-migration-<timestamp>.db`, unencrypted, the last three are kept) and stops if the copy fails. It also refuses to start on a database migrated by a newer version, and the log says which copy to restore or which version to run (#394).
 - PDF statements and Excel 97-2003 workbooks (`.xls`) can be imported, beside CSV and OFX. A scanned PDF, a PDF without a table of movements and an `.xlsx` file are refused with a message. Several files can be dropped on the file field.
