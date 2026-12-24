@@ -54,6 +54,8 @@ When the gate fails, it prints the last 40 lines of each output of the failed ch
 
 Run `npm run format` before you push: it formats the code with Prettier, and the CI fails when `npm run format:check` finds a file that is not formatted. Markdown files are not formatted.
 
+After a change to a production dependency, Dependabot pull requests included, run `npm ci`, then `npm run notices`, and commit `THIRD_PARTY_NOTICES`: the CI fails when the file is stale. The command stops on a package without a known licence and names it.
+
 Tests live in `tests/` and match `*.test.ts`. The testing approach is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#testing-strategy).
 
 Every bug fix comes with a regression test that fails before the fix.

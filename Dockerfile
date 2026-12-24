@@ -26,6 +26,8 @@ WORKDIR /app
 # `drizzle/` must ship so that `node scripts/reset-password.ts` works inside the
 # container (Node 24 and later run TypeScript natively). `messages/` is read at runtime and `public/` holds the app icons.
 COPY --from=build --chown=node:node /app/package.json ./
+# The licences ask for their notices to travel with every copy.
+COPY --from=build --chown=node:node /app/LICENSE /app/THIRD_PARTY_NOTICES ./
 COPY --from=build --chown=node:node /app/next.config.ts ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next

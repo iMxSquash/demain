@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The Docker image contains `LICENSE` and `THIRD_PARTY_NOTICES`, with the licence of every production npm package, of the Outfit font and of the Phosphor icons. `npm run notices` writes the file, and the CI fails when it is stale or when a package has no known licence (#396).
 - A Danger zone at the bottom of Settings erases all data after asking for your password: accounts, transactions, plans, simulations, categories, rules, rates, settings and the copies of the database kept on the server. The sign-in is kept and the other devices are signed out (#400).
 - An "About and privacy" page on `/about`, the last row of the More list of Settings: version, licence and source links, what is stored and where, the cookies and how long each lasts, the outbound calls with their current state, and the way to export or back up the data (#395).
 - The README has a section "Hosting Demain for someone else": what the GDPR expects from whoever hosts an instance for other people, with the official sources. It also says how to build the image until the first version is published (#398).
