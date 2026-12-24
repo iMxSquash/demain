@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import {
@@ -9,6 +8,7 @@ import {
   ArrowsDownUp,
   CurrencyEur,
   Funnel,
+  Info,
   Receipt,
   Scales,
   ShieldCheck,
@@ -18,7 +18,7 @@ import {
 
 import { Button } from "../../components/button";
 import { CountBadge } from "../../components/data-display";
-import { Icon } from "../../components/icon";
+import { LinkRow } from "../../components/link-row";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
@@ -47,6 +47,7 @@ const MORE_LINKS = [
   { href: "/currencies", key: "currencies", icon: CurrencyEur },
   { href: "/backup", key: "backup", icon: Archive },
   { href: "/security", key: "security", icon: ShieldCheck },
+  { href: "/about", key: "about", icon: Info },
 ] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -138,18 +139,14 @@ export default async function SettingsPage() {
           <ul className="divide-y divide-divider">
             {MORE_LINKS.map(({ href, key, icon }) => (
               <li key={href}>
-                <Link
-                  href={href}
-                  className="-mx-3 flex min-h-16 items-center gap-3 rounded-option px-3 hover-fine:bg-control-hover"
-                >
-                  <Icon icon={icon} />
+                <LinkRow href={href} icon={icon}>
                   {t(`links.${key}`)}
                   {key === "toPay" ? (
                     <Suspense fallback={null}>
                       <ToPayCount />
                     </Suspense>
                   ) : null}
-                </Link>
+                </LinkRow>
               </li>
             ))}
           </ul>

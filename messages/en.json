@@ -84,7 +84,8 @@
       "backup": "Backup",
       "security": "Security",
       "transactions": "Transactions",
-      "toPay": "To pay"
+      "toPay": "To pay",
+      "about": "About and privacy"
     }
   },
   "navigation": {
@@ -2228,6 +2229,82 @@
       "disableIntro": "Enter your password to turn two-factor authentication off.",
       "password": "Password",
       "disable": "Turn off"
+    }
+  },
+  "about": {
+    "metaTitle": "About and privacy | Demain",
+    "title": "About and privacy",
+    "back": "Back to settings",
+    "heading": "About",
+    "version": "Version",
+    "licence": "Licence",
+    "warranty": "Demain is free software. It comes without any warranty, to the extent permitted by law. You may share and modify it under the terms of its licence.",
+    "links": {
+      "source": "Source code",
+      "licenceText": "Licence text",
+      "thirdParty": "Third-party licences"
+    },
+    "data": {
+      "heading": "Your data",
+      "where": "Everything is in the data directory of this server, in an SQLite database that Demain does not encrypt:",
+      "items": {
+        "accounts": "Accounts, transactions, balances, categories and rules",
+        "plans": "Plans and simulations",
+        "imports": "The name, format and date of each imported file, and the column settings of a CSV file, but not the file itself",
+        "settings": "Settings and exchange rates",
+        "password": "Password and backup codes, as hashes only",
+        "twoFactor": "The two-factor key, not hashed, if you turned two-factor authentication on",
+        "sessions": "Sessions: a hash of the sign-in token and its dates"
+      },
+      "copies": "The same directory can also hold unencrypted copies of the database, made before an update or a restore.",
+      "author": "The author of Demain receives nothing."
+    },
+    "cookies": {
+      "heading": "Cookies",
+      "intro": "Demain only sets the cookies it needs to sign you in, remember your display choices and show a message. That is why there is no consent banner.",
+      "sessionDuration": "{active}, or {idle} without use. {pending} while the second factor is awaited.",
+      "items": {
+        "session": {
+          "label": "Session",
+          "purpose": "Keeps you signed in."
+        },
+        "locale": {
+          "label": "Language",
+          "purpose": "Remembers the language you chose."
+        },
+        "theme": {
+          "label": "Theme",
+          "purpose": "Remembers the light or dark theme you chose."
+        },
+        "amounts": {
+          "label": "Hidden amounts",
+          "purpose": "Remembers that amounts are hidden."
+        },
+        "flash": {
+          "label": "Message",
+          "purpose": "Carries the result of an action to the next page. Removed once shown."
+        }
+      }
+    },
+    "outbound": {
+      "heading": "Outbound calls",
+      "intro": "What this server can ask of other machines. Everything is off by default.",
+      "calls": {
+        "ecbRates": {
+          "label": "European Central Bank rates",
+          "description": "When on, one request to ecb.europa.eu each time you ask for the rates. Nothing about you or your accounts is sent."
+        }
+      },
+      "on": "On",
+      "off": "Off",
+      "currencies": "Change it in Currencies"
+    },
+    "controls": {
+      "heading": "Your controls",
+      "intro": "Take your data with you, or keep a copy that you can restore.",
+      "navLabel": "Your data actions",
+      "export": "Export as JSON",
+      "backup": "Back up and restore"
     }
   }
 }

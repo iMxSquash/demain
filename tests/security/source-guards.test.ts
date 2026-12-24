@@ -11,8 +11,22 @@ const OUTBOUND_ALLOWED = new Set([
   // The ECB feed: refused unless the owner enabled it, then called on their click.
   "src/ledger/exchange-rates.ts",
   "src/app/currencies/actions.ts",
+  // The default link to the source code: shown on the About page, never called.
+  "src/storage/source-url.ts",
   // Posts the backup form to the app's own download routes.
   "src/app/backup/download-form.tsx",
+]);
+
+const COOKIE_WRITE = /cookie.*\.set\(|document\.cookie\s*=/i;
+
+/** The only places that set a cookie. A new cookie also goes in `src/app/about/cookies.ts`. */
+const COOKIE_ALLOWED = new Set([
+  "src/app/auth/session.ts",
+  "src/app/locale/actions.ts",
+  "src/app/theme/actions.ts",
+  "src/app/amounts/actions.ts",
+  "src/app/feedback/flash.ts",
+  "src/app/feedback/toast-provider.tsx",
 ]);
 
 /** Startup failure of a missing variable: it prints the names of the variables, never data. */
@@ -53,6 +67,12 @@ describe("source guards", () => {
 
   it("makes no outbound call outside the documented opt-in features", () => {
     expect(offenders(OUTBOUND_ALLOWED, (text) => OUTBOUND_CALL.test(text))).toEqual([]);
+  });
+
+  it("sets no cookie that the About and privacy page could miss", () => {
+    expect(offenders(COOKIE_ALLOWED, (text) => COOKIE_WRITE.test(text))).toEqual([]);
+    // The pattern still sees the writes it guards.
+    expect(offenders(new Set(), (text) => COOKIE_WRITE.test(text))).toHaveLength(6);
   });
 
   it("accepts a constant error message, on one line or split over two", () => {

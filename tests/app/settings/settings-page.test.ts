@@ -152,7 +152,7 @@ describe("settings page", () => {
     ]);
   });
 
-  it("the More list starts with Imports, then links to the eight other pages, each with a name and an icon", async () => {
+  it("the More list starts with Imports, then links to the nine other pages, each with a name and an icon", async () => {
     openSession(false);
 
     const html = await renderSettings();
@@ -178,6 +178,7 @@ describe("settings page", () => {
       { href: "/currencies", text: "Currencies", hasIcon: true },
       { href: "/backup", text: "Backup", hasIcon: true },
       { href: "/security", text: "Security", hasIcon: true },
+      { href: "/about", text: "About and privacy", hasIcon: true },
     ]);
   });
 

@@ -84,7 +84,8 @@
       "backup": "Sauvegarde",
       "security": "Sécurité",
       "transactions": "Transactions",
-      "toPay": "À régler"
+      "toPay": "À régler",
+      "about": "À propos et confidentialité"
     }
   },
   "navigation": {
@@ -2228,6 +2229,82 @@
       "disableIntro": "Saisissez votre mot de passe pour désactiver l'authentification à deux facteurs.",
       "password": "Mot de passe",
       "disable": "Désactiver"
+    }
+  },
+  "about": {
+    "metaTitle": "À propos et confidentialité | Demain",
+    "title": "À propos et confidentialité",
+    "back": "Retour aux réglages",
+    "heading": "À propos",
+    "version": "Version",
+    "licence": "Licence",
+    "warranty": "Demain est un logiciel libre. Il est fourni sans aucune garantie, dans les limites permises par la loi. Vous pouvez le partager et le modifier selon les termes de sa licence.",
+    "links": {
+      "source": "Code source",
+      "licenceText": "Texte de la licence",
+      "thirdParty": "Licences des composants tiers"
+    },
+    "data": {
+      "heading": "Vos données",
+      "where": "Tout se trouve dans le dossier de données de ce serveur, dans une base SQLite que Demain ne chiffre pas :",
+      "items": {
+        "accounts": "Comptes, transactions, soldes, catégories et règles",
+        "plans": "Éléments prévus et simulations",
+        "imports": "Le nom, le format et la date de chaque fichier importé, et les réglages de colonnes d'un fichier CSV, mais pas le fichier lui-même",
+        "settings": "Réglages et taux de change",
+        "password": "Mot de passe et codes de secours, uniquement sous forme de hash",
+        "twoFactor": "La clé de double authentification, non hachée, si vous l'avez activée",
+        "sessions": "Sessions : un hash du jeton de connexion et ses dates"
+      },
+      "copies": "Le même dossier peut aussi contenir des copies non chiffrées de la base, faites avant une mise à jour ou une restauration.",
+      "author": "L'auteur de Demain ne reçoit rien."
+    },
+    "cookies": {
+      "heading": "Cookies",
+      "intro": "Demain ne pose que les cookies nécessaires pour vous connecter, retenir vos choix d'affichage et afficher un message. C'est pourquoi il n'y a pas de bannière de consentement.",
+      "sessionDuration": "{active}, ou {idle} sans utilisation. {pending} dans l'attente du second facteur.",
+      "items": {
+        "session": {
+          "label": "Session",
+          "purpose": "Vous garde connecté."
+        },
+        "locale": {
+          "label": "Langue",
+          "purpose": "Retient la langue choisie."
+        },
+        "theme": {
+          "label": "Thème",
+          "purpose": "Retient le thème clair ou sombre choisi."
+        },
+        "amounts": {
+          "label": "Montants masqués",
+          "purpose": "Retient que les montants sont masqués."
+        },
+        "flash": {
+          "label": "Message",
+          "purpose": "Transmet le résultat d'une action à la page suivante. Supprimé une fois affiché."
+        }
+      }
+    },
+    "outbound": {
+      "heading": "Appels sortants",
+      "intro": "Ce que ce serveur peut demander à d'autres machines. Tout est désactivé par défaut.",
+      "calls": {
+        "ecbRates": {
+          "label": "Taux de la Banque centrale européenne",
+          "description": "Une fois activé, une requête à ecb.europa.eu chaque fois que vous demandez les taux. Rien sur vous ni sur vos comptes n'est envoyé."
+        }
+      },
+      "on": "Activé",
+      "off": "Désactivé",
+      "currencies": "Modifier dans Devises"
+    },
+    "controls": {
+      "heading": "Vos contrôles",
+      "intro": "Emportez vos données, ou gardez une copie que vous pourrez restaurer.",
+      "navLabel": "Actions sur vos données",
+      "export": "Exporter en JSON",
+      "backup": "Sauvegarder et restaurer"
     }
   }
 }

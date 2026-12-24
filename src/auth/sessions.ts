@@ -10,7 +10,7 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const PENDING_LIFETIME_MS = 5 * MINUTE_MS;
 const ABSOLUTE_LIFETIME_MS = 30 * DAY_MS;
-const IDLE_LIFETIME_MS = 7 * DAY_MS;
+export const IDLE_LIFETIME_MS = 7 * DAY_MS;
 // A page view reads the session several times (proxy, layout, page, action).
 // Recording each of them would be as many SQLite writes for no gain: the idle
 // limit is a matter of days, a minute of imprecision is invisible.

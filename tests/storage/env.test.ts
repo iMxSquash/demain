@@ -24,7 +24,45 @@ describe("parseEnv", () => {
   it("ignores variables it does not know", () => {
     const env = parseEnv({ DEMAIN_DATA_DIR: "/data", PATH: "/usr/bin" });
 
-    expect(env).toEqual({ DEMAIN_DATA_DIR: "/data" });
+    expect(env).not.toHaveProperty("PATH");
+  });
+
+  describe("source URL", () => {
+    const sourceUrl = (value?: string) =>
+      parseEnv({ DEMAIN_DATA_DIR: "/data", DEMAIN_SOURCE_URL: value }).DEMAIN_SOURCE_URL;
+
+    it.each([undefined, "", "  "])("is the official repository when it is %j", (value) => {
+      expect(sourceUrl(value)).toBe("https://github.com/iMxSquash/demain");
+    });
+
+    it.each([
+      ["https://git.example.org/me/demain", "https://git.example.org/me/demain"],
+      ["http://localhost:3001/demain/", "http://localhost:3001/demain"],
+    ])("accepts %s, without its final slash", (value, expected) => {
+      expect(sourceUrl(value)).toBe(expected);
+    });
+
+    it.each(["javascript:alert(1)", "ftp://example.org/demain", "github.com/me/demain", "demain"])(
+      "rejects %s, naming the variable",
+      (value) => {
+        expect(() => sourceUrl(value)).toThrow(EnvError);
+        expect(() => sourceUrl(value)).toThrow(/DEMAIN_SOURCE_URL: must be an http\(s\) URL/);
+      },
+    );
+  });
+
+  describe("source URL parts", () => {
+    it.each([
+      "https://example.org/demain?tab=1",
+      "https://example.org/demain#readme",
+      "https://user@example.org/demain",
+      "https://user:secret@example.org/demain",
+    ])("rejects %s without printing it", (value) => {
+      const parse = () => parseEnv({ DEMAIN_DATA_DIR: "/data", DEMAIN_SOURCE_URL: value });
+
+      expect(parse).toThrow(/DEMAIN_SOURCE_URL: must have no query, fragment or credentials/);
+      expect(parse).not.toThrow(value);
+    });
   });
 
   describe("setup token", () => {

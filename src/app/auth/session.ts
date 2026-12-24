@@ -16,8 +16,8 @@ const LOGIN_PATH = "/login";
 const SECONDS_PER_DAY = 24 * 60 * 60;
 // Mirrors the lifetimes enforced by the server in auth/sessions.ts: the cookie
 // only avoids sending a token that is certainly dead.
-const ACTIVE_COOKIE_MAX_AGE = 30 * SECONDS_PER_DAY;
-const PENDING_COOKIE_MAX_AGE = 5 * 60;
+export const ACTIVE_COOKIE_MAX_AGE = 30 * SECONDS_PER_DAY;
+export const PENDING_COOKIE_MAX_AGE = 5 * 60;
 
 export async function setSessionCookie(token: string, mfaPending: boolean): Promise<void> {
   (await cookies()).set(SESSION_COOKIE, token, {
