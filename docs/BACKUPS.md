@@ -129,11 +129,19 @@ These copies are **not encrypted**, like `before-restore.db`. Only the user the 
 
 An older version cannot read a database migrated by a newer one. It refuses to start, changes nothing, and its log names the copy to restore. **What was entered since that copy is lost**: to keep it, run the newer version again.
 
-1. Stop the app and take a [volume backup](#volume-backup), which keeps the current database: `docker compose stop demain`.
-2. In `compose.yaml`, replace the tag of the image with the version you want to go back to.
-3. Put the copy in place of the database, with the name given by the log (`docker compose logs demain`):
+1. Stop the app and archive the volume, which keeps the current database (`VOLUME_NAME` is found as in [Volume backup](#volume-backup)). The app must stay stopped until step 4.
 
    ```sh
+   docker compose stop demain
+   docker run --rm -v VOLUME_NAME:/data:ro -v "$PWD":/backup alpine:3 \
+     tar czf /backup/demain-volume-$(date +%F).tgz -C /data .
+   ```
+
+2. In `compose.yaml`, replace the tag of the image with the version you want to go back to.
+3. Put the copy in place of the database, with the name given by the log of the older version (`docker compose logs demain`) or, if you have not started it, the newest name in the list of the first command:
+
+   ```sh
+   docker compose run --rm --no-deps demain ls /data
    docker compose run --rm --no-deps demain sh -c \
      'cd /data && rm -f demain.db-wal demain.db-shm && cp COPY_NAME demain.db'
    ```

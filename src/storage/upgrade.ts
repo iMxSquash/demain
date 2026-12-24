@@ -50,7 +50,7 @@ export async function upgradeDatabase(db: AppDatabase): Promise<void> {
     throw error;
   }
   if (copy !== null) {
-    deleteOldCopies(dataDir);
+    deleteOldCopies(dataDir, path.basename(copy));
   }
 }
 
@@ -65,7 +65,7 @@ function hasMigrations(sqlite: Database.Database): boolean {
 
 async function copyDatabase(db: AppDatabase, dataDir: string): Promise<string> {
   const partial = path.join(dataDir, PARTIAL_COPY_FILE_NAME);
-  // Sorts by time as text, and has no colon, which some file systems refuse.
+  // No colon: some file systems refuse it.
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const copy = path.join(dataDir, `before-migration-${timestamp}.db`);
   try {
@@ -84,7 +84,7 @@ async function copyDatabase(db: AppDatabase, dataDir: string): Promise<string> {
   }
 }
 
-/** Newest first. */
+/** Newest first: the timestamp of the names sorts by time as text. */
 function listCopies(dataDir: string): string[] {
   return readdirSync(dataDir)
     .filter((name) => COPY_NAME.test(name))
@@ -92,8 +92,10 @@ function listCopies(dataDir: string): string[] {
     .reverse();
 }
 
-function deleteOldCopies(dataDir: string): void {
-  for (const name of listCopies(dataDir).slice(COPIES_KEPT)) {
+/** The copy just made always stays: a clock set back would date it before the others. */
+function deleteOldCopies(dataDir: string, latest: string): void {
+  const others = listCopies(dataDir).filter((name) => name !== latest);
+  for (const name of others.slice(COPIES_KEPT - 1)) {
     rmSync(path.join(dataDir, name), { force: true });
   }
 }

@@ -115,6 +115,21 @@ describe("startup", () => {
 
     expect(copies()).toHaveLength(3);
     expect(copies().slice(0, 2)).toEqual(OLD_COPIES.slice(1));
+    expect(read(copies()[2] ?? "", locale)).toBe("fr");
+  });
+
+  it("keeps the copy just made when the others are dated later", async () => {
+    createOlderDatabase();
+    const later = OLD_COPIES.map((name) => name.replace("2026", "2999"));
+    for (const name of later) {
+      writeFileSync(path.join(dataDir, name), "");
+    }
+
+    await initializeStorage();
+
+    expect(copies()).toHaveLength(3);
+    expect(copies().slice(1)).toEqual(later.slice(1));
+    expect(read(copies()[0] ?? "", locale)).toBe("fr");
   });
 
   it("stops before migrating when the copy fails", async () => {
