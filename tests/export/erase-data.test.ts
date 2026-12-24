@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -149,6 +150,25 @@ describe("erasing all data", () => {
 
     const left = readdirSync(dataDir).filter((name) => !name.startsWith(DATABASE_FILE_NAME));
     expect(left.sort()).toEqual(foreign.sort());
+  });
+
+  it("removes the other copies when one of them cannot be, and reports it", () => {
+    const locked = path.join(dataDir, ".snapshot-locked");
+    mkdirSync(locked);
+    writeFileSync(path.join(locked, "database.db"), "content");
+    // A folder listed before the other copies, whose content cannot be deleted.
+    chmodSync(locked, 0o500);
+    writeFileSync(path.join(dataDir, BEFORE_RESTORE_FILE_NAME), LABEL);
+
+    try {
+      expect(eraseAllData(db, token)).toHaveLength(1);
+    } finally {
+      chmodSync(locked, 0o700);
+    }
+
+    expect(filesHolding(LABEL)).toEqual([]);
+    expect(eraseAllData(db, token)).toEqual([]);
+    expect(existsSync(locked)).toBe(false);
   });
 
   it("leaves a known label in no file of the data directory", async () => {

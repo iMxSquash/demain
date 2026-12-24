@@ -38,7 +38,8 @@
     },
     "close": "Close",
     "dropFiles": "or drop them here",
-    "chooseFiles": "Choose files"
+    "chooseFiles": "Choose files",
+    "accountPassword": "Your current Demain password"
   },
   "loading": {
     "table": "Loading the table",
@@ -104,7 +105,6 @@
       "outside": "Demain cannot erase backups and exports downloaded or made elsewhere, nor the physical traces an SSD may keep.",
       "exportFirst": "To keep a copy, download a snapshot or an export first.",
       "exportLink": "Open Backup and export",
-      "password": "Your current Demain password",
       "confirm": "Delete everything"
     }
   },
@@ -1901,7 +1901,6 @@
     "snapshotFile": "Snapshot file",
     "snapshotFileHint": "20 MB at most.",
     "snapshotPassword": "Password of the snapshot",
-    "accountPassword": "Your current Demain password",
     "restoreSubmit": "Restore",
     "restoreSubject": "the snapshot",
     "restoreConfirmTitle": "Replace everything with this snapshot?",

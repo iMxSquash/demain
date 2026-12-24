@@ -6,7 +6,7 @@ import { useActionState, useCallback, useId, useLayoutEffect, useState } from "r
 
 import { Button } from "../../components/button";
 import { WRAPPING_LINK_CLASS } from "../../components/button-class";
-import { FormField } from "../form-field";
+import { FieldError, FormField } from "../form-field";
 import { Modal } from "../modal";
 import { PasswordInput } from "../password-input";
 import { useFocusFirstError } from "../use-focus-first-error";
@@ -20,12 +20,14 @@ function DeleteAllDataForm({ onClose }: { onClose: () => void }) {
   const passwordId = useId();
   const [state, formAction, isPending] = useActionState(deleteAllDataAction, null);
   const formRef = useFocusFirstError(state);
+  const passwordError = state?.field === "password" ? state.message : undefined;
 
   return (
     <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-6">
-      <FormField id={passwordId} label={t("password")} error={state?.message}>
+      <FormField id={passwordId} label={common("accountPassword")} error={passwordError}>
         <PasswordInput id={passwordId} name="password" required autoComplete="current-password" />
       </FormField>
+      {state !== null && state.field === undefined ? <FieldError message={state.message} /> : null}
       <div className="flex flex-wrap justify-end gap-3">
         <Button type="button" variant="secondary" onClick={onClose}>
           {common("cancel")}

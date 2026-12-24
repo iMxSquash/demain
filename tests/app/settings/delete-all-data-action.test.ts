@@ -100,12 +100,18 @@ describe("deleting all data from the settings", () => {
 
   it("a wrong password erases nothing and uses up the attempts of the sign-in", async () => {
     for (let attempt = 0; attempt < MAX_FAILURES; attempt++) {
-      await expect(submit("not the password")).resolves.toEqual({ message: "authPasswordWrong" });
+      await expect(submit("not the password")).resolves.toEqual({
+        field: "password",
+        message: "authPasswordWrong",
+      });
     }
 
     expect(loginLimiter.check(CLIENT, Date.now()).allowed).toBe(false);
     // Locked out, the right password is refused too.
-    await expect(submit(PASSWORD)).resolves.toEqual({ message: "authTooManyAttempts" });
+    await expect(submit(PASSWORD)).resolves.toEqual({
+      field: "password",
+      message: "authTooManyAttempts",
+    });
     expect(accountCount()).toBe(1);
     expect(mocks.updateTag).not.toHaveBeenCalled();
   });

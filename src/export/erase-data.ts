@@ -65,23 +65,22 @@ export function eraseAllData(db: AppDatabase, currentToken: string): unknown[] {
   );
 
   const failures: unknown[] = [];
-  for (const removeTraces of [removeCopies, rewriteDatabaseFile]) {
+  // Each step on its own: a copy that cannot be removed must not save the others.
+  const attempt = (step: () => void) => {
     try {
-      removeTraces(db);
+      step();
     } catch (error) {
       failures.push(error);
     }
-  }
-  return failures;
-}
-
-function removeCopies(db: AppDatabase): void {
-  const dataDir = path.dirname(db.$client.name);
-  for (const entry of readdirSync(dataDir, { withFileTypes: true })) {
-    if (isCopy(entry)) {
-      rmSync(path.join(dataDir, entry.name), { recursive: true, force: true });
+  };
+  attempt(() => {
+    const dataDir = path.dirname(db.$client.name);
+    for (const { name } of readdirSync(dataDir, { withFileTypes: true }).filter(isCopy)) {
+      attempt(() => rmSync(path.join(dataDir, name), { recursive: true, force: true }));
     }
-  }
+  });
+  attempt(() => rewriteDatabaseFile(db));
+  return failures;
 }
 
 function isCopy(entry: Dirent): boolean {

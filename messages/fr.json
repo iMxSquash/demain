@@ -38,7 +38,8 @@
     },
     "close": "Fermer",
     "dropFiles": "ou glissez-les ici",
-    "chooseFiles": "Choisir des fichiers"
+    "chooseFiles": "Choisir des fichiers",
+    "accountPassword": "Votre mot de passe Demain actuel"
   },
   "loading": {
     "table": "Chargement du tableau",
@@ -104,7 +105,6 @@
       "outside": "Demain ne peut pas effacer les sauvegardes et exports téléchargés ou faits ailleurs, ni les traces physiques qu'un SSD peut garder.",
       "exportFirst": "Pour garder une copie, téléchargez d'abord un snapshot ou un export.",
       "exportLink": "Ouvrir Sauvegarde et export",
-      "password": "Votre mot de passe Demain actuel",
       "confirm": "Tout supprimer"
     }
   },
@@ -1901,7 +1901,6 @@
     "snapshotFile": "Fichier snapshot",
     "snapshotFileHint": "20 Mo au plus.",
     "snapshotPassword": "Mot de passe du snapshot",
-    "accountPassword": "Votre mot de passe Demain actuel",
     "restoreSubmit": "Restaurer",
     "restoreSubject": "le snapshot",
     "restoreConfirmTitle": "Tout remplacer par ce snapshot ?",

@@ -35,6 +35,8 @@ export async function saveDefaultPaymentModeAction(
 
 /** Why nothing was erased. A new object each time, so the same refusal twice moves the focus twice. */
 export interface EraseDataState {
+  /** Absent when the password is not what went wrong. */
+  field?: "password";
   message: string;
 }
 
@@ -50,10 +52,10 @@ export async function deleteAllDataAction(
   const translate = await getTranslator();
   const refusal = await confirmPassword(formData);
   if (refusal) {
-    return { message: translate(refusal) };
+    return { field: "password", message: translate(refusal) };
   }
 
-  // `requireSession` has just read this token. Without one, every session would be revoked.
+  // `requireSession` has just read this token.
   const token = (await readSessionToken()) ?? "";
   let failures: unknown[];
   try {
