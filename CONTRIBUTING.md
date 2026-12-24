@@ -89,7 +89,7 @@ The seed writes through the ledger only, dated from today: 4 open accounts and 1
 Then:
 
 1. `npm run build`.
-2. `DEMAIN_DATA_DIR=<the same directory> npx next start --port 3100`. Keep any `next dev` on port 3000 running; if 3100 is taken, use the next free port.
+2. `DEMAIN_DATA_DIR=<the same directory> npm run start -- --port 3100`. Keep any `next dev` on port 3000 running; if 3100 is taken, use the next free port.
 3. Open `http://localhost:3100/login` in a private window (cookies on localhost are shared across ports) and sign in with the demo password. `/`, `/accounts`, `/transactions`, `/categories`, `/calendar`, `/planned/due`, `/planned` and `/simulations` all show data.
 4. Stop the server and delete the directory afterwards.
 

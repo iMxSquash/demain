@@ -79,7 +79,7 @@ test("seeds the demo data dir", async () => {
           ? "Today is the last day of the month: the coming occurrences fall next month."
           : "The coming occurrences fall between tomorrow and the end of the month.",
         "Run `npm run build` once, then start the server:",
-        `DEMAIN_DATA_DIR=${dataDir} npx next start --port 3100`,
+        `DEMAIN_DATA_DIR=${dataDir} npm run start -- --port 3100`,
         "Open http://localhost:3100/login and sign in with DEMAIN_DEMO_PASSWORD.",
       ].join("\n"),
     );

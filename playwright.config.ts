@@ -47,7 +47,6 @@ export default defineConfig({
     timeout: 300_000,
     env: {
       DEMAIN_DATA_DIR: dataDir,
-      NEXT_TELEMETRY_DISABLED: "1",
       DEMAIN_SETUP_TOKEN: "e2e-setup-token-not-a-secret-0123456789",
     },
   },

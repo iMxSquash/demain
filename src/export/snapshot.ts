@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import Database from "better-sqlite3";
@@ -20,6 +20,7 @@ import { decryptPayload, encryptPayload } from "./envelope";
 export const BEFORE_RESTORE_FILE_NAME = "before-restore.db";
 export const SCRATCH_DIR_PREFIX = ".snapshot-";
 const SCRATCH_FILE_NAME = "database.db";
+const SCRATCH_REPLACED_FILE_NAME = "replaced.db";
 
 /**
  * A consistent copy of the database taken with SQLite's online backup, so the
@@ -52,7 +53,10 @@ export async function restoreSnapshot(
     await writeFile(incoming, payload, { mode: OWNER_ONLY });
     assertRestorable(incoming);
 
-    await db.$client.backup(path.join(path.dirname(db.$client.name), BEFORE_RESTORE_FILE_NAME));
+    // Moved into place once complete: deleting the previous copy meanwhile must not lose this one.
+    const replaced = path.join(directory, SCRATCH_REPLACED_FILE_NAME);
+    await db.$client.backup(replaced);
+    await rename(replaced, path.join(path.dirname(db.$client.name), BEFORE_RESTORE_FILE_NAME));
     const source = new Database(incoming);
     try {
       // The backup writes through a second connection: other connections to the

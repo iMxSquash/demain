@@ -8,7 +8,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 5
+      "const": 6
     },
     "exportedAt": {
       "type": "string",
@@ -961,6 +961,13 @@
           "categoryFromPlannedItem": {
             "type": "boolean",
             "description": "True when the category was taken from the planned item rather than chosen."
+          },
+          "importContentKey": {
+            "description": "The date, amount and label of the movement as imported, the label in lower case with single spaces. Null: no imported movement, such as a transaction entered by hand or the other leg of a transfer.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -977,7 +984,8 @@
           "importBatchId",
           "plannedItemId",
           "occurrenceDate",
-          "categoryFromPlannedItem"
+          "categoryFromPlannedItem",
+          "importContentKey"
         ],
         "additionalProperties": false
       }

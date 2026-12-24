@@ -3,14 +3,16 @@
 import { redirect } from "next/navigation";
 
 import { messageRef } from "../../domain/message";
+import { deleteBeforeRestoreCopy } from "../../export/data-copies";
 import { restoreSnapshot } from "../../export/snapshot";
+import { parseEnv } from "../../storage/env";
 import { withDatabaseAsync } from "../../storage/with-database";
 import { readText } from "../auth/auth-form-data";
 import { confirmPassword } from "../auth/confirm-password";
 import { refuse } from "../auth/refuse";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
-import { flashSuccess } from "../feedback/flash";
+import { flashSuccess, runWithNotice } from "../feedback/flash";
 import {
   backupFailureRef,
   MAX_SNAPSHOT_FILE_BYTES,
@@ -52,4 +54,13 @@ export async function restoreSnapshotAction(_previous: null, formData: FormData)
   refreshData();
   await flashSuccess("backupRestored");
   redirect(LOGIN_PATH);
+}
+
+/** Removes the copy the last restore made. Nothing in the database changes. */
+export async function deleteBeforeRestoreCopyAction(): Promise<void> {
+  await requireSession();
+  await runWithNotice(() => deleteBeforeRestoreCopy(parseEnv(process.env).DEMAIN_DATA_DIR), {
+    success: "backupCopyDeleted",
+    describeFailure: backupFailureRef,
+  });
 }

@@ -6,7 +6,8 @@ export type BackupErrorCode =
   | "wrongPasswordOrCorrupt"
   | "invalidDatabase"
   | "newerSchema"
-  | "invalidOverflowChain";
+  | "invalidOverflowChain"
+  | "copyMissing";
 
 /** A refusal the user can act on, as opposed to a bug worth a stack trace. */
 export class BackupError extends Error {

@@ -157,8 +157,8 @@ function exportImportBatches(db: AppDatabase): DemainExport["importBatches"] {
     }));
 }
 
-// The import fingerprints are internal keys for spotting a movement imported
-// twice: they say nothing about the data and are left out.
+// The import fingerprint is an internal key for spotting a movement imported
+// twice and is left out. The content key holds the label the bank gave.
 function exportTransactions(db: AppDatabase, moneyOf: MoneyOf): DemainExport["transactions"] {
   return db
     .select()
@@ -180,6 +180,7 @@ function exportTransactions(db: AppDatabase, moneyOf: MoneyOf): DemainExport["tr
       plannedItemId: row.plannedItemId,
       occurrenceDate: row.occurrenceDate,
       categoryFromPlannedItem: row.categoryFromPlannedItem,
+      importContentKey: row.importContentKey,
     }));
 }
 
