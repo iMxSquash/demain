@@ -4,11 +4,11 @@ Demain stores personal financial data, so security reports are taken seriously.
 
 ## Supported versions
 
-No version has been released yet. Once releases exist, only the latest minor version receives security fixes.
+Only the latest minor version receives security fixes. Upgrade to it to get them.
 
 | Version | Supported |
 | --- | --- |
-| Unreleased (planning) | Not applicable |
+| 0.1.x | Yes |
 
 ## Reporting a vulnerability
 
