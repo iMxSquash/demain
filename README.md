@@ -65,7 +65,7 @@ The app is then served on http://localhost:3000. Every environment variable is l
 
 On a fresh instance every page redirects to `/setup`, which creates the single account. It asks for the value of `DEMAIN_SETUP_TOKEN` and a password of at least 12 characters, and it is closed as soon as the account exists. Two-factor authentication (TOTP, with backup codes) is turned on from the Security page; the key is typed or opened as an `otpauth://` link in the authenticator app, there is no QR code.
 
-A forgotten password is reset on the host, there is no e-mail reset: run `npm run auth:reset-password` (inside the container, `docker compose exec demain node scripts/reset-password.ts`) with `DEMAIN_DATA_DIR` set. The command asks for the new password without echoing it, replaces it and signs out every open session. It needs a Node.js that runs TypeScript natively (24 or later, the image has 26).
+A forgotten password is reset on the host, there is no e-mail reset: run `npm run auth:reset-password` (inside the container, `docker compose exec demain node scripts/reset-password.ts`) with `DEMAIN_DATA_DIR` set. The command asks for the new password without echoing it, replaces it and signs out every open session. It needs a Node.js that runs TypeScript natively (24 or later, as in the image).
 
 The interface is available in French and English. The language is the one chosen on the Settings page, in the navigation capsule, or behind the gear button of the top bar under 961 px wide (kept in a cookie), otherwise the first supported language of the browser, otherwise English. Calendar dates and "today" (also in the date picker) follow the time zone of the server: set `TZ` (for example `Europe/Paris`) when it differs from the one you live in.
 
@@ -91,7 +91,7 @@ Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VP
 
 - Docker with the Compose plugin.
 - A reverse proxy that terminates HTTPS on a dedicated subdomain (for example `demain.example.com`), attached to a Docker network. A Caddy setup is given below.
-- The image is published on the GitHub Container Registry for each version tag. No version has been published yet: until the first one, build the image from a clone of the repository with `docker build -t ghcr.io/imxsquash/demain:latest .`, the name `compose.yaml` expects.
+- The image is published on the GitHub Container Registry for each version tag. No version has been published yet: until the first one, build the image from a clone of the repository with `docker build -t ghcr.io/imxsquash/demain:latest .`, the name `compose.yaml` expects, and build it again to upgrade instead of pulling.
 
 ### Steps
 
@@ -154,8 +154,8 @@ This section is general information about the GDPR, not legal advice.
 
 - **For yourself:** the GDPR does not apply to a purely personal or household activity (article 2(2)(c)), such as keeping your own budget.
 - **For other people:** if you host an instance for someone else, you are responsible for the data it holds. Tell them what is stored, where, for how long and who can access it. An instance has a single account, so give each person their own.
-- **When they ask for their data or its deletion:** the JSON export gives a readable copy ([what it contains](docs/BACKUPS.md#json-export)). Entries can be deleted in the app. To delete everything, remove the instance with its volume (`docker compose down --volumes`, which cannot be undone), then the backups and exports you kept elsewhere.
-- **The author of Demain receives no data** from the instances: the app makes no outbound network call by default.
+- **When they ask for their data or its deletion:** the JSON export gives a readable copy ([what it contains](docs/BACKUPS.md#json-export)). Transactions and planned items can be deleted in the app, but the [copies in the data volume](docs/BACKUPS.md#copies-made-before-an-upgrade) keep them until you delete those files. To delete everything, remove the instance with its volume (`docker compose down --volumes`, which cannot be undone), then the backups and exports you kept elsewhere.
+- **The author of Demain receives no data** from the instances: the container makes no outbound network call by default.
 
 Official sources: the [text of the GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj) on EUR-Lex and, in French, the CNIL pages on [its scope and definitions](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre1), [the data controller](https://www.cnil.fr/fr/definition/responsable-de-traitement) and [the rights of individuals](https://www.cnil.fr/fr/respecter-les-droits-des-personnes).
 
