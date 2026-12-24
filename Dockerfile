@@ -24,7 +24,7 @@ WORKDIR /app
 
 # The full source tree is not needed to serve the app, but `scripts/`, `src/` and
 # `drizzle/` must ship so that `node scripts/reset-password.ts` works inside the
-# container (Node 24 runs TypeScript natively). `messages/` is read at runtime and `public/` holds the app icons.
+# container (Node 24 and later run TypeScript natively). `messages/` is read at runtime and `public/` holds the app icons.
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/next.config.ts ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
