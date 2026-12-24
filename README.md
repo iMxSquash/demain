@@ -9,8 +9,6 @@ Demain is a free, open source, self-hosted personal budget web app that shows wh
 
 **Early development.** The repository contains the founding documentation, the application scaffold (Next.js, strict TypeScript, Tailwind CSS, ESLint, Vitest), authentication (password, optional TOTP), accounts with deposit ceilings and overflow chains, transactions and transfers entered by hand, flat categories with a to-categorize queue and categorization rules, balance checks (typed by hand, or taken from the Summary tab of the sheet on `/balances/summary`), the monthly synthesis and the real chart of the month-end checking and savings totals (continued with dated planned items, dashed, over a 3, 6 or 12 month horizon), multi-currency totals with dated exchange rates, the import of bank statements (PDF, Excel `.xls`, CSV and OFX), which also reads the sheet history file by file, the calendar month grid on `/calendar` and the monthly line view of a month on `/calendar/lines` (real transactions and dated planned items with the end-of-day balance, where a single planned occurrence can be moved, changed, skipped or restored, marked as paid, received or transferred, or linked to a transaction), the "To pay" page on `/planned/due` (the due occurrences, then those of the next 7 days, each marked as paid with its date and amount checked first, and counted on the calendar header link and in the More list of `/settings`), and planned items (a recurring or one-off expense, income, interest or transfer, created, listed and edited on `/planned`, with provisions settled by several transactions and a label filter; their versions from a date, end date and cancellation are edited on the same page), and the list of simulation scenarios on `/simulations` (created, renamed, duplicated and deleted). A Docker image and a `compose.yaml` are provided (see [Installation](#installation)); everything else described below is a target tracked in the [roadmap](docs/ROADMAP.md).
 
-The repository carries its full `.github/` structure from its initialization, and it stays private until the end of the first milestone.
-
 ## Why Demain exists
 
 Demain replaces a personal Google Sheet used to track a budget month by month. The sheet had one tab per month, a template that went stale as subscriptions were added or changed price, dates edited by hand, and simulations done by hand. The full problem statement is in [PRODUCT.md](docs/PRODUCT.md).
@@ -67,7 +65,7 @@ The app is then served on http://localhost:3000. Every environment variable is l
 
 On a fresh instance every page redirects to `/setup`, which creates the single account. It asks for the value of `DEMAIN_SETUP_TOKEN` and a password of at least 12 characters, and it is closed as soon as the account exists. Two-factor authentication (TOTP, with backup codes) is turned on from the Security page; the key is typed or opened as an `otpauth://` link in the authenticator app, there is no QR code.
 
-A forgotten password is reset on the host, there is no e-mail reset: run `npm run auth:reset-password` (inside the container, `docker compose exec demain node scripts/reset-password.ts`) with `DEMAIN_DATA_DIR` set. The command asks for the new password without echoing it, replaces it and signs out every open session. It needs a Node.js that runs TypeScript natively (24, as in the image).
+A forgotten password is reset on the host, there is no e-mail reset: run `npm run auth:reset-password` (inside the container, `docker compose exec demain node scripts/reset-password.ts`) with `DEMAIN_DATA_DIR` set. The command asks for the new password without echoing it, replaces it and signs out every open session. It needs a Node.js that runs TypeScript natively (24 or later, as in the image).
 
 The interface is available in French and English. The language is the one chosen on the Settings page, in the navigation capsule, or behind the gear button of the top bar under 961 px wide (kept in a cookie), otherwise the first supported language of the browser, otherwise English. Calendar dates and "today" (also in the date picker) follow the time zone of the server: set `TZ` (for example `Europe/Paris`) when it differs from the one you live in.
 
@@ -93,7 +91,7 @@ Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VP
 
 - Docker with the Compose plugin.
 - A reverse proxy that terminates HTTPS on a dedicated subdomain (for example `demain.example.com`), attached to a Docker network. A Caddy setup is given below.
-- The image is published on the GitHub Container Registry for each version tag. While the repository is private, log in first with `docker login ghcr.io` (a personal access token with the `read:packages` scope).
+- The image is published on the GitHub Container Registry for each version tag. No version has been published yet: until the first one, build the image from a clone of the repository with `docker build -t ghcr.io/imxsquash/demain:latest .`, the name `compose.yaml` expects, and build it again to upgrade instead of pulling.
 
 ### Steps
 
@@ -149,6 +147,17 @@ networks:
 ```
 
 Traefik and nginx users follow the list above.
+
+## Hosting Demain for someone else
+
+This section is general information about the GDPR, not legal advice.
+
+- **For yourself:** the GDPR does not apply to a purely personal or household activity (article 2(2)(c)), such as keeping your own budget.
+- **For other people:** if you host an instance for someone else, you are responsible for the data it holds. Tell them what is stored, where, for how long and who can access it. An instance has a single account, so give each person their own.
+- **When they ask for their data or its deletion:** the JSON export gives a readable copy ([what it contains](docs/BACKUPS.md#json-export)). Transactions and planned items can be deleted in the app, but the [copies in the data volume](docs/BACKUPS.md#copies-made-before-an-upgrade) keep them until you delete those files. To delete everything, remove the instance with its volume (`docker compose down --volumes`, which cannot be undone), then the backups and exports you kept elsewhere.
+- **The author of Demain receives no data** from the instances: the container makes no outbound network call by default.
+
+Official sources: the [text of the GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj) on EUR-Lex and, in French, the CNIL pages on [its scope and definitions](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre1), [the data controller](https://www.cnil.fr/fr/definition/responsable-de-traitement) and [the rights of individuals](https://www.cnil.fr/fr/respecter-les-droits-des-personnes).
 
 ## Project structure
 

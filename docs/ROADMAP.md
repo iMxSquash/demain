@@ -18,7 +18,7 @@ Demain is built in milestones. Each one delivers something usable and ends with 
 
 **Scope.**
 
-- Repository initialization, first: the full `.github/` structure from the start (issue forms, pull request template, `CODEOWNERS`, `dependabot.yml`, CI workflow, release notes config), `LICENSE` (AGPL-3.0), `CHANGELOG.md`, `.env.example`. The repository stays private until the end of M1.
+- Repository initialization, first: the full `.github/` structure from the start (issue forms, pull request template, `CODEOWNERS`, `dependabot.yml`, CI workflow, release notes config), `LICENSE` (AGPL-3.0), `CHANGELOG.md`, `.env.example`.
 - Accounts (checking, Livret A, Livret Jeune, generic accounts), each with a currency, an opening balance, an optional deposit ceiling and an optional overflow account (chains allowed, cycles refused).
 - Transactions: expense, income, interest (entered by hand), transfers as linked pairs.
 - Categories (flat) and the to-categorize queue.

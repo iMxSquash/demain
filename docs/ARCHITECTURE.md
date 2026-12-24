@@ -511,8 +511,8 @@ Docker volume (SQLite file)
 - **Host firewall:** only ports 22 (SSH), 80 and 443 are open.
 - **Upgrades:** pulling a new image applies pending database migrations at startup, after an unencrypted copy of the database in the data directory (the last three are kept). If the copy fails, or if the database comes from a newer version, the app stops without changing anything (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)). Migrations are versioned and never edited once released. Taking a backup before upgrading is documented as the standard procedure.
 - **First run:** the setup page that creates the single user account is protected by a one-time setup token provided through the environment, and is disabled as soon as an account exists. Anyone reaching a fresh instance before the owner cannot take it over without that token.
-- **Lost password:** there is no e-mail reset (no third party). A documented command run inside the container resets the password, access to the host being the proof of ownership. The image therefore ships `scripts/`, `src/` and `drizzle/` and runs on a Node.js that executes TypeScript natively (24), so that `node scripts/reset-password.ts` works inside the container. TOTP enrollment generates backup codes.
-- **Repository:** private until the end of M1, with the full `.github/` structure from its initialization. The image is published on GitHub Container Registry.
+- **Lost password:** there is no e-mail reset (no third party). A documented command run inside the container resets the password, access to the host being the proof of ownership. The image therefore ships `scripts/`, `src/` and `drizzle/` and runs on a Node.js that executes TypeScript natively (24 or later), so that `node scripts/reset-password.ts` works inside the container. TOTP enrollment generates backup codes.
+- **Repository:** public, with the full `.github/` structure from its initialization. The image is published on GitHub Container Registry for each version tag.
 
 ### Backups
 
@@ -577,4 +577,4 @@ Rules:
 - Semantic Versioning with git tags (`v1.2.3`).
 - `CHANGELOG.md` following Keep a Changelog, updated with each release.
 - GitHub Actions are pinned by full commit SHA with the release in a comment, not by a movable tag, so that a compromised or rewritten tag cannot change what runs in CI. Dependabot updates the pins.
-- The `.github/` structure (issue forms, pull request template, `CODEOWNERS`, `dependabot.yml`, release notes config, CI workflow) is created when the repository is initialized, not when it becomes public.
+- The `.github/` structure (issue forms, pull request template, `CODEOWNERS`, `dependabot.yml`, release notes config, CI workflow) is created when the repository is initialized.
