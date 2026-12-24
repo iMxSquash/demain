@@ -36,6 +36,7 @@ Details and definitions of done are in [ROADMAP.md](docs/ROADMAP.md).
 | **M1: Ledger** | Accounts (with optional deposit ceilings and overflow accounts), transactions, categories, monthly synthesis (net of the month, savings of the month, end-of-month balances), balance assertions with the unexplained gap, the real chart (month-end checking and savings curves), PDF, Excel, CSV and OFX import with categorization rules, the sheet history read through the same import, authentication, Docker packaging, encrypted backup and JSON export, i18n (French, English) and multi-currency foundations. |
 | **M2: Planning** | Planned items (recurrences and one-off events) with versions, single-occurrence changes, rolling-average amounts and provisions, planned vs actual matching on import, calendar and monthly line views. M1 + M2 replace the sheet day to day. |
 | **M3: Simulations** | Constant-pace simulation, scenario engine with 8 modification types, side-by-side comparison of up to 3 scenarios with the constant-pace simulation, with diagrams, validating a scenario into planned items. |
+| **Data and updates** | Deletion of all data from the app, "About and privacy" page, first published version, update check and update from the interface, with Docker or without it. |
 | **M4: Bank sync** | Optional bank synchronization through a licensed aggregator, disabled by default. |
 
 ## Stack (planned)
