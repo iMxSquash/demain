@@ -8,7 +8,7 @@ import { decodeFlash, encodeFlash, FLASH_COOKIE, type Flash, type FlashKind } fr
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 // Long enough to survive a redirect, short enough that a notice nobody read
 // does not come back much later.
-const FLASH_MAX_AGE_SECONDS = 60;
+export const FLASH_MAX_AGE_SECONDS = 60;
 
 async function setFlash(kind: FlashKind, ref: MessageRef): Promise<void> {
   const flash: Flash = { id: randomUUID(), kind, ref };

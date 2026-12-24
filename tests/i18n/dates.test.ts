@@ -5,6 +5,7 @@ import {
   formatCalendarDate,
   formatDayHeading,
   formatDayMonth,
+  formatDuration,
   formatFullCalendarDate,
   formatMonth,
   formatRowDate,
@@ -100,5 +101,15 @@ describe("formatDayHeading", () => {
     expect(formatDayHeading("2026-12-11", "2026-12-20", "en")).toBe("Friday, December 11");
     expect(formatDayHeading("2026-12-11", "2026-12-20", "fr")).toBe("Vendredi 11 décembre");
     expect(formatDayHeading("2025-12-11", "2026-12-20", "en")).toBe("Thursday, December 11, 2025");
+  });
+});
+
+describe("formatDuration", () => {
+  it("uses the largest unit that divides the duration exactly", () => {
+    expect(formatDuration(31_536_000, "en")).toBe("1 year");
+    expect(formatDuration(2_592_000, "en")).toBe("30 days");
+    expect(formatDuration(7200, "en")).toBe("2 hours");
+    expect(formatDuration(300, "en")).toBe("5 minutes");
+    expect(formatDuration(90, "en")).toBe("90 seconds");
   });
 });

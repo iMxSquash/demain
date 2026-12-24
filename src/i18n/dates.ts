@@ -120,6 +120,23 @@ export function formatWeekdayFullDate(date: string, locale: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+// From the largest: the first that divides the duration is the one a reader expects.
+const DURATION_UNITS = [
+  ["year", 365 * 24 * 60 * 60],
+  ["day", 24 * 60 * 60],
+  ["hour", 60 * 60],
+  ["minute", 60],
+  ["second", 1],
+] as const;
+
+/** A whole duration in its largest exact unit: "1 year", "30 days", "5 minutes". */
+export function formatDuration(seconds: number, locale: string): string {
+  const [unit, size] = DURATION_UNITS.find(([, size]) => seconds % size === 0) ?? ["second", 1];
+  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(
+    seconds / size,
+  );
+}
+
 /** French writes a date and a month in lower case; at the start of a line they take a capital. */
 export function capitalizeFirst(text: string, locale: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);

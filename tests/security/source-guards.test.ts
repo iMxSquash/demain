@@ -11,6 +11,8 @@ const OUTBOUND_ALLOWED = new Set([
   // The ECB feed: refused unless the owner enabled it, then called on their click.
   "src/ledger/exchange-rates.ts",
   "src/app/currencies/actions.ts",
+  // The default link to the source code: shown on the About page, never called.
+  "src/storage/env.ts",
   // Posts the backup form to the app's own download routes.
   "src/app/backup/download-form.tsx",
 ]);
