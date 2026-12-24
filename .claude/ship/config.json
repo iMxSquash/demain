@@ -4,6 +4,7 @@
     { "name": "format", "run": "npm run format:check" },
     { "name": "lint", "run": "npm run lint" },
     { "name": "types", "run": "npm run typecheck" },
+    { "name": "notices", "run": "npm run notices:check" },
     { "name": "unit", "run": "npm test -- --coverage" },
     { "name": "e2e", "run": "npm run test:e2e" }
   ],
