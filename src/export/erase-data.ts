@@ -1,4 +1,3 @@
-import { type Dirent, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
@@ -21,8 +20,7 @@ import {
   settings,
   transactions,
 } from "../storage/schema";
-import { isMigrationCopy } from "../storage/upgrade";
-import { BEFORE_RESTORE_FILE_NAME, SCRATCH_DIR_PREFIX } from "./snapshot";
+import { deleteAllCopies } from "./data-copies";
 
 /** Every table of the user's data, the referencing ones first. The sign-in tables are kept. */
 export const ERASED_TABLES: readonly SQLiteTable[] = [
@@ -41,9 +39,6 @@ export const ERASED_TABLES: readonly SQLiteTable[] = [
   exchangeRates,
   settings,
 ];
-
-// What SQLite leaves beside a file it was writing when the process stopped.
-const SQLITE_SIDE_FILE = /-(?:journal|wal|shm)$/;
 
 /**
  * Erases the user's data and signs the other devices out, in one transaction: an error thrown from
@@ -65,7 +60,7 @@ export function eraseAllData(db: AppDatabase, currentToken: string): unknown[] {
   );
 
   const failures: unknown[] = [];
-  // Each step on its own: a copy that cannot be removed must not save the others.
+  // Each step on its own: copies that cannot be listed must not keep the file from being rewritten.
   const attempt = (step: () => void) => {
     try {
       step();
@@ -73,22 +68,9 @@ export function eraseAllData(db: AppDatabase, currentToken: string): unknown[] {
       failures.push(error);
     }
   };
-  attempt(() => {
-    const dataDir = path.dirname(db.$client.name);
-    for (const { name } of readdirSync(dataDir, { withFileTypes: true }).filter(isCopy)) {
-      attempt(() => rmSync(path.join(dataDir, name), { recursive: true, force: true }));
-    }
-  });
+  attempt(() => failures.push(...deleteAllCopies(path.dirname(db.$client.name))));
   attempt(() => rewriteDatabaseFile(db));
   return failures;
-}
-
-function isCopy(entry: Dirent): boolean {
-  if (entry.isDirectory()) {
-    return entry.name.startsWith(SCRATCH_DIR_PREFIX);
-  }
-  const name = entry.name.replace(SQLITE_SIDE_FILE, "");
-  return name === BEFORE_RESTORE_FILE_NAME || isMigrationCopy(name);
 }
 
 /** Deleted rows stay readable in the free pages of the file and in the WAL until both are rewritten. */

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   completeMfa,
   createSession,
+  deleteExpiredSessions,
   getSession,
   revokeAllSessions,
   revokeSession,
@@ -119,6 +120,25 @@ describe("sessions", () => {
     getSession(db, token, at(8 * DAY));
 
     expect(db.select().from(sessions).all()).toHaveLength(0);
+  });
+
+  it("deletes exactly the sessions it would refuse, without their token", () => {
+    const now = at(30 * DAY);
+    const tokens = {
+      absoluteLimit: createSession(db, START, { mfaPending: false }),
+      idle: createSession(db, at(23 * DAY), { mfaPending: false }),
+      lapsedPending: createSession(db, at(30 * DAY - 5 * MINUTE), { mfaPending: true }),
+      justInTime: createSession(db, at(23 * DAY + 1), { mfaPending: false }),
+      pending: createSession(db, at(30 * DAY - 4 * MINUTE), { mfaPending: true }),
+    };
+    // Used until the end, so only the absolute limit refuses it.
+    for (let day = 5; day < 30; day += 5) getSession(db, tokens.absoluteLimit, at(day * DAY));
+
+    deleteExpiredSessions(db, now);
+
+    expect(db.select().from(sessions).all()).toHaveLength(2);
+    expect(getSession(db, tokens.justInTime, now)).toEqual({ mfaPending: false });
+    expect(getSession(db, tokens.pending, now)).toEqual({ mfaPending: true });
   });
 
   it("revokes one session without touching the others", () => {

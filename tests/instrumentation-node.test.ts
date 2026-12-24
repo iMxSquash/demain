@@ -1,10 +1,21 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
+import { createSession, getSession, IDLE_LIFETIME_MS } from "../src/auth/sessions";
 import { initializeStorage } from "../src/instrumentation-node";
 import {
   DATABASE_FILE_NAME,
@@ -159,6 +170,78 @@ describe("startup", () => {
     expect(exit).toHaveBeenCalledWith(1);
     expect(read(DATABASE_FILE_NAME, latestAppliedMigrationTime)).toBe(before);
     expect(copies()).toEqual(OLD_COPIES);
+  });
+
+  it("deletes the expired and idle sessions, never a valid one", async () => {
+    const db = openDatabase(dataDir);
+    try {
+      migrateDatabase(db);
+      const now = new Date();
+      const valid = createSession(db, now, { mfaPending: false });
+      createSession(db, new Date(now.getTime() - IDLE_LIFETIME_MS), { mfaPending: false });
+      createSession(db, new Date(now.getTime() - 10 * 60_000), { mfaPending: true });
+
+      await initializeStorage();
+
+      expect(db.$client.prepare("select count(*) from sessions").pluck().get()).toBe(1);
+      expect(getSession(db, valid, now)).toEqual({ mfaPending: false });
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      db.$client.close();
+    }
+  });
+
+  function leaveScratchDirectory(name: string): string {
+    const directory = path.join(dataDir, name);
+    mkdirSync(directory);
+    writeFileSync(path.join(directory, "database.db"), "content");
+    return directory;
+  }
+
+  it("deletes the leftover snapshot folders, never the database nor another file", async () => {
+    createOlderDatabase();
+    leaveScratchDirectory(".snapshot-aB3dE6");
+    leaveScratchDirectory("my.snapshot-folder");
+    const kept = ["before-restore.db", ".snapshot-notes.txt", ...OLD_COPIES.slice(1)];
+    for (const name of kept) {
+      writeFileSync(path.join(dataDir, name), "content");
+    }
+
+    await initializeStorage();
+
+    const left = readdirSync(dataDir).filter((name) => !copies().includes(name));
+    expect(left.sort()).toEqual(
+      [".snapshot-notes.txt", "before-restore.db", DATABASE_FILE_NAME, "my.snapshot-folder"].sort(),
+    );
+    expect(copies()).toEqual(expect.arrayContaining(OLD_COPIES.slice(1)));
+    expect(read(DATABASE_FILE_NAME, locale)).toBe("fr");
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("still starts when the leftovers cannot be deleted", async () => {
+    const locked = leaveScratchDirectory(".snapshot-locked");
+    const removable = leaveScratchDirectory(".snapshot-zzz");
+    const db = openDatabase(dataDir);
+    migrateDatabase(db);
+    createSession(db, new Date(0), { mfaPending: false });
+    db.$client.exec(
+      "create trigger refuse before delete on sessions begin select raise(abort, 'refused'); end",
+    );
+    db.$client.close();
+    chmodSync(locked, 0o500);
+
+    try {
+      await initializeStorage();
+    } finally {
+      chmodSync(locked, 0o700);
+    }
+
+    expect(exit).not.toHaveBeenCalled();
+    expect(log.mock.calls.map(([message]) => message)).toEqual([
+      "The expired sessions could not be deleted:",
+      "Leftover snapshot folders could not be deleted:",
+    ]);
+    expect(existsSync(removable)).toBe(false);
   });
 
   it("refuses a newer database and names the newest copy this version can open", async () => {

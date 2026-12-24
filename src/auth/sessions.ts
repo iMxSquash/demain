@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { and, eq, gt, ne } from "drizzle-orm";
+import { and, eq, gt, lte, ne, or } from "drizzle-orm";
 
 import type { AppDatabase } from "../storage/database.ts";
 import { sessions } from "../storage/schema.ts";
@@ -86,6 +86,18 @@ export function revokeSession(db: AppDatabase, token: string): void {
 
 export function revokeAllSessions(db: AppDatabase): void {
   db.delete(sessions).run();
+}
+
+/** Removes the sessions `getSession` would refuse, whose token may never come back. */
+export function deleteExpiredSessions(db: AppDatabase, now: Date): void {
+  db.delete(sessions)
+    .where(
+      or(
+        lte(sessions.expiresAt, now.toISOString()),
+        lte(sessions.lastSeenAt, addMs(now, -IDLE_LIFETIME_MS)),
+      ),
+    )
+    .run();
 }
 
 /** Signs every other device out, half-finished sign-ins included. */

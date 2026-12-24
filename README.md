@@ -61,7 +61,7 @@ cp .env.example .env
 npm run dev
 ```
 
-The app is then served on http://localhost:3000. Every environment variable is listed with a comment in [.env.example](.env.example); the app refuses to start when a required one is missing. The database is created and migrated at startup in `DEMAIN_DATA_DIR`.
+The app is then served on http://localhost:3000. Every environment variable is listed with a comment in [.env.example](.env.example); the app refuses to start when a required one is missing. The database is created and migrated at startup in `DEMAIN_DATA_DIR`; expired sessions and the folders left by an interrupted snapshot are deleted at the same time. The `dev`, `build` and `start` scripts turn the telemetry of Next.js off, as the Docker image does.
 
 On a fresh instance every page redirects to `/setup`, which creates the single account. It asks for the value of `DEMAIN_SETUP_TOKEN` and a password of at least 12 characters, and it is closed as soon as the account exists. Two-factor authentication (TOTP, with backup codes) is turned on from the Security page; the key is typed or opened as an `otpauth://` link in the authenticator app, there is no QR code.
 
