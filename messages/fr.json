@@ -38,7 +38,8 @@
     },
     "close": "Fermer",
     "dropFiles": "ou glissez-les ici",
-    "chooseFiles": "Choisir des fichiers"
+    "chooseFiles": "Choisir des fichiers",
+    "accountPassword": "Votre mot de passe Demain actuel"
   },
   "loading": {
     "table": "Chargement du tableau",
@@ -86,6 +87,25 @@
       "transactions": "Transactions",
       "toPay": "À régler",
       "about": "À propos et confidentialité"
+    },
+    "danger": {
+      "heading": "Zone de danger",
+      "intro": "Effacer tout ce que Demain contient et repartir de zéro. Votre connexion est conservée.",
+      "open": "Supprimer toutes les données",
+      "title": "Supprimer toutes les données ?",
+      "erased": "Cette action est irréversible. Demain efface :",
+      "items": {
+        "movements": "Les comptes, transactions, imports et soldes enregistrés",
+        "plans": "Les éléments planifiés et les simulations",
+        "lists": "Les catégories, règles et taux de change",
+        "settings": "Les réglages, qui reviennent à leurs valeurs par défaut (le thème et la langue restent)",
+        "copies": "Les copies de la base gardées sur ce serveur avant une mise à jour ou une restauration"
+      },
+      "kept": "Votre mot de passe et votre second facteur sont conservés, et vous restez connecté ici. Vos autres appareils sont déconnectés.",
+      "outside": "Demain ne peut pas effacer les sauvegardes et exports téléchargés ou faits ailleurs, ni les traces physiques qu'un SSD peut garder.",
+      "exportFirst": "Pour garder une copie, téléchargez d'abord un snapshot ou un export.",
+      "exportLink": "Ouvrir Sauvegarde et export",
+      "confirm": "Tout supprimer"
     }
   },
   "navigation": {
@@ -1881,7 +1901,6 @@
     "snapshotFile": "Fichier snapshot",
     "snapshotFileHint": "20 Mo au plus.",
     "snapshotPassword": "Mot de passe du snapshot",
-    "accountPassword": "Votre mot de passe Demain actuel",
     "restoreSubmit": "Restaurer",
     "restoreSubject": "le snapshot",
     "restoreConfirmTitle": "Tout remplacer par ce snapshot ?",
@@ -2184,7 +2203,10 @@
     "modificationPercentLowerInvalid": "Baissez de 100 pourcent au plus, avec 2 décimales au plus",
     "modificationPercentRaiseInvalid": "Augmentez de 1000 pourcent au plus, avec 2 décimales au plus",
     "modificationStartMonthInvalid": "Choisissez ce mois-ci ou l’un des 24 suivants",
-    "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus."
+    "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus.",
+    "dataErased": "Toutes vos données sont effacées.",
+    "dataEraseFailed": "Une erreur est survenue, rien n'a été effacé.",
+    "dataTracesLeft": "Vos données sont effacées de l'application, mais des traces peuvent rester dans les fichiers du serveur. Relancez la suppression pour réessayer, et consultez les journaux du serveur pour le détail."
   },
   "auth": {
     "signOut": "Se déconnecter",

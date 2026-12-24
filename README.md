@@ -106,6 +106,18 @@ The compose file declares one service and one named volume (`demain-data`, mount
 
 To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup, after a copy of the database is written in the data volume (unencrypted, the last three are kept). Back up first all the same, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](docs/BACKUPS.md)). An older version refuses to start on a database migrated by a newer one: see [Going back to the previous version](docs/BACKUPS.md#going-back-to-the-previous-version). A forgotten password is reset with `docker compose exec demain node scripts/reset-password.ts`.
 
+### Starting again from empty
+
+To erase your data and keep your account, use **Delete all data** at the bottom of the Settings page. [What it erases and what it cannot](docs/BACKUPS.md#deleting-all-data).
+
+To reset everything by hand, account included, with Docker:
+
+1. Run `docker compose down --volumes`. This removes the data volume and cannot be undone.
+2. Put a setup token back in `.env` (`DEMAIN_SETUP_TOKEN`).
+3. Run `docker compose up -d`, then create the account again.
+
+Without Docker, stop the app, delete the folder set by `DEMAIN_DATA_DIR`, set a setup token and start the app again.
+
 ### Reverse proxy
 
 Whatever proxy you use, it must:
@@ -154,7 +166,7 @@ This section is general information about the GDPR, not legal advice.
 
 - **For yourself:** the GDPR does not apply to a purely personal or household activity (article 2(2)(c)), such as keeping your own budget.
 - **For other people:** if you host an instance for someone else, you are responsible for the data it holds. Tell them what is stored, where, for how long and who can access it. An instance has a single account, so give each person their own.
-- **When they ask for their data or its deletion:** the JSON export gives a readable copy ([what it contains](docs/BACKUPS.md#json-export)). Transactions and planned items can be deleted in the app, but the [copies in the data volume](docs/BACKUPS.md#copies-made-before-an-upgrade) keep them until you delete those files. To delete everything, remove the instance with its volume (`docker compose down --volumes`, which cannot be undone), then the backups and exports you kept elsewhere.
+- **When they ask for their data or its deletion:** the JSON export gives a readable copy ([what it contains](docs/BACKUPS.md#json-export)). [Delete all data](docs/BACKUPS.md#deleting-all-data), in Settings, erases their data and the copies kept on the server, and keeps the account. To remove the account too, [reset the instance by hand](#starting-again-from-empty). In both cases, also delete the backups and exports you kept elsewhere.
 - **The author of Demain receives no data** from the instances: the container makes no outbound network call by default.
 
 Official sources: the [text of the GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj) on EUR-Lex and, in French, the CNIL pages on [its scope and definitions](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre1), [the data controller](https://www.cnil.fr/fr/definition/responsable-de-traitement) and [the rights of individuals](https://www.cnil.fr/fr/respecter-les-droits-des-personnes).

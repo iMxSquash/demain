@@ -121,7 +121,7 @@ Decided by the owner on 26 Nov 2026 (#217): the rules D1 to D14 are in DOMAIN [E
 
 **Definition of done.**
 
-- [ ] Everything can be erased from Settings, copies on the server included, without losing the sign-in.
+- [x] Everything can be erased from Settings, copies on the server included, without losing the sign-in.
 - [x] The app shows its version, its licence, its source, what it stores and every outbound call.
 - [ ] A published version can be installed with Docker and without it.
 - [ ] With default settings, the app still makes no outbound network call.

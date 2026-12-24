@@ -38,7 +38,8 @@
     },
     "close": "Close",
     "dropFiles": "or drop them here",
-    "chooseFiles": "Choose files"
+    "chooseFiles": "Choose files",
+    "accountPassword": "Your current Demain password"
   },
   "loading": {
     "table": "Loading the table",
@@ -86,6 +87,25 @@
       "transactions": "Transactions",
       "toPay": "To pay",
       "about": "About and privacy"
+    },
+    "danger": {
+      "heading": "Danger zone",
+      "intro": "Erase everything Demain holds and start again. Your sign-in is kept.",
+      "open": "Delete all data",
+      "title": "Delete all data?",
+      "erased": "This cannot be undone. Demain erases:",
+      "items": {
+        "movements": "Accounts, transactions, imports and recorded balances",
+        "plans": "Planned items and simulations",
+        "lists": "Categories, rules and exchange rates",
+        "settings": "Settings, back to their defaults (theme and language stay)",
+        "copies": "The copies of the database kept on this server before an update or a restore"
+      },
+      "kept": "Your password and your second factor are kept, and you stay signed in here. Your other devices are signed out.",
+      "outside": "Demain cannot erase backups and exports downloaded or made elsewhere, nor the physical traces an SSD may keep.",
+      "exportFirst": "To keep a copy, download a snapshot or an export first.",
+      "exportLink": "Open Backup and export",
+      "confirm": "Delete everything"
     }
   },
   "navigation": {
@@ -1881,7 +1901,6 @@
     "snapshotFile": "Snapshot file",
     "snapshotFileHint": "20 MB at most.",
     "snapshotPassword": "Password of the snapshot",
-    "accountPassword": "Your current Demain password",
     "restoreSubmit": "Restore",
     "restoreSubject": "the snapshot",
     "restoreConfirmTitle": "Replace everything with this snapshot?",
@@ -2184,7 +2203,10 @@
     "modificationPercentLowerInvalid": "Lower by 100 percent at most, with 2 decimals at most",
     "modificationPercentRaiseInvalid": "Raise by 1000 percent at most, with 2 decimals at most",
     "modificationStartMonthInvalid": "Choose this month or one of the next 24",
-    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most."
+    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most.",
+    "dataErased": "All your data is erased.",
+    "dataEraseFailed": "Something went wrong, nothing was erased.",
+    "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail."
   },
   "auth": {
     "signOut": "Sign out",

@@ -47,7 +47,7 @@ Before anything is replaced, Demain checks that:
 - it does not come from a newer release than the one running (update Demain first);
 - the overflow chains between accounts are valid (no cycle, same currency, no archived target).
 
-If a check fails, nothing is changed. Otherwise the whole database is replaced, **your account and password included**, and what was there is kept as `before-restore.db` in the data folder until the next restore. It is an unencrypted copy: delete it once you are sure of the restore. A snapshot from an older release gets the missing migrations applied. Every session is closed, so you sign in again with the credentials the snapshot holds.
+If a check fails, nothing is changed. Otherwise the whole database is replaced, **your account and password included**, and what was there is kept as `before-restore.db` in the data folder until the next restore. It is an unencrypted copy: delete it once you are sure of the restore ([Delete all data](#deleting-all-data) removes it too). A snapshot from an older release gets the missing migrations applied. Every session is closed, so you sign in again with the credentials the snapshot holds.
 
 ### Rebuilding after losing the volume
 
@@ -123,7 +123,7 @@ When a new version has database migrations to apply, Demain first copies the dat
 - If the copy fails (disk full, for example), no migration is applied and Demain stops with a message in the log.
 - If a migration fails, it is rolled back and the copy, identical to the database, is removed. The previous version still starts on this database.
 
-These copies are **not encrypted**, like `before-restore.db`. Only the user the app runs as can read them. Delete them once you are sure of the upgrade.
+These copies are **not encrypted**, like `before-restore.db`. Only the user the app runs as can read them. Delete them once you are sure of the upgrade. [Delete all data](#deleting-all-data) removes them too.
 
 ### Going back to the previous version
 
@@ -150,6 +150,18 @@ An older version cannot read a database migrated by a newer one. It refuses to s
 
 Without Docker, stop the app, run the command between the quotes in the folder set by `DEMAIN_DATA_DIR`, and start the older version.
 
-### What was tested
+## Deleting all data
 
-The snapshot (creation, restore in the same instance and in a new one, every refusal listed above) and the JSON export (validity against the schema, planned items, scenarios and simulation settings, absence of credentials, encryption) are covered by automated tests in `tests/export/`. The copies made before an upgrade and the refusal of a newer database are covered by `tests/instrumentation-node.test.ts`. The volume procedure was run by hand with Docker: a volume holding a migrated database was archived, deleted, restored into a new volume with the commands above, and the database read back with its integrity check and its data intact.
+**Delete all data**, in the Danger zone at the bottom of Settings, empties Demain after asking for your current password. It cannot be undone, so download a snapshot or an export first if you may want the data again.
+
+It erases the accounts, transactions, imports, recorded balances, planned items, simulations, categories, rules, exchange rates and settings (the theme and the language stay, they are kept in cookies). Your password and second factor are kept and you stay signed in. Your other devices are signed out.
+
+The copies of the database that Demain keeps in the data folder are removed: `before-restore.db`, `before-migration-*.db`, `before-migration.partial.db` and leftover `.snapshot-*` folders. The database file is then rewritten (`VACUUM`) and its write-ahead log truncated, so that the erased rows do not stay readable in it.
+
+If Demain says that traces may remain, the data is gone from the app but one of these steps failed. Delete all data again to retry; the logs (`docker compose logs demain`) give the reason.
+
+Demain cannot erase downloaded snapshots and exports, volume archives, backups made by the host, or the physical traces an SSD may keep. To remove the account as well, see [Starting again from empty](../README.md#starting-again-from-empty) in the README.
+
+## What was tested
+
+The snapshot (creation, restore in the same instance and in a new one, every refusal listed above) and the JSON export (validity against the schema, planned items, scenarios and simulation settings, absence of credentials, encryption) are covered by automated tests in `tests/export/`. The copies made before an upgrade and the refusal of a newer database are covered by `tests/instrumentation-node.test.ts`. Deleting all data (what is erased and kept, the copies removed, the rewritten database file) is covered by `tests/export/erase-data.test.ts`. The volume procedure was run by hand with Docker: a volume holding a migrated database was archived, deleted, restored into a new volume with the commands above, and the database read back with its integrity check and its data intact.
