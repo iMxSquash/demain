@@ -2250,7 +2250,7 @@
       "items": {
         "accounts": "Accounts, transactions, balances, categories and rules",
         "plans": "Plans and simulations",
-        "imports": "The name, format and date of each imported file, but not the file itself",
+        "imports": "The name, format and date of each imported file, and the column settings of a CSV file, but not the file itself",
         "settings": "Settings and exchange rates",
         "password": "Password and backup codes, as hashes only",
         "twoFactor": "The two-factor key, not hashed, if you turned two-factor authentication on",

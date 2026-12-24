@@ -131,6 +131,7 @@ const DURATION_UNITS = [
 
 /** A whole duration in its largest exact unit: "1 year", "30 days", "5 minutes". */
 export function formatDuration(seconds: number, locale: string): string {
+  // The fallback is for the type: 1 divides every whole number.
   const [unit, size] = DURATION_UNITS.find(([, size]) => seconds % size === 0) ?? ["second", 1];
   return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(
     seconds / size,

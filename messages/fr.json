@@ -2250,7 +2250,7 @@
       "items": {
         "accounts": "Comptes, transactions, soldes, catégories et règles",
         "plans": "Éléments prévus et simulations",
-        "imports": "Le nom, le format et la date de chaque fichier importé, mais pas le fichier lui-même",
+        "imports": "Le nom, le format et la date de chaque fichier importé, et les réglages de colonnes d'un fichier CSV, mais pas le fichier lui-même",
         "settings": "Réglages et taux de change",
         "password": "Mot de passe et codes de secours, uniquement sous forme de hash",
         "twoFactor": "La clé de double authentification, non hachée, si vous l'avez activée",

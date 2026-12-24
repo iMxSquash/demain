@@ -3,8 +3,7 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { connection } from "next/server";
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 
 import { APP_LICENCE, APP_VERSION } from "../../app-version";
 import { BackLink } from "../../components/back-link";
@@ -18,7 +17,7 @@ import { placeholders, SkeletonLine, SkeletonRegion } from "../../components/ske
 import { listOutboundCalls } from "../../ledger/outbound-calls";
 import { parseEnv } from "../../storage/env";
 import { withDatabase } from "../../storage/with-database";
-import { requireSession } from "../auth/session";
+import { requireRequest } from "../auth/require-request";
 import { tagDataRead } from "../data-cache";
 import { listCookies } from "./cookies";
 
@@ -40,13 +39,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-// One check for the whole request. Always inside a `Suspense`, so the page joins the prefetched
-// App Shell (ADR-023); what reads the environment or the database after it never runs at build time.
-const readSessionOnce = cache(async () => {
-  await requireSession();
-  await connection();
-});
-
 async function readOutboundCalls() {
   "use cache";
   tagDataRead();
@@ -55,13 +47,14 @@ async function readOutboundCalls() {
 
 // Sends an anonymous visitor the proxy let through to the login page while the page awaits nothing.
 async function SessionCheck() {
-  await readSessionOnce();
+  await requireRequest();
   return null;
 }
 
 async function SourceLinks() {
   const t = await getTranslations("about");
-  await readSessionOnce();
+  // Before the environment is read: a build has none.
+  await requireRequest();
   const sourceUrl = parseEnv(process.env).DEMAIN_SOURCE_URL;
   const links = [
     { key: "source", href: sourceUrl },
@@ -99,7 +92,7 @@ function SourceLinksLoading() {
 
 async function OutboundCalls() {
   const t = await getTranslations("about.outbound");
-  await readSessionOnce();
+  await requireRequest();
   const calls = await readOutboundCalls();
 
   return (

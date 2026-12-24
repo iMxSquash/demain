@@ -51,6 +51,20 @@ describe("parseEnv", () => {
     );
   });
 
+  describe("source URL parts", () => {
+    it.each([
+      "https://example.org/demain?tab=1",
+      "https://example.org/demain#readme",
+      "https://user@example.org/demain",
+      "https://user:secret@example.org/demain",
+    ])("rejects %s without printing it", (value) => {
+      const parse = () => parseEnv({ DEMAIN_DATA_DIR: "/data", DEMAIN_SOURCE_URL: value });
+
+      expect(parse).toThrow(/DEMAIN_SOURCE_URL: must have no query, fragment or credentials/);
+      expect(parse).not.toThrow(value);
+    });
+  });
+
   describe("setup token", () => {
     const LONG_TOKEN = "t".repeat(32);
 

@@ -1,9 +1,14 @@
 import { z } from "zod";
 
+import { DEFAULT_SOURCE_URL } from "./source-url.ts";
+
 const SETUP_TOKEN_MIN_LENGTH = 32;
 
-// The official repository. AGPL-3.0 section 13: a modified version points to its own source.
-const DEFAULT_SOURCE_URL = "https://github.com/iMxSquash/demain";
+// Paths are added after the URL, and every visitor of the page sees it.
+function isPlainUrl(value: string): boolean {
+  const { search, hash, username, password } = new URL(value);
+  return `${search}${hash}${username}${password}` === "";
+}
 
 const envSchema = z.object({
   DEMAIN_DATA_DIR: z.string({ error: "is required" }).trim().min(1, { error: "must not be empty" }),
@@ -22,7 +27,11 @@ const envSchema = z.object({
     .string()
     .trim()
     .transform((url) => url || DEFAULT_SOURCE_URL)
-    .pipe(z.url({ protocol: /^https?$/, error: "must be an http(s) URL" }))
+    .pipe(
+      z
+        .url({ protocol: /^https?$/, error: "must be an http(s) URL", abort: true })
+        .refine(isPlainUrl, { error: "must have no query, fragment or credentials" }),
+    )
     .transform((url) => url.replace(/\/+$/, ""))
     .default(DEFAULT_SOURCE_URL),
 });
