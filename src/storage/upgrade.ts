@@ -84,6 +84,11 @@ async function copyDatabase(db: AppDatabase, dataDir: string): Promise<string> {
   }
 }
 
+/** A copy made before migrations, a cut-short one included. */
+export function isMigrationCopy(name: string): boolean {
+  return COPY_NAME.test(name) || name === PARTIAL_COPY_FILE_NAME;
+}
+
 /** Newest first: the timestamp of the names sorts by time as text. */
 function listCopies(dataDir: string): string[] {
   return readdirSync(dataDir)

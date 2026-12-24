@@ -2184,7 +2184,10 @@
     "modificationPercentLowerInvalid": "Baissez de 100 pourcent au plus, avec 2 décimales au plus",
     "modificationPercentRaiseInvalid": "Augmentez de 1000 pourcent au plus, avec 2 décimales au plus",
     "modificationStartMonthInvalid": "Choisissez ce mois-ci ou l’un des 24 suivants",
-    "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus."
+    "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus.",
+    "dataErased": "Toutes vos données sont effacées.",
+    "dataEraseFailed": "Une erreur est survenue, rien n'a été effacé.",
+    "dataTracesLeft": "Vos données sont effacées de l'application, mais des traces peuvent rester dans les fichiers du serveur. Relancez la suppression pour réessayer, et consultez les journaux du serveur pour le détail."
   },
   "auth": {
     "signOut": "Se déconnecter",

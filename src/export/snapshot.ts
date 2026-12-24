@@ -18,7 +18,7 @@ import { decryptPayload, encryptPayload } from "./envelope";
 
 // Restoring replaces everything with no way back, so what was there is kept.
 export const BEFORE_RESTORE_FILE_NAME = "before-restore.db";
-const SCRATCH_DIR_PREFIX = ".snapshot-";
+export const SCRATCH_DIR_PREFIX = ".snapshot-";
 const SCRATCH_FILE_NAME = "database.db";
 
 /**

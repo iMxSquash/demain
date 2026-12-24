@@ -2184,7 +2184,10 @@
     "modificationPercentLowerInvalid": "Lower by 100 percent at most, with 2 decimals at most",
     "modificationPercentRaiseInvalid": "Raise by 1000 percent at most, with 2 decimals at most",
     "modificationStartMonthInvalid": "Choose this month or one of the next 24",
-    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most."
+    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most.",
+    "dataErased": "All your data is erased.",
+    "dataEraseFailed": "Something went wrong, nothing was erased.",
+    "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail."
   },
   "auth": {
     "signOut": "Sign out",

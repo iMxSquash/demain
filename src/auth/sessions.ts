@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, ne } from "drizzle-orm";
 
 import type { AppDatabase } from "../storage/database.ts";
 import { sessions } from "../storage/schema.ts";
@@ -86,6 +86,13 @@ export function revokeSession(db: AppDatabase, token: string): void {
 
 export function revokeAllSessions(db: AppDatabase): void {
   db.delete(sessions).run();
+}
+
+/** Signs every other device out, half-finished sign-ins included. */
+export function revokeOtherSessions(db: AppDatabase, currentToken: string): void {
+  db.delete(sessions)
+    .where(ne(sessions.id, hashToken(currentToken)))
+    .run();
 }
 
 function hashToken(token: string): string {
