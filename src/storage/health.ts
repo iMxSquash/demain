@@ -13,6 +13,8 @@ export function isDatabaseReadable(dataDir: string): boolean {
     const sqlite = new Database(path.join(dataDir, DATABASE_FILE_NAME), {
       readonly: true,
       fileMustExist: true,
+      // The wait for a lock blocks the server, and Docker gives up after 5 s.
+      timeout: 1000,
     });
     try {
       return latestAppliedMigrationTime(sqlite) !== null;

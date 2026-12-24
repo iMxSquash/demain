@@ -111,7 +111,7 @@ Decided by the owner on 26 Nov 2026 (#217): the rules D1 to D14 are in DOMAIN [E
 
 ## Data and updates
 
-**Why before M4.** Nothing has been published yet, and the owner cannot erase their data or learn about a new version from the app.
+**Why before M4.** When this milestone was planned, nothing had been published, and the owner could not erase their data or learn about a new version from the app.
 
 **Scope.** Issues #394 to #403 of the GitHub milestone.
 

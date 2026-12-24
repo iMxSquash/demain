@@ -178,7 +178,7 @@ Rules for developers: no user-facing string in the code, read it with `useTransl
 3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<x.y.z>] - <date>` and add an empty `## [Unreleased]` above it. Open the section with a short summary, before its first `###`: it becomes the notes of the GitHub release.
 4. For a new minor, update the supported versions in [SECURITY.md](SECURITY.md).
 5. Open the pull request, wait for a green CI and merge it.
-6. The owner tags the merge commit on `main` and pushes the tag: `git tag v<x.y.z> && git push origin v<x.y.z>`. The Docker workflow stops if the tag and `package.json` disagree. Otherwise it publishes the image for both architectures, signs its build attestation and creates the release.
+6. The owner tags the merge commit on `main` and pushes the tag: `git tag v<x.y.z> && git push origin v<x.y.z>`. The Docker workflow stops if the tag and `package.json` disagree. Otherwise it publishes the image for both architectures, signs its build attestation and creates the release. If a job fails, re-run only the failed jobs: running all of them again replaces a published image.
 7. After the first release only, the owner sets the visibility of the `demain` package to public in its settings on GitHub, so that the image can be pulled without signing in.
 
 To check where an image comes from: `gh attestation verify oci://ghcr.io/imxsquash/demain:<x.y.z> --repo iMxSquash/demain`.
