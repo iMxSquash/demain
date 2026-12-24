@@ -258,7 +258,7 @@ describe("CategoryBars", () => {
     expect(markup).toContain('width="77.1%"');
     // The content security policy refuses style attributes from the server.
     expect(markup).not.toContain("style=");
-    expect(markup).toContain("-€12,437.82");
+    expect(markup).toContain("\u2212€12,437.82");
   });
 
   it("every amount column reserves the widest amount of every block, so bar tracks match", () => {
@@ -266,7 +266,7 @@ describe("CategoryBars", () => {
 
     // 4 blocks of 7 rows, each holding a hidden copy of the widest amount of the chart.
     expect(ghosts).toHaveLength(28);
-    expect(ghosts.every((ghost) => ghost.endsWith(">-€16,128.00<"))).toBe(true);
+    expect(ghosts.every((ghost) => ghost.endsWith(">\u2212€16,128.00<"))).toBe(true);
   });
 
   it("refuses a category without a name", () => {
@@ -304,7 +304,7 @@ describe("CategoryTable", () => {
       "Other : Utilities, Telecom",
     ]);
     expect(markup.match(/<td[^>]*>/g)).toHaveLength(28);
-    expect(markup).toContain("-€9,509.79");
+    expect(markup).toContain("\u2212€9,509.79");
     expect(markup).toContain('aria-label="Expenses by category, data table"');
   });
 
@@ -320,6 +320,6 @@ describe("CategoryTable", () => {
     );
 
     expect(markup).toContain(">€0.00<");
-    expect(markup).not.toContain("-€0.00");
+    expect(markup).not.toMatch(/[-\u2212]€0\.00/);
   });
 });

@@ -60,7 +60,7 @@ Every bug fix comes with a regression test that fails before the fix.
 
 ### Inner pages
 
-Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25). Pages that still write their own move to them with their issue of the "Brume redesign" milestone.
+Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25).
 
 ### Accessibility check
 

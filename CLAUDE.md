@@ -13,7 +13,7 @@ The owner's general conventions (language, commits, security, accessibility, tes
 
 ## Current state
 
-- The milestones M1 (Ledger), M2 (Planning) and M3 (Simulations) are closed on GitHub. The current milestone is "Brume redesign". The milestones on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
+- The milestones M1 (Ledger), M2 (Planning), M3 (Simulations) and "Brume redesign" are closed on GitHub. The current milestone is "Data and updates". The milestones on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
 - Next step: take the next open issue of the current milestone whose dependencies are closed.
 - Redesign: the Brume identity (DESIGN.md sections 22 to 29) is built. New screens follow sections 22 to 29 and the kit of section 25.
 - Small items still open: the Discussions link in `.github/ISSUE_TEMPLATE/config.yml` points to a feature that is not enabled, and secret scanning and private vulnerability reporting must be enabled when the repository becomes public.
@@ -39,4 +39,4 @@ The owner's general conventions (language, commits, security, accessibility, tes
 
 ## Where tasks are tracked
 
-Tasks are GitHub issues grouped by milestone (M1 to M4, then "Brume redesign"). The definition of done of each milestone is the checklist in [docs/ROADMAP.md](docs/ROADMAP.md).
+Tasks are GitHub issues grouped by milestone (M1 to M4, "Brume redesign", "Data and updates"). The definition of done of each milestone is the checklist in [docs/ROADMAP.md](docs/ROADMAP.md).
