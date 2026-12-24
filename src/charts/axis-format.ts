@@ -2,7 +2,7 @@
  * Compact amounts for the vertical axis of a chart ("€12K", "12 k €"). Like
  * `formatAmount`, the minor units reach Intl as an exact decimal string, so no
  * division by a power of ten happens. Negative ticks take the true minus sign
- * (U+2212) of every other amount.
+ * (U+2212), as DESIGN.md section 29 asks.
  */
 
 import { currencyDecimals } from "../domain/money";
