@@ -297,6 +297,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Negative amounts on the axis of the comparison charts take the true minus sign (U+2212), like every other amount.
 - A chip of "Simulation shown" on `/simulations/compare`, clicked right after a change in the rail, no longer undoes that change.
 - The labels of the navigation capsule stay readable when a primary button scrolls under it: they take the text colour, and the capsule is denser in the dark theme.
 - Name of the failed test in the gate output: `.claude/ship/gate.py` printed the last lines of the two outputs joined, so the traces of the e2e server pushed the failed test out. Each output now keeps its own last 40 lines.
