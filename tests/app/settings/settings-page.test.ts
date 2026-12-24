@@ -14,6 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { LocaleSwitcher } from "../../../src/app/locale/locale-switcher";
 import { DefaultPaymentModeForm } from "../../../src/app/settings/default-payment-mode-form";
+import { DeleteAllData } from "../../../src/app/settings/delete-all-data";
 import { ThemeSwitcher } from "../../../src/app/theme/theme-switcher";
 import { createSession } from "../../../src/auth/sessions";
 import { loadMessages } from "../../../src/i18n/message-files";
@@ -58,6 +59,7 @@ const RENDERED_BY_REACT: readonly unknown[] = [
   ThemeSwitcher,
   LocaleSwitcher,
   DefaultPaymentModeForm,
+  DeleteAllData,
 ];
 
 /** Server components are async: resolve them down to plain elements before rendering to a string. */
@@ -133,7 +135,7 @@ describe("settings page", () => {
     await expect(renderSettings()).rejects.toThrow("redirect:/login");
   });
 
-  it("has one h1 and the headings Appearance, Language, Default payment mode and More in order", async () => {
+  it("has one h1 and the headings Appearance, Language, Default payment mode, More and Danger zone in order", async () => {
     openSession(false);
 
     const html = await renderSettings();
@@ -149,6 +151,7 @@ describe("settings page", () => {
       ["2", "Language"],
       ["2", "Default payment mode"],
       ["2", "More"],
+      ["2", "Danger zone"],
     ]);
   });
 
@@ -197,12 +200,14 @@ describe("settings page", () => {
     expect(html).toMatch(/<option[^>]*value="en"[^>]*selected=""[^>]*>English</);
   });
 
-  it("saves its choices without a button: only Sign out is one", async () => {
+  it("saves its choices without a button: only Delete all data and Sign out are ones", async () => {
     openSession(false);
 
     const html = await renderSettings();
 
-    expect(html.match(/<button/g)).toHaveLength(1);
+    const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(([, text]) => text);
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(buttons).toEqual(["Delete all data", "Sign out"]);
     expect(html.match(/role="status"/g)).toHaveLength(3);
   });
 

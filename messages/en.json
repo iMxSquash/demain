@@ -86,6 +86,26 @@
       "transactions": "Transactions",
       "toPay": "To pay",
       "about": "About and privacy"
+    },
+    "danger": {
+      "heading": "Danger zone",
+      "intro": "Erase everything Demain holds and start again. Your sign-in is kept.",
+      "open": "Delete all data",
+      "title": "Delete all data?",
+      "erased": "This cannot be undone. Demain erases:",
+      "items": {
+        "movements": "Accounts, transactions, imports and recorded balances",
+        "plans": "Planned items and simulations",
+        "lists": "Categories, rules and exchange rates",
+        "settings": "Settings, back to their defaults (theme and language stay)",
+        "copies": "The copies of the database kept on this server before an update or a restore"
+      },
+      "kept": "Your password and your second factor are kept, and you stay signed in here. Your other devices are signed out.",
+      "outside": "Demain cannot erase backups and exports downloaded or made elsewhere, nor the physical traces an SSD may keep.",
+      "exportFirst": "To keep a copy, download a snapshot or an export first.",
+      "exportLink": "Open Backup and export",
+      "password": "Your current Demain password",
+      "confirm": "Delete everything"
     }
   },
   "navigation": {

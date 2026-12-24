@@ -21,7 +21,7 @@ import { CountBadge } from "../../components/data-display";
 import { LinkRow } from "../../components/link-row";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
-import { PageSection } from "../../components/page-section";
+import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
 import { todayIn } from "../../i18n/dates";
 import { listLocales } from "../../i18n/message-files";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
@@ -35,6 +35,7 @@ import { LocaleSwitcher } from "../locale/locale-switcher";
 import { THEME_COOKIE, themeAttribute } from "../theme/theme-preference";
 import { ThemeSwitcher } from "../theme/theme-switcher";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
+import { DeleteAllData } from "./delete-all-data";
 import { FormLoading } from "../form-loading";
 
 const MORE_LINKS = [
@@ -151,6 +152,10 @@ export default async function SettingsPage() {
             ))}
           </ul>
         </nav>
+      </PageSection>
+      <PageSection id="danger-heading" heading={t("danger.heading")} card>
+        <p className={CARD_INTRO_CLASS}>{t("danger.intro")}</p>
+        <DeleteAllData />
       </PageSection>
       {/* Interim place of sign out, reachable on every width, until the owner decides one. */}
       <form action={logoutAction}>
