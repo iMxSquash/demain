@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- An Updates section in Settings shows the installed version and the date of the last check, checks GitHub (`api.github.com`) for the latest published release on "Check now", and offers a daily check (off by default, run after a signed-in server render once the last check is over 24 hours old). No cookie or user data is sent; GitHub sees the IP address of the server. When a newer version exists, Settings shows its number, a link built to its release notes and the Docker upgrade command, and the Settings navigation entry carries a dot (with the accessible name "Settings, update available") until that version is installed (#401).
+- The "About and privacy" page lists the update check among the outbound calls with its current state and a link to the Updates section of Settings (#401).
+
 ## [0.1.0] - 2026-12-24
 
 First published version of Demain, a personal budget app that you host yourself, in one Docker container for `linux/amd64` and `linux/arm64`.
