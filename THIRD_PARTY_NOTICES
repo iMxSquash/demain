@@ -2988,7 +2988,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@next/env 16.5.1
+@next/env 16.5.3
 Licence: MIT
 ================================================================================
 
@@ -3096,7 +3096,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@next/swc-linux-arm64-gnu 16.5.1
+@next/swc-linux-arm64-gnu 16.5.3
 Licence: MIT
 ================================================================================
 
@@ -3123,7 +3123,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@next/swc-linux-x64-gnu 16.5.1
+@next/swc-linux-x64-gnu 16.5.3
 Licence: MIT
 ================================================================================
 
@@ -3258,7 +3258,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@playwright/test 1.66.0
+@playwright/test 1.66.1
 Licence: Apache-2.0
 ================================================================================
 
@@ -5020,7 +5020,7 @@ Licence: MIT
     SOFTWARE
 
 ================================================================================
-@types/react 19.3.3
+@types/react 19.3.4
 Licence: MIT
 ================================================================================
 
@@ -7887,7 +7887,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-next 16.5.1
+next 16.5.3
 Licence: MIT
 ================================================================================
 
@@ -7914,7 +7914,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-next-intl 4.17.2
+next-intl 4.17.4
 Licence: MIT
 ================================================================================
 
@@ -8201,7 +8201,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-playwright 1.66.0
+playwright 1.66.1
 Licence: Apache-2.0
 ================================================================================
 
@@ -8430,7 +8430,7 @@ For example:
 This project incorporates components from the projects listed below. The original copyright notices and the licenses under which Microsoft received such components are set forth below. Microsoft reserves all rights not expressly granted herein, whether by implication, estoppel or otherwise.
 
 ================================================================================
-playwright-core 1.66.0
+playwright-core 1.66.1
 Licence: Apache-2.0
 ================================================================================
 
@@ -8684,7 +8684,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-postcss 8.5.34
+postcss 8.5.35
 Licence: MIT
 ================================================================================
 
