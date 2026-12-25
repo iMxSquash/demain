@@ -1,5 +1,5 @@
 import {
-  chownSync,
+  lchownSync,
   closeSync,
   constants,
   fstatSync,
@@ -64,7 +64,8 @@ function writeWhole(dataDir: string, name: string, text: string): void {
 export function giveToOwner(file: string, dataDir: string): void {
   if (process.getuid?.() !== 0) return;
   const { uid, gid } = lstatSync(dataDir);
-  chownSync(file, uid, gid);
+  // Not `chown`: the app could swap the file for a link to the Docker socket.
+  lchownSync(file, uid, gid);
 }
 
 /** Null when there is none to run: missing, unreadable or left by a crash. */

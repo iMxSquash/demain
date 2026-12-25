@@ -1,5 +1,5 @@
 import {
-  chownSync,
+  lchownSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -28,7 +28,7 @@ import {
 
 vi.mock("node:fs", async (original) => ({
   ...(await original<typeof import("node:fs")>()),
-  chownSync: vi.fn(),
+  lchownSync: vi.fn(),
 }));
 
 const NOW = new Date("2026-12-25T12:00:00.000Z");
@@ -127,10 +127,10 @@ describe("update files", () => {
     const getuid = vi.spyOn(process, "getuid");
     getuid.mockReturnValue(1000);
     giveToOwner(file("any"), dataDir);
-    expect(chownSync).not.toHaveBeenCalled();
+    expect(lchownSync).not.toHaveBeenCalled();
 
     getuid.mockReturnValue(0);
     giveToOwner(file("any"), dataDir);
-    expect(chownSync).toHaveBeenCalledWith(file("any"), expect.any(Number), expect.any(Number));
+    expect(lchownSync).toHaveBeenCalledWith(file("any"), expect.any(Number), expect.any(Number));
   });
 });
