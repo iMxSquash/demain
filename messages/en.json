@@ -119,6 +119,7 @@
     "planned": "Planned",
     "simulations": "Simulations",
     "settings": "Settings",
+    "settingsWithUpdate": "Settings, update available",
     "addTransaction": "Add transaction",
     "toPay": "To pay",
     "dueCount": "{count} due",
@@ -2324,11 +2325,16 @@
         "ecbRates": {
           "label": "European Central Bank rates",
           "description": "When on, one request to ecb.europa.eu each time you ask for the rates. Nothing about you or your accounts is sent."
+        },
+        "updateCheck": {
+          "label": "New versions of Demain",
+          "description": "One request to api.github.com for the latest release: at most once a day when on, and each time you press Check now in Settings. GitHub sees the IP address of this server. Nothing from the app is sent."
         }
       },
       "on": "On",
       "off": "Off",
-      "currencies": "Change it in Currencies"
+      "currencies": "Change it in Currencies",
+      "updates": "Change the update check in Settings"
     },
     "controls": {
       "heading": "Your controls",

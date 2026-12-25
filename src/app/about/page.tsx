@@ -194,6 +194,9 @@ export default async function AboutPage() {
         <Link href="/currencies" className={`self-start ${WRAPPING_LINK_CLASS}`}>
           {t("outbound.currencies")}
         </Link>
+        <Link href="/settings#updates-heading" className={`self-start ${WRAPPING_LINK_CLASS}`}>
+          {t("outbound.updates")}
+        </Link>
       </PageSection>
 
       <PageSection id="controls-heading" heading={t("controls.heading")} card>

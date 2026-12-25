@@ -119,6 +119,7 @@
     "planned": "Prévu",
     "simulations": "Simulations",
     "settings": "Réglages",
+    "settingsWithUpdate": "Réglages, mise à jour disponible",
     "addTransaction": "Ajouter une transaction",
     "toPay": "À régler",
     "dueCount": "{count} à régler",
@@ -2324,11 +2325,16 @@
         "ecbRates": {
           "label": "Taux de la Banque centrale européenne",
           "description": "Une fois activé, une requête à ecb.europa.eu chaque fois que vous demandez les taux. Rien sur vous ni sur vos comptes n'est envoyé."
+        },
+        "updateCheck": {
+          "label": "Nouvelles versions de Demain",
+          "description": "Une requête à api.github.com pour connaître la dernière version : au plus une fois par jour si l'option est activée, et chaque fois que vous appuyez sur Vérifier maintenant dans les Réglages. GitHub voit l'adresse IP de ce serveur. Rien de l'application n'est envoyé."
         }
       },
       "on": "Activé",
       "off": "Désactivé",
-      "currencies": "Modifier dans Devises"
+      "currencies": "Modifier dans Devises",
+      "updates": "Modifier la vérification des mises à jour dans Réglages"
     },
     "controls": {
       "heading": "Vos contrôles",
