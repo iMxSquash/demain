@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   capitalizeFirst,
   formatCalendarDate,
+  formatDateTime,
   formatDayHeading,
   formatDayMonth,
   formatDuration,
@@ -57,6 +58,16 @@ describe("todayIn", () => {
   it("reads the calendar date in the given time zone", () => {
     expect(todayIn("Europe/Paris", JUST_AFTER_MIDNIGHT_IN_PARIS)).toBe("2026-03-15");
     expect(todayIn("UTC", JUST_AFTER_MIDNIGHT_IN_PARIS)).toBe("2026-03-14");
+  });
+});
+
+describe("formatDateTime", () => {
+  const INSTANT = new Date("2026-12-24T09:30:00.000Z");
+
+  it("writes the date and time in the given time zone and locale", () => {
+    expect(formatDateTime(INSTANT, "Europe/Paris", "en")).toBe("Dec 24, 2026, 10:30 AM");
+    expect(formatDateTime(INSTANT, "Europe/Paris", "fr")).toBe("24 déc. 2026, 10:30");
+    expect(formatDateTime(INSTANT, "UTC", "en")).toBe("Dec 24, 2026, 9:30 AM");
   });
 });
 

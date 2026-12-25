@@ -99,6 +99,15 @@ export function todayIn(timeZone: string, now: Date): string {
   }).format(now);
 }
 
+/** A date and time in the viewer's time zone: "Dec 24, 2026, 10:30 AM", "24 déc. 2026, 10:30". */
+export function formatDateTime(instant: Date, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(instant);
+}
+
 /** A compact day with its weekday, "Sat, Nov 21": a row of a list that is read day by day. */
 export function formatWeekdayDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {

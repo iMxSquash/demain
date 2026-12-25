@@ -9,6 +9,7 @@ import { APP_LICENCE, APP_VERSION } from "../../app-version";
 import { BackLink } from "../../components/back-link";
 import { WRAPPING_LINK_CLASS } from "../../components/button-class";
 import { Pill } from "../../components/data-display";
+import { DefinitionList } from "../../components/definition-list";
 import { LinkRow } from "../../components/link-row";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
@@ -133,17 +134,12 @@ export default async function AboutPage() {
       <PageHeader title={t("title")} back={<BackLink href="/settings">{t("back")}</BackLink>} />
 
       <PageSection id="about-heading" heading={t("heading")} card>
-        <dl className={ROWS_CLASS}>
-          {[
-            [t("version"), APP_VERSION],
-            [t("licence"), APP_LICENCE],
-          ].map(([term, value]) => (
-            <div key={term} className={`flex justify-between gap-4 ${ROW_CLASS}`}>
-              <dt className="text-text-muted">{term}</dt>
-              <dd className="text-right wrap-anywhere">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <DefinitionList
+          rows={[
+            { term: t("version"), value: APP_VERSION },
+            { term: t("licence"), value: APP_LICENCE },
+          ]}
+        />
         <p className={PARAGRAPH_CLASS}>{t("warranty")}</p>
         <Suspense fallback={<SourceLinksLoading />}>
           <SourceLinks />

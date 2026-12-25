@@ -89,14 +89,21 @@ test("the About and privacy page states what the app is, stores, sets and calls"
     await context.clearCookies({ name: "amounts" });
   });
 
-  await test.step("the outbound call is off", async () => {
+  await test.step("both outbound calls are off", async () => {
     const outbound = region("Outbound calls");
-    await expect(outbound.getByRole("listitem")).toContainText("European Central Bank rates");
-    await expect(outbound.getByRole("listitem").getByText("Off", { exact: true })).toBeVisible();
+    const items = outbound.getByRole("listitem");
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toContainText("European Central Bank rates");
+    await expect(items.nth(0).getByText("Off", { exact: true })).toBeVisible();
+    await expect(items.nth(1)).toContainText("New versions of Demain");
+    await expect(items.nth(1).getByText("Off", { exact: true })).toBeVisible();
     await expect(outbound.getByRole("link", { name: "Change it in Currencies" })).toHaveAttribute(
       "href",
       "/currencies",
     );
+    await expect(
+      outbound.getByRole("link", { name: "Change the update check in Settings" }),
+    ).toHaveAttribute("href", "/settings#updates-heading");
   });
 
   await test.step("no horizontal scroll and no serious axe violation", async () => {

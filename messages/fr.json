@@ -74,6 +74,27 @@
     "language": "Langue",
     "defaultPaymentMode": "Mode de paiement par défaut",
     "defaultPaymentModeLegend": "Présélectionné pour chaque transaction saisie",
+    "updates": {
+      "heading": "Mises à jour",
+      "installed": "Version installée",
+      "lastCheck": "Dernière vérification",
+      "never": "Jamais",
+      "available": "La version {version} est disponible",
+      "notes": "Notes de la version {version}",
+      "command": "Faites d'abord une sauvegarde, puis lancez cette commande dans le dossier de compose.yaml, sur votre serveur :",
+      "check": "Vérifier maintenant",
+      "checking": "Vérification…",
+      "outcomes": {
+        "upToDate": "Demain est à jour.",
+        "available": "Une nouvelle version est disponible.",
+        "noRelease": "Aucune version n'est publiée sur GitHub.",
+        "unreachable": "GitHub est injoignable, ou sa réponse est illisible. Réessayez plus tard.",
+        "limitReached": "GitHub a atteint sa limite de requêtes pour ce serveur. Réessayez dans une heure."
+      },
+      "notStored": "Le résultat de la vérification n'a pas pu être enregistré. Réessayez.",
+      "daily": "Vérifier chaque jour",
+      "privacy": "Désactivé par défaut. Une fois activée, l'option fait demander la dernière version à GitHub au plus une fois par jour, quand vous utilisez l'app. Cette requête et Vérifier maintenant montrent à GitHub l'adresse IP de votre serveur. Aucune donnée de l'app n'est envoyée."
+    },
     "more": "Plus",
     "moreLabel": "Autres pages",
     "links": {

@@ -16,13 +16,14 @@ import {
   TrayArrowDown,
 } from "@phosphor-icons/react/ssr";
 
+import { APP_VERSION } from "../../app-version";
 import { Button } from "../../components/button";
 import { CountBadge } from "../../components/data-display";
 import { LinkRow } from "../../components/link-row";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
-import { todayIn } from "../../i18n/dates";
+import { formatDateTime, todayIn } from "../../i18n/dates";
 import { listLocales } from "../../i18n/message-files";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { withDatabase } from "../../storage/with-database";
@@ -34,9 +35,11 @@ import { TO_PAY_ROUTE } from "../planned/routes";
 import { LocaleSwitcher } from "../locale/locale-switcher";
 import { THEME_COOKIE, themeAttribute } from "../theme/theme-preference";
 import { ThemeSwitcher } from "../theme/theme-switcher";
+import { readUpdateStatus } from "../updates/update-status";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
 import { DeleteAllData } from "./delete-all-data";
 import { FormLoading } from "../form-loading";
+import { UpdatesPanel } from "./updates-panel";
 
 const MORE_LINKS = [
   { href: "/imports", key: "imports", icon: TrayArrowDown },
@@ -98,6 +101,32 @@ async function DefaultPaymentMode() {
   return <DefaultPaymentModeForm stored={stored} />;
 }
 
+async function Updates() {
+  const [locale, timeZone] = await Promise.all([
+    getLocale(),
+    getTimeZone(),
+    readStoredPaymentMode(),
+  ]);
+  const status = readUpdateStatus();
+  const lastCheck =
+    status.checkedAt === null
+      ? null
+      : {
+          iso: status.checkedAt.toISOString(),
+          label: formatDateTime(status.checkedAt, timeZone, locale),
+        };
+
+  return (
+    <UpdatesPanel
+      version={APP_VERSION}
+      isDaily={status.isDaily}
+      lastCheck={lastCheck}
+      outcome={status.outcome}
+      update={status.update}
+    />
+  );
+}
+
 // The count of the To pay row (DESIGN section 18).
 async function ToPayCount() {
   const [t, timeZone] = await Promise.all([
@@ -133,6 +162,11 @@ export default async function SettingsPage() {
       <PageSection id="payment-mode-heading" heading={t("defaultPaymentMode")} card>
         <Suspense fallback={<FormLoading count={1} />}>
           <DefaultPaymentMode />
+        </Suspense>
+      </PageSection>
+      <PageSection id="updates-heading" heading={t("updates.heading")} card>
+        <Suspense fallback={<FormLoading count={1} />}>
+          <Updates />
         </Suspense>
       </PageSection>
       <PageSection id="more-heading" heading={t("more")} card>
