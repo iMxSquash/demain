@@ -17,6 +17,8 @@ const OUTBOUND_ALLOWED = new Set([
   "src/storage/source-url.ts",
   // Posts the backup form to the app's own download routes.
   "src/app/backup/download-form.tsx",
+  // Polls the app's own same-origin update progress route.
+  "src/app/settings/install-update.tsx",
 ]);
 
 const COOKIE_WRITE = /cookie.*\.set\(|document\.cookie\s*=/i;

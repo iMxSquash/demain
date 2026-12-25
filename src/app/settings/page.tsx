@@ -36,7 +36,7 @@ import { TO_PAY_ROUTE } from "../planned/routes";
 import { LocaleSwitcher } from "../locale/locale-switcher";
 import { THEME_COOKIE, themeAttribute } from "../theme/theme-preference";
 import { ThemeSwitcher } from "../theme/theme-switcher";
-import { readUpdateStatus } from "../updates/update-status";
+import { describeLastUpdate, readUpdater, readUpdateStatus } from "../updates/update-status";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
 import { DeleteAllData } from "./delete-all-data";
 import { FormLoading } from "../form-loading";
@@ -105,6 +105,12 @@ async function DefaultPaymentMode() {
 async function Updates() {
   const [locale, timeZone] = await Promise.all([getLocale(), getTimeZone(), requireRequest()]);
   const status = readUpdateStatus();
+  const updater = readUpdater();
+  const lastUpdate = describeLastUpdate(updater, {
+    installed: APP_VERSION,
+    offered: status.update?.version ?? null,
+    now: new Date(),
+  });
   const lastCheck =
     status.checkedAt === null
       ? null
@@ -120,6 +126,8 @@ async function Updates() {
       lastCheck={lastCheck}
       outcome={status.outcome}
       update={status.update}
+      updater={updater}
+      lastUpdate={lastUpdate}
     />
   );
 }

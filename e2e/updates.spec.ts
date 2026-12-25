@@ -1,49 +1,15 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
-import { expect, test, type Page, type Route } from "@playwright/test";
-import Database from "better-sqlite3";
+import { expect, test, type Route } from "@playwright/test";
 
 import { beforeScripts, openSettled } from "./forms";
 import { expectSoundAtEveryWidth, requireBox } from "./layout";
-
-const { version: INSTALLED_VERSION } = JSON.parse(readFileSync("package.json", "utf8")) as {
-  version: string;
-};
-const CHECKED_AT = "2026-12-24T09:30:00.000Z";
-const UPDATE_COMMAND = "docker compose pull && docker compose up -d";
-
-function withDatabase(action: (db: Database.Database) => void) {
-  const db = new Database(path.join(process.env.DEMAIN_E2E_DATA_DIR!, "demain.db"));
-  try {
-    action(db);
-  } finally {
-    db.close();
-  }
-}
-
-function setLastCheck(value: {
-  checkedAt: string;
-  outcome: "found" | "noRelease" | "unreachable" | "limitReached";
-  latestVersion: string | null;
-}) {
-  withDatabase((db) => {
-    db.prepare(
-      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    ).run("update_check_last", JSON.stringify(value));
-  });
-}
-
-function clearUpdateSettings() {
-  withDatabase((db) => {
-    db.prepare(
-      "DELETE FROM settings WHERE key IN ('update_check_last', 'update_check_daily')",
-    ).run();
-  });
-}
-
-const updatesRegion = (page: Page) =>
-  page.getByRole("main").getByRole("region", { name: "Updates", exact: true });
+import {
+  CHECKED_AT,
+  clearUpdateSettings,
+  INSTALLED_VERSION,
+  setLastCheck,
+  UPDATE_COMMAND,
+  updatesRegion,
+} from "./updates-helpers";
 
 test.afterEach(clearUpdateSettings);
 
