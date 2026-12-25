@@ -19,7 +19,6 @@ import { listOutboundCalls } from "../../ledger/outbound-calls";
 import { parseEnv } from "../../storage/env";
 import { withDatabase } from "../../storage/with-database";
 import { requireRequest } from "../auth/require-request";
-import { tagDataRead } from "../data-cache";
 import { listCookies } from "./cookies";
 
 const ROWS_CLASS = "divide-y divide-divider";
@@ -38,12 +37,6 @@ const DATA_ITEMS = [
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("about");
   return { title: t("metaTitle") };
-}
-
-async function readOutboundCalls() {
-  "use cache";
-  tagDataRead();
-  return withDatabase(listOutboundCalls);
 }
 
 // Sends an anonymous visitor the proxy let through to the login page while the page awaits nothing.
@@ -94,7 +87,8 @@ function SourceLinksLoading() {
 async function OutboundCalls() {
   const t = await getTranslations("about.outbound");
   await requireRequest();
-  const calls = await readOutboundCalls();
+  // Not cached: the updater comes and goes without a write that would refresh a tag.
+  const calls = withDatabase((db) => listOutboundCalls(db, new Date()));
 
   return (
     <ul className={ROWS_CLASS}>

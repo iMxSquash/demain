@@ -2237,6 +2237,10 @@
     "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most.",
     "dataErased": "All your data is erased.",
     "dataEraseFailed": "Something went wrong, nothing was erased.",
+    "updateNotOffered": "This version is no longer the one on offer. Reload the page.",
+    "updaterMissing": "The updater does not answer. Check on your server that it is running.",
+    "updateRunning": "An update is already running.",
+    "updateRequestFailed": "The update could not be requested. Nothing was changed.",
     "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail."
   },
   "auth": {
@@ -2350,6 +2354,10 @@
         "updateCheck": {
           "label": "New versions of Demain",
           "description": "One request to api.github.com for the latest release: at most once a day when on, and each time you press Check now in Settings. GitHub sees the IP address of this server. Nothing from the app is sent."
+        },
+        "updateDownload": {
+          "label": "Updates from Settings",
+          "description": "On only with the optional updater. When you confirm an update, Docker downloads the new version from ghcr.io, which sees the IP address of this server. Nothing from the app is sent."
         }
       },
       "on": "On",

@@ -2237,6 +2237,10 @@
     "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus.",
     "dataErased": "Toutes vos données sont effacées.",
     "dataEraseFailed": "Une erreur est survenue, rien n'a été effacé.",
+    "updateNotOffered": "Cette version n'est plus celle proposée. Rechargez la page.",
+    "updaterMissing": "Le service de mise à jour ne répond pas. Vérifiez sur votre serveur qu'il est lancé.",
+    "updateRunning": "Une mise à jour est déjà en cours.",
+    "updateRequestFailed": "La mise à jour n'a pas pu être demandée. Rien n'a été modifié.",
     "dataTracesLeft": "Vos données sont effacées de l'application, mais des traces peuvent rester dans les fichiers du serveur. Relancez la suppression pour réessayer, et consultez les journaux du serveur pour le détail."
   },
   "auth": {
@@ -2350,6 +2354,10 @@
         "updateCheck": {
           "label": "Nouvelles versions de Demain",
           "description": "Une requête à api.github.com pour connaître la dernière version : au plus une fois par jour si l'option est activée, et chaque fois que vous appuyez sur Vérifier maintenant dans les Réglages. GitHub voit l'adresse IP de ce serveur. Rien de l'application n'est envoyé."
+        },
+        "updateDownload": {
+          "label": "Mises à jour depuis les Réglages",
+          "description": "Activé seulement avec le service de mise à jour, facultatif. Quand vous confirmez une mise à jour, Docker télécharge la nouvelle version depuis ghcr.io, qui voit l'adresse IP de ce serveur. Rien de ce que contient l'application n'est envoyé."
         }
       },
       "on": "Activé",

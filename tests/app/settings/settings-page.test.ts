@@ -23,7 +23,8 @@ import { createSession } from "../../../src/auth/sessions";
 import { loadMessages } from "../../../src/i18n/message-files";
 import { setDefaultPaymentMode } from "../../../src/ledger/default-payment-mode";
 import { writeSetting } from "../../../src/ledger/settings";
-import { DATABASE_FILE_NAME, migrateDatabase, openDatabase } from "../../../src/storage/database";
+import { DATABASE_FILE_NAME } from "../../../src/storage/data-files";
+import { migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { settings } from "../../../src/storage/schema";
 
 // Synthetic data only: the directory holds an empty database made by this test.

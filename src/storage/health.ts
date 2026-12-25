@@ -2,7 +2,8 @@ import path from "node:path";
 
 import Database from "better-sqlite3";
 
-import { DATABASE_FILE_NAME, latestAppliedMigrationTime } from "./database";
+import { DATABASE_FILE_NAME } from "./data-files";
+import { latestAppliedMigrationTime } from "./database";
 
 /**
  * Whether the migrated database can be read. Opened read-only, unlike

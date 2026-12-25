@@ -6,11 +6,8 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { z } from "zod";
 
+import { DATABASE_FILE_NAME } from "./data-files.ts";
 import * as schema from "./schema.ts";
-
-export const DATABASE_FILE_NAME = "demain.db";
-/** Mode of the plain copies of the data. */
-export const OWNER_ONLY = 0o600;
 
 // Resolved from the working directory: the app is always started from the
 // project root (or the image workdir), where drizzle-kit writes its output.

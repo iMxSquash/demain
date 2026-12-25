@@ -17,8 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 
 import { createSession, getSession, IDLE_LIFETIME_MS } from "../src/auth/sessions";
 import { initializeStorage } from "../src/instrumentation-node";
+import { DATABASE_FILE_NAME } from "../src/storage/data-files";
 import {
-  DATABASE_FILE_NAME,
   latestAppliedMigrationTime,
   latestKnownMigrationTime,
   migrateDatabase,
