@@ -1,6 +1,7 @@
 import { type Dirent, lstatSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
+import { FAILED_UPDATE_FILE_NAME } from "../storage/data-files";
 import { isMigrationCopy } from "../storage/upgrade";
 import { BackupError } from "./backup-error";
 import { BEFORE_RESTORE_FILE_NAME, SCRATCH_DIR_PREFIX } from "./snapshot";
@@ -19,7 +20,9 @@ function isCopy(entry: Dirent): boolean {
     return isScratchDirectory(entry);
   }
   const name = withoutSideSuffix(entry.name);
-  return name === BEFORE_RESTORE_FILE_NAME || isMigrationCopy(name);
+  return (
+    name === BEFORE_RESTORE_FILE_NAME || name === FAILED_UPDATE_FILE_NAME || isMigrationCopy(name)
+  );
 }
 
 /** Each entry on its own: one that cannot be removed must not save the others. Returns the failures. */

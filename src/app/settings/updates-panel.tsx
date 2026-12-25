@@ -4,15 +4,15 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useState } from "react";
 
 import { Button } from "../../components/button";
-import { WRAPPING_LINK_CLASS } from "../../components/button-class";
 import { Checkbox } from "../../components/checkbox";
 import { DefinitionList } from "../../components/definition-list";
-import { CONTROL_PANEL_CLASS, Notice } from "../../components/notice";
+import { Notice } from "../../components/notice";
 import type { UpdateStatus } from "../../ledger/update-check";
+import { runningStepOf, type UpdaterView } from "../../domain/update-protocol";
 import { SavedChoice } from "../saved-choice";
 import { checkForUpdateAction, saveDailyUpdateCheckAction } from "../updates/actions";
-
-const UPDATE_COMMAND = "docker compose pull && docker compose up -d";
+import type { LastUpdate } from "../updates/update-status";
+import { InstallUpdate } from "./install-update";
 
 interface UpdatesPanelProps {
   version: string;
@@ -20,11 +20,22 @@ interface UpdatesPanelProps {
   lastCheck: { iso: string; label: string } | null;
   outcome: UpdateStatus["outcome"];
   update: UpdateStatus["update"];
+  updater: UpdaterView | null;
+  lastUpdate: LastUpdate | null;
 }
 
-export function UpdatesPanel({ version, isDaily, lastCheck, outcome, update }: UpdatesPanelProps) {
+export function UpdatesPanel({
+  version,
+  isDaily,
+  lastCheck,
+  outcome,
+  update,
+  updater,
+  lastUpdate,
+}: UpdatesPanelProps) {
   const t = useTranslations("settings.updates");
   const privacyId = useId();
+  const isUpdating = runningStepOf(updater) !== null;
   const [result, checkAction, isPending] = useActionState<{ checked: boolean } | null, FormData>(
     async () => {
       try {
@@ -58,42 +69,34 @@ export function UpdatesPanel({ version, isDaily, lastCheck, outcome, update }: U
         ]}
       />
 
-      {update === null ? null : (
-        <div className={`flex flex-col gap-3 ${CONTROL_PANEL_CLASS}`}>
-          <p className="font-medium">{t("available", { version: update.version })}</p>
-          <a
-            href={update.notesUrl}
-            rel="noreferrer"
-            className={`self-start ${WRAPPING_LINK_CLASS}`}
-          >
-            {t("notes", { version: update.version })}
-          </a>
-          <p>{t("command")}</p>
-          <code className="block font-mono text-caption wrap-anywhere select-all">
-            {UPDATE_COMMAND}
-          </code>
+      <InstallUpdate
+        installedVersion={version}
+        update={update}
+        updater={updater}
+        lastUpdate={lastUpdate}
+      />
+
+      {isUpdating ? null : (
+        <div className="flex flex-col gap-3">
+          <form action={checkAction}>
+            <Button type="submit" variant="secondary" pending={isPending}>
+              {t("check")}
+            </Button>
+          </form>
+          <div role="status" className="min-h-5">
+            {isPending ? (
+              <p className="text-caption text-text-muted">{t("checking")}</p>
+            ) : outcome === "found" ? (
+              <p className="text-caption text-text-muted">
+                {t(update === null ? "outcomes.upToDate" : "outcomes.available")}
+              </p>
+            ) : outcome === null ? null : (
+              <Notice>{t(`outcomes.${outcome}`)}</Notice>
+            )}
+          </div>
+          {showNotStored ? <Notice tone="error">{t("notStored")}</Notice> : null}
         </div>
       )}
-
-      <div className="flex flex-col gap-3">
-        <form action={checkAction}>
-          <Button type="submit" variant="secondary" pending={isPending}>
-            {t("check")}
-          </Button>
-        </form>
-        <div role="status" className="min-h-5">
-          {isPending ? (
-            <p className="text-caption text-text-muted">{t("checking")}</p>
-          ) : outcome === "found" ? (
-            <p className="text-caption text-text-muted">
-              {t(update === null ? "outcomes.upToDate" : "outcomes.available")}
-            </p>
-          ) : outcome === null ? null : (
-            <Notice>{t(`outcomes.${outcome}`)}</Notice>
-          )}
-        </div>
-        {showNotStored ? <Notice tone="error">{t("notStored")}</Notice> : null}
-      </div>
 
       <SavedChoice stored={String(isDaily)} save={saveDailyUpdateCheckAction}>
         {(chosen, choose) => (

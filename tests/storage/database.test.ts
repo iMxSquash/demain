@@ -5,7 +5,8 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { DATABASE_FILE_NAME, migrateDatabase, openDatabase } from "../../src/storage/database";
+import { DATABASE_FILE_NAME } from "../../src/storage/data-files";
+import { migrateDatabase, openDatabase } from "../../src/storage/database";
 import { plannedItems, scenarios, settings, transactions } from "../../src/storage/schema";
 import { migrateUpTo } from "./older-database";
 

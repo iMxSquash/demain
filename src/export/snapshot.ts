@@ -11,8 +11,8 @@ import {
   latestAppliedMigrationTime,
   latestKnownMigrationTime,
   migrateDatabase,
-  OWNER_ONLY,
 } from "../storage/database";
+import { OWNER_ONLY } from "../storage/data-files";
 import { BackupError } from "./backup-error";
 import { decryptPayload, encryptPayload } from "./envelope";
 

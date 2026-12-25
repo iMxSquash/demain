@@ -7,7 +7,7 @@ import { TransactionValidationError } from "../../domain/transaction";
 import { eraseAllData } from "../../export/erase-data";
 import { setDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { withDatabase } from "../../storage/with-database";
-import { confirmPassword } from "../auth/confirm-password";
+import { confirmPassword, type PasswordRefusal } from "../auth/confirm-password";
 import { readSessionToken, requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { flashError, flashSuccess } from "../feedback/flash";
@@ -33,21 +33,14 @@ export async function saveDefaultPaymentModeAction(
   }
 }
 
-/** Why nothing was erased. A new object each time, so the same refusal twice moves the focus twice. */
-export interface EraseDataState {
-  /** Absent when the password is not what went wrong. */
-  field?: "password";
-  message: string;
-}
-
 /**
  * Erases everything but the sign-in. It cannot be undone, so the current password is asked again.
  * The user stays signed in, on the empty app.
  */
 export async function deleteAllDataAction(
-  _previous: EraseDataState | null,
+  _previous: PasswordRefusal | null,
   formData: FormData,
-): Promise<EraseDataState> {
+): Promise<PasswordRefusal> {
   await requireSession();
   const translate = await getTranslator();
   const refusal = await confirmPassword(formData);

@@ -82,6 +82,28 @@
       "available": "La version {version} est disponible",
       "notes": "Notes de la version {version}",
       "command": "Faites d'abord une sauvegarde, puis lancez cette commande dans le dossier de compose.yaml, sur votre serveur :",
+      "install": "Mettre à jour",
+      "dialog": {
+        "title": "Mettre à jour vers la version {version} ?",
+        "downtime": "Demain s'arrête une à deux minutes pendant la mise à jour. Si la nouvelle version ne démarre pas, la version actuelle et ses données sont remises en place.",
+        "backupFirst": "Faites d'abord une sauvegarde si vous voulez une copie hors de ce serveur.",
+        "backupLink": "Ouvrir Sauvegarde et export"
+      },
+      "steps": {
+        "waiting": "En attente du service de mise à jour…",
+        "downloading": "Téléchargement de la version {version}. Vous pouvez continuer à utiliser Demain.",
+        "restarting": "Redémarrage de Demain. Gardez cette page ouverte.",
+        "rollingBack": "La nouvelle version n'a pas démarré. Remise en place de la précédente…"
+      },
+      "stalled": "Demain ne répond plus depuis 10 minutes. Sur votre serveur, lancez docker compose logs demain.",
+      "updated": "Demain a été mis à jour vers la version {version}.",
+      "failures": {
+        "setup": "Cette installation ne peut pas être mise à jour d'ici. Rien n'a été modifié. La raison est dans docker compose logs updater.",
+        "download": "La version {version} n'a pas pu être téléchargée. Rien n'a été modifié. Vérifiez la connexion du serveur, puis réessayez.",
+        "start": "La version {version} n'a pas démarré. La version précédente et ses données sont de retour. La raison est dans docker compose logs updater.",
+        "rollback": "La version {version} n'a pas démarré, et la version précédente n'a pas pu être remise en place. Sur votre serveur, lancez docker compose logs updater.",
+        "interrupted": "La mise à jour vers la version {version} a été interrompue. Vérifiez la version installée ci-dessus, puis réessayez."
+      },
       "check": "Vérifier maintenant",
       "checking": "Vérification…",
       "outcomes": {
@@ -2237,6 +2259,10 @@
     "percentRaiseCharacterRefused": "« {character} » n'est pas accepté : un pourcentage de 0 à 1000, avec deux décimales au plus.",
     "dataErased": "Toutes vos données sont effacées.",
     "dataEraseFailed": "Une erreur est survenue, rien n'a été effacé.",
+    "updateNotOffered": "Cette version n'est plus celle proposée. Rechargez la page.",
+    "updaterMissing": "Le service de mise à jour ne répond pas. Vérifiez sur votre serveur qu'il est lancé.",
+    "updateRunning": "Une mise à jour est déjà en cours.",
+    "updateRequestFailed": "La mise à jour n'a pas pu être demandée. Rien n'a été modifié.",
     "dataTracesLeft": "Vos données sont effacées de l'application, mais des traces peuvent rester dans les fichiers du serveur. Relancez la suppression pour réessayer, et consultez les journaux du serveur pour le détail."
   },
   "auth": {
@@ -2309,7 +2335,7 @@
         "twoFactor": "La clé de double authentification, non hachée, si vous l'avez activée",
         "sessions": "Sessions : un hash du jeton de connexion et ses dates"
       },
-      "copies": "Le même dossier peut aussi contenir des copies non chiffrées de la base, faites avant une mise à jour ou une restauration.",
+      "copies": "Le même dossier peut aussi contenir des copies non chiffrées de la base, faites avant une mise à jour ou une restauration, ou mises de côté après une mise à jour qui a échoué.",
       "author": "L'auteur de Demain ne reçoit rien."
     },
     "cookies": {
@@ -2350,6 +2376,10 @@
         "updateCheck": {
           "label": "Nouvelles versions de Demain",
           "description": "Une requête à api.github.com pour connaître la dernière version : au plus une fois par jour si l'option est activée, et chaque fois que vous appuyez sur Vérifier maintenant dans les Réglages. GitHub voit l'adresse IP de ce serveur. Rien de l'application n'est envoyé."
+        },
+        "updateDownload": {
+          "label": "Mises à jour depuis les Réglages",
+          "description": "Activé seulement avec le service de mise à jour, facultatif. Quand vous confirmez une mise à jour, Docker télécharge la nouvelle version depuis ghcr.io, qui voit l'adresse IP de ce serveur. Rien de ce que contient l'application n'est envoyé."
         }
       },
       "on": "Activé",

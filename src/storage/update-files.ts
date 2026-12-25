@@ -1,0 +1,107 @@
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import path from "node:path";
+
+import {
+  formatStatus,
+  isRequestPending,
+  isRunning,
+  isUpdaterPresent,
+  parseRequest,
+  parseStatus,
+  REQUEST_FILE_NAME,
+  runningStepOf,
+  STATUS_FILE_NAME,
+  type UpdateRequest,
+  type UpdaterStatus,
+  type UpdaterView,
+} from "../domain/update-protocol.ts";
+
+const MAX_FILE_BYTES = 1024;
+
+/**
+ * Null when the file is missing or is not a small regular file. No link is followed and opening never
+ * waits: the updater reads in a directory the app can write to.
+ */
+function readSmallFile(file: string): string | null {
+  let descriptor: number;
+  try {
+    descriptor = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch {
+    return null;
+  }
+  try {
+    const stats = fstatSync(descriptor);
+    if (!stats.isFile() || stats.size > MAX_FILE_BYTES) return null;
+    const buffer = Buffer.alloc(MAX_FILE_BYTES);
+    return buffer.toString("utf8", 0, readSync(descriptor, buffer, 0, MAX_FILE_BYTES, 0));
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+/** Renamed once complete, so the other side never reads half a file. */
+function writeWhole(dataDir: string, name: string, text: string): void {
+  const file = path.join(dataDir, name);
+  const partial = `${file}.partial`;
+  rmSync(partial, { recursive: true, force: true });
+  // `wx` refuses a link put there in the meantime.
+  writeFileSync(partial, text, { flag: "wx", mode: 0o644 });
+  // A rename replaces a file or a link, not a folder.
+  if (lstatSync(file, { throwIfNoEntry: false })?.isDirectory()) rmSync(file, { recursive: true });
+  renameSync(partial, file);
+}
+
+/** Null when there is none to run: missing, unreadable or left by a crash. */
+export function readPendingRequest(dataDir: string, now: Date): UpdateRequest | null {
+  const text = readSmallFile(path.join(dataDir, REQUEST_FILE_NAME));
+  const request = text === null ? null : parseRequest(text);
+  return isRequestPending(request, now) ? request : null;
+}
+
+/** Whatever it holds, a folder included: nothing the app can write may block the updater. */
+export function removeRequest(dataDir: string): void {
+  rmSync(path.join(dataDir, REQUEST_FILE_NAME), { recursive: true, force: true });
+}
+
+export function readUpdaterStatus(dataDir: string): UpdaterStatus | null {
+  const text = readSmallFile(path.join(dataDir, STATUS_FILE_NAME));
+  return text === null ? null : parseStatus(text);
+}
+
+export function writeUpdaterStatus(dataDir: string, status: UpdaterStatus): void {
+  writeWhole(dataDir, STATUS_FILE_NAME, formatStatus(status));
+}
+
+/** Null: no updater. */
+export function readUpdaterView(dataDir: string, now: Date): UpdaterView | null {
+  const status = readUpdaterStatus(dataDir);
+  if (status === null || !isUpdaterPresent(status, now)) return null;
+  const request = isRunning(status.progress) ? null : readPendingRequest(dataDir, now);
+  return request === null ? status.progress : { state: "waiting", version: request.version };
+}
+
+/**
+ * Asks the updater for this version. Refused without an updater or while an update runs. A request
+ * left by a crash is replaced. No `await` between the check and the write: two clicks cannot both pass.
+ */
+export function requestUpdate(
+  dataDir: string,
+  version: string,
+  now: Date,
+): "requested" | "noUpdater" | "running" {
+  const view = readUpdaterView(dataDir, now);
+  if (view === null) return "noUpdater";
+  if (runningStepOf(view) !== null) return "running";
+  writeWhole(dataDir, REQUEST_FILE_NAME, JSON.stringify({ version, requestedAt: now }));
+  return "requested";
+}

@@ -1,4 +1,4 @@
-import { readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import Database from "better-sqlite3";
@@ -8,10 +8,9 @@ import {
   latestAppliedMigrationTime,
   latestKnownMigrationTime,
   migrateDatabase,
-  OWNER_ONLY,
 } from "./database.ts";
+import { listMigrationCopies, MIGRATION_COPY_NAME, OWNER_ONLY } from "./data-files.ts";
 
-const COPY_NAME = /^before-migration-.+\.db$/;
 // Renamed once complete, so a copy cut short is never taken for a good one.
 const PARTIAL_COPY_FILE_NAME = "before-migration.partial.db";
 const COPIES_KEPT = 3;
@@ -86,27 +85,21 @@ async function copyDatabase(db: AppDatabase, dataDir: string): Promise<string> {
 
 /** A copy made before migrations, a cut-short one included. */
 export function isMigrationCopy(name: string): boolean {
-  return COPY_NAME.test(name) || name === PARTIAL_COPY_FILE_NAME;
-}
-
-/** Newest first: the timestamp of the names sorts by time as text. */
-function listCopies(dataDir: string): string[] {
-  return readdirSync(dataDir)
-    .filter((name) => COPY_NAME.test(name))
-    .sort()
-    .reverse();
+  return MIGRATION_COPY_NAME.test(name) || name === PARTIAL_COPY_FILE_NAME;
 }
 
 /** The copy just made always stays: a clock set back would date it before the others. */
 function deleteOldCopies(dataDir: string, latest: string): void {
-  const others = listCopies(dataDir).filter((name) => name !== latest);
+  const others = listMigrationCopies(dataDir).filter((name) => name !== latest);
   for (const name of others.slice(COPIES_KEPT - 1)) {
     rmSync(path.join(dataDir, name), { force: true });
   }
 }
 
 function newerDatabaseMessage(dataDir: string, known: number): string {
-  const copy = listCopies(dataDir).find((name) => isReadable(path.join(dataDir, name), known));
+  const copy = listMigrationCopies(dataDir).find((name) =>
+    isReadable(path.join(dataDir, name), known),
+  );
   const restore =
     copy === undefined
       ? "No copy in the data directory suits this version."

@@ -2,48 +2,15 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useActionState, useCallback, useId, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 
 import { Button } from "../../components/button";
 import { WRAPPING_LINK_CLASS } from "../../components/button-class";
-import { FieldError, FormField } from "../form-field";
 import { Modal } from "../modal";
-import { PasswordInput } from "../password-input";
-import { useFocusFirstError } from "../use-focus-first-error";
 import { deleteAllDataAction } from "./actions";
+import { PasswordConfirmForm } from "./password-confirm-form";
 
 const ERASED_ITEMS = ["movements", "plans", "lists", "settings", "copies"] as const;
-
-function DeleteAllDataForm({ onClose }: { onClose: () => void }) {
-  const t = useTranslations("settings.danger");
-  const common = useTranslations("common");
-  const passwordId = useId();
-  const [state, formAction, isPending] = useActionState(deleteAllDataAction, null);
-  const formRef = useFocusFirstError(state);
-  const passwordError = state?.field === "password" ? state.message : undefined;
-
-  return (
-    <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-6">
-      <FormField id={passwordId} label={common("accountPassword")} error={passwordError}>
-        <PasswordInput id={passwordId} name="password" required autoComplete="current-password" />
-      </FormField>
-      {state !== null && state.field === undefined ? <FieldError message={state.message} /> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          {common("cancel")}
-        </Button>
-        <Button
-          type="submit"
-          variant="destructive"
-          pending={isPending}
-          pendingLabel={common("pending")}
-        >
-          {t("confirm")}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 /** Button and confirmation dialog for erasing all application data while keeping the sign-in. */
 export function DeleteAllData() {
@@ -83,7 +50,12 @@ export function DeleteAllData() {
               {t("exportLink")}
             </Link>
           </div>
-          <DeleteAllDataForm onClose={close} />
+          <PasswordConfirmForm
+            action={deleteAllDataAction}
+            submitLabel={t("confirm")}
+            variant="destructive"
+            onClose={close}
+          />
         </div>
       </Modal>
     </>

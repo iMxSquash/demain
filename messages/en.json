@@ -82,6 +82,28 @@
       "available": "Version {version} is available",
       "notes": "Release notes for version {version}",
       "command": "Back up first, then run this in the folder of compose.yaml on your server:",
+      "install": "Update",
+      "dialog": {
+        "title": "Update to version {version}?",
+        "downtime": "Demain stops for a minute or two during the update. If the new version does not start, the current version and its data are put back.",
+        "backupFirst": "Back up your data first if you want a copy outside this server.",
+        "backupLink": "Open Backup and export"
+      },
+      "steps": {
+        "waiting": "Waiting for the updater…",
+        "downloading": "Downloading version {version}. You can keep using Demain.",
+        "restarting": "Restarting Demain. Keep this page open.",
+        "rollingBack": "The new version did not start. Putting the previous one back…"
+      },
+      "stalled": "Demain has not answered for 10 minutes. On your server, run docker compose logs demain.",
+      "updated": "Demain was updated to version {version}.",
+      "failures": {
+        "setup": "This installation cannot be updated from here. Nothing was changed. The reason is in docker compose logs updater.",
+        "download": "Version {version} could not be downloaded. Nothing was changed. Check the connection of the server, then try again.",
+        "start": "Version {version} did not start. The previous version and its data are back. The reason is in docker compose logs updater.",
+        "rollback": "Version {version} did not start, and the previous version could not be put back. On your server, run docker compose logs updater.",
+        "interrupted": "The update to version {version} was interrupted. Check the installed version above, then try again."
+      },
       "check": "Check now",
       "checking": "Checking…",
       "outcomes": {
@@ -2237,6 +2259,10 @@
     "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most.",
     "dataErased": "All your data is erased.",
     "dataEraseFailed": "Something went wrong, nothing was erased.",
+    "updateNotOffered": "This version is no longer the one on offer. Reload the page.",
+    "updaterMissing": "The updater does not answer. Check on your server that it is running.",
+    "updateRunning": "An update is already running.",
+    "updateRequestFailed": "The update could not be requested. Nothing was changed.",
     "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail."
   },
   "auth": {
@@ -2309,7 +2335,7 @@
         "twoFactor": "The two-factor key, not hashed, if you turned two-factor authentication on",
         "sessions": "Sessions: a hash of the sign-in token and its dates"
       },
-      "copies": "The same directory can also hold unencrypted copies of the database, made before an update or a restore.",
+      "copies": "The same directory can also hold unencrypted copies of the database, made before an update or a restore, or set aside after an update that failed.",
       "author": "The author of Demain receives nothing."
     },
     "cookies": {
@@ -2350,6 +2376,10 @@
         "updateCheck": {
           "label": "New versions of Demain",
           "description": "One request to api.github.com for the latest release: at most once a day when on, and each time you press Check now in Settings. GitHub sees the IP address of this server. Nothing from the app is sent."
+        },
+        "updateDownload": {
+          "label": "Updates from Settings",
+          "description": "On only with the optional updater. When you confirm an update, Docker downloads the new version from ghcr.io, which sees the IP address of this server. Nothing from the app is sent."
         }
       },
       "on": "On",

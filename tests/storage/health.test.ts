@@ -5,7 +5,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "../../src/app/health/route";
-import { DATABASE_FILE_NAME, migrateDatabase, openDatabase } from "../../src/storage/database";
+import { DATABASE_FILE_NAME } from "../../src/storage/data-files";
+import { migrateDatabase, openDatabase } from "../../src/storage/database";
 import { isDatabaseReadable } from "../../src/storage/health";
 
 vi.mock("next/server", async (original) => ({

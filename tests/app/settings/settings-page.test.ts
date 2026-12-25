@@ -20,11 +20,14 @@ import { DeleteAllData } from "../../../src/app/settings/delete-all-data";
 import { UpdatesPanel } from "../../../src/app/settings/updates-panel";
 import { ThemeSwitcher } from "../../../src/app/theme/theme-switcher";
 import { createSession } from "../../../src/auth/sessions";
+import { REQUEST_FILE_NAME, STATUS_FILE_NAME } from "../../../src/domain/update-protocol";
 import { loadMessages } from "../../../src/i18n/message-files";
 import { setDefaultPaymentMode } from "../../../src/ledger/default-payment-mode";
 import { writeSetting } from "../../../src/ledger/settings";
-import { DATABASE_FILE_NAME, migrateDatabase, openDatabase } from "../../../src/storage/database";
+import { DATABASE_FILE_NAME } from "../../../src/storage/data-files";
+import { migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { settings } from "../../../src/storage/schema";
+import { writeUpdaterStatus } from "../../../src/storage/update-files";
 
 // Synthetic data only: the directory holds an empty database made by this test.
 const DATA_DIR = path.join(process.cwd(), "tests", "fixtures", "settings-data");
@@ -42,6 +45,7 @@ vi.mock("next/navigation", () => ({
   redirect: (location: string) => {
     throw new Error(`redirect:${location}`);
   },
+  useRouter: () => ({ refresh: () => undefined }),
 }));
 vi.mock("next/cache", () => ({
   revalidatePath: () => undefined,
@@ -109,10 +113,17 @@ function openSession(mfaPending: boolean): void {
   }
 }
 
+function removeUpdaterFiles(): void {
+  for (const name of [REQUEST_FILE_NAME, STATUS_FILE_NAME]) {
+    rmSync(path.join(DATA_DIR, name), { force: true });
+  }
+}
+
 function removeDatabase(): void {
   for (const suffix of ["", "-wal", "-shm"]) {
     rmSync(path.join(DATA_DIR, DATABASE_FILE_NAME + suffix), { force: true });
   }
+  removeUpdaterFiles();
 }
 
 function storeUpdateCheck(value: {
@@ -138,6 +149,7 @@ function clearUpdateSettings(): void {
   } finally {
     db.$client.close();
   }
+  removeUpdaterFiles();
 }
 
 describe("settings page", () => {
@@ -300,6 +312,74 @@ describe("settings page", () => {
         'href="https://github.com/iMxSquash/demain/releases/tag/v99.0.0" rel="noreferrer"',
       );
       expect(html).toContain("Release notes for version 99.0.0");
+      expect(html).toContain("docker compose pull &amp;&amp; docker compose up -d");
+      expect(html).not.toMatch(/<button[^>]*>Update<\/button>/);
+    } finally {
+      clearUpdateSettings();
+    }
+  });
+
+  it("shows the Update button instead of the command when an update is stored and the updater is present", async () => {
+    openSession(false);
+    storeUpdateCheck({
+      checkedAt: "2026-12-24T09:30:00.000Z",
+      outcome: "found",
+      latestVersion: "99.0.0",
+    });
+    writeUpdaterStatus(DATA_DIR, { seenAt: new Date(), progress: { state: "idle" } });
+
+    try {
+      const html = await renderSettings();
+
+      expect(html).toContain("Version 99.0.0 is available");
+      expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>Update<\/button>/);
+      expect(html).not.toContain("docker compose pull");
+    } finally {
+      clearUpdateSettings();
+    }
+  });
+
+  it("shows no Update button when the updater is present without a newer version", async () => {
+    openSession(false);
+    storeUpdateCheck({
+      checkedAt: "2026-12-24T09:30:00.000Z",
+      outcome: "found",
+      latestVersion: APP_VERSION,
+    });
+    writeUpdaterStatus(DATA_DIR, { seenAt: new Date(), progress: { state: "idle" } });
+
+    try {
+      const html = await renderSettings();
+
+      expect(html).not.toMatch(/<button[^>]*>Update<\/button>/);
+      expect(html).not.toContain("docker compose pull");
+    } finally {
+      clearUpdateSettings();
+    }
+  });
+
+  it("shows both the Update button and the command after a setup failure", async () => {
+    openSession(false);
+    storeUpdateCheck({
+      checkedAt: "2026-12-24T09:30:00.000Z",
+      outcome: "found",
+      latestVersion: "99.0.0",
+    });
+    writeUpdaterStatus(DATA_DIR, {
+      seenAt: new Date(),
+      progress: {
+        state: "failed",
+        version: "99.0.0",
+        finishedAt: new Date(),
+        reason: "setup",
+      },
+    });
+
+    try {
+      const html = await renderSettings();
+
+      expect(html).toContain("This installation cannot be updated from here.");
+      expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>Update<\/button>/);
       expect(html).toContain("docker compose pull &amp;&amp; docker compose up -d");
     } finally {
       clearUpdateSettings();

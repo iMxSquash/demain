@@ -19,12 +19,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSession, getSession } from "../../src/auth/sessions";
 import { ERASED_TABLES, eraseAllData } from "../../src/export/erase-data";
 import { BEFORE_RESTORE_FILE_NAME } from "../../src/export/snapshot";
-import {
-  type AppDatabase,
-  DATABASE_FILE_NAME,
-  migrateDatabase,
-  openDatabase,
-} from "../../src/storage/database";
+import { DATABASE_FILE_NAME } from "../../src/storage/data-files";
+import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 import * as schema from "../../src/storage/schema";
 
 const NOW = new Date("2026-03-01T10:00:00.000Z");
@@ -138,6 +134,8 @@ describe("erasing all data", () => {
       "before-migration-2026-12-24T09-30-00-000Z.db-wal",
       "before-migration.partial.db",
       "before-migration.partial.db-journal",
+      "failed-update.db",
+      "failed-update.db-wal",
     ];
     const foreign = ["notes.txt", "my-before-restore.db", "before-migration-notes.txt"];
     for (const name of [...copies, ...foreign]) {
