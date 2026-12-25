@@ -4,6 +4,13 @@ import { withDatabaseAsync } from "../../storage/with-database";
 import { readText } from "./auth-form-data";
 import { clientAddress, loginLimiter, tooManyAttempts } from "./limiters";
 
+/** Why a confirmed action did nothing. A new object each time, so the same refusal moves the focus again. */
+export interface PasswordRefusal {
+  /** Absent when the password is not what went wrong. */
+  field?: "password";
+  message: string;
+}
+
 /**
  * Sensitive changes ask for the password again: a stolen session is not
  * enough. Reads the `password` field of the form. Returns the reason of the

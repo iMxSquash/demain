@@ -12,7 +12,7 @@ import { parseEnv } from "../../storage/env";
 import { requestUpdate } from "../../storage/update-files";
 import { withDatabase } from "../../storage/with-database";
 import { readText } from "../auth/auth-form-data";
-import { confirmPassword } from "../auth/confirm-password";
+import { confirmPassword, type PasswordRefusal } from "../auth/confirm-password";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { getTranslator } from "../translator";
@@ -46,13 +46,6 @@ export async function saveDailyUpdateCheckAction(requested: unknown): Promise<{ 
   }
 }
 
-/** Why the update was not requested. A new object each time, so the same refusal moves the focus again. */
-export interface RequestUpdateState {
-  /** Absent when the password is not what went wrong. */
-  field?: "password";
-  message: string;
-}
-
 const REQUEST_REFUSALS = {
   noUpdater: "updaterMissing",
   running: "updateRunning",
@@ -63,9 +56,9 @@ const REQUEST_REFUSALS = {
  * refreshed page then shows the progress. The app itself installs nothing (ADR-029).
  */
 export async function requestUpdateAction(
-  _previous: RequestUpdateState | null,
+  _previous: PasswordRefusal | null,
   formData: FormData,
-): Promise<RequestUpdateState | null> {
+): Promise<PasswordRefusal | null> {
   await requireSession();
   const translate = await getTranslator();
   const refusal = await confirmPassword(formData);

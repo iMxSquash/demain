@@ -18,5 +18,7 @@ COPY updater/*.ts ./updater/
 # An empty volume takes the ownership found here, and the app must be able to write to it.
 RUN mkdir /data /var/lib/demain-updater && chown node:node /data
 
-# Root, because the Docker socket belongs to it.
+# Root, because the Docker socket belongs to it: another user would change nothing,
+# the socket alone is worth root on the server (ADR-029).
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["node", "updater/main.ts"]

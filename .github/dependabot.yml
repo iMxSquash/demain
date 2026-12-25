@@ -34,6 +34,8 @@ updates:
       - "/updater"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
       include: "scope"

@@ -3,15 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  useActionState,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
 import { WRAPPING_LINK_CLASS } from "../../components/button-class";
@@ -19,11 +11,10 @@ import { CheckLine } from "../../components/check-line";
 import { CONTROL_PANEL_CLASS, Notice, NOTICE_BOX_CLASS } from "../../components/notice";
 import type { UpdateStatus } from "../../ledger/update-check";
 import type { UpdaterView } from "../../storage/update-files";
+import type { PasswordRefusal } from "../auth/confirm-password";
 import { focusContentIfLost } from "../content-focus";
-import { FieldError, FormField } from "../form-field";
 import { Modal } from "../modal";
-import { PasswordInput } from "../password-input";
-import { requestUpdateAction, type RequestUpdateState } from "../updates/actions";
+import { requestUpdateAction } from "../updates/actions";
 import {
   decideProgressPoll,
   isProgressStalled,
@@ -34,56 +25,9 @@ import {
   type PollDecision,
   type RunningUpdateStep,
 } from "../updates/update-progress";
-import { useFocusFirstError } from "../use-focus-first-error";
+import { PasswordConfirmForm } from "./password-confirm-form";
 
 const UPDATE_COMMAND = "docker compose pull && docker compose up -d";
-
-function InstallUpdateForm({
-  version,
-  onClose,
-  onRequested,
-}: {
-  version: string;
-  onClose: () => void;
-  onRequested: () => void;
-}) {
-  const t = useTranslations("settings.updates");
-  const common = useTranslations("common");
-  const passwordId = useId();
-  const [state, formAction, isPending] = useActionState<RequestUpdateState | null, FormData>(
-    async (previous, formData) => {
-      const result = await requestUpdateAction(previous, formData);
-      if (result === null) onRequested();
-      return result;
-    },
-    null,
-  );
-  const formRef = useFocusFirstError(state);
-  const passwordError = state?.field === "password" ? state.message : undefined;
-
-  return (
-    <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-6">
-      <input type="hidden" name="version" value={version} />
-      <FormField id={passwordId} label={common("accountPassword")} error={passwordError}>
-        <PasswordInput id={passwordId} name="password" required autoComplete="current-password" />
-      </FormField>
-      {state !== null && state.field === undefined ? <FieldError message={state.message} /> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          {common("cancel")}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          pending={isPending}
-          pendingLabel={common("pending")}
-        >
-          {t("install")}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 interface InstallUpdateProps {
   installedVersion: string;
@@ -136,10 +80,14 @@ export function InstallUpdate({
     focusProgressIfPending();
   }, [focusProgressIfPending]);
 
-  const handleRequested = useCallback(() => {
-    moveFocusToProgress.current = true;
-    setIsOpen(false);
-  }, []);
+  const requestUpdate = async (previous: PasswordRefusal | null, formData: FormData) => {
+    const refusal = await requestUpdateAction(previous, formData);
+    if (refusal === null) {
+      moveFocusToProgress.current = true;
+      setIsOpen(false);
+    }
+    return refusal;
+  };
 
   // Next.js hides a page it leaves with its state: coming back must not open the dialog again.
   useLayoutEffect(
@@ -340,11 +288,14 @@ export function InstallUpdate({
                 {t("dialog.backupLink")}
               </Link>
             </div>
-            <InstallUpdateForm
-              version={dialogVersion}
+            <PasswordConfirmForm
+              action={requestUpdate}
+              submitLabel={t("install")}
+              variant="primary"
               onClose={close}
-              onRequested={handleRequested}
-            />
+            >
+              <input type="hidden" name="version" value={dialogVersion} />
+            </PasswordConfirmForm>
           </div>
         </Modal>
       ) : null}
