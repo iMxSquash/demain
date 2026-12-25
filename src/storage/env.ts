@@ -10,6 +10,10 @@ function isPlainUrl(value: string): boolean {
   return `${search}${hash}${username}${password}` === "";
 }
 
+/** How this instance was installed: only the commands Settings shows depend on it. */
+const INSTALL_KINDS = ["docker", "systemd", "source"] as const;
+export type InstallKind = (typeof INSTALL_KINDS)[number];
+
 const envSchema = z.object({
   DEMAIN_DATA_DIR: z.string({ error: "is required" }).trim().min(1, { error: "must not be empty" }),
   // Only needed until the account exists. A blank value (typical of a compose
@@ -34,6 +38,12 @@ const envSchema = z.object({
     )
     .transform((url) => url.replace(/\/+$/, ""))
     .default(DEFAULT_SOURCE_URL),
+  DEMAIN_INSTALL: z
+    .string()
+    .trim()
+    .transform((kind) => kind || "docker")
+    .pipe(z.enum(INSTALL_KINDS, { error: `must be one of: ${INSTALL_KINDS.join(", ")}` }))
+    .default("docker"),
 });
 
 export type Env = z.infer<typeof envSchema>;

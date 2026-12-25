@@ -1,0 +1,45 @@
+# The app (docs/SYSTEMD.md). Change it with `systemctl edit demain`: install.sh replaces this file.
+[Unit]
+Description=Demain, personal budget
+After=network.target
+
+[Service]
+User=demain
+Group=demain
+WorkingDirectory=/opt/demain/current
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+Environment=DEMAIN_DATA_DIR=/var/lib/demain DEMAIN_INSTALL=systemd
+EnvironmentFile=/etc/demain/demain.env
+# Only the reverse proxy of this server can reach it.
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+# The only place it can write to. Its code belongs to root.
+StateDirectory=demain
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

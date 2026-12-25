@@ -7,7 +7,7 @@ Demain is a free, open source, self-hosted personal budget web app that shows wh
 
 ## Status
 
-**Early development.** The repository contains the founding documentation, the application scaffold (Next.js, strict TypeScript, Tailwind CSS, ESLint, Vitest), authentication (password, optional TOTP), accounts with deposit ceilings and overflow chains, transactions and transfers entered by hand, flat categories with a to-categorize queue and categorization rules, balance checks (typed by hand, or taken from the Summary tab of the sheet on `/balances/summary`), the monthly synthesis and the real chart of the month-end checking and savings totals (continued with dated planned items, dashed, over a 3, 6 or 12 month horizon), multi-currency totals with dated exchange rates, the import of bank statements (PDF, Excel `.xls`, CSV and OFX), which also reads the sheet history file by file, the calendar month grid on `/calendar` and the monthly line view of a month on `/calendar/lines` (real transactions and dated planned items with the end-of-day balance, where a single planned occurrence can be moved, changed, skipped or restored, marked as paid, received or transferred, or linked to a transaction), the "To pay" page on `/planned/due` (the due occurrences, then those of the next 7 days, each marked as paid with its date and amount checked first, and counted on the calendar header link and in the More list of `/settings`), planned items (a recurring or one-off expense, income, interest or transfer, created, listed and edited on `/planned`, with provisions settled by several transactions and a label filter; their versions from a date, end date and cancellation are edited on the same page), the list of simulation scenarios on `/simulations` (created, renamed, duplicated and deleted), an "About and privacy" page on `/about` (version, licence, stored data, cookies and outbound calls), an update check in Settings (on demand, or daily when turned on), and an optional Docker updater to apply updates from Settings. Docker images and a `compose.yaml` are provided (see [Installation](#installation)); everything else described below is a target tracked in the [roadmap](docs/ROADMAP.md).
+**Early development.** The repository contains the founding documentation, the application scaffold (Next.js, strict TypeScript, Tailwind CSS, ESLint, Vitest), authentication (password, optional TOTP), accounts with deposit ceilings and overflow chains, transactions and transfers entered by hand, flat categories with a to-categorize queue and categorization rules, balance checks (typed by hand, or taken from the Summary tab of the sheet on `/balances/summary`), the monthly synthesis and the real chart of the month-end checking and savings totals (continued with dated planned items, dashed, over a 3, 6 or 12 month horizon), multi-currency totals with dated exchange rates, the import of bank statements (PDF, Excel `.xls`, CSV and OFX), which also reads the sheet history file by file, the calendar month grid on `/calendar` and the monthly line view of a month on `/calendar/lines` (real transactions and dated planned items with the end-of-day balance, where a single planned occurrence can be moved, changed, skipped or restored, marked as paid, received or transferred, or linked to a transaction), the "To pay" page on `/planned/due` (the due occurrences, then those of the next 7 days, each marked as paid with its date and amount checked first, and counted on the calendar header link and in the More list of `/settings`), planned items (a recurring or one-off expense, income, interest or transfer, created, listed and edited on `/planned`, with provisions settled by several transactions and a label filter; their versions from a date, end date and cancellation are edited on the same page), the list of simulation scenarios on `/simulations` (created, renamed, duplicated and deleted), an "About and privacy" page on `/about` (version, licence, stored data, cookies and outbound calls), an update check in Settings (on demand, or daily when turned on), and an optional updater (Docker or systemd) to apply updates from Settings. Docker images, a `compose.yaml` and a Debian/Ubuntu systemd install script are provided (see [Installation](#installation)); everything else described below is a target tracked in the [roadmap](docs/ROADMAP.md).
 
 ## Why Demain exists
 
@@ -44,7 +44,7 @@ Details and definitions of done are in [ROADMAP.md](docs/ROADMAP.md).
 | Application | Next.js, TypeScript in strict mode |
 | Styling | Tailwind CSS v4 on the identity tokens, Outfit self-hosted |
 | Database | SQLite through Drizzle ORM |
-| Packaging | One Docker container (plus an optional updater container, off by default), multi-architecture images (x86-64 and ARM64), data in a Docker volume |
+| Packaging | One Docker container (plus an optional updater container, off by default), multi-architecture images (x86-64 and ARM64), data in a Docker volume; or Debian/Ubuntu with systemd (`deploy/systemd/`, optional update service off by default) |
 | HTTPS | Delegated to a shared reverse proxy (Caddy documented), one subdomain per application |
 
 The reasoning behind each choice is recorded in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -87,7 +87,7 @@ The interface is available in French and English. The language is the one chosen
 
 ## Installation
 
-Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VPS or a Raspberry-class machine) behind a reverse proxy that you already run, or that you set up below.
+Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VPS or a Raspberry-class machine) behind a reverse proxy that you already run, or that you set up below. To install on Debian or Ubuntu without Docker, see [Without Docker](#without-docker).
 
 ### Prerequisites
 
@@ -110,7 +110,7 @@ To upgrade, run `docker compose pull && docker compose up -d`: pending database 
 
 ### Updating from Settings
 
-> **Warning:** The optional `updater` service mounts `/var/run/docker.sock`, which is the equivalent of root on this server. It is off by default and strictly optional: the `demain` container never gets the Docker socket, and without the updater Settings still shows the `docker compose pull && docker compose up -d` command to copy and run yourself.
+> **Warning:** The optional `updater` service mounts `/var/run/docker.sock`, which is the equivalent of root on this server. It is off by default and strictly optional: the `demain` container never gets the Docker socket, and without the updater Settings still shows the `docker compose pull && docker compose up -d` command to copy and run yourself. For updates from Settings on a systemd installation without Docker, see [docs/SYSTEMD.md](docs/SYSTEMD.md#updating-from-settings).
 
 To turn it on:
 
@@ -139,6 +139,12 @@ Prerequisites for the updater:
 - The `demain` service in `compose.yaml` must keep the `latest` tag (not a pinned version tag or digest), and its health check must stay enabled (the official image includes one).
 - If you change the data volume or bind mount on `demain`, apply the same mount to `updater` so both services see the same `/data` directory.
 - Environment variables passed only from the shell (and not in `.env` or `compose.yaml`) are not preserved when the updater recreates `demain`.
+
+### Without Docker
+
+On Debian or Ubuntu with systemd, [`deploy/systemd/install.sh`](deploy/systemd/install.sh) installs Demain under `/opt/demain/` with data in `/var/lib/demain`, sets up `demain.service`, and provides an optional `demain-updater.service` (off by default) for updates from Settings. See [docs/SYSTEMD.md](docs/SYSTEMD.md) for prerequisites, steps, manual and Settings updates, logs and recovery.
+
+On macOS, Windows or other init systems, run Demain from a clone as in [Development](#development) with `npm run build` and `npm start`, and set `DEMAIN_INSTALL=source` so Settings shows the matching upgrade commands.
 
 ### Starting again from empty
 
@@ -222,7 +228,8 @@ demain/
 ├── .gitignore
 ├── Dockerfile                One image for linux/amd64 and linux/arm64
 ├── compose.yaml              App service, optional updater service, one volume, the external proxy network
-├── updater/                  Optional Docker updater (Dockerfile, TypeScript entry points, Compose trial script)
+├── deploy/systemd/           Install script, systemd units and Debian trial script (docs/SYSTEMD.md)
+├── updater/                  Optional updater for Docker and systemd (Dockerfile, TypeScript entry points, Compose trial script)
 ├── package.json
 ├── tsconfig.json
 ├── eslint.config.mjs
@@ -250,6 +257,7 @@ demain/
     ├── DOMAIN.md             glossary, entity model, invariants, algorithms
     ├── ARCHITECTURE.md       architecture, decision records, deployment, security
     ├── BACKUPS.md            encrypted snapshot, JSON export, volume backup, file formats
+    ├── SYSTEMD.md            installation, updates and operations without Docker (Debian/Ubuntu, systemd)
     ├── export.schema.json    JSON Schema of the JSON export
     └── ROADMAP.md            milestones, definitions of done, open questions
 ```
@@ -260,6 +268,7 @@ demain/
 - [Domain](docs/DOMAIN.md): the vocabulary and the rules of the model.
 - [Architecture](docs/ARCHITECTURE.md): technical decisions and their rationale.
 - [Backups and export](docs/BACKUPS.md): the encrypted snapshot, the JSON export and its schema, the volume backup and how to restore each.
+- [Installing without Docker](docs/SYSTEMD.md): Debian and Ubuntu installation with systemd, manual and Settings updates, logs and recovery.
 - [Roadmap](docs/ROADMAP.md): what will be built, in which order, and what is still open.
 
 ## License

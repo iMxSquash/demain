@@ -11,6 +11,8 @@ const OUTBOUND_ALLOWED = new Set([
   // The ECB feed: refused unless the owner enabled it, then called on their click.
   "src/ledger/exchange-rates.ts",
   "src/app/currencies/actions.ts",
+  // The commands Settings shows for the owner to run: `git fetch` is text here.
+  "src/app/updates/install-commands.ts",
   // The latest release on GitHub: on the owner's click, or once a day when they turned it on.
   "src/ledger/update-check.ts",
   // The default link to the source code: shown on the About page, never called.
