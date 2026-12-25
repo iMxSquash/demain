@@ -616,7 +616,7 @@ Docker volume (SQLite file)
 ```
 
 - **Configuration:** environment variables only, listed with placeholder values in `.env.example`. The app validates them at startup and refuses to start if a required one is missing or invalid.
-- **Compose:** `compose.yaml` at the root of the repository (explained in the [README](../README.md#installation)) declares the `demain` service, an optional `updater` service behind `profiles: [updater]` (off by default, `network_mode: none`, no published port, ADR-029), and one named volume (`demain-data`). Only `demain` attaches to the external network of the reverse proxy; the proxy is not in this file.
+- **Compose:** `compose.yaml` at the root of the repository (explained in [INSTALLATION.md](INSTALLATION.md)) declares the `demain` service, an optional `updater` service behind `profiles: [updater]` (off by default, `network_mode: none`, no published port, ADR-029), and one named volume (`demain-data`). Only `demain` attaches to the external network of the reverse proxy; the proxy is not in this file.
 - **Without Docker:** `deploy/systemd/install.sh` installs the app as a systemd unit on Debian or Ubuntu, listening on `127.0.0.1` only, with an optional `demain-updater` unit that is off by default ([SYSTEMD.md](SYSTEMD.md), ADR-030).
 - **Health:** `GET /health` answers 200 when the migrated database can be read and 503 when it cannot, with a status and nothing else (the reason is in the logs). It is public, because Docker has no session, and opens the database read-only. The `HEALTHCHECK` of the image calls it.
 - **Host firewall:** only ports 22 (SSH), 80 and 443 are open.

@@ -128,7 +128,7 @@ These copies are **not encrypted**, like `before-restore.db`. Only the user the 
 
 ### Automatic rollback after an update from Settings
 
-When an update is started from Settings with the optional Docker updater ([Updating from Settings](../README.md#updating-from-settings)) or the optional systemd update service ([Updating from Settings](SYSTEMD.md#updating-from-settings), and manual updates through `deploy/systemd/install.sh`), and the new version fails to become healthy, the updater rolls back automatically:
+When an update is started from Settings with the optional Docker updater ([Updating from Settings](INSTALLATION.md#updating-from-settings)) or the optional systemd update service ([Updating from Settings](SYSTEMD.md#updating-from-settings), and manual updates through `deploy/systemd/install.sh`), and the new version fails to become healthy, the updater rolls back automatically:
 
 - It stops `demain`.
 - If the new version created a `before-migration-*.db` copy, the updater puts the oldest new copy back in place of `demain.db` and moves the replaced database (and its `demain.db-wal` file, if present) aside as `failed-update.db` (and `failed-update.db-wal`). If no migration ran, the database is kept untouched and no `failed-update.db` file is created.
@@ -187,7 +187,7 @@ The copies of the database that Demain keeps in the data folder are removed: `be
 
 If Demain says that traces may remain, the data is gone from the app but one of these steps failed. Delete all data again to retry; the logs (`docker compose logs demain`) give the reason.
 
-Demain cannot erase downloaded snapshots and exports, volume archives, backups made by the host, or the physical traces an SSD may keep. To remove the account as well, see [Starting again from empty](../README.md#starting-again-from-empty) in the README.
+Demain cannot erase downloaded snapshots and exports, volume archives, backups made by the host, or the physical traces an SSD may keep. To remove the account as well, see [Starting again from empty](INSTALLATION.md#starting-again-from-empty).
 
 ## What was tested
 

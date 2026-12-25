@@ -1,6 +1,6 @@
 # One service, one volume, attached to the network of your reverse proxy, and an
 # optional updater that is off by default. No port is published: only the proxy
-# reaches the app (see the README, "Reverse proxy").
+# reaches the app (see docs/INSTALLATION.md, "Reverse proxy").
 services:
   demain:
     image: ghcr.io/imxsquash/demain:latest
@@ -18,7 +18,7 @@ services:
   # Optional: the "Update" button of Settings. WARNING: the Docker socket gives this
   # service the equivalent of root on this server. The app never gets it, it only
   # leaves a request in the volume. To turn it on, add COMPOSE_PROFILES=updater to
-  # .env and run `docker compose up -d` (see the README, "Updating from Settings").
+  # .env and run `docker compose up -d` (see docs/INSTALLATION.md, "Updating from Settings").
   updater:
     image: ghcr.io/imxsquash/demain-updater:latest
     profiles: [updater]

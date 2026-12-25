@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional systemd update service (`demain-updater.service`, off by default, `updater/systemd.ts` and `updater/systemd-main.ts`) reusing the file protocol and rollback journal of the Docker updater: builds each release in sandboxed `systemd-run` units as `demain-build` without install scripts, checks that the tag's `package.json` matches the version, verifies `http://127.0.0.1:<PORT>/health`, keeps only the previous release, and rolls back both the release link and any migrated database on failure, exercised across six scenarios by `deploy/systemd/trial.sh` (#403).
 - `DEMAIN_INSTALL` environment variable (`docker` by default, `systemd` set by `demain.service`, `source` for manual checkouts) so Settings shows the matching update and log commands and the "About and privacy" page lists `github.com` and `registry.npmjs.org` under outbound calls for non-Docker installations (#403).
 
+### Changed
+
+- The README presents the app with screenshots of the overview, the comparison, the calendar and the import review (light and dark, synthetic data), and gives a one-command trial with Docker. The installation details, the reverse proxy rules, the update and reset procedures and the GDPR section are now in `docs/INSTALLATION.md`.
+
 ## [0.1.0] - 2026-12-24
 
 First published version of Demain, a personal budget app that you host yourself, in one Docker container for `linux/amd64` and `linux/arm64`.
