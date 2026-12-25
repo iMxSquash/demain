@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import Database from "better-sqlite3";
@@ -6,15 +6,21 @@ import Database from "better-sqlite3";
 import { revokeAllSessions } from "../auth/sessions";
 import { AccountValidationError } from "../domain/account";
 import { assertOverflowTargetAllowed, type OverflowLink } from "../domain/overflow";
-import { type AppDatabase, latestKnownMigrationTime, migrateDatabase } from "../storage/database";
+import {
+  type AppDatabase,
+  latestAppliedMigrationTime,
+  latestKnownMigrationTime,
+  migrateDatabase,
+} from "../storage/database";
+import { OWNER_ONLY } from "../storage/data-files";
 import { BackupError } from "./backup-error";
 import { decryptPayload, encryptPayload } from "./envelope";
 
 // Restoring replaces everything with no way back, so what was there is kept.
 export const BEFORE_RESTORE_FILE_NAME = "before-restore.db";
-const SCRATCH_DIR_PREFIX = ".snapshot-";
+export const SCRATCH_DIR_PREFIX = ".snapshot-";
 const SCRATCH_FILE_NAME = "database.db";
-const OWNER_ONLY = 0o600;
+const SCRATCH_REPLACED_FILE_NAME = "replaced.db";
 
 /**
  * A consistent copy of the database taken with SQLite's online backup, so the
@@ -47,7 +53,10 @@ export async function restoreSnapshot(
     await writeFile(incoming, payload, { mode: OWNER_ONLY });
     assertRestorable(incoming);
 
-    await db.$client.backup(path.join(path.dirname(db.$client.name), BEFORE_RESTORE_FILE_NAME));
+    // Moved into place once complete: deleting the previous copy meanwhile must not lose this one.
+    const replaced = path.join(directory, SCRATCH_REPLACED_FILE_NAME);
+    await db.$client.backup(replaced);
+    await rename(replaced, path.join(path.dirname(db.$client.name), BEFORE_RESTORE_FILE_NAME));
     const source = new Database(incoming);
     try {
       // The backup writes through a second connection: other connections to the
@@ -71,12 +80,7 @@ function assertRestorable(file: string): void {
     const isIntact =
       candidate.pragma("integrity_check", { simple: true }) === "ok" &&
       (candidate.pragma("foreign_key_check") as unknown[]).length === 0;
-    // Only a database made by Demain has the table drizzle keeps its migrations in.
-    const latest = candidate
-      .prepare<[], { latest: number | null }>(
-        "select max(created_at) as latest from __drizzle_migrations",
-      )
-      .get()?.latest;
+    const latest = latestAppliedMigrationTime(candidate);
     if (!isIntact) {
       throw new BackupError("invalidDatabase");
     }

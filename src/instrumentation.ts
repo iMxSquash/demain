@@ -5,5 +5,5 @@ export async function register() {
   }
 
   const { initializeStorage } = await import("./instrumentation-node");
-  initializeStorage();
+  await initializeStorage();
 }

@@ -1,0 +1,47 @@
+# The optional update service (docs/SYSTEMD.md, ADR-030). Off until `systemctl enable --now demain-updater`.
+# It runs as root to restart the app and to write its code, and listens on no port.
+[Unit]
+Description=Demain update service
+After=demain.service
+
+[Service]
+# A copy of its own: an update must not change the code that puts the previous version back.
+WorkingDirectory=/opt/demain/updater
+# For PORT, where the health check is.
+EnvironmentFile=/etc/demain/demain.env
+ExecStart=/usr/bin/node updater/systemd-main.ts
+Restart=always
+RestartSec=5
+
+# Holds the journal of the update, where the app cannot write.
+StateDirectory=demain-updater
+StateDirectoryMode=0700
+UMask=0022
+ProtectSystem=strict
+ReadWritePaths=/opt/demain /var/lib/demain
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+# It only talks to systemd and to the app: the download runs in units of its own (updater/systemd.ts).
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+NoNewPrivileges=yes
+# Give a new release to the build user then to root, and act as the app in the data directory.
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_SETGID CAP_SETUID
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

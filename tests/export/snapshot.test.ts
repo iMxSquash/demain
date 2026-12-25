@@ -13,7 +13,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession, getSession } from "../../src/auth/sessions";
 import { encryptPayload } from "../../src/export/envelope";
@@ -225,6 +225,31 @@ describe("encrypted snapshot", () => {
     const names = before.prepare("select name from accounts order by id").all();
     before.close();
     expect(names).toEqual([{ name: "Checking" }, { name: "Replaced by the restore" }]);
+  });
+
+  it("keeps the replaced data even when the previous copy is deleted meanwhile", async () => {
+    const { dataDir, db } = newInstance();
+    const copy = path.join(dataDir, BEFORE_RESTORE_FILE_NAME);
+    const snapshot = await createSnapshot(db, PASSWORD);
+    writeFileSync(copy, "the previous copy");
+    const backup = Database.prototype.backup;
+    const spy = vi.spyOn(Database.prototype, "backup").mockImplementationOnce(async function (
+      this: Database.Database,
+      destination,
+      options,
+    ) {
+      const result = await backup.call(this, destination, options);
+      rmSync(copy);
+      return result;
+    });
+
+    try {
+      await restoreSnapshot(db, snapshot, PASSWORD);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(readFileSync(copy).subarray(0, 15).toString()).toBe("SQLite format 3");
   });
 
   it("leaves no plain copy of the data behind", async () => {

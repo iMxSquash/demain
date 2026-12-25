@@ -19,8 +19,10 @@ describe("formatAxisAmount", () => {
     expect(formatAxisAmount(0, "EUR", "en")).toBe("€0");
   });
 
-  it("writes a negative tick with its sign", () => {
-    expect(formatAxisAmount(-500_000, "EUR", "en")).toBe("-€5K");
+  it("writes a negative tick with a true minus sign", () => {
+    expect(formatAxisAmount(-500_000, "EUR", "en")).toBe("\u2212€5K");
+    expect(formatAxisAmount(-500_000, "EUR", "fr")).toMatch(/^\u22125\sk\s€$/);
+    expect(formatAxisAmount(-500_000, "CHF", "en")).toMatch(/^\u2212CHF\s5K$/);
   });
 
   it("respects a currency without minor units", () => {

@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   capitalizeFirst,
   formatCalendarDate,
+  formatDateTime,
   formatDayHeading,
   formatDayMonth,
+  formatDuration,
   formatFullCalendarDate,
   formatMonth,
   formatRowDate,
@@ -59,6 +61,16 @@ describe("todayIn", () => {
   });
 });
 
+describe("formatDateTime", () => {
+  const INSTANT = new Date("2026-12-24T09:30:00.000Z");
+
+  it("writes the date and time in the given time zone and locale", () => {
+    expect(formatDateTime(INSTANT, "Europe/Paris", "en")).toBe("Dec 24, 2026, 10:30 AM");
+    expect(formatDateTime(INSTANT, "Europe/Paris", "fr")).toBe("24 déc. 2026, 10:30");
+    expect(formatDateTime(INSTANT, "UTC", "en")).toBe("Dec 24, 2026, 9:30 AM");
+  });
+});
+
 describe("formatFullCalendarDate", () => {
   it("writes the weekday with the day, whatever the zone of the viewer", () => {
     expect(formatFullCalendarDate("2026-11-17", "fr")).toBe("mardi 17 novembre 2026");
@@ -100,5 +112,15 @@ describe("formatDayHeading", () => {
     expect(formatDayHeading("2026-12-11", "2026-12-20", "en")).toBe("Friday, December 11");
     expect(formatDayHeading("2026-12-11", "2026-12-20", "fr")).toBe("Vendredi 11 décembre");
     expect(formatDayHeading("2025-12-11", "2026-12-20", "en")).toBe("Thursday, December 11, 2025");
+  });
+});
+
+describe("formatDuration", () => {
+  it("uses the largest unit that divides the duration exactly", () => {
+    expect(formatDuration(31_536_000, "en")).toBe("1 year");
+    expect(formatDuration(2_592_000, "en")).toBe("30 days");
+    expect(formatDuration(7200, "en")).toBe("2 hours");
+    expect(formatDuration(300, "en")).toBe("5 minutes");
+    expect(formatDuration(90, "en")).toBe("90 seconds");
   });
 });

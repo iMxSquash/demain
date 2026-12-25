@@ -24,8 +24,10 @@ WORKDIR /app
 
 # The full source tree is not needed to serve the app, but `scripts/`, `src/` and
 # `drizzle/` must ship so that `node scripts/reset-password.ts` works inside the
-# container (Node 24 runs TypeScript natively). `messages/` is read at runtime and `public/` holds the app icons.
+# container (Node 24 and later run TypeScript natively). `messages/` is read at runtime and `public/` holds the app icons.
 COPY --from=build --chown=node:node /app/package.json ./
+# The licences ask for their notices to travel with every copy.
+COPY --from=build --chown=node:node /app/LICENSE /app/THIRD_PARTY_NOTICES ./
 COPY --from=build --chown=node:node /app/next.config.ts ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
@@ -40,6 +42,11 @@ RUN mkdir /data && chown node:node /data
 
 USER node
 EXPOSE 3000
+
+# Node, because the slim image has no curl. The start period leaves time for the
+# migrations, which run before the app answers.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 3000}/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
 # DEMAIN_DATA_DIR is deliberately not set here: a missing required variable must
 # stop the container (see src/instrumentation-node.ts).

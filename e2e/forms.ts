@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * Opens a page and waits until its streamed sections have replaced their skeletons. A cleanup that
@@ -321,4 +321,25 @@ export async function undoRecentImports(page: Page, account: string) {
 export async function openFile(page: Page, name: string) {
   const summary = page.getByRole("main").locator("summary").filter({ hasText: name });
   if ((await summary.locator("..").getAttribute("open")) === null) await summary.click();
+}
+
+/** Runs `act` on the page as served, before any script file arrives, then lets the scripts come. */
+export async function beforeScripts(page: Page, url: string, act: () => Promise<void>) {
+  let releaseScripts = () => {};
+  const scriptsHeld = new Promise<void>((resolve) => (releaseScripts = resolve));
+  const isScript = (url: URL) => url.pathname.endsWith(".js");
+  const holdScript = async (route: Route) => {
+    await scriptsHeld;
+    await route.continue();
+  };
+  await page.route(isScript, holdScript);
+  try {
+    await page.goto(url, { waitUntil: "commit" });
+    await act();
+  } finally {
+    releaseScripts();
+    // Waits for the held requests, so none is continued after its route is gone.
+    await page.waitForLoadState();
+    await page.unroute(isScript, holdScript);
+  }
 }

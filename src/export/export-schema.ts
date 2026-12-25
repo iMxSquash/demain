@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 /*
- * The JSON export format, version 4. This schema is the single definition:
+ * The JSON export format. This schema is the single definition:
  * docs/export.schema.json is generated from it (see docs/BACKUPS.md) and a
  * test keeps the two in step. Any change to a field is a new schemaVersion.
  */
 export const EXPORT_FORMAT = "demain-export";
-export const EXPORT_SCHEMA_VERSION = 5;
+export const EXPORT_SCHEMA_VERSION = 6;
 
 const id = z.int().positive();
 const calendarDate = z.iso.date().describe("Calendar date, YYYY-MM-DD, without time or timezone.");
@@ -93,6 +93,12 @@ const transaction = z.strictObject({
   categoryFromPlannedItem: z
     .boolean()
     .describe("True when the category was taken from the planned item rather than chosen."),
+  importContentKey: z
+    .string()
+    .nullable()
+    .describe(
+      "The date, amount and label of the movement as imported, the label in lower case with single spaces. Null: no imported movement, such as a transaction entered by hand or the other leg of a transfer.",
+    ),
 });
 
 const plannedItem = z

@@ -11,6 +11,7 @@ import { restoreSnapshotAction } from "./actions";
 
 export function RestoreForm() {
   const t = useTranslations("backup");
+  const common = useTranslations("common");
   const [, formAction] = useActionState(restoreSnapshotAction, null);
   const formId = useId();
 
@@ -22,7 +23,7 @@ export function RestoreForm() {
       <FormField id="snapshotPassword" label={t("snapshotPassword")}>
         <PasswordInput id="snapshotPassword" name="snapshotPassword" required autoComplete="off" />
       </FormField>
-      <FormField id="password" label={t("accountPassword")}>
+      <FormField id="password" label={common("accountPassword")}>
         <PasswordInput id="password" name="password" required autoComplete="current-password" />
       </FormField>
       {/* The confirm button of the dialog submits this form through its `form` attribute. */}

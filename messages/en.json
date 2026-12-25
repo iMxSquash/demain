@@ -38,7 +38,8 @@
     },
     "close": "Close",
     "dropFiles": "or drop them here",
-    "chooseFiles": "Choose files"
+    "chooseFiles": "Choose files",
+    "accountPassword": "Your current Demain password"
   },
   "loading": {
     "table": "Loading the table",
@@ -73,6 +74,53 @@
     "language": "Language",
     "defaultPaymentMode": "Default payment mode",
     "defaultPaymentModeLegend": "Preselected for each transaction you enter",
+    "updates": {
+      "heading": "Updates",
+      "installed": "Installed version",
+      "lastCheck": "Last check",
+      "never": "Never",
+      "available": "Version {version} is available",
+      "notes": "Release notes for version {version}",
+      "command": {
+        "docker": "Back up first, then run this in the folder of compose.yaml on your server:",
+        "systemd": "Back up first, then run this on your server:",
+        "source": "Back up first, run this in the folder of Demain on your server, then restart the app:"
+      },
+      "install": "Update",
+      "dialog": {
+        "title": "Update to version {version}?",
+        "downtime": "Demain stops for a minute or two during the update. If the new version does not start, the current version and its data are put back.",
+        "backupFirst": "Back up your data first if you want a copy outside this server.",
+        "backupLink": "Open Backup and export"
+      },
+      "steps": {
+        "waiting": "Waiting for the updater…",
+        "downloading": "Downloading version {version}. You can keep using Demain.",
+        "restarting": "Restarting Demain. Keep this page open.",
+        "rollingBack": "The new version did not start. Putting the previous one back…"
+      },
+      "stalled": "Demain has not answered for 10 minutes. On your server, run {logs}.",
+      "updated": "Demain was updated to version {version}.",
+      "failures": {
+        "setup": "This installation cannot be updated from here. Nothing was changed. The reason is in {logs}.",
+        "download": "Version {version} could not be downloaded. Nothing was changed. Check the connection of the server, then try again. If it fails again, the reason is in {logs}.",
+        "start": "Version {version} did not start. The previous version and its data are back. The reason is in {logs}.",
+        "rollback": "Version {version} did not start, and the previous version could not be put back. On your server, run {logs}.",
+        "interrupted": "The update to version {version} was interrupted. Check the installed version above, then try again."
+      },
+      "check": "Check now",
+      "checking": "Checking…",
+      "outcomes": {
+        "upToDate": "Demain is up to date.",
+        "available": "A new version is available.",
+        "noRelease": "No version is published on GitHub.",
+        "unreachable": "GitHub could not be reached, or its answer could not be read. Try again later.",
+        "limitReached": "GitHub has reached its request limit for this server. Try again in an hour."
+      },
+      "notStored": "The result of the check could not be saved. Try again.",
+      "daily": "Check every day",
+      "privacy": "Off by default. Demain then asks GitHub for the latest version at most once a day, when you use the app. This request and Check now show the IP address of your server to GitHub. No data from the app is sent."
+    },
     "more": "More",
     "moreLabel": "Other pages",
     "links": {
@@ -84,7 +132,27 @@
       "backup": "Backup",
       "security": "Security",
       "transactions": "Transactions",
-      "toPay": "To pay"
+      "toPay": "To pay",
+      "about": "About and privacy"
+    },
+    "danger": {
+      "heading": "Danger zone",
+      "intro": "Erase everything Demain holds and start again. Your sign-in is kept.",
+      "open": "Delete all data",
+      "title": "Delete all data?",
+      "erased": "This cannot be undone. Demain erases:",
+      "items": {
+        "movements": "Accounts, transactions, imports and recorded balances",
+        "plans": "Planned items and simulations",
+        "lists": "Categories, rules and exchange rates",
+        "settings": "Settings, back to their defaults (theme and language stay)",
+        "copies": "The copies of the database kept on this server before an update or a restore"
+      },
+      "kept": "Your password and your second factor are kept, and you stay signed in here. Your other devices are signed out.",
+      "outside": "Demain cannot erase backups and exports downloaded or made elsewhere, nor the physical traces an SSD may keep.",
+      "exportFirst": "To keep a copy, download a snapshot or an export first.",
+      "exportLink": "Open Backup and export",
+      "confirm": "Delete everything"
     }
   },
   "navigation": {
@@ -98,6 +166,7 @@
     "planned": "Planned",
     "simulations": "Simulations",
     "settings": "Settings",
+    "settingsWithUpdate": "Settings, update available",
     "addTransaction": "Add transaction",
     "toPay": "To pay",
     "dueCount": "{count} due",
@@ -1876,16 +1945,22 @@
     "jsonDone": "Export downloaded.",
     "working": "Preparing the file",
     "restoreHeading": "Restore a snapshot",
-    "restoreWarning": "Restoring replaces everything in Demain, your account and password included, with the content of the snapshot. What is replaced is kept as before-restore.db in the data folder until the next restore. You are signed out afterwards.",
+    "restoreWarning": "Restoring replaces everything in Demain, your account and password included, with the content of the snapshot. What is replaced is kept as before-restore.db in the data folder until the next restore, or until you delete it from this page. You are signed out afterwards.",
     "snapshotFile": "Snapshot file",
     "snapshotFileHint": "20 MB at most.",
     "snapshotPassword": "Password of the snapshot",
-    "accountPassword": "Your current Demain password",
     "restoreSubmit": "Restore",
     "restoreSubject": "the snapshot",
     "restoreConfirmTitle": "Replace everything with this snapshot?",
     "restoreConfirmMessage": "Everything in Demain is replaced by the content of the snapshot, your account and password included, and you are signed out. What is replaced is kept as before-restore.db in the data folder.",
     "restoreConfirm": "Replace everything",
+    "copyHeading": "Copy made before the last restore",
+    "copyIntro": "Made on {date}. The file before-restore.db, in the data folder, holds everything the restore replaced and is not encrypted. Delete it once you are sure of the restore.",
+    "copyDelete": "Delete the copy",
+    "copyDeleteSubject": "made before the last restore",
+    "copyDeleteTitle": "Delete the copy made before the last restore?",
+    "copyDeleteMessage": "What the restore replaced can no longer be recovered from this server. Your current data does not change.",
+    "copyDeleteConfirm": "Delete the copy",
     "failed": "The file could not be prepared. Check your connection and try again."
   },
   "feedback": {
@@ -2008,8 +2083,6 @@
     "authPasswordWrong": "Incorrect password",
     "authNotSaved": "The request could not be processed. Try again.",
     "ruleAccountUnknown": "Unknown account",
-    "ruleProposalsFailed": "Something went wrong, the suggested rules could not be listed.",
-    "ruleProposalsNotSaved": "Something went wrong, no rule was created.",
     "plannedMatchesFailed": "Something went wrong, the planned matches could not be listed.",
     "plannedMatchConfirmFailed": "Something went wrong, the match was not confirmed.",
     "plannedMatchUndoFailed": "Something went wrong, the match was not undone.",
@@ -2112,6 +2185,8 @@
     "balanceAssertionNotDeleted": "Something went wrong, the balance check was not deleted.",
     "importFailed": "Something went wrong, nothing was imported.",
     "backupRestored": "The backup is restored. Sign in with the credentials it holds.",
+    "backupCopyDeleted": "The copy made before the last restore is deleted.",
+    "backupCopyMissing": "There is no copy to delete: it is already gone",
     "totpDisabled": "The second factor is turned off.",
     "signedOut": "You are signed out.",
     "setupDone": "Your account is ready.",
@@ -2185,7 +2260,14 @@
     "modificationPercentLowerInvalid": "Lower by 100 percent at most, with 2 decimals at most",
     "modificationPercentRaiseInvalid": "Raise by 1000 percent at most, with 2 decimals at most",
     "modificationStartMonthInvalid": "Choose this month or one of the next 24",
-    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most."
+    "percentRaiseCharacterRefused": "\"{character}\" is not accepted: a percentage from 0 to 1000, with two decimals at most.",
+    "dataErased": "All your data is erased.",
+    "dataEraseFailed": "Something went wrong, nothing was erased.",
+    "updateNotOffered": "This version is no longer the one on offer. Reload the page.",
+    "updaterMissing": "The updater does not answer. Check on your server that it is running.",
+    "updateRunning": "An update is already running.",
+    "updateRequestFailed": "The update could not be requested. Nothing was changed.",
+    "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail."
   },
   "auth": {
     "signOut": "Sign out",
@@ -2230,6 +2312,95 @@
       "disableIntro": "Enter your password to turn two-factor authentication off.",
       "password": "Password",
       "disable": "Turn off"
+    }
+  },
+  "about": {
+    "metaTitle": "About and privacy | Demain",
+    "title": "About and privacy",
+    "back": "Back to settings",
+    "heading": "About",
+    "version": "Version",
+    "licence": "Licence",
+    "warranty": "Demain is free software. It comes without any warranty, to the extent permitted by law. You may share and modify it under the terms of its licence.",
+    "links": {
+      "source": "Source code",
+      "licenceText": "Licence text",
+      "thirdParty": "Third-party licences"
+    },
+    "data": {
+      "heading": "Your data",
+      "where": "Everything is in the data directory of this server, in an SQLite database that Demain does not encrypt:",
+      "items": {
+        "accounts": "Accounts, transactions, balances, categories and rules",
+        "plans": "Plans and simulations",
+        "imports": "The name, format and date of each imported file, and the column settings of a CSV file, but not the file itself",
+        "settings": "Settings and exchange rates",
+        "password": "Password and backup codes, as hashes only",
+        "twoFactor": "The two-factor key, not hashed, if you turned two-factor authentication on",
+        "sessions": "Sessions: a hash of the sign-in token and its dates"
+      },
+      "copies": "The same directory can also hold unencrypted copies of the database, made before an update or a restore, or set aside after an update that failed.",
+      "author": "The author of Demain receives nothing."
+    },
+    "cookies": {
+      "heading": "Cookies",
+      "intro": "Demain only sets the cookies it needs to sign you in, remember your display choices and show a message. That is why there is no consent banner.",
+      "sessionDuration": "{active}, or {idle} without use. {pending} while the second factor is awaited.",
+      "items": {
+        "session": {
+          "label": "Session",
+          "purpose": "Keeps you signed in."
+        },
+        "locale": {
+          "label": "Language",
+          "purpose": "Remembers the language you chose."
+        },
+        "theme": {
+          "label": "Theme",
+          "purpose": "Remembers the light or dark theme you chose."
+        },
+        "amounts": {
+          "label": "Hidden amounts",
+          "purpose": "Remembers that amounts are hidden."
+        },
+        "flash": {
+          "label": "Message",
+          "purpose": "Carries the result of an action to the next page. Removed once shown."
+        }
+      }
+    },
+    "outbound": {
+      "heading": "Outbound calls",
+      "intro": "What this server can ask of other machines. Everything is off by default.",
+      "calls": {
+        "ecbRates": {
+          "label": "European Central Bank rates",
+          "description": "When on, one request to ecb.europa.eu each time you ask for the rates. Nothing about you or your accounts is sent."
+        },
+        "updateCheck": {
+          "label": "New versions of Demain",
+          "description": "One request to api.github.com for the latest release: at most once a day when on, and each time you press Check now in Settings. GitHub sees the IP address of this server. Nothing from the app is sent."
+        },
+        "updateDownload": {
+          "label": "Updates from Settings",
+          "description": "On only with the optional updater. When you confirm an update, Docker downloads the new version from ghcr.io, which sees the IP address of this server. Nothing from the app is sent."
+        },
+        "updateBuild": {
+          "label": "Updates from Settings",
+          "description": "On only with the optional update service. When you confirm an update, it downloads the new version from github.com and its packages from registry.npmjs.org, which see the IP address of this server. Nothing from the app is sent."
+        }
+      },
+      "on": "On",
+      "off": "Off",
+      "currencies": "Change it in Currencies",
+      "updates": "Change the update check in Settings"
+    },
+    "controls": {
+      "heading": "Your controls",
+      "intro": "Take your data with you, or keep a copy that you can restore.",
+      "navLabel": "Your data actions",
+      "export": "Export as JSON",
+      "backup": "Back up and restore"
     }
   }
 }

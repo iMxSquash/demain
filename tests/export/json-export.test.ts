@@ -141,7 +141,7 @@ describe("JSON export", () => {
   it("states its format, its version and when it was made", async () => {
     expect(await exportAsObject()).toMatchObject({
       format: "demain-export",
-      schemaVersion: 5,
+      schemaVersion: 6,
       exportedAt: "2026-10-30T09:15:00.000Z",
     });
   });
@@ -525,6 +525,30 @@ describe("JSON export", () => {
     for (const secret of ["$argon2id", "JBSWY3DPEHPK3PXP", "abc123hash", "session-hash-value"]) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  it("carries the original label of an imported transaction, even once edited", async () => {
+    const { checking } = seed();
+    commitImport(db, {
+      accountId: checking.id,
+      rows: [{ date: "2026-03-10", amount: -1_000, label: "CARD  Bakery 42", externalId: "F1" }],
+      format: "ofx",
+      fileName: "march.ofx",
+      mapping: null,
+      now: NOW,
+      today: TODAY,
+    });
+    db.update(transactionsTable)
+      .set({ label: "Bread" })
+      .where(eq(transactionsTable.date, "2026-03-10"))
+      .run();
+
+    const { transactions } = exportSchema.parse(await exportAsObject());
+
+    expect(transactions.find((t) => t.label === "Bread")?.importContentKey).toBe(
+      "row:2026-03-10|-1000|card bakery 42|0",
+    );
+    expect(transactions.find((t) => t.label === "Market")?.importContentKey).toBeNull();
   });
 
   it("exports an import batch without its content digest", async () => {

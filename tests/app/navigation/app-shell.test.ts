@@ -20,9 +20,14 @@ vi.mock("../../../src/app/theme/actions", () => ({ setThemeAction: async () => {
 vi.mock("../../../src/app/amounts/actions", () => ({ setAmountsHiddenAction: async () => {} }));
 
 // AppShell is the only async component of the tree: awaiting it leaves elements React renders.
-async function renderShell(currentPath: string, amountsHidden = false): Promise<string> {
+async function renderShell(
+  currentPath: string,
+  { amountsHidden = false, hasUpdate = false } = {},
+): Promise<string> {
   pathname = currentPath;
-  return renderToStaticMarkup(await AppShell({ amountsHidden, children: createElement("main") }));
+  return renderToStaticMarkup(
+    await AppShell({ amountsHidden, hasUpdate, children: createElement("main") }),
+  );
 }
 
 /** The text nodes of a fragment, in order: each one sits between a `>` and the next `<`. */
@@ -142,7 +147,7 @@ describe("app shell, top bar", () => {
   ])(
     "puts the Hide amounts button first among the round buttons (hidden: %s)",
     async (hidden, pressed, name, posted) => {
-      const header = headerOf(await renderShell("/calendar", hidden));
+      const header = headerOf(await renderShell("/calendar", { amountsHidden: hidden }));
       const buttons = [...header.matchAll(/<button ([^>]*)>/g)].map((match) => match[1] ?? "");
       const first = buttons[0] ?? "";
 
@@ -161,6 +166,26 @@ describe("app shell, top bar", () => {
     const html = await renderShell("/settings");
 
     expect(current(linksOf(html))).toEqual(["/settings", "/settings"]);
+  });
+});
+
+describe("app shell, update dot", () => {
+  const settingsNames = (html: string) =>
+    linksOf(html)
+      .filter(({ href }) => href === "/settings")
+      .map(({ label }) => label);
+
+  it("shows a dot on both Settings links, and says it in their names, with an update only", async () => {
+    const without = await renderShell("/calendar");
+    expect(without).not.toContain("updateDot");
+    expect(settingsNames(without)).toEqual(["Settings", "Settings"]);
+
+    const withUpdate = await renderShell("/calendar", { hasUpdate: true });
+    expect(withUpdate.match(/updateDot/g)).toHaveLength(2);
+    expect(settingsNames(withUpdate)).toEqual([
+      "Settings, update available",
+      "Settings, update available",
+    ]);
   });
 });
 

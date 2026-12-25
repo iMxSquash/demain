@@ -1,7 +1,7 @@
 import { Amount } from "../components/amount";
 import { DataTable } from "../components/data-display";
 import { ESTIMATE_FRAME_CLASS } from "../components/estimate-block";
-import { formatAmount } from "../domain/money";
+import { formatDisplayAmount } from "../domain/money";
 import {
   buildCategoryRows,
   type CategoryRow,
@@ -74,7 +74,7 @@ function buildLabelledRows(
 
 /** Expenses read negative, while zero stays unsigned (avoiding -0). */
 function formatExpense(amount: number, currency: string, locale: string): string {
-  return formatAmount(amount === 0 ? 0 : -amount, currency, locale);
+  return formatDisplayAmount(amount === 0 ? 0 : -amount, currency, locale);
 }
 
 /**

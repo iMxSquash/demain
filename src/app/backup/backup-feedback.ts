@@ -21,6 +21,7 @@ const FEEDBACK_KEYS: Record<BackupErrorCode, FeedbackKey> = {
   invalidDatabase: "backupInvalidDatabase",
   newerSchema: "backupNewerSchema",
   invalidOverflowChain: "backupInvalidOverflowChain",
+  copyMissing: "backupCopyMissing",
 };
 
 /**

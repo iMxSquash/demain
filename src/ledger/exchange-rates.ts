@@ -68,7 +68,7 @@ export class EcbFetchError extends Error {
   }
 }
 
-/** Off until the owner turns it on: it is the only outbound call of the app. */
+/** Off until the owner turns it on. */
 export function isEcbFetchEnabled(db: AppDatabase): boolean {
   return readSetting(db, ECB_FETCH_ENABLED_KEY) === "true";
 }

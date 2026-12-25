@@ -15,6 +15,8 @@ import { MotionProvider } from "./motion-provider";
 import { AppShell } from "./navigation/app-shell";
 import { THEME_COOKIE, themeAttribute } from "./theme/theme-preference";
 import { getTranslator } from "./translator";
+import { scheduleDailyUpdateCheck } from "./updates/daily-check";
+import { readUpdateStatus } from "./updates/update-status";
 
 import "./globals.css";
 
@@ -61,6 +63,7 @@ export default async function RootLayout({
     cookies(),
   ]);
   const isSignedIn = session !== null && !session.mfaPending;
+  if (isSignedIn) scheduleDailyUpdateCheck(new Date());
   const amountsHidden = areAmountsHidden(cookieStore.get(AMOUNTS_COOKIE)?.value);
   // Focus target of the skip link; each page renders its own <main>.
   const content = (
@@ -88,7 +91,12 @@ export default async function RootLayout({
                 </a>
                 {isSignedIn ? (
                   <>
-                    <AppShell amountsHidden={amountsHidden}>{content}</AppShell>
+                    <AppShell
+                      amountsHidden={amountsHidden}
+                      hasUpdate={readUpdateStatus().update !== null}
+                    >
+                      {content}
+                    </AppShell>
                     {modal}
                   </>
                 ) : (

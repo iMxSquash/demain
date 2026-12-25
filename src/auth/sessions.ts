@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lte, ne, or } from "drizzle-orm";
 
 import type { AppDatabase } from "../storage/database.ts";
 import { sessions } from "../storage/schema.ts";
@@ -10,7 +10,7 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const PENDING_LIFETIME_MS = 5 * MINUTE_MS;
 const ABSOLUTE_LIFETIME_MS = 30 * DAY_MS;
-const IDLE_LIFETIME_MS = 7 * DAY_MS;
+export const IDLE_LIFETIME_MS = 7 * DAY_MS;
 // A page view reads the session several times (proxy, layout, page, action).
 // Recording each of them would be as many SQLite writes for no gain: the idle
 // limit is a matter of days, a minute of imprecision is invisible.
@@ -86,6 +86,25 @@ export function revokeSession(db: AppDatabase, token: string): void {
 
 export function revokeAllSessions(db: AppDatabase): void {
   db.delete(sessions).run();
+}
+
+/** Removes the sessions `getSession` would refuse, whose token may never come back. */
+export function deleteExpiredSessions(db: AppDatabase, now: Date): void {
+  db.delete(sessions)
+    .where(
+      or(
+        lte(sessions.expiresAt, now.toISOString()),
+        lte(sessions.lastSeenAt, addMs(now, -IDLE_LIFETIME_MS)),
+      ),
+    )
+    .run();
+}
+
+/** Signs every other device out, half-finished sign-ins included. */
+export function revokeOtherSessions(db: AppDatabase, currentToken: string): void {
+  db.delete(sessions)
+    .where(ne(sessions.id, hashToken(currentToken)))
+    .run();
 }
 
 function hashToken(token: string): string {

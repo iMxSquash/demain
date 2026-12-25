@@ -9,9 +9,11 @@ const TONE = {
   error: { icon: WarningCircle, color: "text-negative", label: "errorLabel" },
 } as const;
 
+/** A control-tinted panel inside a card (DESIGN.md section 25, "Notices"). */
+export const CONTROL_PANEL_CLASS = "rounded-control bg-control px-4 py-3.5 text-text";
+
 /** The box of a notice, for a confirmation that has no opening word. */
-export const NOTICE_BOX_CLASS =
-  "flex items-start gap-3 rounded-control bg-control px-4 py-3.5 text-text";
+export const NOTICE_BOX_CLASS = `flex items-start gap-3 ${CONTROL_PANEL_CLASS}`;
 
 interface NoticeProps {
   children: ReactNode;

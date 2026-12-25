@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "./app/auth/session";
 import { buildContentSecurityPolicy } from "./security-headers";
 import { withDatabase } from "./storage/with-database";
 
-const PUBLIC_PATHS = new Set(["/login", "/login/totp", "/setup"]);
+const PUBLIC_PATHS = new Set(["/login", "/login/totp", "/setup", "/health"]);
 
 /** Where the request must go instead, or null when it may be served. */
 function findRedirect(request: NextRequest): string | null {
@@ -24,7 +24,7 @@ function findRedirect(request: NextRequest): string | null {
 }
 
 /**
- * Deny by default: anything but the sign-in pages needs a complete session,
+ * Deny by default: anything but the sign-in pages and the health check needs a complete session,
  * and a fresh instance sends everyone to the setup page. Every page served gets
  * a content security policy with a fresh nonce.
  */

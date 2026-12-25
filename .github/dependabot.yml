@@ -29,9 +29,13 @@ updates:
           - "minor"
           - "patch"
   - package-ecosystem: "docker"
-    directory: "/"
+    directories:
+      - "/"
+      - "/updater"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
       include: "scope"

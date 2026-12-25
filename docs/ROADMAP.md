@@ -1,14 +1,15 @@
 # Roadmap
 
-Demain is built in four milestones. Each one delivers something usable and ends with an explicit definition of done. There are no dates: milestones are ordered by value, and the order matters more than the pace. The product context is in [PRODUCT.md](PRODUCT.md), the model in [DOMAIN.md](DOMAIN.md), the technical decisions in [ARCHITECTURE.md](ARCHITECTURE.md).
+Demain is built in milestones. Each one delivers something usable and ends with an explicit definition of done. There are no dates: milestones are ordered by value, and the order matters more than the pace. The product context is in [PRODUCT.md](PRODUCT.md), the model in [DOMAIN.md](DOMAIN.md), the technical decisions in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Current status: M1 (Ledger), M2 (Planning) and M3 (Simulations) closed on GitHub, the "Brume redesign" milestone in progress.** An unchecked item in a definition of done below is still to be verified.
+**Current status: M1 (Ledger), M2 (Planning), M3 (Simulations) and "Brume redesign" closed, the "Data and updates" milestone in progress.** An unchecked item in a definition of done below is still to be verified.
 
 | Milestone | Theme | Outcome |
 | --- | --- | --- |
 | [M1](#m1-ledger) | Ledger | The past is in Demain: accounts, transactions, monthly synthesis, the real chart, history migrated from the sheet. |
 | [M2](#m2-planning) | Planning | The near future is in Demain, as real and dated items. **M1 + M2 replace the sheet day to day.** |
 | [M3](#m3-simulations) | Simulations | Possible futures, with estimation, can be compared and turned into plans. |
+| [Data and updates](#data-and-updates) | Data control and releases | The owner can erase everything, see what is stored, and update Demain from the interface. |
 | [M4](#m4-optional-bank-sync) | Bank sync | Optional automatic import through an aggregator. |
 
 ## M1: Ledger
@@ -17,7 +18,7 @@ Demain is built in four milestones. Each one delivers something usable and ends 
 
 **Scope.**
 
-- Repository initialization, first: the full `.github/` structure from the start (issue forms, pull request template, `CODEOWNERS`, `dependabot.yml`, CI workflow, release notes config), `LICENSE` (AGPL-3.0), `CHANGELOG.md`, `.env.example`. The repository stays private until the end of M1.
+- Repository initialization, first: the full `.github/` structure from the start (issue forms, pull request template, `CODEOWNERS`, `dependabot.yml`, CI workflow, release notes config), `LICENSE` (AGPL-3.0), `CHANGELOG.md`, `.env.example`.
 - Accounts (checking, Livret A, Livret Jeune, generic accounts), each with a currency, an opening balance, an optional deposit ceiling and an optional overflow account (chains allowed, cycles refused).
 - Transactions: expense, income, interest (entered by hand), transfers as linked pairs.
 - Categories (flat) and the to-categorize queue.
@@ -107,6 +108,24 @@ Decided by the owner on 26 Nov 2026 (#217): the rules D1 to D14 are in DOMAIN [E
 - [ ] No estimation appears anywhere outside a simulation (tested on the real chart, the calendar and the monthly view).
 - [x] Validating a scenario creates the expected planned items, and the real trajectory reflects them.
 - [ ] Charts have an equivalent data table and do not rely on color alone.
+
+## Data and updates
+
+**Why before M4.** When this milestone was planned, nothing had been published, and the owner could not erase their data or learn about a new version from the app.
+
+**Scope.** Issues #394 to #403 of the GitHub milestone.
+
+- Database copy before migrations (#394), deletion of all data (#400), leftover data and complete export (#397).
+- "About and privacy" page (#395), licences in the image (#396), security settings of the public repository (#398).
+- First published version (#399), update check (#401), update from the interface with Docker (#402) and without it (#403).
+
+**Definition of done.**
+
+- [x] Everything can be erased from Settings, copies on the server included, without losing the sign-in.
+- [x] The app shows its version, its licence, its source, what it stores and every outbound call.
+- [ ] A published version can be installed with Docker and without it.
+- [ ] With default settings, the app still makes no outbound network call.
+- [ ] An update started from the interface succeeds, or puts back the previous version and its data.
 
 ## M4: Optional bank sync
 

@@ -1,7 +1,8 @@
 /**
  * Compact amounts for the vertical axis of a chart ("€12K", "12 k €"). Like
  * `formatAmount`, the minor units reach Intl as an exact decimal string, so no
- * division by a power of ten happens.
+ * division by a power of ten happens. Negative ticks take the true minus sign
+ * (U+2212), as DESIGN.md section 29 asks.
  */
 
 import { currencyDecimals } from "../domain/money";
@@ -28,5 +29,5 @@ export function formatAxisAmount(minorUnits: number, currency: string, locale: s
     throw new RangeError(`formatAxisAmount expects a safe integer, got ${minorUnits}`);
   }
   const exactDecimal = `${minorUnits}E-${currencyDecimals(currency)}` as `${number}`;
-  return getCompactFormatter(locale, currency).format(exactDecimal);
+  return getCompactFormatter(locale, currency).format(exactDecimal).replace("-", "\u2212");
 }

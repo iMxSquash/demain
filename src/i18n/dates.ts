@@ -99,6 +99,15 @@ export function todayIn(timeZone: string, now: Date): string {
   }).format(now);
 }
 
+/** A date and time in the viewer's time zone: "Dec 24, 2026, 10:30 AM", "24 déc. 2026, 10:30". */
+export function formatDateTime(instant: Date, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(instant);
+}
+
 /** A compact day with its weekday, "Sat, Nov 21": a row of a list that is read day by day. */
 export function formatWeekdayDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
@@ -118,6 +127,24 @@ export function formatWeekdayFullDate(date: string, locale: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
+}
+
+// From the largest: the first that divides the duration is the one a reader expects.
+const DURATION_UNITS = [
+  ["year", 365 * 24 * 60 * 60],
+  ["day", 24 * 60 * 60],
+  ["hour", 60 * 60],
+  ["minute", 60],
+  ["second", 1],
+] as const;
+
+/** A whole duration in its largest exact unit: "1 year", "30 days", "5 minutes". */
+export function formatDuration(seconds: number, locale: string): string {
+  // The fallback is for the type: 1 divides every whole number.
+  const [unit, size] = DURATION_UNITS.find(([, size]) => seconds % size === 0) ?? ["second", 1];
+  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(
+    seconds / size,
+  );
 }
 
 /** French writes a date and a month in lower case; at the start of a line they take a capital. */

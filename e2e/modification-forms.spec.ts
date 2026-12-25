@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, type Route } from "@playwright/t
 
 import { tokenColor } from "./colors";
 import {
+  beforeScripts,
   addAccount,
   addTransaction,
   archiveAccount,
@@ -563,22 +564,13 @@ test("modification forms and estimation settings: frame, keyboard, errors, estim
       await page.unroute(settingsMatcher, holdSecondPost);
 
       // A choice made before the scripts arrive is saved once the page is interactive.
-      let releaseScripts = () => {};
-      const scriptsHeld = new Promise<void>((resolve) => (releaseScripts = resolve));
-      const isScript = (url: URL) => url.pathname.endsWith(".js");
-      const holdScript = async (route: Route) => {
-        await scriptsHeld;
-        await route.continue();
-      };
-      await page.route(isScript, holdScript);
-      await page.goto("/simulations/settings", { waitUntil: "commit" });
-      await expect(windowCard.getByRole("radio", { name: "12", exact: true })).toBeChecked();
-      await windowCard.getByText("3", { exact: true }).click();
-      await expect(status).toHaveText("");
-      releaseScripts();
+      await beforeScripts(page, "/simulations/settings", async () => {
+        await expect(windowCard.getByRole("radio", { name: "12", exact: true })).toBeChecked();
+        await windowCard.getByText("3", { exact: true }).click();
+        await expect(status).toHaveText("");
+      });
       await expect(status).toHaveText("Saved: 3 months.");
       await expect(radio3).toBeChecked();
-      await page.unroute(isScript, holdScript);
     });
 
     await test.step("6. settings layout and overrides: 336 px rail and 24 px gap at 1440, stacked at 1024, block list at 375, override saves and resets", async () => {

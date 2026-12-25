@@ -54,13 +54,34 @@ When the gate fails, it prints the last 40 lines of each output of the failed ch
 
 Run `npm run format` before you push: it formats the code with Prettier, and the CI fails when `npm run format:check` finds a file that is not formatted. Markdown files are not formatted.
 
+After a change to a production dependency, Dependabot pull requests included, run `npm ci`, then `npm run notices`, and commit `THIRD_PARTY_NOTICES`: the CI fails when the file is stale. The command stops on a package without a known licence and names it.
+
 Tests live in `tests/` and match `*.test.ts`. The testing approach is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#testing-strategy).
 
 Every bug fix comes with a regression test that fails before the fix.
 
+### Trying the Docker updater
+
+`updater/trial.sh` runs the optional updater against real Docker Compose projects and a local registry across five scenarios (successful update with a migration, unhealthy image after migration, failing migration, failed download, and updater killed mid-update and started again), using synthetic data that it deletes on exit. It requires Docker (with the Compose plugin) and `jq`. From the root of the repository:
+
+```
+docker build -t demain:trial . && docker build -f updater/Dockerfile -t demain-updater:trial .
+updater/trial.sh
+```
+
+### Trying the systemd updater
+
+`deploy/systemd/trial.sh` exercises `deploy/systemd/install.sh` and `demain-updater.service` on real Debian containers running `systemd`, three at once, building synthetic versions from the working tree and cleaning up on exit. It covers six scenarios: `success` (update with a migration), `build` (broken build), `unhealthy` (migrates and never becomes healthy), `migration` (failing migration), `resumed` (updater killed mid-restart and resumed) and `manual` (manual update via `install.sh` with the update service off). It needs Docker (each machine is a Debian container with `systemd`), `jq` and about 8 GB of memory. From the root of the repository:
+
+```
+deploy/systemd/trial.sh
+```
+
+Pass scenario names as arguments to run only a subset, for example `deploy/systemd/trial.sh success manual`.
+
 ### Inner pages
 
-Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25). Pages that still write their own move to them with their issue of the "Brume redesign" milestone.
+Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25).
 
 ### Accessibility check
 
@@ -87,7 +108,7 @@ The seed writes through the ledger only, dated from today: 4 open accounts and 1
 Then:
 
 1. `npm run build`.
-2. `DEMAIN_DATA_DIR=<the same directory> npx next start --port 3100`. Keep any `next dev` on port 3000 running; if 3100 is taken, use the next free port.
+2. `DEMAIN_DATA_DIR=<the same directory> npm run start -- --port 3100`. Keep any `next dev` on port 3000 running; if 3100 is taken, use the next free port.
 3. Open `http://localhost:3100/login` in a private window (cookies on localhost are shared across ports) and sign in with the demo password. `/`, `/accounts`, `/transactions`, `/categories`, `/calendar`, `/planned/due`, `/planned` and `/simulations` all show data.
 4. Stop the server and delete the directory afterwards.
 
@@ -168,6 +189,23 @@ To add a language:
 No code change is needed: the language shows up in the selector and in the language negotiation. The `messages/` directory must ship next to the application.
 
 Rules for developers: no user-facing string in the code, read it with `useTranslations` (client) or `getTranslations` (server). The domain stays free of any language: it raises a `MessageRef` (a key of the `feedback` namespace plus values) that the application translates. Calendar dates and months go through `src/i18n/dates.ts`, amounts through `formatAmount` with the locale of the request.
+
+## Releasing a version
+
+1. Pick the number `<x.y.z>` with [Semantic Versioning](https://semver.org/). While the major is 0, a new minor may break things and a patch only fixes.
+2. On a branch, run `npm version <x.y.z> --no-git-tag-version`, which writes `package.json` and `package-lock.json`.
+3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<x.y.z>] - <date>` and add an empty `## [Unreleased]` above it. Open the section with a short summary, before its first `###`: it becomes the notes of the GitHub release.
+4. For a new minor, update the supported versions in [SECURITY.md](SECURITY.md).
+5. Open the pull request, wait for a green CI and merge it.
+6. The owner tags the merge commit on `main` and pushes the tag: `git tag v<x.y.z> && git push origin v<x.y.z>`. The Docker workflow stops if the tag and `package.json` disagree. Otherwise it publishes both images (`demain` and `demain-updater`) for both architectures, signs a build attestation for each and creates the release. If a job fails, re-run only the failed jobs: running all of them again replaces a published image.
+7. After the first release of each image only, the owner sets the visibility of the `demain` package and of the `demain-updater` package to public in their settings on GitHub, so that both images can be pulled without signing in.
+
+To check where an image comes from:
+
+```
+gh attestation verify oci://ghcr.io/imxsquash/demain:<x.y.z> --repo iMxSquash/demain
+gh attestation verify oci://ghcr.io/imxsquash/demain-updater:<x.y.z> --repo iMxSquash/demain
+```
 
 ## Reporting bugs and proposing features
 

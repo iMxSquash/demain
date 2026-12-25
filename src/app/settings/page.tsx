@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import {
@@ -9,6 +8,7 @@ import {
   ArrowsDownUp,
   CurrencyEur,
   Funnel,
+  Info,
   Receipt,
   Scales,
   ShieldCheck,
@@ -16,16 +16,19 @@ import {
   TrayArrowDown,
 } from "@phosphor-icons/react/ssr";
 
+import { APP_VERSION } from "../../app-version";
 import { Button } from "../../components/button";
 import { CountBadge } from "../../components/data-display";
-import { Icon } from "../../components/icon";
+import { LinkRow } from "../../components/link-row";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
-import { PageSection } from "../../components/page-section";
-import { todayIn } from "../../i18n/dates";
+import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
+import { formatDateTime, todayIn } from "../../i18n/dates";
 import { listLocales } from "../../i18n/message-files";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
+import { parseEnv } from "../../storage/env";
 import { withDatabase } from "../../storage/with-database";
+import { requireRequest } from "../auth/require-request";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 import { logoutAction } from "../login/actions";
@@ -34,8 +37,11 @@ import { TO_PAY_ROUTE } from "../planned/routes";
 import { LocaleSwitcher } from "../locale/locale-switcher";
 import { THEME_COOKIE, themeAttribute } from "../theme/theme-preference";
 import { ThemeSwitcher } from "../theme/theme-switcher";
+import { describeLastUpdate, readUpdater, readUpdateStatus } from "../updates/update-status";
 import { DefaultPaymentModeForm } from "./default-payment-mode-form";
+import { DeleteAllData } from "./delete-all-data";
 import { FormLoading } from "../form-loading";
+import { UpdatesPanel } from "./updates-panel";
 
 const MORE_LINKS = [
   { href: "/imports", key: "imports", icon: TrayArrowDown },
@@ -47,6 +53,7 @@ const MORE_LINKS = [
   { href: "/currencies", key: "currencies", icon: CurrencyEur },
   { href: "/backup", key: "backup", icon: Archive },
   { href: "/security", key: "security", icon: ShieldCheck },
+  { href: "/about", key: "about", icon: Info },
 ] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -96,6 +103,37 @@ async function DefaultPaymentMode() {
   return <DefaultPaymentModeForm stored={stored} />;
 }
 
+async function Updates() {
+  const [locale, timeZone] = await Promise.all([getLocale(), getTimeZone(), requireRequest()]);
+  const status = readUpdateStatus();
+  const updater = readUpdater();
+  const lastUpdate = describeLastUpdate(updater, {
+    installed: APP_VERSION,
+    offered: status.update?.version ?? null,
+    now: new Date(),
+  });
+  const lastCheck =
+    status.checkedAt === null
+      ? null
+      : {
+          iso: status.checkedAt.toISOString(),
+          label: formatDateTime(status.checkedAt, timeZone, locale),
+        };
+
+  return (
+    <UpdatesPanel
+      install={parseEnv(process.env).DEMAIN_INSTALL}
+      version={APP_VERSION}
+      isDaily={status.isDaily}
+      lastCheck={lastCheck}
+      outcome={status.outcome}
+      update={status.update}
+      updater={updater}
+      lastUpdate={lastUpdate}
+    />
+  );
+}
+
 // The count of the To pay row (DESIGN section 18).
 async function ToPayCount() {
   const [t, timeZone] = await Promise.all([
@@ -133,27 +171,32 @@ export default async function SettingsPage() {
           <DefaultPaymentMode />
         </Suspense>
       </PageSection>
+      <PageSection id="updates-heading" heading={t("updates.heading")} card>
+        <Suspense fallback={<FormLoading count={1} />}>
+          <Updates />
+        </Suspense>
+      </PageSection>
       <PageSection id="more-heading" heading={t("more")} card>
         <nav aria-label={t("moreLabel")}>
           <ul className="divide-y divide-divider">
             {MORE_LINKS.map(({ href, key, icon }) => (
               <li key={href}>
-                <Link
-                  href={href}
-                  className="-mx-3 flex min-h-16 items-center gap-3 rounded-option px-3 hover-fine:bg-control-hover"
-                >
-                  <Icon icon={icon} />
+                <LinkRow href={href} icon={icon}>
                   {t(`links.${key}`)}
                   {key === "toPay" ? (
                     <Suspense fallback={null}>
                       <ToPayCount />
                     </Suspense>
                   ) : null}
-                </Link>
+                </LinkRow>
               </li>
             ))}
           </ul>
         </nav>
+      </PageSection>
+      <PageSection id="danger-heading" heading={t("danger.heading")} card>
+        <p className={CARD_INTRO_CLASS}>{t("danger.intro")}</p>
+        <DeleteAllData />
       </PageSection>
       {/* Interim place of sign out, reachable on every width, until the owner decides one. */}
       <form action={logoutAction}>
