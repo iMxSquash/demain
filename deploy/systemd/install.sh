@@ -65,7 +65,8 @@ systemctl enable --quiet demain
 
 # A lost connection must not leave the app stopped in the middle: the work has a session of its own.
 trap '' HUP INT TERM
-echo "Installing Demain $version. This takes a few minutes and cannot be interrupted."
+[ "$(basename "$SOURCE")" = "$version" ] ||
+  echo "Installing Demain $version. This takes a few minutes and cannot be interrupted."
 # The settings for PORT, as in the units.
 (cd "$UPDATER" && setsid --wait /usr/bin/node --env-file="$ENV_FILE" updater/systemd-install.ts "$version") ||
   fail "Demain $version is not installed. See: journalctl -t demain-build -u demain"

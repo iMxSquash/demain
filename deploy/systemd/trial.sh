@@ -138,6 +138,11 @@ run() {
       on systemctl kill --signal=KILL demain-updater
     fi
     if [ $expected = succeeded ]; then wait_for .state succeeded; else wait_for .reason $expected; fi
+    # The failed release is deleted after the result is on show.
+    for _ in $(seq 60); do
+      if [ $expected = succeeded ] || ! on test -e /opt/demain/releases/$version; then break; fi
+      sleep 0.5
+    done
     check "updater listens on no port" "" "$(on ss -Hltnp 2>/dev/null | grep -v 'next-server' | grep node || true)"
   fi
 
