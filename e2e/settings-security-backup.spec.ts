@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 import { rgbaOf, tokenColor } from "./colors";
-import { openSettled } from "./forms";
+import { beforeScripts, openSettled } from "./forms";
 import {
   expectSoundAtEveryWidth,
   near,
@@ -225,23 +225,13 @@ test("settings, security and backup follow the Brume inner page", async ({ page 
   });
 
   await test.step("a language chosen before the scripts arrive is saved once they are there", async () => {
-    let releaseScripts = () => {};
-    const scriptsHeld = new Promise<void>((resolve) => (releaseScripts = resolve));
-    const isScript = (url: URL) => url.pathname.endsWith(".js");
-    const holdScript = async (route: Route) => {
-      await scriptsHeld;
-      await route.continue();
-    };
-    await page.route(isScript, holdScript);
     try {
-      await page.goto("/settings", { waitUntil: "commit" });
-      await main(page).locator("select[name=locale]").selectOption("fr");
-      releaseScripts();
+      await beforeScripts(page, "/settings", async () => {
+        await main(page).locator("select[name=locale]").selectOption("fr");
+      });
       await expect(page.locator("html")).toHaveAttribute("lang", "fr");
       await expect(main(page).getByRole("combobox")).toHaveText("français");
     } finally {
-      releaseScripts();
-      await page.unroute(isScript, holdScript);
       await page.context().clearCookies({ name: "locale" });
     }
   });

@@ -50,8 +50,11 @@ function readLastCheck(db: AppDatabase): LastCheck | null {
   }
 }
 
-/** One request to GitHub, which carries nothing of the owner's data. A failure is an outcome. */
-async function requestLatestRelease(): Promise<ReleaseAnswer> {
+/**
+ * One request to GitHub, which carries nothing of the owner's data. A failure is an outcome. It takes
+ * no database: a connection must not stay open while GitHub answers.
+ */
+export async function requestLatestRelease(): Promise<ReleaseAnswer> {
   try {
     const response = await fetch(LATEST_RELEASE_URL, {
       headers: { accept: "application/vnd.github+json", "user-agent": "demain" },
@@ -67,9 +70,7 @@ async function requestLatestRelease(): Promise<ReleaseAnswer> {
   }
 }
 
-/** Asks GitHub now and stores the outcome, whether or not the daily check is on. */
-export async function checkForUpdate(db: AppDatabase, now: Date): Promise<void> {
-  const answer = await requestLatestRelease();
+export function saveReleaseAnswer(db: AppDatabase, answer: ReleaseAnswer, now: Date): void {
   const latestVersion =
     answer.outcome === "found"
       ? answer.version

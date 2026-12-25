@@ -1,7 +1,11 @@
 "use server";
 
-import { checkForUpdate, setDailyUpdateCheckEnabled } from "../../ledger/update-check";
-import { withDatabase, withDatabaseAsync } from "../../storage/with-database";
+import {
+  requestLatestRelease,
+  saveReleaseAnswer,
+  setDailyUpdateCheckEnabled,
+} from "../../ledger/update-check";
+import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 
@@ -9,7 +13,8 @@ import { refreshData } from "../data-cache";
 export async function checkForUpdateAction(): Promise<{ checked: boolean }> {
   await requireSession();
   try {
-    await withDatabaseAsync((db) => checkForUpdate(db, new Date()));
+    const answer = await requestLatestRelease();
+    withDatabase((db) => saveReleaseAnswer(db, answer, new Date()));
     refreshData();
     return { checked: true };
   } catch (error) {

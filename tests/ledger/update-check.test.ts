@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { writeSetting } from "../../src/ledger/settings";
 import {
-  checkForUpdate,
   getUpdateStatus,
   isUpdateCheckDue,
+  requestLatestRelease,
+  saveReleaseAnswer,
   setDailyUpdateCheckEnabled,
 } from "../../src/ledger/update-check";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
@@ -35,6 +36,7 @@ describe("update check", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
+  const check = async (now: Date) => saveReleaseAnswer(db, await requestLatestRelease(), now);
   const isDue = (now: Date) => isUpdateCheckDue(getUpdateStatus(db, "0.1.0"), now);
   const answerRelease = (body: unknown) => github.mockResolvedValueOnce(Response.json(body));
 
@@ -54,7 +56,7 @@ describe("update check", () => {
     expect(isDue(NOW)).toBe(true);
 
     answerRelease({ tag_name: "v0.1.0" });
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     expect(isDue(NOW)).toBe(false);
     expect(isDue(LATER)).toBe(true);
@@ -65,7 +67,7 @@ describe("update check", () => {
   it("sends one request to the official repository, with a timeout and nothing else", async () => {
     answerRelease({ tag_name: "v0.2.0" });
 
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     expect(github).toHaveBeenCalledOnce();
     const [url, init] = github.mock.calls[0] ?? [];
@@ -80,7 +82,7 @@ describe("update check", () => {
   it("builds the link from the validated version, never from the answer", async () => {
     answerRelease({ tag_name: "v0.2.0", html_url: "https://evil.example/", body: "notes" });
 
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     expect(getUpdateStatus(db, "0.1.0")).toEqual({
       isDaily: false,
@@ -95,7 +97,7 @@ describe("update check", () => {
 
   it("forgets the update once that version, or a newer one, is installed", async () => {
     answerRelease({ tag_name: "v0.2.0" });
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     expect(getUpdateStatus(db, "0.2.0").update).toBeNull();
     expect(getUpdateStatus(db, "0.3.0-rc.1").update).toBeNull();
@@ -110,7 +112,7 @@ describe("update check", () => {
   ])("types the status %i as %s", async (status, outcome) => {
     github.mockResolvedValueOnce(new Response("{}", { status }));
 
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     expect(getUpdateStatus(db, "0.1.0")).toMatchObject({ checkedAt: NOW, outcome, update: null });
   });
@@ -120,7 +122,7 @@ describe("update check", () => {
     async (error) => {
       github.mockRejectedValueOnce(error);
 
-      await checkForUpdate(db, NOW);
+      await check(NOW);
 
       expect(getUpdateStatus(db, "0.1.0").outcome).toBe("unreachable");
     },
@@ -136,17 +138,17 @@ describe("update check", () => {
   ])("announces nothing for the unexpected answer %j", async (body) => {
     answerRelease(body);
 
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     expect(getUpdateStatus(db, "0.1.0")).toMatchObject({ outcome: "unreachable", update: null });
   });
 
   it("keeps a known update when a later check fails, and drops it when no release is left", async () => {
     answerRelease({ tag_name: "v0.2.0" });
-    await checkForUpdate(db, NOW);
+    await check(NOW);
 
     github.mockResolvedValueOnce(new Response("", { status: 429 }));
-    await checkForUpdate(db, LATER);
+    await check(LATER);
     expect(getUpdateStatus(db, "0.1.0")).toMatchObject({
       checkedAt: LATER,
       outcome: "limitReached",
@@ -154,7 +156,7 @@ describe("update check", () => {
     });
 
     github.mockResolvedValueOnce(new Response("", { status: 404 }));
-    await checkForUpdate(db, LATER);
+    await check(LATER);
     expect(getUpdateStatus(db, "0.1.0").update).toBeNull();
   });
 

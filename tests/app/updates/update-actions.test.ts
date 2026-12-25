@@ -10,6 +10,7 @@ import { scheduleDailyUpdateCheck } from "../../../src/app/updates/daily-check";
 import {
   getUpdateStatus,
   isDailyUpdateCheckEnabled,
+  saveReleaseAnswer,
   setDailyUpdateCheckEnabled,
 } from "../../../src/ledger/update-check";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
@@ -34,6 +35,7 @@ describe("update check from the app", () => {
   const logged = vi.spyOn(console, "error");
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     vi.stubGlobal("fetch", github);
     github.mockReset().mockImplementation(async () => Response.json({ tag_name: "v0.2.0" }));
     logged.mockReset().mockImplementation(() => undefined);
@@ -46,6 +48,7 @@ describe("update check from the app", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     db.$client.close();
@@ -75,6 +78,28 @@ describe("update check from the app", () => {
     expect(holder.scheduled).toHaveLength(2);
     scheduleDailyUpdateCheck(new Date("2026-12-26T12:00:01Z"));
     expect(holder.scheduled).toHaveLength(3);
+  });
+
+  it.each([
+    ["the data was erased", (db: AppDatabase) => db.$client.exec("DELETE FROM settings"), null],
+    ["the option was turned off", (db: AppDatabase) => setDailyUpdateCheckEnabled(db, false), null],
+    [
+      "the owner checked",
+      (db: AppDatabase) => saveReleaseAnswer(db, { outcome: "noRelease" }, new Date()),
+      "noRelease",
+    ],
+  ])("stores nothing when %s while GitHub answered", async (_, change, outcome) => {
+    setDailyUpdateCheckEnabled(db, true);
+    scheduleDailyUpdateCheck(NOW);
+    github.mockImplementationOnce(async () => {
+      change(db);
+      return Response.json({ tag_name: "v0.2.0" });
+    });
+
+    await holder.scheduled[0]?.();
+
+    expect(github).toHaveBeenCalledOnce();
+    expect(getUpdateStatus(db, "0.1.0").outcome).toBe(outcome);
   });
 
   it("logs a daily check that cannot be stored instead of throwing", async () => {

@@ -27,7 +27,10 @@ interface SavedChoiceProps {
   savedText?: (value: string) => string;
   /** Replaces the general error. */
   errorText?: string;
-  /** The controlled radios or select: the value to show, and what to call with a new one. */
+  /**
+   * The controlled radios, select or single checkbox ("true" or "false"): the value to show, and
+   * what to call with a new one.
+   */
   children: (chosen: string, choose: (value: string) => void) => ReactNode;
 }
 
@@ -70,6 +73,12 @@ export function SavedChoice({ stored, save, savedText, errorText, children }: Sa
   }
 
   const saveEarlyChoice = useEffectEvent(() => {
+    // Unchecked, a checkbox has no `:checked` element to read.
+    const checkbox = controlRef.current?.querySelector<HTMLInputElement>("input[type=checkbox]");
+    if (checkbox) {
+      if (String(checkbox.checked) !== stored) choose(String(checkbox.checked));
+      return;
+    }
     const checked = controlRef.current?.querySelector<HTMLInputElement | HTMLOptionElement>(
       "input:checked, option:checked",
     );

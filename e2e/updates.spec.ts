@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import Database from "better-sqlite3";
 
-import { openSettled } from "./forms";
+import { beforeScripts, openSettled } from "./forms";
 import { expectSoundAtEveryWidth, requireBox } from "./layout";
 
 const { version: INSTALLED_VERSION } = JSON.parse(readFileSync("package.json", "utf8")) as {
@@ -175,6 +175,41 @@ test("the Updates section and the navigation dot reflect the stored check and da
     await page.keyboard.press("Space");
     await expect(choiceStatus).toHaveText("Saved.");
     await expect(checkbox).not.toBeChecked();
+
+    // Turned off before the scripts arrive: React sends no event for it, and it must still be saved.
+    await page.keyboard.press("Space");
+    await expect(choiceStatus).toHaveText("Saved.");
+    await expect(checkbox).toBeChecked();
+    await beforeScripts(page, "/settings", () => checkbox.uncheck());
+    await expect(choiceStatus).toHaveText("Saved.");
+    await openSettled(page, "/settings");
+    await expect(checkbox).not.toBeChecked();
+  });
+
+  await test.step("a check that never reaches the server says so, and not on the way back", async () => {
+    await openSettled(page, "/settings");
+    const updates = updatesRegion(page);
+    const isSettings = (url: URL) => url.pathname === "/settings";
+    // The request stops in the browser: neither this server nor GitHub sees it.
+    const abortPost = (route: Route) =>
+      route.request().method() === "POST" ? route.abort("failed") : route.continue();
+    await page.route(isSettings, abortPost);
+    try {
+      await updates.getByRole("button", { name: "Check now" }).click();
+      await expect(updates.getByRole("alert")).toContainText(
+        "The result of the check could not be saved. Try again.",
+      );
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Accounts" })
+        .click();
+      await expect(page).toHaveURL(/\/accounts$/);
+      await page.goBack();
+      await expect(updates.getByRole("button", { name: "Check now" })).toBeVisible();
+      await expect(updates.getByRole("alert")).toHaveCount(0);
+    } finally {
+      await page.unroute(isSettings, abortPost);
+    }
   });
 
   await test.step("no horizontal scroll and no serious axe violation with 99.0.0 stored", async () => {
