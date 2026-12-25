@@ -35,10 +35,11 @@ describe("update check", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
+  const isDue = (now: Date) => isUpdateCheckDue(getUpdateStatus(db, "0.1.0"), now);
   const answerRelease = (body: unknown) => github.mockResolvedValueOnce(Response.json(body));
 
   it("is never due with the default settings", () => {
-    expect(isUpdateCheckDue(db, NOW)).toBe(false);
+    expect(isDue(NOW)).toBe(false);
     expect(getUpdateStatus(db, "0.1.0")).toEqual({
       isDaily: false,
       checkedAt: null,
@@ -50,15 +51,15 @@ describe("update check", () => {
 
   it("is due when turned on, then again once the last check is over 24 hours old", async () => {
     setDailyUpdateCheckEnabled(db, true);
-    expect(isUpdateCheckDue(db, NOW)).toBe(true);
+    expect(isDue(NOW)).toBe(true);
 
     answerRelease({ tag_name: "v0.1.0" });
     await checkForUpdate(db, NOW);
 
-    expect(isUpdateCheckDue(db, NOW)).toBe(false);
-    expect(isUpdateCheckDue(db, LATER)).toBe(true);
+    expect(isDue(NOW)).toBe(false);
+    expect(isDue(LATER)).toBe(true);
     setDailyUpdateCheckEnabled(db, false);
-    expect(isUpdateCheckDue(db, LATER)).toBe(false);
+    expect(isDue(LATER)).toBe(false);
   });
 
   it("sends one request to the official repository, with a timeout and nothing else", async () => {

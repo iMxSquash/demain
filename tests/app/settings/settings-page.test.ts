@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import path from "node:path";
 
 import { inArray } from "drizzle-orm";
@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { APP_VERSION } from "../../../src/app-version";
 import { LocaleSwitcher } from "../../../src/app/locale/locale-switcher";
 import { DefaultPaymentModeForm } from "../../../src/app/settings/default-payment-mode-form";
 import { DeleteAllData } from "../../../src/app/settings/delete-all-data";
@@ -24,10 +25,6 @@ import { setDefaultPaymentMode } from "../../../src/ledger/default-payment-mode"
 import { writeSetting } from "../../../src/ledger/settings";
 import { DATABASE_FILE_NAME, migrateDatabase, openDatabase } from "../../../src/storage/database";
 import { settings } from "../../../src/storage/schema";
-
-const { version: INSTALLED_VERSION } = JSON.parse(readFileSync("package.json", "utf8")) as {
-  version: string;
-};
 
 // Synthetic data only: the directory holds an empty database made by this test.
 const DATA_DIR = path.join(process.cwd(), "tests", "fixtures", "settings-data");
@@ -274,7 +271,7 @@ describe("settings page", () => {
 
     const html = await renderSettings();
 
-    expect(html).toContain(`<dd class="text-right wrap-anywhere">${INSTALLED_VERSION}</dd>`);
+    expect(html).toContain(`<dd class="text-right wrap-anywhere">${APP_VERSION}</dd>`);
     expect(html).toContain('<dd class="text-right wrap-anywhere">Never</dd>');
     const dailyInput = /<input[^>]*name="dailyUpdateCheck"[^>]*>/.exec(html)?.[0] ?? "";
     expect(dailyInput).toContain('type="checkbox"');
@@ -314,7 +311,7 @@ describe("settings page", () => {
     storeUpdateCheck({
       checkedAt: "2026-12-24T09:30:00.000Z",
       outcome: "found",
-      latestVersion: INSTALLED_VERSION,
+      latestVersion: APP_VERSION,
     });
 
     try {

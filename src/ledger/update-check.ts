@@ -83,12 +83,6 @@ export async function checkForUpdate(db: AppDatabase, now: Date): Promise<void> 
   );
 }
 
-export function isUpdateCheckDue(db: AppDatabase, now: Date): boolean {
-  return (
-    isDailyUpdateCheckEnabled(db) && isDailyCheckDue(readLastCheck(db)?.checkedAt ?? null, now)
-  );
-}
-
 /** What the last check says to the version that runs: once installed, a version is no longer an update. */
 export function getUpdateStatus(db: AppDatabase, installed: string) {
   const last = readLastCheck(db);
@@ -104,3 +98,8 @@ export function getUpdateStatus(db: AppDatabase, installed: string) {
   };
 }
 export type UpdateStatus = ReturnType<typeof getUpdateStatus>;
+
+/** Whether the daily check is on and its last run over 24 hours old. */
+export function isUpdateCheckDue(status: UpdateStatus, now: Date): boolean {
+  return status.isDaily && isDailyCheckDue(status.checkedAt, now);
+}

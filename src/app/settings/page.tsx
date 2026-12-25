@@ -27,6 +27,7 @@ import { formatDateTime, todayIn } from "../../i18n/dates";
 import { listLocales } from "../../i18n/message-files";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
 import { withDatabase } from "../../storage/with-database";
+import { requireRequest } from "../auth/require-request";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
 import { logoutAction } from "../login/actions";
@@ -102,11 +103,7 @@ async function DefaultPaymentMode() {
 }
 
 async function Updates() {
-  const [locale, timeZone] = await Promise.all([
-    getLocale(),
-    getTimeZone(),
-    readStoredPaymentMode(),
-  ]);
+  const [locale, timeZone] = await Promise.all([getLocale(), getTimeZone(), requireRequest()]);
   const status = readUpdateStatus();
   const lastCheck =
     status.checkedAt === null

@@ -77,7 +77,7 @@ export function UpdatesPanel({ version, isDaily, lastCheck, outcome, update }: U
 
       <div className="flex flex-col gap-3">
         <form action={checkAction}>
-          <Button type="submit" variant="secondary" pending={isPending} className="self-start">
+          <Button type="submit" variant="secondary" pending={isPending}>
             {t("check")}
           </Button>
         </form>
