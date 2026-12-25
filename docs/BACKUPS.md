@@ -126,6 +126,30 @@ When a new version has database migrations to apply, Demain first copies the dat
 
 These copies are **not encrypted**, like `before-restore.db`. Only the user the app runs as can read them. Delete them once you are sure of the upgrade. [Delete all data](#deleting-all-data) removes them too.
 
+### Automatic rollback after an update from Settings
+
+When an update is started from Settings with the optional Docker updater (see [Updating from Settings](../README.md#updating-from-settings)) and the new version fails to become healthy, the updater rolls back automatically:
+
+- It stops `demain`.
+- If the new version created a `before-migration-*.db` copy, the updater puts the oldest new copy back in place of `demain.db` and moves the replaced database (and its `demain.db-wal` file, if present) aside as `failed-update.db` (and `failed-update.db-wal`). If no migration ran, the database is kept untouched and no `failed-update.db` file is created.
+- It retags the previous image (`before-update`) as `latest` and starts `demain` again.
+
+`failed-update.db` is **not encrypted**. It is removed automatically at the start of the next update from Settings, and removed by [Delete all data](#deleting-all-data).
+
+If anything was entered during the short time the new version ran before failing its health check, it lives only in `failed-update.db` and not in the restored database. To recover or inspect it:
+
+1. Archive the volume first as in [Volume backup](#volume-backup) so nothing is overwritten.
+2. Copy `failed-update.db` (and `failed-update.db-wal`, if present) out of the volume while `demain` is stopped:
+
+   ```sh
+   docker compose stop demain
+   docker run --rm -v VOLUME_NAME:/data:ro -v "$PWD":/backup alpine:3 \
+     sh -c 'cp /data/failed-update.db* /backup/'
+   docker compose start demain
+   ```
+
+3. Inspect the copy with `sqlite3`, or open a copy of it with a fixed release that supports its schema version (do not try to start the older Demain release on it, because an older release refuses a database migrated by a newer one).
+
 ### Going back to the previous version
 
 An older version cannot read a database migrated by a newer one. It refuses to start, changes nothing, and its log names the copy to restore. **What was entered since that copy is lost**: to keep it, run the newer version again.
@@ -157,7 +181,7 @@ Without Docker, stop the app, run the command between the quotes in the folder s
 
 It erases the accounts, transactions, imports, recorded balances, planned items, simulations, categories, rules, exchange rates and settings (the theme and the language stay, they are kept in cookies). Your password and second factor are kept and you stay signed in. Your other devices are signed out.
 
-The copies of the database that Demain keeps in the data folder are removed: `before-restore.db`, `before-migration-*.db`, `before-migration.partial.db` and leftover `.snapshot-*` folders. The database file is then rewritten (`VACUUM`) and its write-ahead log truncated, so that the erased rows do not stay readable in it.
+The copies of the database that Demain keeps in the data folder are removed: `before-restore.db`, `failed-update.db`, `before-migration-*.db`, `before-migration.partial.db` (and their SQLite side files) and leftover `.snapshot-*` folders. The database file is then rewritten (`VACUUM`) and its write-ahead log truncated, so that the erased rows do not stay readable in it.
 
 If Demain says that traces may remain, the data is gone from the app but one of these steps failed. Delete all data again to retry; the logs (`docker compose logs demain`) give the reason.
 
@@ -165,4 +189,4 @@ Demain cannot erase downloaded snapshots and exports, volume archives, backups m
 
 ## What was tested
 
-The snapshot (creation, restore in the same instance and in a new one, every refusal listed above) and the JSON export (validity against the schema, planned items, scenarios and simulation settings, absence of credentials, encryption) are covered by automated tests in `tests/export/`. The copies made before an upgrade and the refusal of a newer database are covered by `tests/instrumentation-node.test.ts`. Deleting all data (what is erased and kept, the copies removed, the rewritten database file) is covered by `tests/export/erase-data.test.ts`. Deleting `before-restore.db` from the page is covered by `tests/export/data-copies.test.ts` and `e2e/before-restore-copy.spec.ts`, and the cleanup at startup by `tests/instrumentation-node.test.ts`. The volume procedure was run by hand with Docker: a volume holding a migrated database was archived, deleted, restored into a new volume with the commands above, and the database read back with its integrity check and its data intact.
+The snapshot (creation, restore in the same instance and in a new one, every refusal listed above) and the JSON export (validity against the schema, planned items, scenarios and simulation settings, absence of credentials, encryption) are covered by automated tests in `tests/export/`. The copies made before an upgrade and the refusal of a newer database are covered by `tests/instrumentation-node.test.ts`. Deleting all data (what is erased and kept, the copies removed, the rewritten database file) is covered by `tests/export/erase-data.test.ts`. Deleting `before-restore.db` from the page is covered by `tests/export/data-copies.test.ts` and `e2e/before-restore-copy.spec.ts`, and the cleanup at startup by `tests/instrumentation-node.test.ts`. The update protocol, file handling, Docker commands and rollback logic are covered by `tests/domain/update-protocol.test.ts`, `tests/storage/update-files.test.ts`, `tests/updater/docker.test.ts` and `tests/updater/updater.test.ts`. The volume procedure was run by hand with Docker: a volume holding a migrated database was archived, deleted, restored into a new volume with the commands above, and the database read back with its integrity check and its data intact. The updater was also exercised on real Docker Compose projects by `updater/trial.sh` against a local registry across five scenarios: a successful update with a migration, a new image that migrates and never becomes healthy, a failing migration, an unreachable registry (no network), and the updater killed mid-update during restart and started again; in every scenario, data written before the update (including what was still only in the write-ahead log) and database integrity were preserved.

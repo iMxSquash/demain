@@ -70,7 +70,10 @@ wait_for() { # jq filter, expected
 }
 
 run() {
-  local scenario=$1 image="$REGISTRY/$RUN/$1"
+  local scenario=$1 registry=$REGISTRY
+  # Nothing listens there: the download fails as it does without a network.
+  if [ "$scenario" = network ]; then registry=127.0.0.1:9; fi
+  local image="$registry/$RUN/$scenario"
   mkdir "$WORK/$scenario" && cd "$WORK/$scenario"
   sed -e "s#ghcr.io/imxsquash/demain:latest#$image:latest#" \
     -e "s#ghcr.io/imxsquash/demain-updater:latest#$UPDATER#" \

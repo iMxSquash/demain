@@ -4,7 +4,7 @@ This document describes how Demain is meant to be built and deployed, and record
 
 ## Overview
 
-Demain is a single Next.js application running in one Docker container, storing everything in one SQLite file on a Docker volume. HTTPS is terminated by a reverse proxy run by the user, shared with any other application on the same host. Three optional components make outbound calls and are disabled by default.
+Demain is a single Next.js application running in one Docker container, storing everything in one SQLite file on a Docker volume. HTTPS is terminated by a reverse proxy run by the user, shared with any other application on the same host. Optional outbound features are disabled by default; an optional updater container (also off by default, with no network of its own) can apply updates requested from Settings through the Docker daemon.
 
 ```mermaid
 flowchart LR
@@ -18,14 +18,20 @@ flowchart LR
         adapter["Aggregator adapter<br/>(optional, M4, off by default)"]
     end
 
-    volume[("Docker volume<br/>SQLite database file")]
+    updater["Optional updater container<br/>(off by default, network_mode: none)"]
+    daemon["Host Docker daemon"]
+    volume[("Docker volume<br/>SQLite database and update files")]
     ecb["ECB public rates"]
     github["GitHub latest release"]
+    ghcr["ghcr.io images"]
     aggregator["Licensed bank aggregator"]
 
     browser -- HTTPS --> proxy
     proxy -- HTTP, private network --> app
     app --> volume
+    updater -. "request and status files" .-> volume
+    updater -. "Docker socket" .-> daemon
+    daemon -. "pull on click, no app data" .-> ghcr
     app -.-> rates
     app -.-> updates
     app -.-> adapter
@@ -50,7 +56,8 @@ The application is split into modules with explicit responsibilities. The projec
 | **currency** | Minor unit arithmetic, parsing and formatting of amounts, exchange rates, conversion to the reference currency, optional ECB fetcher. | storage |
 | **i18n** | Translation files (French and English at launch), language negotiation, locale-aware formatting of dates, numbers and amounts. See ADR-014. | none |
 | **export** | Encrypted database snapshot and its restoration, JSON export, erasing all data (`src/export/erase-data.ts`), the copies of the database kept beside it (`src/export/data-copies.ts`). | storage, auth (to sign everyone out after a restore, and the other devices after an erasure) |
-| **storage** | Drizzle schema, migrations, database access. Only module that talks to SQLite. | none |
+| **storage** | Drizzle schema, migrations, database access, shared data file names (`src/storage/data-files.ts`) and update protocol files (`src/storage/update-files.ts`). Only module that talks to SQLite. | none |
+| **updater** | Optional separate program (`updater/`) that watches the update files in the data directory and instructs Docker to pull and recreate `demain`, with rollback (ADR-029). Shares the pure protocol (`src/domain/update-protocol.ts`, `src/domain/app-version.ts`) and the non-SQLite storage file helpers, with no npm packages. | storage (file helpers only) |
 
 Rules:
 
@@ -480,7 +487,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 The response is validated by a Zod schema that keeps only `tag_name` (`v` followed by a Semantic Versioning 2.0.0 version); the link to the release notes is built from that validated version and the official repository address (`DEFAULT_SOURCE_URL`), never taken from the response. Four outcomes are recorded: `found`, `noRelease` (404), `limitReached` (403 or 429) and `unreachable` (network error, timeout, other status or unexpected answer). None blocks the app, and a failed check (`limitReached` or `unreachable`) keeps any version already known.
 
-State lives in the `settings` table with no database migration: `update_check_daily` (`"true"` or `"false"`, false when absent) and `update_check_last` (JSON with `checkedAt`, `outcome` and `latestVersion`). Comparison with the installed version (`isNewerVersion` in `src/domain/app-version.ts`) runs at read time, so the notice disappears as soon as that version is installed. When a newer version exists, Settings shows its number, a link to its release notes and `docker compose pull && docker compose up -d`, and the Settings navigation entry shows a dot (top bar under 961 px, capsule from 961 px) with the accessible name "Settings, update available". `readUpdateStatus` (`src/app/updates/update-status.ts`) uses React `cache()` rather than the `"use cache"` data cache (ADR-023), because the daily check writes inside `after()`, where a cache tag cannot be refreshed.
+State lives in the `settings` table with no database migration: `update_check_daily` (`"true"` or `"false"`, false when absent) and `update_check_last` (JSON with `checkedAt`, `outcome` and `latestVersion`). Comparison with the installed version (`isNewerVersion` in `src/domain/app-version.ts`) runs at read time, so the notice disappears as soon as that version is installed. When a newer version exists, Settings shows its number, a link to its release notes and, when no updater is running, `docker compose pull && docker compose up -d` (with the optional updater running, Settings offers to apply the update instead, see [ADR-029](#adr-029-updates-from-settings-through-files-applied-by-an-optional-updater)), and the Settings navigation entry shows a dot (top bar under 961 px, capsule from 961 px) with the accessible name "Settings, update available". `readUpdateStatus` (`src/app/updates/update-status.ts`) uses React `cache()` rather than the `"use cache"` data cache (ADR-023), because the daily check writes inside `after()`, where a cache tag cannot be refreshed.
 
 **Alternatives rejected.**
 
@@ -491,6 +498,44 @@ State lives in the `settings` table with no database migration: `update_check_da
 - *Using the release link returned by GitHub.* Trusts external input for a link rendered in the interface instead of building it from the validated version and the official repository address.
 
 **Consequences.** The dot on Settings appears one page load after a daily check finishes. A browser tab that only navigates on the client without loading from the server or saving does not trigger a daily check. Two server-rendered page loads arriving at the same moment when a check is due can both call GitHub before the first write completes. A fork is still compared against the official repository.
+
+### ADR-029: Updates from Settings through files, applied by an optional updater
+
+**Context.** Self-hosters who use the update check (ADR-028) want to apply a new version from Settings without logging into the server. At the same time, the application container must stay unprivileged and free of Docker access (ADR-006, Security / Co-hosting), and the mechanism in the app must stay independent of Docker so that non-Docker installations (#403) can reuse it.
+
+**Decision.** The application only requests an update; a separate, optional program (the updater) applies it. The two sides communicate only through two small JSON files in the data directory (`src/domain/update-protocol.ts` and `src/storage/update-files.ts`), with no Docker-specific logic and no npm packages so the same protocol serves both Docker and non-Docker installations (#403):
+
+- `update-request.json` holds `version` (validated Semantic Versioning 2.0.0) and `requestedAt`. A request is valid for 2 minutes (with a 5-second clock tolerance), so a file left behind by a crash cannot restart the app hours later.
+- `update-status.json` holds `seenAt` and the current `progress` (`idle`, `downloading`, `restarting`, `rollingBack`, `succeeded`, or `failed` with a reason: `setup`, `download`, `start`, `rollback` or `interrupted`). The updater rewrites `seenAt` every 10 seconds, and the app treats the updater as present for 60 seconds (with a 5-second clock tolerance).
+
+Neither side trusts the other. The request file is only a trigger: nothing from it is executed, no shell is spawned (`execFile`), and only the validated version string enters a fixed list of Docker arguments. A published image carries `org.opencontainers.image.version`, and the updater refuses any requested version that is not strictly newer than the installed one, so an old version with a fixed vulnerability cannot be installed through the request file. Both sides parse every file strictly and read files without following symbolic links (`O_NOFOLLOW`, `O_NONBLOCK`, regular file check, 1024-byte cap). Writes go to a `.partial` file opened with `wx`, chowned without following links (`lchownSync`) when running as root so the unprivileged app user keeps access, and renamed atomically. Removing a request removes directories as well, so nothing written by the app can block the updater.
+
+In Settings, `requestUpdateAction` (`src/app/updates/actions.ts`) requires an active session, asks for the current password again (`confirmPassword`), checks that the submitted version matches the version currently offered, and writes `update-request.json`. While an update runs, the page polls `GET /updates/progress` (`src/app/updates/progress/route.ts`, requiring a complete session, `Cache-Control: no-store`) rather than a Server Action, because the open browser page belongs to the previous version whose Server Action identifiers the new version does not know.
+
+For Docker, the updater ships as a second multi-architecture image, `ghcr.io/imxsquash/demain-updater` (`updater/Dockerfile`), running Node.js on the TypeScript files directly with the Docker CLI and Compose plugin and zero npm packages. It is built and published by the same workflow (`.github/workflows/docker.yml`) with the same tags and the same build attestation (`actions/attest`). In `compose.yaml`, the `updater` service sits behind `profiles: [updater]` (off by default), publishes no port, mounts `demain-data:/data` and `/var/run/docker.sock`, and runs with `network_mode: none`: the Docker daemon downloads the image over the host network, so the updater itself needs no network access (verified on real Compose installations by `updater/trial.sh`).
+
+When a valid request arrives, the updater checks the installation (one `demain` container, `latest` tag in `compose.yaml`, health check present, version newer than installed, valid Compose configuration), pulls the exact tag of the displayed version (`<repository>:<version>`), tags the currently running image as `<repository>:before-update` (keeping one previous image), removes any earlier `failed-update.db`, records the existing `before-migration-*.db` copies, retags the new image as `<repository>:latest`, recreates only the `demain` service (`docker compose up --detach --no-deps --no-build --pull never demain`), and waits for its health check (removing the temporary `<repository>:<version>` tag afterwards). `compose.yaml`, override files and `.env` are never modified: the updater runs `docker compose` inside a short-lived container (`docker run --rm --pull never --network none`) that bind-mounts the project directory (and any compose or env files outside it) read-only at their exact host paths, so relative paths in those files keep their meaning.
+
+If the new container fails to become healthy, the updater stops `demain`, restores the oldest new `before-migration-*.db` copy created during the update (if migrations ran; without a new copy the database is kept untouched) after checking it is a regular file and not a link, moves the replaced database (and its `-wal` file, removing `-shm`) aside as `failed-update.db` rather than deleting it, retags `before-update` as `latest`, and starts `demain` again. Before recreating `demain`, the updater writes a journal outside the data directory (`/var/lib/demain-updater/journal.json`, where the app cannot write) recording its phase (`restarting`, `rollingBack`, `restored`), the images and the pre-update copies, so if the updater is stopped in the middle of an update and restarted it finishes the update or rollback without overwriting a database that was already put back.
+
+**Alternatives rejected.**
+
+- *Mounting the Docker socket in the app container.* The Docker socket gives the equivalent of root on the host; mounting it in the web-facing app breaks co-hosting isolation (ADR-006) and turns a compromise of the app into full host takeover.
+- *A Docker socket proxy in front of the app.* Allowing container recreation and image pulls from the app still lets a compromised app launch arbitrary containers or images, while adding another third-party component to maintain.
+- *Watchtower.* Updates automatically in the background without the owner choosing when or confirming the version, installs whatever `:latest` points to at the moment, and cannot roll back a migrated SQLite database if the new release fails to start.
+- *Portainer or Coolify webhooks.* Couples updates to an external management tool that many self-hosters do not use, and still leaves SQLite migration rollback unhandled.
+- *Building the updater image locally with `build:` in `compose.yaml`.* Forces users to clone the repository instead of copying `compose.yaml` and `.env.example`, and loses the signed build attestation of published images.
+- *Pulling `:latest` when the button is clicked.* A newer release could be published between the update check and the click, installing a version different from the one the owner reviewed and confirmed.
+- *Giving the updater network access.* Unnecessary: the Docker daemon performs the image pull through the socket, so `network_mode: none` removes the updater's network surface at no cost.
+
+**Consequences.**
+
+- Enabling the updater grants that container the equivalent of root on the host through `/var/run/docker.sock`. It is optional and off by default; without it, Settings shows the manual upgrade command.
+- The updater does not update itself: upgrading it requires running `docker compose pull && docker compose up -d` on the host with the `updater` profile active.
+- The `demain` service in `compose.yaml` must use the `latest` tag (not a pinned version tag or digest) and keep a health check enabled (the official image defines one), or the updater refuses to run.
+- Environment variables supplied only through the host shell (and not in `.env` or `compose.yaml`) are not visible to the short-lived Compose container and are lost when `demain` is recreated.
+- Anything entered into a new version that migrated the database and then failed its health check is not in the restored database: it stays only in `failed-update.db` until the next update or Delete all data (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)).
+- `tests/security/docker-access.test.ts` checks that the app image, the source code under `src/` and the `demain` service in `compose.yaml` never touch Docker or its socket, and that the updater image has no npm packages.
 
 ## Tooling
 
@@ -531,13 +576,13 @@ Docker volume (SQLite file)
 ```
 
 - **Configuration:** environment variables only, listed with placeholder values in `.env.example`. The app validates them at startup and refuses to start if a required one is missing or invalid.
-- **Compose:** one service, one named volume, attached to the external network of the reverse proxy (`compose.yaml` at the root of the repository, explained in the [README](../README.md#installation)). The proxy is not in this file.
+- **Compose:** `compose.yaml` at the root of the repository (explained in the [README](../README.md#installation)) declares the `demain` service, an optional `updater` service behind `profiles: [updater]` (off by default, `network_mode: none`, no published port, ADR-029), and one named volume (`demain-data`). Only `demain` attaches to the external network of the reverse proxy; the proxy is not in this file.
 - **Health:** `GET /health` answers 200 when the migrated database can be read and 503 when it cannot, with a status and nothing else (the reason is in the logs). It is public, because Docker has no session, and opens the database read-only. The `HEALTHCHECK` of the image calls it.
 - **Host firewall:** only ports 22 (SSH), 80 and 443 are open.
-- **Upgrades:** pulling a new image applies pending database migrations at startup, after an unencrypted copy of the database in the data directory (the last three are kept). If the copy fails, or if the database comes from a newer version, the app stops without changing anything (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)). Migrations are versioned and never edited once released. Taking a backup before upgrading is documented as the standard procedure.
+- **Upgrades:** pulling a new image applies pending database migrations at startup, after an unencrypted copy of the database in the data directory (the last three are kept). If the copy fails, or if the database comes from a newer version, the app stops without changing anything (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)). With the optional updater enabled (ADR-029), updates can also be triggered from Settings with automatic rollback of the image and any migrated database if the new container fails its health check. Migrations are versioned and never edited once released. Taking a backup before upgrading is documented as the standard procedure.
 - **First run:** the setup page that creates the single user account is protected by a one-time setup token provided through the environment, and is disabled as soon as an account exists. Anyone reaching a fresh instance before the owner cannot take it over without that token.
 - **Lost password:** there is no e-mail reset (no third party). A documented command run inside the container resets the password, access to the host being the proof of ownership. The image therefore ships `scripts/`, `src/` and `drizzle/` and runs on a Node.js that executes TypeScript natively (24 or later), so that `node scripts/reset-password.ts` works inside the container. TOTP enrollment generates backup codes.
-- **Repository:** public, with the full `.github/` structure from its initialization. The image is published on GitHub Container Registry for each version tag. The same workflow refuses a tag that differs from the version of `package.json`, signs a build attestation and creates the GitHub release (steps in [CONTRIBUTING.md](../CONTRIBUTING.md#releasing-a-version)).
+- **Repository:** public, with the full `.github/` structure from its initialization. Both images (`demain` and the optional `demain-updater`) are published on GitHub Container Registry for each version tag. The same workflow refuses a tag that differs from the version of `package.json`, signs a build attestation for each image and creates the GitHub release (steps in [CONTRIBUTING.md](../CONTRIBUTING.md#releasing-a-version)).
 
 ### Backups
 
@@ -567,8 +612,8 @@ Demain stores financial data, so the baseline applies from M1, not later.
 | **Headers** | `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` (no referrer leaves for another site; `no-referrer` would make a form posted without JavaScript send `Origin: null`, which the server actions check refuses, #324), `Permissions-Policy`. The last four are static (`next.config.ts`). The policy is built per request by the proxy with a nonce: scripts and styles run only from the app itself or with that nonce, nothing else is loaded from another origin, the app cannot be framed and forms post to the app only. Every page is rendered on demand (it reads the session), which the nonce requires. |
 | **Secrets** | Only in environment variables, validated at startup, never committed, never logged. `.env.example` uses placeholders. |
 | **Logs** | Structured, with levels. No passwords, tokens, amounts, labels or other personal financial data in logs. |
-| **Outbound calls** | None by default. Each optional outbound feature is opt-in and documented with exactly what it sends: ECB reference rates (`ecb.europa.eu`, on request once enabled; no personal or account data, ECB sees the IP address of the server) and the update check (`https://api.github.com/repos/iMxSquash/demain/releases/latest`, on "Check now" or at most once a day when turned on; no cookie or user data, GitHub sees the IP address of the server, ADR-028). Enforced by a test. |
-| **Co-hosting** | The container joins only the proxy network, shares no volume or database with other applications, and never mounts the Docker socket. |
+| **Outbound calls** | None by default. Each optional outbound feature is opt-in and documented with exactly what it sends: ECB reference rates (`ecb.europa.eu`, on request once enabled; no personal or account data, ECB sees the IP address of the server), the update check (`https://api.github.com/repos/iMxSquash/demain/releases/latest`, on "Check now" or at most once a day when turned on; no cookie or user data, GitHub sees the IP address of the server, ADR-028), and image downloads from `ghcr.io` when an update is confirmed from Settings (performed by the Docker daemon, only on click and only when the optional updater is enabled; no app data is sent, GitHub sees the IP address of the server, ADR-029). Enforced by a test. |
+| **Co-hosting** | The app container joins only the proxy network, shares no volume or database with other applications, and never mounts the Docker socket. Only the optional `updater` service (off by default, behind the `updater` profile, with `network_mode: none` and no published port) mounts `/var/run/docker.sock` (ADR-029). |
 | **Errors** | Generic messages to the user, details only in server logs. No stack traces in responses. Log lines have a constant message (enforced by a test) followed by the unexpected failure, and SQLite errors carry no row values. |
 
 ## Accessibility

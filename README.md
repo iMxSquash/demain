@@ -7,7 +7,7 @@ Demain is a free, open source, self-hosted personal budget web app that shows wh
 
 ## Status
 
-**Early development.** The repository contains the founding documentation, the application scaffold (Next.js, strict TypeScript, Tailwind CSS, ESLint, Vitest), authentication (password, optional TOTP), accounts with deposit ceilings and overflow chains, transactions and transfers entered by hand, flat categories with a to-categorize queue and categorization rules, balance checks (typed by hand, or taken from the Summary tab of the sheet on `/balances/summary`), the monthly synthesis and the real chart of the month-end checking and savings totals (continued with dated planned items, dashed, over a 3, 6 or 12 month horizon), multi-currency totals with dated exchange rates, the import of bank statements (PDF, Excel `.xls`, CSV and OFX), which also reads the sheet history file by file, the calendar month grid on `/calendar` and the monthly line view of a month on `/calendar/lines` (real transactions and dated planned items with the end-of-day balance, where a single planned occurrence can be moved, changed, skipped or restored, marked as paid, received or transferred, or linked to a transaction), the "To pay" page on `/planned/due` (the due occurrences, then those of the next 7 days, each marked as paid with its date and amount checked first, and counted on the calendar header link and in the More list of `/settings`), planned items (a recurring or one-off expense, income, interest or transfer, created, listed and edited on `/planned`, with provisions settled by several transactions and a label filter; their versions from a date, end date and cancellation are edited on the same page), the list of simulation scenarios on `/simulations` (created, renamed, duplicated and deleted), an "About and privacy" page on `/about` (version, licence, stored data, cookies and outbound calls), and an update check in Settings (on demand, or daily when turned on). A Docker image and a `compose.yaml` are provided (see [Installation](#installation)); everything else described below is a target tracked in the [roadmap](docs/ROADMAP.md).
+**Early development.** The repository contains the founding documentation, the application scaffold (Next.js, strict TypeScript, Tailwind CSS, ESLint, Vitest), authentication (password, optional TOTP), accounts with deposit ceilings and overflow chains, transactions and transfers entered by hand, flat categories with a to-categorize queue and categorization rules, balance checks (typed by hand, or taken from the Summary tab of the sheet on `/balances/summary`), the monthly synthesis and the real chart of the month-end checking and savings totals (continued with dated planned items, dashed, over a 3, 6 or 12 month horizon), multi-currency totals with dated exchange rates, the import of bank statements (PDF, Excel `.xls`, CSV and OFX), which also reads the sheet history file by file, the calendar month grid on `/calendar` and the monthly line view of a month on `/calendar/lines` (real transactions and dated planned items with the end-of-day balance, where a single planned occurrence can be moved, changed, skipped or restored, marked as paid, received or transferred, or linked to a transaction), the "To pay" page on `/planned/due` (the due occurrences, then those of the next 7 days, each marked as paid with its date and amount checked first, and counted on the calendar header link and in the More list of `/settings`), planned items (a recurring or one-off expense, income, interest or transfer, created, listed and edited on `/planned`, with provisions settled by several transactions and a label filter; their versions from a date, end date and cancellation are edited on the same page), the list of simulation scenarios on `/simulations` (created, renamed, duplicated and deleted), an "About and privacy" page on `/about` (version, licence, stored data, cookies and outbound calls), an update check in Settings (on demand, or daily when turned on), and an optional Docker updater to apply updates from Settings. Docker images and a `compose.yaml` are provided (see [Installation](#installation)); everything else described below is a target tracked in the [roadmap](docs/ROADMAP.md).
 
 ## Why Demain exists
 
@@ -44,7 +44,7 @@ Details and definitions of done are in [ROADMAP.md](docs/ROADMAP.md).
 | Application | Next.js, TypeScript in strict mode |
 | Styling | Tailwind CSS v4 on the identity tokens, Outfit self-hosted |
 | Database | SQLite through Drizzle ORM |
-| Packaging | One Docker container, multi-architecture image (x86-64 and ARM64), data in a Docker volume |
+| Packaging | One Docker container (plus an optional updater container, off by default), multi-architecture images (x86-64 and ARM64), data in a Docker volume |
 | HTTPS | Delegated to a shared reverse proxy (Caddy documented), one subdomain per application |
 
 The reasoning behind each choice is recorded in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -104,9 +104,41 @@ Demain runs as one Docker container (`linux/amd64` and `linux/arm64`: a PC, a VP
 5. Point your reverse proxy at `demain:3000` (see below).
 6. Open the app in a browser, create the single user account with the setup token, then remove the token from `.env`. Import your first bank statements (PDF, Excel `.xls`, CSV or OFX, 20 MB at most per file, several files at once if you like) from the Import screen.
 
-The compose file declares one service and one named volume (`demain-data`, mounted on `/data`, which holds the SQLite database), attached to the network of your reverse proxy. The port is never published on the host and the proxy is not part of this file, so several applications can share one host. The container runs as an unprivileged user, makes no outbound network call by default, and stops at startup, with a message in `docker compose logs demain`, when the environment is invalid. `docker compose ps` shows `healthy` once the app answers and can read its database.
+The compose file declares the `demain` service, an optional `updater` service that is off by default (behind the `updater` profile), and one named volume (`demain-data`, mounted on `/data`, which holds the SQLite database), with `demain` attached to the network of your reverse proxy. The port is never published on the host and the proxy is not part of this file, so several applications can share one host. The container runs as an unprivileged user, makes no outbound network call by default, and stops at startup, with a message in `docker compose logs demain`, when the environment is invalid. `docker compose ps` shows `healthy` once the app answers and can read its database.
 
-To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup, after a copy of the database is written in the data volume (unencrypted, the last three are kept). The Updates section of Settings can check GitHub for a newer release on demand or once a day (off by default, no cookie or user data sent) and marks Settings with a dot until that version is installed. Back up first all the same, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](docs/BACKUPS.md)). An older version refuses to start on a database migrated by a newer one: see [Going back to the previous version](docs/BACKUPS.md#going-back-to-the-previous-version). A forgotten password is reset with `docker compose exec demain node scripts/reset-password.ts`.
+To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup, after a copy of the database is written in the data volume (unencrypted, the last three are kept). The Updates section of Settings can check GitHub for a newer release on demand or once a day (off by default, no cookie or user data sent) and marks Settings with a dot until that version is installed. To apply updates from Settings instead of the command line, see [Updating from Settings](#updating-from-settings). Back up first all the same, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](docs/BACKUPS.md)). An older version refuses to start on a database migrated by a newer one: see [Going back to the previous version](docs/BACKUPS.md#going-back-to-the-previous-version). A forgotten password is reset with `docker compose exec demain node scripts/reset-password.ts`.
+
+### Updating from Settings
+
+> **Warning:** The optional `updater` service mounts `/var/run/docker.sock`, which is the equivalent of root on this server. It is off by default and strictly optional: the `demain` container never gets the Docker socket, and without the updater Settings still shows the `docker compose pull && docker compose up -d` command to copy and run yourself.
+
+To turn it on:
+
+1. Add `COMPOSE_PROFILES=updater` to `.env`.
+2. Run `docker compose up -d`.
+
+The `updater` service publishes no port and runs with `network_mode: none` (the Docker daemon downloads the image).
+
+When you start an update from the Updates section of Settings:
+
+1. Settings asks for your current password, then writes a short-lived request file (`update-request.json`, valid for 2 minutes) in the data volume.
+2. The updater checks the setup, asks the Docker daemon to pull the exact version tag shown in Settings (never `:latest` at click time), tags the currently running image as `before-update`, retags the new image as `latest`, recreates only the `demain` service without editing `compose.yaml` or `.env`, and waits for its health check.
+
+If checking the setup or downloading the image fails, nothing is changed and the running app stays up. If the new version fails to become healthy, the updater stops `demain`, restores the database copy made before any new migrations (putting the database of the failed version aside as `failed-update.db`, see [Automatic rollback after an update from Settings](docs/BACKUPS.md#automatic-rollback-after-an-update-from-settings)), and starts the previous image again. Still back up before updating: the migration copy stays in the same volume.
+
+The updater does not update itself. With `COMPOSE_PROFILES=updater` in `.env`, run `docker compose pull && docker compose up -d` to update it.
+
+To turn it off, remove `COMPOSE_PROFILES=updater` from `.env` and run:
+
+```sh
+docker compose rm --stop --force updater
+```
+
+Prerequisites for the updater:
+
+- The `demain` service in `compose.yaml` must keep the `latest` tag (not a pinned version tag or digest), and its health check must stay enabled (the official image includes one).
+- If you change the data volume or bind mount on `demain`, apply the same mount to `updater` so both services see the same `/data` directory.
+- Environment variables passed only from the shell (and not in `.env` or `compose.yaml`) are not preserved when the updater recreates `demain`.
 
 ### Starting again from empty
 
@@ -189,7 +221,8 @@ demain/
 ├── .env.example
 ├── .gitignore
 ├── Dockerfile                One image for linux/amd64 and linux/arm64
-├── compose.yaml              One service, one volume, the external proxy network
+├── compose.yaml              App service, optional updater service, one volume, the external proxy network
+├── updater/                  Optional Docker updater (Dockerfile, TypeScript entry points, Compose trial script)
 ├── package.json
 ├── tsconfig.json
 ├── eslint.config.mjs

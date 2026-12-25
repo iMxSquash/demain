@@ -60,6 +60,15 @@ Tests live in `tests/` and match `*.test.ts`. The testing approach is described 
 
 Every bug fix comes with a regression test that fails before the fix.
 
+### Trying the Docker updater
+
+`updater/trial.sh` runs the optional updater against real Docker Compose projects and a local registry across five scenarios (successful update with a migration, unhealthy image after migration, failing migration, failed download, and updater killed mid-update and started again), using synthetic data that it deletes on exit. It requires Docker (with the Compose plugin) and `jq`. From the root of the repository:
+
+```
+docker build -t demain:trial . && docker build -f updater/Dockerfile -t demain-updater:trial .
+updater/trial.sh
+```
+
 ### Inner pages
 
 Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25).
@@ -178,10 +187,15 @@ Rules for developers: no user-facing string in the code, read it with `useTransl
 3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<x.y.z>] - <date>` and add an empty `## [Unreleased]` above it. Open the section with a short summary, before its first `###`: it becomes the notes of the GitHub release.
 4. For a new minor, update the supported versions in [SECURITY.md](SECURITY.md).
 5. Open the pull request, wait for a green CI and merge it.
-6. The owner tags the merge commit on `main` and pushes the tag: `git tag v<x.y.z> && git push origin v<x.y.z>`. The Docker workflow stops if the tag and `package.json` disagree. Otherwise it publishes the image for both architectures, signs its build attestation and creates the release. If a job fails, re-run only the failed jobs: running all of them again replaces a published image.
-7. After the first release only, the owner sets the visibility of the `demain` package to public in its settings on GitHub, so that the image can be pulled without signing in.
+6. The owner tags the merge commit on `main` and pushes the tag: `git tag v<x.y.z> && git push origin v<x.y.z>`. The Docker workflow stops if the tag and `package.json` disagree. Otherwise it publishes both images (`demain` and `demain-updater`) for both architectures, signs a build attestation for each and creates the release. If a job fails, re-run only the failed jobs: running all of them again replaces a published image.
+7. After the first release of each image only, the owner sets the visibility of the `demain` package and of the `demain-updater` package to public in their settings on GitHub, so that both images can be pulled without signing in.
 
-To check where an image comes from: `gh attestation verify oci://ghcr.io/imxsquash/demain:<x.y.z> --repo iMxSquash/demain`.
+To check where an image comes from:
+
+```
+gh attestation verify oci://ghcr.io/imxsquash/demain:<x.y.z> --repo iMxSquash/demain
+gh attestation verify oci://ghcr.io/imxsquash/demain-updater:<x.y.z> --repo iMxSquash/demain
+```
 
 ## Reporting bugs and proposing features
 
