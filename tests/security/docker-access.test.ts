@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -45,13 +46,16 @@ describe("Docker access", () => {
       ...readSourceFiles("updater"),
       ...readSourceFiles("src").filter(({ relative }) => image.includes(relative)),
     ];
-    const imports = files.flatMap(({ text }) =>
-      [...text.matchAll(/^(?:import|export|\}) .*from "([^"]+)"/gm)].map(([, from]) => from!),
+    const imports = files.flatMap(({ relative, text }) =>
+      [...text.matchAll(/^(?:import|export|\}) .*from "([^"]+)"/gm)].map(([, from]) =>
+        from!.startsWith(".") ? path.posix.join(path.posix.dirname(relative), from!) : from!,
+      ),
     );
 
-    expect(imports.filter((from) => !/^(?:node:|\.)/.test(from))).toEqual([]);
-    for (const from of imports.filter((name) => name.includes("/src/"))) {
-      expect(image).toContain(from.replace("../", ""));
+    expect(imports.filter((from) => !/^(?:node:|(?:src|updater)\/.+\.ts$)/.test(from))).toEqual([]);
+    expect(image).toContain("COPY updater/*.ts ");
+    for (const from of imports.filter((name) => name.startsWith("src/"))) {
+      expect(image).toContain(from);
     }
   });
 });

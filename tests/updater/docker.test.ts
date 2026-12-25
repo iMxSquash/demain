@@ -16,12 +16,18 @@ describe("commands of the updater", () => {
     State: { Status: string; Health?: { Status: string } };
     Config: { Image: string; Labels: Record<string, string> | null };
   };
+  const Mounts = [
+    { Source: "/var/lib/docker/volumes/data", Destination: "/data" },
+    { Source: "/run/user/1000/docker.sock", Destination: "/var/run/docker.sock" },
+  ];
 
   const docker: Docker = async (args) => {
     calls.push(args.join(" "));
     if (args[0] === "ps") return containers.join("\n");
     if (args[0] === "container" && args[2] === "self") {
-      return JSON.stringify([{ ...app, Image: "updater-image", Config: { Labels: labels } }]);
+      return JSON.stringify([
+        { ...app, Image: "updater-image", Config: { Labels: labels }, Mounts },
+      ]);
     }
     if (args[0] === "container") return JSON.stringify([app]);
     return args[0] === "image" ? "new" : "";
@@ -78,7 +84,8 @@ describe("commands of the updater", () => {
 
     expect(calls[1]).toBe("tag new ghcr.io/x/demain:latest");
     expect(calls[2]).toBe(
-      "run --rm --pull never --network none --volumes-from self" +
+      "run --rm --pull never --network none" +
+        " --mount type=bind,source=/run/user/1000/docker.sock,target=/var/run/docker.sock" +
         " --mount type=bind,source=/srv/demain,target=/srv/demain,readonly" +
         " --mount type=bind,source=/etc/demain.yaml,target=/etc/demain.yaml,readonly" +
         " --workdir /srv/demain --entrypoint docker updater-image compose --project-name budget" +

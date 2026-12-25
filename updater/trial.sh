@@ -100,6 +100,8 @@ run() {
   # Left in the write-ahead log on purpose: the process ends without closing the database.
   in_app "$SQL db.prepare('insert into settings values (?, ?)').run('trial', 'typed before'); process.kill(process.pid, 'SIGKILL')" || true
   wait_for .state idle
+  # What a compromised app could leave in the way.
+  in_app "require('node:fs').mkdirSync('/data/failed-update.db/inside', { recursive: true })"
   in_app "require('node:fs').writeFileSync('/data/update-request.json', JSON.stringify({ version: '1.1.0', requestedAt: new Date() }))"
 
   if [ "$scenario" = resumed ]; then
@@ -123,6 +125,7 @@ run() {
   check "relative path and .env kept" "$scenario kept" "$(in_app 'console.log(require("node:fs").readFileSync("/marker", "utf8").trim(), process.env.TRIAL)')"
   check "files of the owner untouched" "$files" "$(cat compose.yaml compose.override.yaml .env | cksum)"
   check "no Docker socket in the app" false "$(in_app 'console.log(require("node:fs").existsSync("/var/run/docker.sock"))')"
+  check "status owned by the app" node "$(docker compose exec -T updater stat -c %U /data/update-status.json)"
   check "updater without network" none "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$(docker compose ps -q updater)")"
   local has_table="console.log(db.prepare(\"select count(*) n from sqlite_master where name = 'trial'\").get().n)"
   if [ "$scenario" = success ]; then

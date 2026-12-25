@@ -1,5 +1,4 @@
 import {
-  lchownSync,
   closeSync,
   constants,
   fstatSync,
@@ -31,7 +30,7 @@ const MAX_FILE_BYTES = 1024;
 
 /**
  * Null when the file is missing or is not a small regular file. No link is followed and opening never
- * waits: the updater reads as root in a directory the app can write to.
+ * waits: the updater reads in a directory the app can write to.
  */
 function readSmallFile(file: string): string | null {
   let descriptor: number;
@@ -54,19 +53,12 @@ function readSmallFile(file: string): string | null {
 function writeWhole(dataDir: string, name: string, text: string): void {
   const file = path.join(dataDir, name);
   const partial = `${file}.partial`;
-  rmSync(partial, { force: true });
+  rmSync(partial, { recursive: true, force: true });
   // `wx` refuses a link put there in the meantime.
   writeFileSync(partial, text, { flag: "wx", mode: 0o644 });
-  giveToOwner(partial, dataDir);
+  // A rename replaces a file or a link, not a folder.
+  if (lstatSync(file, { throwIfNoEntry: false })?.isDirectory()) rmSync(file, { recursive: true });
   renameSync(partial, file);
-}
-
-/** The updater runs as root: what it writes must stay usable by the user the app runs as. */
-export function giveToOwner(file: string, dataDir: string): void {
-  if (process.getuid?.() !== 0) return;
-  const { uid, gid } = lstatSync(dataDir);
-  // Not `chown`: the app could swap the file for a link to the Docker socket.
-  lchownSync(file, uid, gid);
 }
 
 /** Null when there is none to run: missing, unreadable or left by a crash. */

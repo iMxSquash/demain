@@ -8,6 +8,7 @@ import { isNewerVersion, isVersion } from "../src/domain/app-version.ts";
 export type Docker = (args: string[], timeoutMs?: number) => Promise<string>;
 
 const SERVICE = "demain";
+const SOCKET = "/var/run/docker.sock";
 const COMPOSE = "com.docker.compose";
 const LATEST = "latest";
 const PREVIOUS_TAG = "before-update";
@@ -34,6 +35,7 @@ interface Container {
   RestartCount: number;
   State: { Status: string; Health?: { Status: string } };
   Config: { Image: string; Labels: Record<string, string> | null };
+  Mounts: { Source: string; Destination: string }[];
 }
 
 async function inspectContainer(docker: Docker, id: string): Promise<Container> {
@@ -49,12 +51,12 @@ async function inspectContainer(docker: Docker, id: string): Promise<Container> 
 export class Installation {
   // Fields written out: Node.js cannot run the parameter properties of TypeScript.
   private readonly docker: Docker;
-  private readonly self: { id: string; image: string };
+  private readonly self: { image: string; socket: string };
   private readonly labels: Record<string, string>;
 
   private constructor(
     docker: Docker,
-    self: { id: string; image: string },
+    self: { image: string; socket: string },
     labels: Record<string, string>,
   ) {
     this.docker = docker;
@@ -65,7 +67,8 @@ export class Installation {
   /** The project comes from the labels Compose put on the container the updater runs in. */
   static async find(docker: Docker, selfId: string): Promise<Installation> {
     const self = await inspectContainer(docker, selfId);
-    return new Installation(docker, { id: selfId, image: self.Image }, self.Config.Labels ?? {});
+    const socket = self.Mounts.find(({ Destination }) => Destination === SOCKET)?.Source ?? SOCKET;
+    return new Installation(docker, { image: self.Image, socket }, self.Config.Labels ?? {});
   }
 
   /** Throws when this updater cannot update the installation. Changes nothing. */
@@ -152,7 +155,8 @@ export class Installation {
 
   /**
    * Compose reads the files of the owner where they are on the host: a relative path in them must mean
-   * the same thing. So it runs in a short-lived container that sees them at that path, read-only.
+   * the same thing. So it runs in a short-lived container that sees them at that path, read-only,
+   * and the socket. Not the data: the files of the owner can be under a `/data` of the host.
    */
   private async compose(...command: string[]): Promise<void> {
     const directory = this.label("project.working_dir");
@@ -168,7 +172,7 @@ export class Installation {
       "--rm",
       ...["--pull", "never"],
       ...["--network", "none"],
-      ...["--volumes-from", this.self.id],
+      ...["--mount", `type=bind,source=${this.self.socket},target=${SOCKET}`],
       ...[directory, ...new Set(outside)].flatMap((source) => [
         "--mount",
         `type=bind,source=${source},target=${source},readonly`,

@@ -12,6 +12,7 @@ import {
   removeRequest,
   writeUpdaterStatus,
 } from "../src/storage/update-files.ts";
+import { asDataOwner } from "./as-data-owner.ts";
 import type { Installation } from "./docker.ts";
 import { removeFailedDatabase, restoreDatabase } from "./restore-database.ts";
 
@@ -48,7 +49,8 @@ export class Updater {
   /** Rewrites the status, which also says that the updater is there. */
   signal(): void {
     try {
-      writeUpdaterStatus(this.options.dataDir, { seenAt: new Date(), progress: this.progress });
+      const status = { seenAt: new Date(), progress: this.progress };
+      this.inDataDir((dataDir) => writeUpdaterStatus(dataDir, status));
     } catch (error) {
       this.options.log("The status could not be written", error);
     }
@@ -56,7 +58,7 @@ export class Updater {
 
   /** Finishes or reports what a stop of the updater cut short, and keeps the last result on show. */
   async recover(): Promise<void> {
-    const last = readUpdaterStatus(this.options.dataDir)?.progress ?? this.progress;
+    const last = this.inDataDir(readUpdaterStatus)?.progress ?? this.progress;
     const journal = this.readJournal();
     if (journal !== null) {
       this.options.log(`Resuming the update to ${journal.version}`);
@@ -70,15 +72,15 @@ export class Updater {
   }
 
   async runPendingRequest(): Promise<void> {
-    const { dataDir, installation, log } = this.options;
-    const request = readPendingRequest(dataDir, new Date());
-    if (request === null) return removeRequest(dataDir);
+    const { installation, log } = this.options;
+    const request = this.inDataDir((dataDir) => readPendingRequest(dataDir, new Date()));
+    if (request === null) return this.inDataDir(removeRequest);
 
     const { version } = request;
     log(`Update to ${version} requested`);
     // Before the request goes, so the app never sees a moment without an update.
     this.publish({ state: "downloading", version });
-    removeRequest(dataDir);
+    this.inDataDir(removeRequest);
 
     let target: Awaited<ReturnType<Installation["check"]>>;
     try {
@@ -91,8 +93,8 @@ export class Updater {
     try {
       const newImage = await installation.pull(target.repository, version);
       await installation.keepPrevious(target.repository, target.previousImage);
-      removeFailedDatabase(dataDir);
-      const copiesBefore = listMigrationCopies(dataDir);
+      this.inDataDir(removeFailedDatabase);
+      const copiesBefore = this.inDataDir(listMigrationCopies);
       journal = { phase: "restarting", version, ...target, newImage, copiesBefore };
       this.writeJournal(journal);
     } catch (error) {
@@ -132,16 +134,25 @@ export class Updater {
   }
 
   private async rollBack(journal: Journal): Promise<void> {
-    const { dataDir, installation, log } = this.options;
+    const { installation, log } = this.options;
     if (journal.phase !== "restored") {
-      this.writeJournal({ ...journal, phase: "rollingBack" });
       await installation.stop();
-      if (restoreDatabase(dataDir, journal.copiesBefore)) {
+      if (journal.phase === "restarting") {
+        // Once the app is stopped, so that a failed database found later comes from this rollback.
+        this.inDataDir(removeFailedDatabase);
+        this.writeJournal({ ...journal, phase: "rollingBack" });
+      }
+      if (this.inDataDir((dataDir) => restoreDatabase(dataDir, journal.copiesBefore))) {
         log("The copy made before the migrations is back in place");
       }
       this.writeJournal({ ...journal, phase: "restored" });
     }
     await installation.start(journal.repository, journal.previousImage);
+  }
+
+  private inDataDir<T>(work: (dataDir: string) => T): T {
+    const { dataDir } = this.options;
+    return asDataOwner(dataDir, () => work(dataDir));
   }
 
   private publish(progress: UpdateProgress): void {

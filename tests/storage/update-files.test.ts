@@ -1,5 +1,4 @@
 import {
-  lchownSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -12,11 +11,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { UpdateProgress } from "../../src/domain/update-protocol";
 import {
-  giveToOwner,
   readPendingRequest,
   readUpdaterStatus,
   readUpdaterView,
@@ -24,11 +22,6 @@ import {
   requestUpdate,
   writeUpdaterStatus,
 } from "../../src/storage/update-files";
-
-vi.mock("node:fs", async (original) => ({
-  ...(await original<typeof import("node:fs")>()),
-  lchownSync: vi.fn(),
-}));
 
 const NOW = new Date("2026-12-25T12:00:00.000Z");
 const later = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
@@ -43,7 +36,6 @@ describe("update files", () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "demain-test-"));
   });
   afterEach(() => {
-    vi.restoreAllMocks();
     rmSync(dataDir, { recursive: true, force: true });
   });
 
@@ -122,14 +114,13 @@ describe("update files", () => {
     expect(readUpdaterStatus(dataDir)?.progress).toEqual({ state: "idle" });
   });
 
-  it("gives what root writes to the user of the app", () => {
-    const getuid = vi.spyOn(process, "getuid");
-    getuid.mockReturnValue(1000);
-    giveToOwner(file("any"), dataDir);
-    expect(lchownSync).not.toHaveBeenCalled();
+  it("replaces a folder put in place of a file it writes", () => {
+    for (const name of ["update-status.json", "update-status.json.partial"]) {
+      mkdirSync(path.join(file(name), "inside"), { recursive: true });
+    }
 
-    getuid.mockReturnValue(0);
-    giveToOwner(file("any"), dataDir);
-    expect(lchownSync).toHaveBeenCalledWith(file("any"), expect.any(Number), expect.any(Number));
+    signal({ state: "idle" });
+
+    expect(readUpdaterStatus(dataDir)?.progress).toEqual({ state: "idle" });
   });
 });

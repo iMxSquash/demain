@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -153,6 +154,27 @@ describe("updater", () => {
     expect(progress()).toMatchObject({ state: "failed", reason: "rollback" });
   });
 
+  it("is not blocked by folders and broken links the app left", async () => {
+    const folder = (name: string) =>
+      mkdirSync(path.join(file(name), "inside"), { recursive: true });
+    folder("failed-update.db");
+    onStart(() => {
+      writeFileSync(file(NEW_COPY), "old data");
+      writeFileSync(file("demain.db"), "migrated data");
+      for (const name of ["failed-update.db", "demain.db-shm", "demain.db.partial"]) folder(name);
+      symlinkSync(path.join(root, "missing"), file("demain.db-wal"));
+      throw new Error("unhealthy");
+    });
+
+    await update();
+
+    expect(started).toEqual(["new on old data", "old on old data"]);
+    expect(readdirSync(dataDir).filter((name) => name.startsWith("demain.db"))).toEqual([
+      "demain.db",
+    ]);
+    expect(read("failed-update.db")).toBe("migrated data");
+  });
+
   it("does not take a link for a copy", async () => {
     onStart(() => {
       writeFileSync(path.join(root, "secret"), "outside");
@@ -198,6 +220,25 @@ describe("updater", () => {
 
       expect(started).toEqual(["old on old data"]);
       expect(progress()).toMatchObject({ state: "failed", reason: "start" });
+    });
+
+    it.each([
+      ["before the database moved", "migrated data", null],
+      ["before the copy took its place", null, "migrated data"],
+      ["once the copy was in place", "old data", "migrated data"],
+    ])("keeps the failed database when stopped %s", async (_, database, aside) => {
+      journal("rollingBack");
+      writeFileSync(file(NEW_COPY), "old data");
+      writeFileSync(file("failed-update.db-wal"), "migrated log");
+      rmSync(file("demain.db"));
+      if (database !== null) writeFileSync(file("demain.db"), database);
+      if (aside !== null) writeFileSync(file("failed-update.db"), aside);
+
+      await createUpdater().recover();
+
+      expect(started).toEqual(["old on old data"]);
+      expect(read("failed-update.db")).toBe("migrated data");
+      expect(read("failed-update.db-wal")).toBe("migrated log");
     });
 
     it("does not replace again a database already put back", async () => {
