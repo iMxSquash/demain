@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type Docker, Installation } from "../../updater/docker";
+import { type Docker, DockerInstallation } from "../../updater/docker";
 
 vi.mock("node:timers/promises", () => ({ setTimeout: async () => undefined }));
 
@@ -32,7 +32,7 @@ describe("commands of the updater", () => {
     if (args[0] === "container") return JSON.stringify([app]);
     return args[0] === "image" ? "new" : "";
   };
-  const find = () => Installation.find(docker, "self");
+  const find = () => DockerInstallation.find(docker, "self");
   const check = async (version = "0.2.0") => (await find()).check(version);
 
   beforeEach(() => {
@@ -102,7 +102,7 @@ describe("commands of the updater", () => {
       return docker(args);
     };
 
-    await (await Installation.find(starting, "self")).start("ghcr.io/x/demain", "old");
+    await (await DockerInstallation.find(starting, "self")).start("ghcr.io/x/demain", "old");
 
     expect(polls).toBe(3);
   });

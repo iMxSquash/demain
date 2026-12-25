@@ -41,5 +41,9 @@ jobs:
       - name: Third-party notices
         run: npm run notices:check
 
+      # Already on the runner.
+      - name: Shell scripts
+        run: shellcheck deploy/systemd/*.sh
+
       - name: Test
         run: npm test

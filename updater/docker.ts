@@ -1,8 +1,7 @@
-import { execFile } from "node:child_process";
-import { setTimeout as sleep } from "node:timers/promises";
-import { promisify } from "node:util";
-
 import { isNewerVersion, isVersion } from "../src/domain/app-version.ts";
+import { runCommand } from "./run-command.ts";
+import type { Installation } from "./updater.ts";
+import { MAX_RESTARTS, waitUntilHealthy } from "./wait-until-healthy.ts";
 
 /** Runs `docker` with these arguments, without a shell, and returns what it printed. */
 export type Docker = (args: string[], timeoutMs?: number) => Promise<string>;
@@ -13,22 +12,11 @@ const COMPOSE = "com.docker.compose";
 const LATEST = "latest";
 const PREVIOUS_TAG = "before-update";
 
-const COMMAND_TIMEOUT_MS = 5 * 60_000;
 const PULL_TIMEOUT_MS = 30 * 60_000;
 // The image is unhealthy after about three minutes: this only ends a wait nothing else ends.
 const HEALTH_TIMEOUT_MS = 10 * 60_000;
-const HEALTH_POLL_MS = 2_000;
-const MAX_RESTARTS = 3;
 
-const execute = promisify(execFile);
-
-export const runDocker: Docker = async (args, timeoutMs = COMMAND_TIMEOUT_MS) => {
-  const { stdout } = await execute("docker", args, {
-    timeout: timeoutMs,
-    maxBuffer: 16 * 1024 ** 2,
-  });
-  return stdout.trim();
-};
+export const runDocker: Docker = (args, timeoutMs) => runCommand("docker", args, timeoutMs);
 
 interface Container {
   Image: string;
@@ -48,7 +36,7 @@ async function inspectContainer(docker: Docker, id: string): Promise<Container> 
  * Everything the updater does to Docker: a fixed list of commands on the `demain` service of its own
  * Compose project. Of the request, only the version gets here, once validated.
  */
-export class Installation {
+export class DockerInstallation implements Installation {
   // Fields written out: Node.js cannot run the parameter properties of TypeScript.
   private readonly docker: Docker;
   private readonly self: { image: string; socket: string };
@@ -65,10 +53,10 @@ export class Installation {
   }
 
   /** The project comes from the labels Compose put on the container the updater runs in. */
-  static async find(docker: Docker, selfId: string): Promise<Installation> {
+  static async find(docker: Docker, selfId: string): Promise<DockerInstallation> {
     const self = await inspectContainer(docker, selfId);
     const socket = self.Mounts.find(({ Destination }) => Destination === SOCKET)?.Source ?? SOCKET;
-    return new Installation(docker, { image: self.Image, socket }, self.Config.Labels ?? {});
+    return new DockerInstallation(docker, { image: self.Image, socket }, self.Config.Labels ?? {});
   }
 
   /** Throws when this updater cannot update the installation. Changes nothing. */
@@ -104,13 +92,13 @@ export class Installation {
 
   /** One previous image is kept, so that the disk does not fill up with them. */
   async keepPrevious(repository: string, previousImage: string): Promise<void> {
-    await this.removeTag(`${repository}:${PREVIOUS_TAG}`);
+    await this.removeTag(repository, PREVIOUS_TAG);
     await this.docker(["tag", previousImage, `${repository}:${PREVIOUS_TAG}`]);
   }
 
   /** Deletes the image too when nothing else names it, as after a failed update. */
-  async removeTag(reference: string): Promise<void> {
-    await this.docker(["rmi", reference]).catch(() => undefined);
+  async removeTag(repository: string, tag: string): Promise<void> {
+    await this.docker(["rmi", `${repository}:${tag}`]).catch(() => undefined);
   }
 
   /** Recreates the service, and only it, on this image. Throws unless it becomes healthy. */
@@ -136,21 +124,19 @@ export class Installation {
   }
 
   private async waitUntilHealthy(image: string): Promise<void> {
-    const deadline = Date.now() + HEALTH_TIMEOUT_MS;
-    while (Date.now() < deadline) {
+    await waitUntilHealthy(async () => {
       const [id] = await this.containers();
       if (id === undefined) throw new Error("The container is gone");
       const container = await inspectContainer(this.docker, id);
       const { Status, Health } = container.State;
       if (container.Image !== image) throw new Error("The container runs another image");
-      if (Health?.Status === "healthy") return;
+      if (Health?.Status === "healthy") return true;
       if (Health?.Status === "unhealthy" || Status === "exited" || Status === "dead") {
         throw new Error(`The container is ${Health?.Status ?? Status}`);
       }
       if (container.RestartCount >= MAX_RESTARTS) throw new Error("The container keeps restarting");
-      await sleep(HEALTH_POLL_MS);
-    }
-    throw new Error("The container was not healthy in time");
+      return false;
+    }, HEALTH_TIMEOUT_MS);
   }
 
   /**

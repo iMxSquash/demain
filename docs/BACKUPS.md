@@ -1,6 +1,6 @@
 # Backups and export
 
-Demain keeps everything in one SQLite file, `demain.db`, in the data volume. There are three ways to keep a copy of it, described in [ARCHITECTURE.md](ARCHITECTURE.md#backups). The first two are on the **Backup and export** page of the app, the third is done on the host.
+Demain keeps everything in one SQLite file, `demain.db`, in the data volume (or `/var/lib/demain` on a systemd installation without Docker, see [SYSTEMD.md](SYSTEMD.md), or the folder set by `DEMAIN_DATA_DIR`). There are three ways to keep a copy of it, described in [ARCHITECTURE.md](ARCHITECTURE.md#backups). The first two are on the **Backup and export** page of the app, the third is done on the host.
 
 | | Encrypted snapshot | JSON export | Volume backup |
 | --- | --- | --- | --- |
@@ -128,18 +128,18 @@ These copies are **not encrypted**, like `before-restore.db`. Only the user the 
 
 ### Automatic rollback after an update from Settings
 
-When an update is started from Settings with the optional Docker updater (see [Updating from Settings](../README.md#updating-from-settings)) and the new version fails to become healthy, the updater rolls back automatically:
+When an update is started from Settings with the optional Docker updater ([Updating from Settings](../README.md#updating-from-settings)) or the optional systemd update service ([Updating from Settings](SYSTEMD.md#updating-from-settings), and manual updates through `deploy/systemd/install.sh`), and the new version fails to become healthy, the updater rolls back automatically:
 
 - It stops `demain`.
 - If the new version created a `before-migration-*.db` copy, the updater puts the oldest new copy back in place of `demain.db` and moves the replaced database (and its `demain.db-wal` file, if present) aside as `failed-update.db` (and `failed-update.db-wal`). If no migration ran, the database is kept untouched and no `failed-update.db` file is created.
-- It retags the previous image (`before-update`) as `latest` and starts `demain` again.
+- With Docker, it retags the previous image (`before-update`) as `latest`; with systemd, it repoints `/opt/demain/current` to the previous release. It then starts `demain` again.
 
-`failed-update.db` is **not encrypted**. It is removed automatically at the start of the next update from Settings, and removed by [Delete all data](#deleting-all-data).
+`failed-update.db` is **not encrypted**. It is removed automatically at the start of the next update, and removed by [Delete all data](#deleting-all-data).
 
 If anything was entered during the short time the new version ran before failing its health check, it lives only in `failed-update.db` and not in the restored database. To recover or inspect it:
 
-1. Archive the volume first as in [Volume backup](#volume-backup) so nothing is overwritten.
-2. Copy `failed-update.db` (and `failed-update.db-wal`, if present) out of the volume while `demain` is stopped:
+1. Back up the data first so nothing is overwritten (archive the volume as in [Volume backup](#volume-backup), or with systemd stop `demain` and copy `/var/lib/demain`).
+2. Copy `failed-update.db` (and `failed-update.db-wal`, if present) out of the data folder while `demain` is stopped. With Docker:
 
    ```sh
    docker compose stop demain
@@ -147,6 +147,8 @@ If anything was entered during the short time the new version ran before failing
      sh -c 'cp /data/failed-update.db* /backup/'
    docker compose start demain
    ```
+
+   With systemd, copy `/var/lib/demain/failed-update.db*` while `demain` is stopped (`sudo systemctl stop demain`), then run `sudo systemctl start demain`.
 
 3. Inspect the copy with `sqlite3`, or open a copy of it with a fixed release that supports its schema version (do not try to start the older Demain release on it, because an older release refuses a database migrated by a newer one).
 
@@ -173,7 +175,7 @@ An older version cannot read a database migrated by a newer one. It refuses to s
 
 4. Start the app: `docker compose up -d`.
 
-Without Docker, stop the app, run the command between the quotes in the folder set by `DEMAIN_DATA_DIR`, and start the older version.
+Without Docker, stop the app, run the command between the quotes in the folder set by `DEMAIN_DATA_DIR`, and start the older version. On a systemd installation, the data folder is `/var/lib/demain` (run the command as user `demain`, see [Going back by hand](SYSTEMD.md#going-back-by-hand)).
 
 ## Deleting all data
 

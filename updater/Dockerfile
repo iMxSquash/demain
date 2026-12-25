@@ -12,7 +12,7 @@ WORKDIR /app
 # package.json says that the files are ES modules.
 COPY package.json LICENSE ./
 COPY src/domain/app-version.ts src/domain/update-protocol.ts ./src/domain/
-COPY src/storage/data-files.ts src/storage/update-files.ts ./src/storage/
+COPY src/storage/data-files.ts src/storage/source-url.ts src/storage/update-files.ts ./src/storage/
 COPY updater/*.ts ./updater/
 
 # An empty volume takes the ownership found here, and the app must be able to write to it.

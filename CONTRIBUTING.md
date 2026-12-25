@@ -69,6 +69,16 @@ docker build -t demain:trial . && docker build -f updater/Dockerfile -t demain-u
 updater/trial.sh
 ```
 
+### Trying the systemd updater
+
+`deploy/systemd/trial.sh` exercises `deploy/systemd/install.sh` and `demain-updater.service` on real Debian containers running `systemd`, three at once, building synthetic versions from the working tree and cleaning up on exit. It covers six scenarios: `success` (update with a migration), `build` (broken build), `unhealthy` (migrates and never becomes healthy), `migration` (failing migration), `resumed` (updater killed mid-restart and resumed) and `manual` (manual update via `install.sh` with the update service off). It needs Docker (each machine is a Debian container with `systemd`), `jq` and about 8 GB of memory. From the root of the repository:
+
+```
+deploy/systemd/trial.sh
+```
+
+Pass scenario names as arguments to run only a subset, for example `deploy/systemd/trial.sh success manual`.
+
 ### Inner pages
 
 Every page but Home and Overview uses `Page`, `PageHeader` and `PageSection` from `src/components/` for its frame, title row and sections (`design-system-preview/identity/DESIGN.md`, section 25).

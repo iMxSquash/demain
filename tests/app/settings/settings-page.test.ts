@@ -319,6 +319,30 @@ describe("settings page", () => {
     }
   });
 
+  it.each([
+    ["systemd", "sudo /opt/demain/current/deploy/systemd/install.sh 99.0.0"],
+    ["source", "git fetch --tags &amp;&amp; git checkout v99.0.0 &amp;&amp; npm ci"],
+  ])("shows the command of an installation without Docker: %s", async (install, command) => {
+    openSession(false);
+    vi.stubEnv("DEMAIN_INSTALL", install);
+    storeUpdateCheck({
+      checkedAt: "2026-12-24T09:30:00.000Z",
+      outcome: "found",
+      latestVersion: "99.0.0",
+    });
+
+    try {
+      const html = await renderSettings();
+
+      expect(html).toContain(command);
+      expect(html).not.toContain("docker compose");
+      expect(html).not.toContain("compose.yaml");
+    } finally {
+      clearUpdateSettings();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("shows the Update button instead of the command when an update is stored and the updater is present", async () => {
     openSession(false);
     storeUpdateCheck({

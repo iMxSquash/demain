@@ -13,7 +13,6 @@ import {
   writeUpdaterStatus,
 } from "../src/storage/update-files.ts";
 import { asDataOwner } from "./as-data-owner.ts";
-import type { Installation } from "./docker.ts";
 import { removeFailedDatabase, restoreDatabase } from "./restore-database.ts";
 
 /** What a restarted updater needs to finish. Kept out of the data directory: the app writes there. */
@@ -27,13 +26,27 @@ interface Journal {
   copiesBefore: string[];
 }
 
+/** Out of reach of the app. Kept by a volume with Docker, and by the unit with systemd. */
+export const JOURNAL_FILE = "/var/lib/demain-updater/journal.json";
+
+/** What the updater needs from Docker (`docker.ts`) or from systemd (`systemd.ts`). */
+export interface Installation {
+  /** Throws when the version cannot be installed. Changes nothing. */
+  check(version: string): Promise<{ repository: string; previousImage: string }>;
+  /** Gets the version ready without touching the one that runs. Returns what to start. */
+  pull(repository: string, version: string): Promise<string>;
+  keepPrevious(repository: string, previousImage: string, newImage: string): Promise<void>;
+  /** Removes what only the update needed: called once it is over. */
+  removeTag(repository: string, version: string): Promise<void>;
+  /** Throws unless it becomes healthy. */
+  start(repository: string, image: string): Promise<void>;
+  stop(): Promise<void>;
+}
+
 export interface UpdaterOptions {
   dataDir: string;
   journalFile: string;
-  installation: Pick<
-    Installation,
-    "check" | "pull" | "keepPrevious" | "removeTag" | "start" | "stop"
-  >;
+  installation: Installation;
   log: (message: string, error?: unknown) => void;
 }
 
@@ -72,12 +85,15 @@ export class Updater {
   }
 
   async runPendingRequest(): Promise<void> {
-    const { installation, log } = this.options;
     const request = this.inDataDir((dataDir) => readPendingRequest(dataDir, new Date()));
     if (request === null) return this.inDataDir(removeRequest);
 
-    const { version } = request;
-    log(`Update to ${version} requested`);
+    this.options.log(`Update to ${request.version} requested`);
+    await this.update(request.version);
+  }
+
+  async update(version: string): Promise<void> {
+    const { installation } = this.options;
     // Before the request goes, so the app never sees a moment without an update.
     this.publish({ state: "downloading", version });
     this.inDataDir(removeRequest);
@@ -92,13 +108,14 @@ export class Updater {
     let journal: Journal;
     try {
       const newImage = await installation.pull(target.repository, version);
-      await installation.keepPrevious(target.repository, target.previousImage);
+      await installation.keepPrevious(target.repository, target.previousImage, newImage);
       this.inDataDir(removeFailedDatabase);
       const copiesBefore = this.inDataDir(listMigrationCopies);
       journal = { phase: "restarting", version, ...target, newImage, copiesBefore };
       this.writeJournal(journal);
     } catch (error) {
-      return this.fail(version, "download", error);
+      this.fail(version, "download", error);
+      return installation.removeTag(target.repository, version);
     }
     await this.finish(journal);
   }
@@ -114,7 +131,7 @@ export class Updater {
         this.removeJournal();
         this.publish({ state: "succeeded", version, finishedAt: new Date() });
         log(`Updated to ${version}`);
-        await installation.removeTag(`${repository}:${version}`);
+        await installation.removeTag(repository, version);
         return;
       } catch (error) {
         log(`Version ${version} did not start, putting the previous one back`, error);
@@ -130,7 +147,7 @@ export class Updater {
       this.removeJournal();
       this.fail(version, "rollback", error);
     }
-    await installation.removeTag(`${repository}:${version}`);
+    await installation.removeTag(repository, version);
   }
 
   private async rollBack(journal: Journal): Promise<void> {

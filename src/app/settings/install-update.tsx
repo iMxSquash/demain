@@ -19,6 +19,7 @@ import type { PasswordRefusal } from "../auth/confirm-password";
 import { focusContentIfLost } from "../content-focus";
 import { Modal } from "../modal";
 import { requestUpdateAction } from "../updates/actions";
+import { logsCommand, updateCommand } from "../updates/install-commands";
 import {
   decideProgressPoll,
   isProgressStalled,
@@ -26,12 +27,12 @@ import {
   POLL_TIMEOUT_MS,
   type PollDecision,
 } from "../updates/update-progress";
+import type { InstallKind } from "../../storage/env";
 import type { LastUpdate } from "../updates/update-status";
 import { PasswordConfirmForm } from "./password-confirm-form";
 
-const UPDATE_COMMAND = "docker compose pull && docker compose up -d";
-
 interface InstallUpdateProps {
+  install: InstallKind;
   installedVersion: string;
   update: UpdateStatus["update"];
   updater: UpdaterView | null;
@@ -43,6 +44,7 @@ interface InstallUpdateProps {
  * outcome for the Updates section of Settings.
  */
 export function InstallUpdate({
+  install,
   installedVersion,
   update,
   updater,
@@ -210,7 +212,12 @@ export function InstallUpdate({
       ) : null}
 
       {showFailure ? (
-        <Notice tone="error">{t(`failures.${failure}`, { version: lastUpdate.version })}</Notice>
+        <Notice tone="error">
+          {t(`failures.${failure}`, {
+            version: lastUpdate.version,
+            logs: logsCommand(install, "updater"),
+          })}
+        </Notice>
       ) : null}
 
       {showPanel ? (
@@ -253,9 +260,9 @@ export function InstallUpdate({
 
             {showCommand ? (
               <>
-                <p>{t("command")}</p>
+                <p>{t(`command.${install}`)}</p>
                 <code className="block font-mono text-caption wrap-anywhere select-all">
-                  {UPDATE_COMMAND}
+                  {updateCommand(install, update.version)}
                 </code>
               </>
             ) : null}
@@ -263,7 +270,11 @@ export function InstallUpdate({
 
           {activeStep === null ? null : (
             <div role="status">
-              {stalled ? <Notice className="mt-3">{t("stalled")}</Notice> : null}
+              {stalled ? (
+                <Notice className="mt-3">
+                  {t("stalled", { logs: logsCommand(install, "demain") })}
+                </Notice>
+              ) : null}
             </div>
           )}
         </div>
