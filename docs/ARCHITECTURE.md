@@ -4,7 +4,7 @@ This document describes how Demain is meant to be built and deployed, and record
 
 ## Overview
 
-Demain is a single Next.js application running in one Docker container, storing everything in one SQLite file on a Docker volume. HTTPS is terminated by a reverse proxy run by the user, shared with any other application on the same host. Optional outbound features are disabled by default; an optional updater container (also off by default, with no network of its own) can apply updates requested from Settings through the Docker daemon.
+Demain is a single Next.js application running in one Docker container, storing everything in one SQLite file on a Docker volume. HTTPS is terminated by a reverse proxy run by the user, shared with any other application on the same host. Optional outbound features are disabled by default; an optional updater container (also off by default, with no network of its own) can apply updates requested from Settings through the Docker daemon. Demain also runs without Docker on a Linux server with systemd, with an update service of its own ([SYSTEMD.md](SYSTEMD.md), ADR-030).
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ The application is split into modules with explicit responsibilities. The projec
 | **i18n** | Translation files (French and English at launch), language negotiation, locale-aware formatting of dates, numbers and amounts. See ADR-014. | none |
 | **export** | Encrypted database snapshot and its restoration, JSON export, erasing all data (`src/export/erase-data.ts`), the copies of the database kept beside it (`src/export/data-copies.ts`). | storage, auth (to sign everyone out after a restore, and the other devices after an erasure) |
 | **storage** | Drizzle schema, migrations, database access, shared data file names (`src/storage/data-files.ts`) and update protocol files (`src/storage/update-files.ts`). Only module that talks to SQLite. | none |
-| **updater** | Optional separate program (`updater/`) that watches the update files in the data directory and instructs Docker to pull and recreate `demain`, with rollback (ADR-029). Shares the pure protocol (`src/domain/update-protocol.ts`, `src/domain/app-version.ts`) and the non-SQLite storage file helpers, with no npm packages. | storage (file helpers only) |
+| **updater** | Optional separate program (`updater/`) that watches the update files in the data directory and installs the version asked for, with rollback: through Docker (`docker.ts`, ADR-029), or in a new release folder with systemd (`systemd.ts`, `deploy/systemd/`, ADR-030). Shares the pure protocol (`src/domain/update-protocol.ts`, `src/domain/app-version.ts`) and the non-SQLite storage file helpers, with no npm packages. | storage (file helpers only) |
 
 Rules:
 
@@ -537,6 +537,46 @@ If the new container fails to become healthy, the updater stops `demain`, restor
 - Anything entered into a new version that migrated the database and then failed its health check is not in the restored database: it stays only in `failed-update.db` until the next update or Delete all data (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)).
 - `tests/security/docker-access.test.ts` checks that the app image, the source code under `src/` and the `demain` service in `compose.yaml` never touch Docker or its socket, and that the updater image has no npm packages.
 
+### ADR-030: Install and update without Docker, with systemd
+
+**Context.** Some self-hosters run a Linux server without Docker. They need a production procedure, and the same "Update" button as with Docker. The file protocol and the rollback logic of ADR-029 were written to be reused here.
+
+**Decision.** `deploy/systemd/install.sh` installs Demain on Debian or Ubuntu ([SYSTEMD.md](SYSTEMD.md)). Each version lives in `/opt/demain/releases/<version>/`, and the link `/opt/demain/current` leads to the active one. The data stays in `/var/lib/demain`. The app unit runs as the user `demain`, listens on `127.0.0.1`, and can write only to its data: the releases belong to root.
+
+The optional unit `demain-updater` is off by default and listens on no port. It runs as root, because it restarts the app and writes its code. It keeps the protocol, the state machine and the journal of ADR-029 unchanged (`updater/updater.ts`): only the installation differs (`updater/systemd.ts` in place of `updater/docker.ts`). It is a service that polls, because the app recognises an updater by a status rewritten every 10 seconds.
+
+For a valid request, it:
+
+1. refuses a version that is not strictly newer than the one `current` leads to;
+2. fetches the tag `v<version>` of the official repository into a new folder, and stops if its `package.json` holds another version;
+3. builds it there, while the running version is untouched. A failed build deletes the folder and changes nothing else;
+4. gives the folder to root, keeps the previous release and deletes the older ones;
+5. writes the journal in `/var/lib/demain-updater`, switches `current` in one rename, restarts the app and waits up to 3 minutes for `/health`;
+6. if the app is not healthy, stops it, restores the copy made before the migrations as in ADR-029, points `current` back and starts the previous version.
+
+A build runs code from npm packages. So each step runs in a temporary unit (`systemd-run`) as the user `demain-build`, without the install scripts of the packages, able to write only to the new folder, and unable to see the data and the settings. The unit ends with every process of the step, before root takes the folder over. The updater itself can reach `localhost` only.
+
+`install.sh <version>` uses the same code for an update by hand, with the same rollback, and then refreshes the units and the update service from the new version.
+
+The app learns how it was installed from `DEMAIN_INSTALL` (`docker` by default, `systemd`, or `source` for a clone run by hand). It changes only the commands Settings shows and the outbound call the About page describes.
+
+**Alternatives rejected.**
+
+- *An update process started by the app.* systemd stops it with the app, in the middle of the update, and the app would need the right to write its own code.
+- *A path unit started by the request file.* Nothing would rewrite the status between two updates, so Settings could not tell that an updater is there.
+- *Building as root.* Code from any npm package would run with full rights on the server.
+- *Updating a single folder in place (`git pull`).* A failed build would break the running version, and nothing would be left to go back to.
+- *Running the updater from `current`.* An update would replace the code that has to undo it.
+- *Archives built by the CI.* No build on the server, but a second artifact to publish for each architecture. It can come later without changing the protocol.
+
+**Consequences.**
+
+- Enabling the update service gives a root process a trigger that the app can write. The app can only ask for a newer published version: nothing else in the request is used.
+- The source is trusted through HTTPS and the official repository. The signature of a tag is not checked.
+- A build needs a few minutes, about 2 GB of memory and the disk space of one more release. It is the first process the kernel stops when memory runs out.
+- The update service does not update its own code or the units: `install.sh` does.
+- The CI cannot run systemd. The logic has unit tests with injected commands, and `deploy/systemd/trial.sh` tries the real thing by hand on Debian machines.
+
 ## Tooling
 
 Default choices for the implementation. They can be revisited when a milestone starts; none is exotic.
@@ -577,6 +617,7 @@ Docker volume (SQLite file)
 
 - **Configuration:** environment variables only, listed with placeholder values in `.env.example`. The app validates them at startup and refuses to start if a required one is missing or invalid.
 - **Compose:** `compose.yaml` at the root of the repository (explained in the [README](../README.md#installation)) declares the `demain` service, an optional `updater` service behind `profiles: [updater]` (off by default, `network_mode: none`, no published port, ADR-029), and one named volume (`demain-data`). Only `demain` attaches to the external network of the reverse proxy; the proxy is not in this file.
+- **Without Docker:** `deploy/systemd/install.sh` installs the app as a systemd unit on Debian or Ubuntu, listening on `127.0.0.1` only, with an optional `demain-updater` unit that is off by default ([SYSTEMD.md](SYSTEMD.md), ADR-030).
 - **Health:** `GET /health` answers 200 when the migrated database can be read and 503 when it cannot, with a status and nothing else (the reason is in the logs). It is public, because Docker has no session, and opens the database read-only. The `HEALTHCHECK` of the image calls it.
 - **Host firewall:** only ports 22 (SSH), 80 and 443 are open.
 - **Upgrades:** pulling a new image applies pending database migrations at startup, after an unencrypted copy of the database in the data directory (the last three are kept). If the copy fails, or if the database comes from a newer version, the app stops without changing anything (see [BACKUPS.md](BACKUPS.md#copies-made-before-an-upgrade)). With the optional updater enabled (ADR-029), updates can also be triggered from Settings with automatic rollback of the image and any migrated database if the new container fails its health check. Migrations are versioned and never edited once released. Taking a backup before upgrading is documented as the standard procedure.
@@ -612,8 +653,8 @@ Demain stores financial data, so the baseline applies from M1, not later.
 | **Headers** | `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` (no referrer leaves for another site; `no-referrer` would make a form posted without JavaScript send `Origin: null`, which the server actions check refuses, #324), `Permissions-Policy`. The last four are static (`next.config.ts`). The policy is built per request by the proxy with a nonce: scripts and styles run only from the app itself or with that nonce, nothing else is loaded from another origin, the app cannot be framed and forms post to the app only. Every page is rendered on demand (it reads the session), which the nonce requires. |
 | **Secrets** | Only in environment variables, validated at startup, never committed, never logged. `.env.example` uses placeholders. |
 | **Logs** | Structured, with levels. No passwords, tokens, amounts, labels or other personal financial data in logs. |
-| **Outbound calls** | None by default. Each optional outbound feature is opt-in and documented with exactly what it sends: ECB reference rates (`ecb.europa.eu`, on request once enabled; no personal or account data, ECB sees the IP address of the server), the update check (`https://api.github.com/repos/iMxSquash/demain/releases/latest`, on "Check now" or at most once a day when turned on; no cookie or user data, GitHub sees the IP address of the server, ADR-028), and image downloads from `ghcr.io` when an update is confirmed from Settings (performed by the Docker daemon, only on click and only when the optional updater is enabled; no app data is sent, GitHub sees the IP address of the server, ADR-029). Enforced by a test. |
-| **Co-hosting** | The app container joins only the proxy network, shares no volume or database with other applications, and never mounts the Docker socket. Only the optional `updater` service (off by default, behind the `updater` profile, with `network_mode: none` and no published port) mounts `/var/run/docker.sock` (ADR-029). |
+| **Outbound calls** | None by default. Each optional outbound feature is opt-in and documented with exactly what it sends: ECB reference rates (`ecb.europa.eu`, on request once enabled; no personal or account data, ECB sees the IP address of the server), the update check (`https://api.github.com/repos/iMxSquash/demain/releases/latest`, on "Check now" or at most once a day when turned on; no cookie or user data, GitHub sees the IP address of the server, ADR-028), and image downloads from `ghcr.io` when an update is confirmed from Settings (performed by the Docker daemon, only on click and only when the optional updater is enabled; no app data is sent, GitHub sees the IP address of the server, ADR-029). Without Docker, a confirmed update fetches the release from `github.com` and its packages from `registry.npmjs.org` instead, only when the update service is enabled (ADR-030); both see the IP address of the server. Enforced by a test. |
+| **Co-hosting** | The app container joins only the proxy network, shares no volume or database with other applications, and never mounts the Docker socket. Only the optional `updater` service (off by default, behind the `updater` profile, with `network_mode: none` and no published port) mounts `/var/run/docker.sock` (ADR-029). Without Docker, the app runs as its own user, can write only to its data directory, and cannot change its code (ADR-030). |
 | **Errors** | Generic messages to the user, details only in server logs. No stack traces in responses. Log lines have a constant message (enforced by a test) followed by the unexpected failure, and SQLite errors carry no row values. |
 
 ## Accessibility
