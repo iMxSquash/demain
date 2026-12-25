@@ -163,8 +163,9 @@ run() {
 }
 
 status=0
-for ((first = 0; first < ${#SCENARIOS[@]}; first += AT_ONCE)); do
-  batch=("${SCENARIOS[@]:first:AT_ONCE}")
+while [ ${#SCENARIOS[@]} -gt 0 ]; do
+  batch=("${SCENARIOS[@]:0:AT_ONCE}")
+  SCENARIOS=("${SCENARIOS[@]:AT_ONCE}")
   pids=()
   for scenario in "${batch[@]}"; do
     (run "$scenario") >"$WORK/$scenario.log" 2>&1 &
