@@ -1,10 +1,10 @@
 import { cache } from "react";
 
 import { APP_VERSION } from "../../app-version";
-import type { UpdateFailure } from "../../domain/update-protocol";
+import type { UpdateFailure, UpdaterView } from "../../domain/update-protocol";
 import { getUpdateStatus } from "../../ledger/update-check";
 import { parseEnv } from "../../storage/env";
-import { readUpdaterView, type UpdaterView } from "../../storage/update-files";
+import { readUpdaterView } from "../../storage/update-files";
 import { withDatabase } from "../../storage/with-database";
 
 /**
@@ -21,11 +21,16 @@ export function readUpdater(): UpdaterView | null {
 
 const CONFIRMATION_MS = 24 * 60 * 60 * 1000;
 
+export interface LastUpdate {
+  version: string;
+  failure: UpdateFailure | null;
+}
+
 /** The end of the last update, as long as it is worth saying: null once it is old or overtaken. */
 export function describeLastUpdate(
   updater: UpdaterView | null,
   { installed, offered, now }: { installed: string; offered: string | null; now: Date },
-): { version: string; failure: UpdateFailure | null } | null {
+): LastUpdate | null {
   if (updater?.state === "succeeded" && updater.version === installed) {
     const age = now.getTime() - updater.finishedAt.getTime();
     return age < CONFIRMATION_MS ? { version: installed, failure: null } : null;

@@ -1,7 +1,8 @@
 import path from "node:path";
 
+import { isUpdaterPresent } from "../domain/update-protocol";
 import type { AppDatabase } from "../storage/database";
-import { readUpdaterView } from "../storage/update-files";
+import { readUpdaterStatus } from "../storage/update-files";
 import { isEcbFetchEnabled } from "./exchange-rates";
 import { isDailyUpdateCheckEnabled } from "./update-check";
 
@@ -13,7 +14,7 @@ export function listOutboundCalls(db: AppDatabase, now: Date) {
     // Made by Docker, on the click, and only where the optional updater runs.
     {
       key: "updateDownload",
-      isEnabled: readUpdaterView(path.dirname(db.$client.name), now) !== null,
+      isEnabled: isUpdaterPresent(readUpdaterStatus(path.dirname(db.$client.name)), now),
     },
   ] as const;
 }

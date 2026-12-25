@@ -17,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateProgress } from "../../src/domain/update-protocol";
 import {
   giveToOwner,
-  isUpdateRunning,
   readPendingRequest,
   readUpdaterStatus,
   readUpdaterView,
@@ -85,7 +84,7 @@ describe("update files", () => {
     (state) => {
       signal({ state, version: "0.2.0" });
 
-      expect(isUpdateRunning(readUpdaterView(dataDir, NOW)!)).toBe(true);
+      expect(readUpdaterView(dataDir, NOW)).toEqual({ state, version: "0.2.0" });
       expect(requestUpdate(dataDir, "0.2.0", NOW)).toBe("running");
     },
   );

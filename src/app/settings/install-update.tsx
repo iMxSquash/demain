@@ -10,7 +10,11 @@ import { WRAPPING_LINK_CLASS } from "../../components/button-class";
 import { CheckLine } from "../../components/check-line";
 import { CONTROL_PANEL_CLASS, Notice, NOTICE_BOX_CLASS } from "../../components/notice";
 import type { UpdateStatus } from "../../ledger/update-check";
-import type { UpdaterView } from "../../storage/update-files";
+import {
+  type RunningUpdateStep,
+  runningStepOf,
+  type UpdaterView,
+} from "../../domain/update-protocol";
 import type { PasswordRefusal } from "../auth/confirm-password";
 import { focusContentIfLost } from "../content-focus";
 import { Modal } from "../modal";
@@ -20,11 +24,9 @@ import {
   isProgressStalled,
   POLL_INTERVAL_MS,
   POLL_TIMEOUT_MS,
-  runningStepOf,
-  type LastUpdate,
   type PollDecision,
-  type RunningUpdateStep,
 } from "../updates/update-progress";
+import type { LastUpdate } from "../updates/update-status";
 import { PasswordConfirmForm } from "./password-confirm-form";
 
 const UPDATE_COMMAND = "docker compose pull && docker compose up -d";
@@ -93,6 +95,7 @@ export function InstallUpdate({
   useLayoutEffect(
     () => () => {
       moveFocusToProgress.current = false;
+      wasRunning.current = false;
       setIsOpen(false);
     },
     [],
@@ -112,14 +115,6 @@ export function InstallUpdate({
     }
     wasRunning.current = activeStep !== null;
   }, [activeStep]);
-
-  // Next.js hides a page instead of unmounting it: a change while hidden must not move focus.
-  useEffect(
-    () => () => {
-      wasRunning.current = false;
-    },
-    [],
-  );
 
   useEffect(() => {
     if (!isPolling) return;
@@ -145,7 +140,7 @@ export function InstallUpdate({
         });
         if (!active) return;
         let body: unknown = null;
-        if (response.ok && response.status !== 401 && !response.redirected) {
+        if (response.ok && !response.redirected) {
           try {
             body = await response.json();
           } catch {

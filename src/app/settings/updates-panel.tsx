@@ -8,10 +8,10 @@ import { Checkbox } from "../../components/checkbox";
 import { DefinitionList } from "../../components/definition-list";
 import { Notice } from "../../components/notice";
 import type { UpdateStatus } from "../../ledger/update-check";
-import type { UpdaterView } from "../../storage/update-files";
+import { runningStepOf, type UpdaterView } from "../../domain/update-protocol";
 import { SavedChoice } from "../saved-choice";
 import { checkForUpdateAction, saveDailyUpdateCheckAction } from "../updates/actions";
-import { runningStepOf, type LastUpdate } from "../updates/update-progress";
+import type { LastUpdate } from "../updates/update-status";
 import { InstallUpdate } from "./install-update";
 
 interface UpdatesPanelProps {

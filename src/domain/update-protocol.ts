@@ -8,7 +8,7 @@ import { isVersion } from "./app-version.ts";
 export const REQUEST_FILE_NAME = "update-request.json";
 export const STATUS_FILE_NAME = "update-status.json";
 
-const RUNNING_STATES = ["downloading", "restarting", "rollingBack"] as const;
+export const RUNNING_STATES = ["downloading", "restarting", "rollingBack"] as const;
 /**
  * Why an update failed. After `setup` and `download` nothing was changed, after `start` the previous
  * version is back. `rollback`: it could not be put back. `interrupted`: the updater lost track.
@@ -23,6 +23,10 @@ export type UpdateProgress =
   | { state: RunningState; version: string }
   | { state: "succeeded"; version: string; finishedAt: Date }
   | { state: "failed"; version: string; finishedAt: Date; reason: UpdateFailure };
+
+/** What Settings shows. `waiting`: asked, and the updater has not started yet. */
+export type UpdaterView = UpdateProgress | { state: "waiting"; version: string };
+export type RunningUpdateStep = Extract<UpdaterView, { state: RunningState | "waiting" }>;
 
 export interface UpdateRequest {
   version: string;
@@ -62,6 +66,11 @@ export function isRunning(
   progress: UpdateProgress,
 ): progress is Extract<UpdateProgress, { state: RunningState }> {
   return isOneOf(RUNNING_STATES, progress.state);
+}
+
+/** The step to show while an update is asked for or runs. */
+export function runningStepOf(view: UpdaterView | null): RunningUpdateStep | null {
+  return view !== null && (view.state === "waiting" || isRunning(view)) ? view : null;
 }
 
 function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {

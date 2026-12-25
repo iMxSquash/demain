@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { runningStepOf } from "../../../src/domain/update-protocol";
 import {
   decideProgressPoll,
   isProgressStalled,
-  runningStepOf,
   STALLED_AFTER_MS,
 } from "../../../src/app/updates/update-progress";
 

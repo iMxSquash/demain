@@ -1,21 +1,10 @@
-import { isRunning, type UpdateFailure } from "../../domain/update-protocol";
-import type { UpdaterView } from "../../storage/update-files";
+import { RUNNING_STATES, type RunningUpdateStep } from "../../domain/update-protocol";
 
 export const POLL_INTERVAL_MS = 2_000;
 export const POLL_TIMEOUT_MS = 5_000;
 export const STALLED_AFTER_MS = 10 * 60_000;
 
-export type RunningUpdateStep = Extract<
-  UpdaterView,
-  { state: "waiting" | "downloading" | "restarting" | "rollingBack" }
->;
-
-export interface LastUpdate {
-  version: string;
-  failure: UpdateFailure | null;
-}
-
-export interface ProgressResponse {
+interface ProgressResponse {
   status: number;
   redirected: boolean;
   ok: boolean;
@@ -28,20 +17,8 @@ export type PollDecision =
   | { kind: "refresh" }
   | { kind: "retry" };
 
-const RUNNING_STEP_STATES = new Set<string>([
-  "waiting",
-  "downloading",
-  "restarting",
-  "rollingBack",
-]);
+const RUNNING_STEP_STATES = new Set<string>(["waiting", ...RUNNING_STATES]);
 const FINISHED_STATES = new Set<string>(["idle", "succeeded", "failed"]);
-
-/** The step shown while an update runs, or null when nothing is running. */
-export function runningStepOf(updater: UpdaterView | null): RunningUpdateStep | null {
-  if (updater === null) return null;
-  if (updater.state === "waiting") return updater;
-  return isRunning(updater) ? updater : null;
-}
 
 /**
  * Decides what the Updates section does with an answer from `GET /updates/progress`.
@@ -59,7 +36,7 @@ export function decideProgressPoll(response: ProgressResponse, pageVersion: stri
   const settled: PollDecision =
     installed !== pageVersion ? { kind: "reload" } : { kind: "refresh" };
   if (updater === null) return settled;
-  if (typeof updater !== "object" || updater === undefined) return { kind: "retry" };
+  if (typeof updater !== "object") return { kind: "retry" };
 
   const { state, version } = updater as { state?: unknown; version?: unknown };
   if (typeof state !== "string") return { kind: "retry" };

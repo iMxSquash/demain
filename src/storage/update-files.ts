@@ -20,10 +20,11 @@ import {
   parseRequest,
   parseStatus,
   REQUEST_FILE_NAME,
+  runningStepOf,
   STATUS_FILE_NAME,
-  type UpdateProgress,
   type UpdateRequest,
   type UpdaterStatus,
+  type UpdaterView,
 } from "../domain/update-protocol.ts";
 
 const MAX_FILE_BYTES = 1024;
@@ -40,8 +41,8 @@ function readSmallFile(file: string): string | null {
     return null;
   }
   try {
-    const { size } = fstatSync(descriptor);
-    if (!fstatSync(descriptor).isFile() || size > MAX_FILE_BYTES) return null;
+    const stats = fstatSync(descriptor);
+    if (!stats.isFile() || stats.size > MAX_FILE_BYTES) return null;
     const buffer = Buffer.alloc(MAX_FILE_BYTES);
     return buffer.toString("utf8", 0, readSync(descriptor, buffer, 0, MAX_FILE_BYTES, 0));
   } finally {
@@ -89,18 +90,12 @@ export function writeUpdaterStatus(dataDir: string, status: UpdaterStatus): void
   writeWhole(dataDir, STATUS_FILE_NAME, formatStatus(status));
 }
 
-/** What Settings shows. `waiting`: asked, and the updater has not started yet. Null: no updater. */
-export type UpdaterView = UpdateProgress | { state: "waiting"; version: string };
-
+/** Null: no updater. */
 export function readUpdaterView(dataDir: string, now: Date): UpdaterView | null {
   const status = readUpdaterStatus(dataDir);
   if (status === null || !isUpdaterPresent(status, now)) return null;
   const request = isRunning(status.progress) ? null : readPendingRequest(dataDir, now);
   return request === null ? status.progress : { state: "waiting", version: request.version };
-}
-
-export function isUpdateRunning(view: UpdaterView): boolean {
-  return view.state === "waiting" || isRunning(view);
 }
 
 /**
@@ -114,7 +109,7 @@ export function requestUpdate(
 ): "requested" | "noUpdater" | "running" {
   const view = readUpdaterView(dataDir, now);
   if (view === null) return "noUpdater";
-  if (isUpdateRunning(view)) return "running";
+  if (runningStepOf(view) !== null) return "running";
   writeWhole(dataDir, REQUEST_FILE_NAME, JSON.stringify({ version, requestedAt: now }));
   return "requested";
 }

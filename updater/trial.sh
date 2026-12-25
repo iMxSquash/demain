@@ -11,7 +11,6 @@ UPDATER=${UPDATER_IMAGE:-demain-updater:trial}
 SCENARIOS=(success unhealthy migration network resumed)
 RUN="demain-trial-$$"
 WORK=$(mktemp -d)
-mkdir "$WORK/images"
 
 cleanup() {
   for scenario in "${SCENARIOS[@]}"; do
