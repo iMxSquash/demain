@@ -81,7 +81,11 @@
       "never": "Jamais",
       "available": "La version {version} est disponible",
       "notes": "Notes de la version {version}",
-      "command": "Faites d'abord une sauvegarde, puis lancez cette commande dans le dossier de compose.yaml, sur votre serveur :",
+      "command": {
+        "docker": "Faites d'abord une sauvegarde, puis lancez cette commande dans le dossier de compose.yaml, sur votre serveur :",
+        "systemd": "Faites d'abord une sauvegarde, puis lancez cette commande sur votre serveur :",
+        "source": "Faites d'abord une sauvegarde, lancez cette commande dans le dossier de Demain, sur votre serveur, puis redémarrez l'app :"
+      },
       "install": "Mettre à jour",
       "dialog": {
         "title": "Mettre à jour vers la version {version} ?",
@@ -95,13 +99,13 @@
         "restarting": "Redémarrage de Demain. Gardez cette page ouverte.",
         "rollingBack": "La nouvelle version n'a pas démarré. Remise en place de la précédente…"
       },
-      "stalled": "Demain ne répond plus depuis 10 minutes. Sur votre serveur, lancez docker compose logs demain.",
+      "stalled": "Demain ne répond plus depuis 10 minutes. Sur votre serveur, lancez {logs}.",
       "updated": "Demain a été mis à jour vers la version {version}.",
       "failures": {
-        "setup": "Cette installation ne peut pas être mise à jour d'ici. Rien n'a été modifié. La raison est dans docker compose logs updater.",
-        "download": "La version {version} n'a pas pu être téléchargée. Rien n'a été modifié. Vérifiez la connexion du serveur, puis réessayez.",
-        "start": "La version {version} n'a pas démarré. La version précédente et ses données sont de retour. La raison est dans docker compose logs updater.",
-        "rollback": "La version {version} n'a pas démarré, et la version précédente n'a pas pu être remise en place. Sur votre serveur, lancez docker compose logs updater.",
+        "setup": "Cette installation ne peut pas être mise à jour d'ici. Rien n'a été modifié. La raison est dans {logs}.",
+        "download": "La version {version} n'a pas pu être téléchargée. Rien n'a été modifié. Vérifiez la connexion du serveur, puis réessayez. En cas de nouvel échec, la raison est dans {logs}.",
+        "start": "La version {version} n'a pas démarré. La version précédente et ses données sont de retour. La raison est dans {logs}.",
+        "rollback": "La version {version} n'a pas démarré, et la version précédente n'a pas pu être remise en place. Sur votre serveur, lancez {logs}.",
         "interrupted": "La mise à jour vers la version {version} a été interrompue. Vérifiez la version installée ci-dessus, puis réessayez."
       },
       "check": "Vérifier maintenant",
@@ -2380,6 +2384,10 @@
         "updateDownload": {
           "label": "Mises à jour depuis les Réglages",
           "description": "Activé seulement avec le service de mise à jour, facultatif. Quand vous confirmez une mise à jour, Docker télécharge la nouvelle version depuis ghcr.io, qui voit l'adresse IP de ce serveur. Rien de ce que contient l'application n'est envoyé."
+        },
+        "updateBuild": {
+          "label": "Mises à jour depuis les Réglages",
+          "description": "Activé seulement avec le service de mise à jour, facultatif. Quand vous confirmez une mise à jour, il télécharge la nouvelle version depuis github.com et ses paquets depuis registry.npmjs.org, qui voient l'adresse IP de ce serveur. Rien de ce que contient l'application n'est envoyé."
         }
       },
       "on": "Activé",

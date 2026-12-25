@@ -1,8 +1,7 @@
-import { execFile } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { promisify } from "node:util";
 
 import { isNewerVersion, isVersion } from "../src/domain/app-version.ts";
+import { runCommand } from "./run-command.ts";
 
 /** Runs `docker` with these arguments, without a shell, and returns what it printed. */
 export type Docker = (args: string[], timeoutMs?: number) => Promise<string>;
@@ -13,22 +12,13 @@ const COMPOSE = "com.docker.compose";
 const LATEST = "latest";
 const PREVIOUS_TAG = "before-update";
 
-const COMMAND_TIMEOUT_MS = 5 * 60_000;
 const PULL_TIMEOUT_MS = 30 * 60_000;
 // The image is unhealthy after about three minutes: this only ends a wait nothing else ends.
 const HEALTH_TIMEOUT_MS = 10 * 60_000;
 const HEALTH_POLL_MS = 2_000;
 const MAX_RESTARTS = 3;
 
-const execute = promisify(execFile);
-
-export const runDocker: Docker = async (args, timeoutMs = COMMAND_TIMEOUT_MS) => {
-  const { stdout } = await execute("docker", args, {
-    timeout: timeoutMs,
-    maxBuffer: 16 * 1024 ** 2,
-  });
-  return stdout.trim();
-};
+export const runDocker: Docker = (args, timeoutMs) => runCommand("docker", args, timeoutMs);
 
 interface Container {
   Image: string;
@@ -104,13 +94,13 @@ export class Installation {
 
   /** One previous image is kept, so that the disk does not fill up with them. */
   async keepPrevious(repository: string, previousImage: string): Promise<void> {
-    await this.removeTag(`${repository}:${PREVIOUS_TAG}`);
+    await this.removeTag(repository, PREVIOUS_TAG);
     await this.docker(["tag", previousImage, `${repository}:${PREVIOUS_TAG}`]);
   }
 
   /** Deletes the image too when nothing else names it, as after a failed update. */
-  async removeTag(reference: string): Promise<void> {
-    await this.docker(["rmi", reference]).catch(() => undefined);
+  async removeTag(repository: string, tag: string): Promise<void> {
+    await this.docker(["rmi", `${repository}:${tag}`]).catch(() => undefined);
   }
 
   /** Recreates the service, and only it, on this image. Throws unless it becomes healthy. */

@@ -30,10 +30,9 @@ interface Journal {
 export interface UpdaterOptions {
   dataDir: string;
   journalFile: string;
-  installation: Pick<
-    Installation,
-    "check" | "pull" | "keepPrevious" | "removeTag" | "start" | "stop"
-  >;
+  installation: Pick<Installation, "check" | "pull" | "removeTag" | "start" | "stop"> & {
+    keepPrevious(repository: string, previousImage: string, newImage: string): Promise<void>;
+  };
   log: (message: string, error?: unknown) => void;
 }
 
@@ -72,12 +71,15 @@ export class Updater {
   }
 
   async runPendingRequest(): Promise<void> {
-    const { installation, log } = this.options;
     const request = this.inDataDir((dataDir) => readPendingRequest(dataDir, new Date()));
     if (request === null) return this.inDataDir(removeRequest);
 
-    const { version } = request;
-    log(`Update to ${version} requested`);
+    this.options.log(`Update to ${request.version} requested`);
+    await this.update(request.version);
+  }
+
+  async update(version: string): Promise<void> {
+    const { installation } = this.options;
     // Before the request goes, so the app never sees a moment without an update.
     this.publish({ state: "downloading", version });
     this.inDataDir(removeRequest);
@@ -92,7 +94,7 @@ export class Updater {
     let journal: Journal;
     try {
       const newImage = await installation.pull(target.repository, version);
-      await installation.keepPrevious(target.repository, target.previousImage);
+      await installation.keepPrevious(target.repository, target.previousImage, newImage);
       this.inDataDir(removeFailedDatabase);
       const copiesBefore = this.inDataDir(listMigrationCopies);
       journal = { phase: "restarting", version, ...target, newImage, copiesBefore };
@@ -114,7 +116,7 @@ export class Updater {
         this.removeJournal();
         this.publish({ state: "succeeded", version, finishedAt: new Date() });
         log(`Updated to ${version}`);
-        await installation.removeTag(`${repository}:${version}`);
+        await installation.removeTag(repository, version);
         return;
       } catch (error) {
         log(`Version ${version} did not start, putting the previous one back`, error);
@@ -130,7 +132,7 @@ export class Updater {
       this.removeJournal();
       this.fail(version, "rollback", error);
     }
-    await installation.removeTag(`${repository}:${version}`);
+    await installation.removeTag(repository, version);
   }
 
   private async rollBack(journal: Journal): Promise<void> {

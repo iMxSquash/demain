@@ -9,12 +9,14 @@ import { DefinitionList } from "../../components/definition-list";
 import { Notice } from "../../components/notice";
 import type { UpdateStatus } from "../../ledger/update-check";
 import { runningStepOf, type UpdaterView } from "../../domain/update-protocol";
+import type { InstallKind } from "../../storage/env";
 import { SavedChoice } from "../saved-choice";
 import { checkForUpdateAction, saveDailyUpdateCheckAction } from "../updates/actions";
 import type { LastUpdate } from "../updates/update-status";
 import { InstallUpdate } from "./install-update";
 
 interface UpdatesPanelProps {
+  install: InstallKind;
   version: string;
   isDaily: boolean;
   lastCheck: { iso: string; label: string } | null;
@@ -25,6 +27,7 @@ interface UpdatesPanelProps {
 }
 
 export function UpdatesPanel({
+  install,
   version,
   isDaily,
   lastCheck,
@@ -70,6 +73,7 @@ export function UpdatesPanel({
       />
 
       <InstallUpdate
+        install={install}
         installedVersion={version}
         update={update}
         updater={updater}

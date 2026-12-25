@@ -81,7 +81,11 @@
       "never": "Never",
       "available": "Version {version} is available",
       "notes": "Release notes for version {version}",
-      "command": "Back up first, then run this in the folder of compose.yaml on your server:",
+      "command": {
+        "docker": "Back up first, then run this in the folder of compose.yaml on your server:",
+        "systemd": "Back up first, then run this on your server:",
+        "source": "Back up first, run this in the folder of Demain on your server, then restart the app:"
+      },
       "install": "Update",
       "dialog": {
         "title": "Update to version {version}?",
@@ -95,13 +99,13 @@
         "restarting": "Restarting Demain. Keep this page open.",
         "rollingBack": "The new version did not start. Putting the previous one back…"
       },
-      "stalled": "Demain has not answered for 10 minutes. On your server, run docker compose logs demain.",
+      "stalled": "Demain has not answered for 10 minutes. On your server, run {logs}.",
       "updated": "Demain was updated to version {version}.",
       "failures": {
-        "setup": "This installation cannot be updated from here. Nothing was changed. The reason is in docker compose logs updater.",
-        "download": "Version {version} could not be downloaded. Nothing was changed. Check the connection of the server, then try again.",
-        "start": "Version {version} did not start. The previous version and its data are back. The reason is in docker compose logs updater.",
-        "rollback": "Version {version} did not start, and the previous version could not be put back. On your server, run docker compose logs updater.",
+        "setup": "This installation cannot be updated from here. Nothing was changed. The reason is in {logs}.",
+        "download": "Version {version} could not be downloaded. Nothing was changed. Check the connection of the server, then try again. If it fails again, the reason is in {logs}.",
+        "start": "Version {version} did not start. The previous version and its data are back. The reason is in {logs}.",
+        "rollback": "Version {version} did not start, and the previous version could not be put back. On your server, run {logs}.",
         "interrupted": "The update to version {version} was interrupted. Check the installed version above, then try again."
       },
       "check": "Check now",
@@ -2380,6 +2384,10 @@
         "updateDownload": {
           "label": "Updates from Settings",
           "description": "On only with the optional updater. When you confirm an update, Docker downloads the new version from ghcr.io, which sees the IP address of this server. Nothing from the app is sent."
+        },
+        "updateBuild": {
+          "label": "Updates from Settings",
+          "description": "On only with the optional update service. When you confirm an update, it downloads the new version from github.com and its packages from registry.npmjs.org, which see the IP address of this server. Nothing from the app is sent."
         }
       },
       "on": "On",

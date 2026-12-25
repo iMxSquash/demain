@@ -95,7 +95,7 @@ describe("updater", () => {
     expect(started).toEqual(["new on old data"]);
     expect(stateAtStart).toEqual(["restarting"]);
     expect(progress()).toMatchObject({ state: "succeeded", version: "0.2.0" });
-    expect(installation.removeTag).toHaveBeenCalledWith("registry/demain:0.2.0");
+    expect(installation.removeTag).toHaveBeenCalledWith("registry/demain", "0.2.0");
     expect(existsSync(journalFile())).toBe(false);
     expect(existsSync(file("update-request.json"))).toBe(false);
   });

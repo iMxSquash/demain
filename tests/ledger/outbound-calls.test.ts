@@ -28,7 +28,7 @@ describe("listOutboundCalls", () => {
   });
 
   it("has the ECB rates, the update check and the update download, all off by default", () => {
-    expect(listOutboundCalls(db, NOW)).toEqual([
+    expect(listOutboundCalls(db, NOW, "docker")).toEqual([
       { key: "ecbRates", isEnabled: false },
       { key: "updateCheck", isEnabled: false },
       { key: "updateDownload", isEnabled: false },
@@ -37,14 +37,14 @@ describe("listOutboundCalls", () => {
 
   it("follows each setting", () => {
     setEcbFetchEnabled(db, true);
-    expect(listOutboundCalls(db, NOW)).toEqual([
+    expect(listOutboundCalls(db, NOW, "docker")).toEqual([
       { key: "ecbRates", isEnabled: true },
       { key: "updateCheck", isEnabled: false },
       { key: "updateDownload", isEnabled: false },
     ]);
     setEcbFetchEnabled(db, false);
     setDailyUpdateCheckEnabled(db, true);
-    expect(listOutboundCalls(db, NOW)).toEqual([
+    expect(listOutboundCalls(db, NOW, "docker")).toEqual([
       { key: "ecbRates", isEnabled: false },
       { key: "updateCheck", isEnabled: true },
       { key: "updateDownload", isEnabled: false },
@@ -54,6 +54,13 @@ describe("listOutboundCalls", () => {
   it("says that updates are downloaded once the updater is there", () => {
     writeUpdaterStatus(dataDir, { seenAt: NOW, progress: { state: "idle" } });
 
-    expect(listOutboundCalls(db, NOW).at(-1)).toEqual({ key: "updateDownload", isEnabled: true });
+    expect(listOutboundCalls(db, NOW, "docker").at(-1)).toEqual({
+      key: "updateDownload",
+      isEnabled: true,
+    });
+    expect(listOutboundCalls(db, NOW, "systemd").at(-1)).toEqual({
+      key: "updateBuild",
+      isEnabled: true,
+    });
   });
 });

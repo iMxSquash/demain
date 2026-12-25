@@ -26,6 +26,7 @@ import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
 import { formatDateTime, todayIn } from "../../i18n/dates";
 import { listLocales } from "../../i18n/message-files";
 import { getDefaultPaymentMode } from "../../ledger/default-payment-mode";
+import { parseEnv } from "../../storage/env";
 import { withDatabase } from "../../storage/with-database";
 import { requireRequest } from "../auth/require-request";
 import { requireSession } from "../auth/session";
@@ -121,6 +122,7 @@ async function Updates() {
 
   return (
     <UpdatesPanel
+      install={parseEnv(process.env).DEMAIN_INSTALL}
       version={APP_VERSION}
       isDaily={status.isDaily}
       lastCheck={lastCheck}

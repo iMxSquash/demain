@@ -88,7 +88,9 @@ async function OutboundCalls() {
   const t = await getTranslations("about.outbound");
   await requireRequest();
   // Not cached: the updater comes and goes without a write that would refresh a tag.
-  const calls = withDatabase((db) => listOutboundCalls(db, new Date()));
+  const calls = withDatabase((db) =>
+    listOutboundCalls(db, new Date(), parseEnv(process.env).DEMAIN_INSTALL),
+  );
 
   return (
     <ul className={ROWS_CLASS}>

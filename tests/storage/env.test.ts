@@ -51,6 +51,21 @@ describe("parseEnv", () => {
     );
   });
 
+  describe("kind of installation", () => {
+    const install = (value?: string) =>
+      parseEnv({ DEMAIN_DATA_DIR: "/data", DEMAIN_INSTALL: value }).DEMAIN_INSTALL;
+
+    it.each([undefined, "", "  "])("is Docker when it is %j", (value) => {
+      expect(install(value)).toBe("docker");
+    });
+
+    it("accepts the known kinds and refuses another one, naming the variable", () => {
+      expect(install("systemd")).toBe("systemd");
+      expect(install("source")).toBe("source");
+      expect(() => install("pm2")).toThrow(/DEMAIN_INSTALL: must be one of: docker, systemd/);
+    });
+  });
+
   describe("source URL parts", () => {
     it.each([
       "https://example.org/demain?tab=1",
