@@ -1,13 +1,18 @@
-# Builds the image on every change that can affect it, and publishes it to the
-# GitHub Container Registry for each version tag (ADR-004), with a build attestation
-# and a GitHub release. Third-party actions are pinned by full commit SHA, with the
-# release in a comment.
+# Builds the images of the app and of its optional updater (ADR-029) on every change
+# that can affect them, and publishes them to the GitHub Container Registry for each
+# version tag (ADR-004), with a build attestation and a GitHub release. Third-party
+# actions are pinned by full commit SHA, with the release in a comment.
 name: Docker
 
 on:
   pull_request:
     paths:
       - Dockerfile
+      - updater/**
+      - src/domain/app-version.ts
+      - src/domain/update-protocol.ts
+      - src/storage/data-files.ts
+      - src/storage/update-files.ts
       - .dockerignore
       - package.json
       - package-lock.json
@@ -22,13 +27,21 @@ concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  IMAGE: ghcr.io/${{ github.repository }}
-
 jobs:
   image:
-    name: Build and publish the image
+    name: Build and publish the image (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: app
+            suffix: ""
+            dockerfile: Dockerfile
+          - name: updater
+            suffix: -updater
+            dockerfile: updater/Dockerfile
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
     permissions:
       contents: read
       packages: write
@@ -77,12 +90,13 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          file: ${{ matrix.dockerfile }}
           platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Attest the build
         if: github.event_name == 'push'
