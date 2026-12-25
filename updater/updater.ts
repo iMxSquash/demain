@@ -13,7 +13,6 @@ import {
   writeUpdaterStatus,
 } from "../src/storage/update-files.ts";
 import { asDataOwner } from "./as-data-owner.ts";
-import type { Installation } from "./docker.ts";
 import { removeFailedDatabase, restoreDatabase } from "./restore-database.ts";
 
 /** What a restarted updater needs to finish. Kept out of the data directory: the app writes there. */
@@ -27,12 +26,27 @@ interface Journal {
   copiesBefore: string[];
 }
 
+/** Out of reach of the app. Kept by a volume with Docker, and by the unit with systemd. */
+export const JOURNAL_FILE = "/var/lib/demain-updater/journal.json";
+
+/** What the updater needs from Docker (`docker.ts`) or from systemd (`systemd.ts`). */
+export interface Installation {
+  /** Throws when the version cannot be installed. Changes nothing. */
+  check(version: string): Promise<{ repository: string; previousImage: string }>;
+  /** Gets the version ready without touching the one that runs. Returns what to start. */
+  pull(repository: string, version: string): Promise<string>;
+  keepPrevious(repository: string, previousImage: string, newImage: string): Promise<void>;
+  /** Removes what only the update needed: called once it is over. */
+  removeTag(repository: string, version: string): Promise<void>;
+  /** Throws unless it becomes healthy. */
+  start(repository: string, image: string): Promise<void>;
+  stop(): Promise<void>;
+}
+
 export interface UpdaterOptions {
   dataDir: string;
   journalFile: string;
-  installation: Pick<Installation, "check" | "pull" | "removeTag" | "start" | "stop"> & {
-    keepPrevious(repository: string, previousImage: string, newImage: string): Promise<void>;
-  };
+  installation: Installation;
   log: (message: string, error?: unknown) => void;
 }
 
@@ -100,7 +114,8 @@ export class Updater {
       journal = { phase: "restarting", version, ...target, newImage, copiesBefore };
       this.writeJournal(journal);
     } catch (error) {
-      return this.fail(version, "download", error);
+      this.fail(version, "download", error);
+      return installation.removeTag(target.repository, version);
     }
     await this.finish(journal);
   }

@@ -84,7 +84,9 @@ sudo /opt/demain/current/deploy/systemd/install.sh <version>
 
 The script stops `demain-updater` while it runs if that service is active (and starts it again on exit), builds `<version>` in `/opt/demain/releases/<version>/`, switches `/opt/demain/current`, restarts `demain`, and waits up to 3 minutes for `http://127.0.0.1:<PORT>/health` to answer 200.
 
-If the new version fails to start, the script puts back the previous release and restores any database copy made before new migrations (putting the failed database aside as `failed-update.db`). On success, it keeps the previous release, deletes older ones, and refreshes the unit files and `/opt/demain/updater` from the new version.
+If the new version fails to start, the script puts back the previous release and restores any database copy made before new migrations (putting the failed database aside as `failed-update.db`). Once the new version is built, only the running release and the new one are kept. On success, the script also refreshes the unit files and `/opt/demain/updater` from the new version.
+
+The work goes on if your connection drops. If the server itself stops in the middle, run the same command again: it finishes the update, or the rollback, first.
 
 Running `sudo /opt/demain/current/deploy/systemd/install.sh` without a version refreshes the unit files and `/opt/demain/updater` to the currently running version and restarts `demain`.
 
@@ -161,7 +163,7 @@ The command asks for the new password without echoing it, replaces it and signs 
 
 ### Going back by hand
 
-The previous release stays in `/opt/demain/releases/`. List available releases with `ls /opt/demain/releases`.
+After a successful update, the previous release stays in `/opt/demain/releases/`. After a failed one, only the running release is left. List available releases with `ls /opt/demain/releases`.
 
 1. Stop Demain (and back up `/var/lib/demain` first if you want to keep the current database):
 

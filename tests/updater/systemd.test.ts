@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readUpdaterStatus, requestUpdate } from "../../src/storage/update-files";
 import { isAppHealthy, SystemdInstallation } from "../../updater/systemd";
+import { installVersion } from "../../updater/install-version";
 import { Updater } from "../../updater/updater";
 
 // Each wait of the health check moves the clock, so that its deadline comes at once.
@@ -34,7 +35,7 @@ describe("installation with systemd", () => {
   let dataDir: string;
   let calls: string[];
   let tagged: string;
-  let shown: string;
+  let show: () => string;
   let healthy: boolean;
   /** What a version does to the data when systemd starts it. */
   let onStart: (version: string) => void;
@@ -55,17 +56,19 @@ describe("installation with systemd", () => {
       writeFileSync(path.join(folder!, "package.json"), JSON.stringify({ version: tagged }));
     }
     if (command === "systemctl restart demain.service") onStart(path.basename(current()));
-    return args[0] === "show" ? shown : "";
+    return args[0] === "show" ? show() : "";
   };
   const create = () => new SystemdInstallation({ root, run, isHealthy: async () => healthy });
 
+  const options = () => ({
+    dataDir,
+    journalFile: path.join(root, "journal.json"),
+    installation: create(),
+    log: () => undefined,
+  });
+
   async function update(version = "0.3.0") {
-    const updater = new Updater({
-      dataDir,
-      journalFile: path.join(root, "journal.json"),
-      installation: create(),
-      log: () => undefined,
-    });
+    const updater = new Updater(options());
     updater.signal();
     expect(requestUpdate(dataDir, version, new Date())).toBe("requested");
     await updater.runPendingRequest();
@@ -81,7 +84,7 @@ describe("installation with systemd", () => {
     symlinkSync("releases/0.2.0", path.join(root, "current"));
     calls = [];
     tagged = "0.3.0";
-    shown = "NRestarts=0\nActiveState=active";
+    show = () => "NRestarts=0\nActiveState=active";
     healthy = true;
     onStart = () => undefined;
     failingStep = null;
@@ -171,7 +174,7 @@ describe("installation with systemd", () => {
   it("puts the link and the database back when a migration fails", async () => {
     onStart = (version) => {
       const isNew = version === "0.3.0";
-      shown = `NRestarts=${isNew ? 3 : 0}\nActiveState=${isNew ? "activating" : "active"}`;
+      show = () => `NRestarts=0\nActiveState=${isNew ? "failed" : "active"}`;
       healthy = !isNew;
       if (!isNew) return;
       writeFileSync(data(COPY), "old data");
@@ -186,8 +189,87 @@ describe("installation with systemd", () => {
     expect(readFileSync(data("failed-update.db"), "utf8")).toBe("half migrated");
   });
 
+  it("does not count the restarts of the version before", async () => {
+    show = () => "NRestarts=7\nActiveState=active";
+
+    await update();
+
+    expect(progress()).toMatchObject({ state: "succeeded" });
+  });
+
+  it("gives up on an app that restarts in a loop", async () => {
+    let restarts = 0;
+    onStart = (version) => {
+      healthy = version === "0.2.0";
+      show = () => `NRestarts=${healthy ? 0 : restarts++}\nActiveState=activating`;
+    };
+
+    await update();
+
+    expect(restarts).toBe(4);
+    expect(progress()).toMatchObject({ state: "failed", reason: "start" });
+  });
+
+  it("deletes the new release when the update stops before the switch", async () => {
+    mkdirSync(path.join(root, "journal.json.partial"));
+
+    await update();
+
+    expect(progress()).toMatchObject({ state: "failed", reason: "download" });
+    expect(current()).toBe("releases/0.2.0");
+    expect(existsSync(release("0.3.0"))).toBe(false);
+  });
+
+  it("finishes the rollback of an updater that was stopped", async () => {
+    mkdirSync(release("0.3.0"));
+    unlinkSync(path.join(root, "current"));
+    symlinkSync("releases/0.3.0", path.join(root, "current"));
+    writeFileSync(data(COPY), "old data");
+    writeFileSync(data("demain.db"), "migrated");
+    const journal = {
+      phase: "rollingBack",
+      version: "0.3.0",
+      repository: path.join(root, "releases"),
+      previousImage: "0.2.0",
+      newImage: "0.3.0",
+      copiesBefore: [],
+    };
+    writeFileSync(path.join(root, "journal.json"), JSON.stringify(journal));
+
+    await new Updater(options()).recover();
+
+    expect(progress()).toMatchObject({ state: "failed", reason: "start" });
+    expect(current()).toBe("releases/0.2.0");
+    expect(existsSync(release("0.3.0"))).toBe(false);
+    expect(readFileSync(data("demain.db"), "utf8")).toBe("old data");
+  });
+
+  describe("by hand", () => {
+    it("installs the first version", async () => {
+      rmSync(path.join(root, "current"));
+
+      expect(await installVersion(options(), "0.3.0")).toBe(true);
+      expect(current()).toBe("releases/0.3.0");
+    });
+
+    it("only restarts the version already there", async () => {
+      expect(await installVersion(options(), "0.2.0")).toBe(true);
+      expect(calls[0]).toBe("systemctl restart demain.service");
+      expect(releases()).toEqual(["0.1.0", "0.2.0"]);
+    });
+
+    it("updates, and says when the version was refused or put back", async () => {
+      expect(await installVersion(options(), "0.3.0")).toBe(true);
+      expect(await installVersion(options(), "0.2.0")).toBe(false);
+      tagged = "0.4.0";
+      onStart = (version) => (healthy = version !== "0.4.0");
+      expect(await installVersion(options(), "0.4.0")).toBe(false);
+      expect(current()).toBe("releases/0.3.0");
+    });
+  });
+
   it("says that the rollback failed when the previous version does not start either", async () => {
-    onStart = () => (shown = "NRestarts=0\nActiveState=failed");
+    onStart = () => (show = () => "NRestarts=0\nActiveState=failed");
 
     await update();
 

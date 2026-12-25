@@ -550,7 +550,7 @@ For a valid request, it:
 1. refuses a version that is not strictly newer than the one `current` leads to;
 2. fetches the tag `v<version>` of the official repository into a new folder, and stops if its `package.json` holds another version;
 3. builds it there, while the running version is untouched. A failed build deletes the folder and changes nothing else;
-4. gives the folder to root, keeps the previous release and deletes the older ones;
+4. gives the folder to root, and deletes every release but this one and the one that runs;
 5. writes the journal in `/var/lib/demain-updater`, switches `current` in one rename, restarts the app and waits up to 3 minutes for `/health`;
 6. if the app is not healthy, stops it, restores the copy made before the migrations as in ADR-029, points `current` back and starts the previous version.
 

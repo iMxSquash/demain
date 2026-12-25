@@ -22,6 +22,10 @@ done
 [ "$(/usr/bin/node -p 'process.versions.node.split(".")[0]')" -ge 24 ] ||
   fail "Node.js 24 or later is needed, /usr/bin/node is $(/usr/bin/node --version)."
 
+if [ -e /opt/demain/current ] && [ "$SOURCE" != "$(realpath /opt/demain/current)" ]; then
+  fail "Demain is already installed. Run: sudo /opt/demain/current/deploy/systemd/install.sh [version]"
+fi
+
 own_version=$(/usr/bin/node -p 'JSON.parse(fs.readFileSync(process.argv[1])).version' "$SOURCE/package.json")
 version=${1:-$own_version}
 
@@ -46,7 +50,7 @@ if [ ! -e "$ENV_FILE" ]; then
 fi
 
 # Both use the same journal. Back at the end, with its new code, even after a failure.
-if systemctl is-active --quiet demain-updater; then
+if [ "$(systemctl show --property=ActiveState --value demain-updater)" != inactive ]; then
   trap 'systemctl start demain-updater' EXIT
   systemctl stop demain-updater
 fi
@@ -59,8 +63,11 @@ install -m 644 "$SOURCE"/deploy/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --quiet demain
 
+# A lost connection must not leave the app stopped in the middle: the work has a session of its own.
+trap '' HUP INT TERM
+echo "Installing Demain $version. This takes a few minutes and cannot be interrupted."
 # The settings for PORT, as in the units.
-(cd "$UPDATER" && /usr/bin/node --env-file="$ENV_FILE" updater/systemd-install.ts "$version") ||
+(cd "$UPDATER" && setsid --wait /usr/bin/node --env-file="$ENV_FILE" updater/systemd-install.ts "$version") ||
   fail "Demain $version is not installed. See: journalctl -t demain-build -u demain"
 
 # The units and the update service come from the version that now runs.

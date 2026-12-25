@@ -3,7 +3,7 @@
 # systemd: containers, one per scenario, three at once. Each builds versions made up from the
 # working tree. Synthetic data, removed at the end. Needs Docker, jq and 8 GB of memory.
 # Usage, from the root of the repository:
-#   deploy/systemd/trial.sh [scenario...]
+#   [DEBIAN=bookworm] deploy/systemd/trial.sh [scenario...]
 set -euo pipefail
 
 SCENARIOS=(success build unhealthy migration resumed manual)
@@ -56,7 +56,8 @@ git config --system url.file:///srv/demain.insteadOf https://github.com/iMxSquas
 git config --system --add safe.directory '*'
 MAKE
 cat >"$WORK/Dockerfile" <<'DOCKERFILE'
-FROM debian:trixie
+ARG DEBIAN
+FROM debian:$DEBIAN
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install --yes systemd dbus sudo curl ca-certificates git jq iproute2 procps
 RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - && apt-get install --yes nodejs
@@ -66,7 +67,7 @@ RUN bash /srv/make-versions.sh
 STOPSIGNAL SIGRTMIN+3
 CMD ["/lib/systemd/systemd"]
 DOCKERFILE
-docker build --quiet --tag "$RUN:machine" "$WORK" >/dev/null
+docker build --quiet --build-arg "DEBIAN=${DEBIAN:-trixie}" --tag "$RUN:machine" "$WORK" >/dev/null
 
 boot() { # name, image
   docker run --detach --privileged --cgroupns private --tmpfs /run --tmpfs /tmp --name "$RUN-$1" "$2" >/dev/null

@@ -8,17 +8,16 @@ import {
   symlinkSync,
 } from "node:fs";
 import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 
 import { isNewerVersion, isVersion } from "../src/domain/app-version.ts";
 import { DEFAULT_SOURCE_URL } from "../src/storage/source-url.ts";
 import { runCommand } from "./run-command.ts";
-import type { UpdaterOptions } from "./updater.ts";
+import { type Installation, JOURNAL_FILE, type UpdaterOptions } from "./updater.ts";
+import { MAX_RESTARTS, waitUntilHealthy } from "./wait-until-healthy.ts";
 
 // Paths and names shared with the files of deploy/systemd/.
 const ROOT = "/opt/demain";
 const DATA_DIR = "/var/lib/demain";
-const UPDATER_STATE_DIR = "/var/lib/demain-updater";
 const SERVICE = "demain.service";
 const BUILD_USER = "demain-build";
 const BUILD_SLICE = "demain-build.slice";
@@ -26,8 +25,6 @@ const BUILD_SLICE = "demain-build.slice";
 const BUILD_STEP_LIMIT_MS = 30 * 60_000;
 const HEALTH_TIMEOUT_MS = 3 * 60_000;
 const HEALTH_REQUEST_TIMEOUT_MS = 5_000;
-const HEALTH_POLL_MS = 2_000;
-const MAX_RESTARTS = 3;
 
 export interface SystemdSetup {
   root: string;
@@ -40,7 +37,7 @@ export interface SystemdSetup {
  * folders and a `current` link to the active one. The Docker updater names a version by a repository
  * and an image: here the repository is the folder of the releases, and the image is a version.
  */
-export class SystemdInstallation {
+export class SystemdInstallation implements Installation {
   private readonly releases: string;
   private readonly current: string;
   private readonly setup: SystemdSetup;
@@ -75,41 +72,30 @@ export class SystemdInstallation {
     return { repository: this.releases, previousImage: installed };
   }
 
-  /** Fetches and builds a version in its own folder. The one that runs is not touched. */
+  /**
+   * Fetches and builds a version in its own folder. The one that runs is not touched. After a
+   * failure, `removeTag` deletes what is left.
+   */
   async pull(_releases: string, version: string): Promise<string> {
     const { run } = this.setup;
     const release = this.release(version);
-    // What an updater killed in the middle of a build left running.
-    await run("systemctl", ["stop", BUILD_SLICE]);
-    rmSync(release, { recursive: true, force: true });
+    await this.discard(version);
     mkdirSync(release);
-    try {
-      await run("chown", [`${BUILD_USER}:${BUILD_USER}`, release]);
-      const tag = `v${version}`;
-      await this.build(
-        release,
-        "git",
-        "clone",
-        "--depth=1",
-        `--branch=${tag}`,
-        DEFAULT_SOURCE_URL,
-        ".",
-      );
-      const manifest = readFileSync(path.join(release, "package.json"), "utf8");
-      const { version: fetched } = JSON.parse(manifest) as { version?: unknown };
-      if (fetched !== version) throw new Error(`The tag ${tag} holds another version`);
-      // As in the Dockerfile: no dependency needs its install script.
-      await this.build(release, "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund");
-      await this.build(release, "npm", "run", "build");
-      await this.build(release, "npm", "prune", "--omit=dev", "--ignore-scripts", "--no-audit");
-      // From here only root can change the code.
-      await run("chown", ["--recursive", "--no-dereference", "root:root", release]);
-      await run("chmod", ["--recursive", "u=rwX,go=rX", release]);
-      return version;
-    } catch (error) {
-      rmSync(release, { recursive: true, force: true });
-      throw error;
-    }
+    await run("chown", [`${BUILD_USER}:${BUILD_USER}`, release]);
+    const tag = `v${version}`;
+    const clone = ["clone", "--depth=1", `--branch=${tag}`, DEFAULT_SOURCE_URL, "."];
+    await this.build(release, "git", ...clone);
+    const manifest = readFileSync(path.join(release, "package.json"), "utf8");
+    const { version: fetched } = JSON.parse(manifest) as { version?: unknown };
+    if (fetched !== version) throw new Error(`The tag ${tag} holds another version`);
+    // As in the Dockerfile: no dependency needs its install script.
+    await this.build(release, "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund");
+    await this.build(release, "npm", "run", "build");
+    await this.build(release, "npm", "prune", "--omit=dev", "--ignore-scripts", "--no-audit");
+    // From here only root can change the code.
+    await run("chown", ["--recursive", "--no-dereference", "root:root", release]);
+    await run("chmod", ["--recursive", "u=rwX,go=rX", release]);
+    return version;
   }
 
   /** Older releases go, so that the disk does not fill up with them. */
@@ -123,9 +109,7 @@ export class SystemdInstallation {
 
   /** Deletes a version that was not kept, as after a failed update. */
   async removeTag(_releases: string, version: string): Promise<void> {
-    if (this.installedVersion() !== version) {
-      rmSync(this.release(version), { recursive: true, force: true });
-    }
+    if (this.installedVersion() !== version) await this.discard(version);
   }
 
   /** Points `current` to this version and restarts the app. Throws unless it becomes healthy. */
@@ -147,8 +131,9 @@ export class SystemdInstallation {
   }
 
   private async waitUntilHealthy(): Promise<void> {
-    const deadline = Date.now() + HEALTH_TIMEOUT_MS;
-    while (Date.now() < deadline) {
+    // Before version 257, systemd does not always start again from 0 after a stop.
+    let earlierRestarts: number | null = null;
+    await waitUntilHealthy(async () => {
       const shown = await this.setup.run("systemctl", [
         "show",
         "--property=ActiveState,NRestarts",
@@ -156,13 +141,19 @@ export class SystemdInstallation {
       ]);
       const state = /^ActiveState=(.*)$/m.exec(shown)?.[1];
       if (state === "failed" || state === "inactive") throw new Error(`${SERVICE} is ${state}`);
-      if (Number(/^NRestarts=(\d+)$/m.exec(shown)?.[1]) >= MAX_RESTARTS) {
+      const restarts = Number(/^NRestarts=(\d+)$/m.exec(shown)?.[1]);
+      earlierRestarts ??= restarts;
+      if (restarts - earlierRestarts >= MAX_RESTARTS) {
         throw new Error(`${SERVICE} keeps restarting`);
       }
-      if (await this.setup.isHealthy()) return;
-      await sleep(HEALTH_POLL_MS);
-    }
-    throw new Error(`${SERVICE} was not healthy in time`);
+      return this.setup.isHealthy();
+    }, HEALTH_TIMEOUT_MS);
+  }
+
+  /** The build is stopped first: root must not delete a folder that another user still changes. */
+  private async discard(version: string): Promise<void> {
+    await this.setup.run("systemctl", ["stop", BUILD_SLICE]);
+    rmSync(this.release(version), { recursive: true, force: true });
   }
 
   /**
@@ -172,7 +163,7 @@ export class SystemdInstallation {
   private async build(release: string, program: string, ...args: string[]): Promise<void> {
     const properties = [
       `ReadWritePaths=${release}`,
-      `InaccessiblePaths=-${DATA_DIR} -${UPDATER_STATE_DIR} -/etc/demain`,
+      `InaccessiblePaths=-${DATA_DIR} -${path.dirname(JOURNAL_FILE)} -/etc/demain`,
       "ProtectSystem=strict",
       "ProtectHome=yes",
       "PrivateTmp=yes",
@@ -227,7 +218,7 @@ export async function isAppHealthy(port: string): Promise<boolean> {
 export function systemdOptions() {
   return {
     dataDir: DATA_DIR,
-    journalFile: path.join(UPDATER_STATE_DIR, "journal.json"),
+    journalFile: JOURNAL_FILE,
     installation: new SystemdInstallation({
       root: ROOT,
       run: runCommand,
