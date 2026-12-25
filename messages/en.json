@@ -74,6 +74,27 @@
     "language": "Language",
     "defaultPaymentMode": "Default payment mode",
     "defaultPaymentModeLegend": "Preselected for each transaction you enter",
+    "updates": {
+      "heading": "Updates",
+      "installed": "Installed version",
+      "lastCheck": "Last check",
+      "never": "Never",
+      "available": "Version {version} is available",
+      "notes": "Release notes for version {version}",
+      "command": "Back up first, then run this in the folder of compose.yaml on your server:",
+      "check": "Check now",
+      "checking": "Checking…",
+      "outcomes": {
+        "upToDate": "Demain is up to date.",
+        "available": "A new version is available.",
+        "noRelease": "No version is published on GitHub.",
+        "unreachable": "GitHub could not be reached, or its answer could not be read. Try again later.",
+        "limitReached": "GitHub has reached its request limit for this server. Try again in an hour."
+      },
+      "notStored": "The result of the check could not be saved. Try again.",
+      "daily": "Check every day",
+      "privacy": "Off by default. Demain then asks GitHub for the latest version at most once a day, when you use the app. This request and Check now show the IP address of your server to GitHub. No data from the app is sent."
+    },
     "more": "More",
     "moreLabel": "Other pages",
     "links": {
@@ -119,6 +140,7 @@
     "planned": "Planned",
     "simulations": "Simulations",
     "settings": "Settings",
+    "settingsWithUpdate": "Settings, update available",
     "addTransaction": "Add transaction",
     "toPay": "To pay",
     "dueCount": "{count} due",
@@ -2324,11 +2346,16 @@
         "ecbRates": {
           "label": "European Central Bank rates",
           "description": "When on, one request to ecb.europa.eu each time you ask for the rates. Nothing about you or your accounts is sent."
+        },
+        "updateCheck": {
+          "label": "New versions of Demain",
+          "description": "One request to api.github.com for the latest release: at most once a day when on, and each time you press Check now in Settings. GitHub sees the IP address of this server. Nothing from the app is sent."
         }
       },
       "on": "On",
       "off": "Off",
-      "currencies": "Change it in Currencies"
+      "currencies": "Change it in Currencies",
+      "updates": "Change the update check in Settings"
     },
     "controls": {
       "heading": "Your controls",

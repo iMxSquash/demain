@@ -134,6 +134,21 @@
   padding-inline: 0;
 }
 
+.settingsIcon {
+  position: relative;
+  display: flex;
+}
+
+/* A border, not a background: forced colours keep it visible. It takes the colour of the gear, so
+   it holds its contrast on the current item too. */
+.updateDot {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -4px;
+  border: 4px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
 /* ---- Widths ---- */
 
 @container frame (width >= 761px) {

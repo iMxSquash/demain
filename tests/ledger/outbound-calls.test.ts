@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { setEcbFetchEnabled } from "../../src/ledger/exchange-rates";
 import { listOutboundCalls } from "../../src/ledger/outbound-calls";
+import { setDailyUpdateCheckEnabled } from "../../src/ledger/update-check";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 
 describe("listOutboundCalls", () => {
@@ -23,12 +24,24 @@ describe("listOutboundCalls", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
-  it("has only the ECB rates, off by default", () => {
-    expect(listOutboundCalls(db)).toEqual([{ key: "ecbRates", isEnabled: false }]);
+  it("has the ECB rates and the update check, both off by default", () => {
+    expect(listOutboundCalls(db)).toEqual([
+      { key: "ecbRates", isEnabled: false },
+      { key: "updateCheck", isEnabled: false },
+    ]);
   });
 
-  it("follows the ECB setting", () => {
+  it("follows each setting", () => {
     setEcbFetchEnabled(db, true);
-    expect(listOutboundCalls(db)).toEqual([{ key: "ecbRates", isEnabled: true }]);
+    expect(listOutboundCalls(db)).toEqual([
+      { key: "ecbRates", isEnabled: true },
+      { key: "updateCheck", isEnabled: false },
+    ]);
+    setEcbFetchEnabled(db, false);
+    setDailyUpdateCheckEnabled(db, true);
+    expect(listOutboundCalls(db)).toEqual([
+      { key: "ecbRates", isEnabled: false },
+      { key: "updateCheck", isEnabled: true },
+    ]);
   });
 });

@@ -114,7 +114,7 @@ describe("about page", () => {
         "https://git.example.org/me/demain/blob/HEAD/THIRD_PARTY_NOTICES",
       ]),
     );
-    expect(html).not.toContain("github.com");
+    expect(html).not.toContain("https://github.com");
   });
 
   it("says the European Central Bank call is Off by default", async () => {

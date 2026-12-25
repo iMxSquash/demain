@@ -4,7 +4,7 @@ This document describes how Demain is meant to be built and deployed, and record
 
 ## Overview
 
-Demain is a single Next.js application running in one Docker container, storing everything in one SQLite file on a Docker volume. HTTPS is terminated by a reverse proxy run by the user, shared with any other application on the same host. Two optional components make outbound calls and are disabled by default.
+Demain is a single Next.js application running in one Docker container, storing everything in one SQLite file on a Docker volume. HTTPS is terminated by a reverse proxy run by the user, shared with any other application on the same host. Three optional components make outbound calls and are disabled by default.
 
 ```mermaid
 flowchart LR
@@ -14,19 +14,23 @@ flowchart LR
     subgraph container["Docker container"]
         app["Next.js app (TypeScript)<br/>UI + server logic"]
         rates["ECB rate fetcher<br/>(optional, off by default)"]
+        updates["Update check<br/>(optional, off by default)"]
         adapter["Aggregator adapter<br/>(optional, M4, off by default)"]
     end
 
     volume[("Docker volume<br/>SQLite database file")]
     ecb["ECB public rates"]
+    github["GitHub latest release"]
     aggregator["Licensed bank aggregator"]
 
     browser -- HTTPS --> proxy
     proxy -- HTTP, private network --> app
     app --> volume
     app -.-> rates
+    app -.-> updates
     app -.-> adapter
     rates -. "outbound, no personal data" .-> ecb
+    updates -. "outbound, no personal data" .-> github
     adapter -. "outbound, transactions in transit" .-> aggregator
 ```
 
@@ -39,7 +43,7 @@ The application is split into modules with explicit responsibilities. The projec
 | Module | Responsibility | Depends on |
 | --- | --- | --- |
 | **auth** | Single-user account, first-run setup token, password hashing, sessions, optional TOTP with backup codes, offline password recovery, login rate limiting. | storage |
-| **ledger** | Accounts (with deposit ceilings), transactions, transfers, categories, balance assertions, monthly synthesis, real chart data. | storage, currency |
+| **ledger** | Accounts (with deposit ceilings), transactions, transfers, categories, balance assertions, monthly synthesis, real chart data, update check (`src/domain/app-version.ts`, `src/ledger/update-check.ts`, ADR-028). | storage, currency |
 | **import** | CSV, OFX, PDF and XLS reading, column mappings, deduplication, categorization rules, the to-categorize queue. Later hosts the aggregator adapter interface (M4). | ledger, planning (for matching) |
 | **planning** | Planned items and their versions (`src/domain/recurrence.ts`, `src/domain/occurrences.ts`, `src/domain/planned-item.ts` and `src/ledger/planned-items.ts`, no `planning/` folder, as for the other modules), occurrence generation, overrides, business-day rules, rolling-average amounts, provisions, planned vs actual matching, calendar data. | ledger, currency |
 | **scenarios** | Constant-pace simulation, estimated variable spending, scenarios, modifications, the cash flow transformation engine, indicators, comparison, validation into planned items (`src/domain/variable-estimate.ts`, `src/domain/simulation.ts`, `src/domain/simulation-indicators.ts`, `src/domain/simulation-comparison.ts`, `src/domain/modification.ts`, `src/domain/modification-parameters.ts`, `src/domain/modification-label.ts`, `src/domain/horizon.ts`, `src/domain/loan.ts`, `src/domain/scenario-validation.ts`, `src/ledger/scenarios.ts`, `src/ledger/simulation.ts` and `src/ledger/simulation-settings.ts`, no `scenarios/` folder, as for the other modules). `src/ledger/simulation.ts` is the one entry point of the simulation pages: it reads the engine inputs through the readers of the real chart and evaluates a comparison. | planning, currency |
@@ -468,6 +472,26 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Consequences.** One runtime dependency, kept at an exact version, with an optional native package (`@napi-rs/canvas`) declared by it. A layout that the table finder does not know is refused rather than guessed, and the statement balances show a movement that was misread. The XLS reader supports only what a bank export holds; `.xlsx` is refused. The PDF is read in the server process, with no limit on time or memory besides its size and its pages: a hostile file could hold the server, which is accepted because only the owner can upload one.
 
+### ADR-028: Update check on request, daily only when turned on
+
+**Context.** Self-hosters need a way to learn that a new version of Demain has been released without checking GitHub by hand, while keeping the default guarantee that nothing leaves the server, adding no background worker to the container, and delaying no page load.
+
+**Decision.** Settings includes an "Updates" section showing the installed version, the date of the last check, a "Check now" button and a "Check every day" toggle (off by default). Checking sends one HTTP GET request from the server to `https://api.github.com/repos/iMxSquash/demain/releases/latest` with a 10-second timeout and `cache: "no-store"`, carrying only `Accept` and `User-Agent: demain` headers and no cookie or user data (GitHub sees the IP address of the server; GitHub's `/releases/latest` excludes drafts and pre-releases). "Check now" works even when the daily check is off. When the daily check is on, rendering a signed-in page on the server (a page load, or the refresh after a save) checks whether the last check is over 24 hours old (or dated after `now` following a clock correction); when due, `scheduleDailyUpdateCheck` (`src/app/updates/daily-check.ts`) runs the check inside Next.js `after()`, after the response has been sent, so it delays no page. No database connection is open while GitHub answers, and the result is stored only if the check is still on and due, so a slow answer never writes over an erasure or a newer check. A failed check still records its timestamp, so the next daily check waits 24 hours.
+
+The response is validated by a Zod schema that keeps only `tag_name` (`v` followed by a Semantic Versioning 2.0.0 version); the link to the release notes is built from that validated version and the official repository address (`DEFAULT_SOURCE_URL`), never taken from the response. Four outcomes are recorded: `found`, `noRelease` (404), `limitReached` (403 or 429) and `unreachable` (network error, timeout, other status or unexpected answer). None blocks the app, and a failed check (`limitReached` or `unreachable`) keeps any version already known.
+
+State lives in the `settings` table with no database migration: `update_check_daily` (`"true"` or `"false"`, false when absent) and `update_check_last` (JSON with `checkedAt`, `outcome` and `latestVersion`). Comparison with the installed version (`isNewerVersion` in `src/domain/app-version.ts`) runs at read time, so the notice disappears as soon as that version is installed. When a newer version exists, Settings shows its number, a link to its release notes and `docker compose pull && docker compose up -d`, and the Settings navigation entry shows a dot (top bar under 961 px, capsule from 961 px) with the accessible name "Settings, update available". `readUpdateStatus` (`src/app/updates/update-status.ts`) uses React `cache()` rather than the `"use cache"` data cache (ADR-023), because the daily check writes inside `after()`, where a cache tag cannot be refreshed.
+
+**Alternatives rejected.**
+
+- *A background job or timer.* Adds a process or timer loop to supervise in the single container, and makes outbound calls when nobody is using the app.
+- *A client request from the browser to GitHub.* Would expose the IP address of the user to GitHub and break the `Content-Security-Policy`, which permits no requests to other origins.
+- *Running the check during the render.* A slow or unreachable GitHub could delay a page by 10 seconds.
+- *A Server Action called by a client component for the daily check.* Next.js runs Server Actions one after the other, so a slow GitHub request would hold back a user's save.
+- *Using the release link returned by GitHub.* Trusts external input for a link rendered in the interface instead of building it from the validated version and the official repository address.
+
+**Consequences.** The dot on Settings appears one page load after a daily check finishes. A browser tab that only navigates on the client without loading from the server or saving does not trigger a daily check. Two server-rendered page loads arriving at the same moment when a check is due can both call GitHub before the first write completes. A fork is still compared against the official repository.
+
 ## Tooling
 
 Default choices for the implementation. They can be revisited when a milestone starts; none is exotic.
@@ -543,7 +567,7 @@ Demain stores financial data, so the baseline applies from M1, not later.
 | **Headers** | `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` (no referrer leaves for another site; `no-referrer` would make a form posted without JavaScript send `Origin: null`, which the server actions check refuses, #324), `Permissions-Policy`. The last four are static (`next.config.ts`). The policy is built per request by the proxy with a nonce: scripts and styles run only from the app itself or with that nonce, nothing else is loaded from another origin, the app cannot be framed and forms post to the app only. Every page is rendered on demand (it reads the session), which the nonce requires. |
 | **Secrets** | Only in environment variables, validated at startup, never committed, never logged. `.env.example` uses placeholders. |
 | **Logs** | Structured, with levels. No passwords, tokens, amounts, labels or other personal financial data in logs. |
-| **Outbound calls** | None by default. Each optional outbound feature is opt-in and documented with exactly what it sends. Enforced by a test. |
+| **Outbound calls** | None by default. Each optional outbound feature is opt-in and documented with exactly what it sends: ECB reference rates (`ecb.europa.eu`, on request once enabled; no personal or account data, ECB sees the IP address of the server) and the update check (`https://api.github.com/repos/iMxSquash/demain/releases/latest`, on "Check now" or at most once a day when turned on; no cookie or user data, GitHub sees the IP address of the server, ADR-028). Enforced by a test. |
 | **Co-hosting** | The container joins only the proxy network, shares no volume or database with other applications, and never mounts the Docker socket. |
 | **Errors** | Generic messages to the user, details only in server logs. No stack traces in responses. Log lines have a constant message (enforced by a test) followed by the unexpected failure, and SQLite errors carry no row values. |
 

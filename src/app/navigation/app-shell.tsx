@@ -37,6 +37,16 @@ const TABS = [
 
 const SETTINGS_HREF = "/settings";
 
+/** The gear, with a dot while an update waits. The dot is for the eye: the link says it in words. */
+function SettingsIcon({ hasUpdate }: { hasUpdate: boolean }) {
+  return (
+    <span className={styles.settingsIcon}>
+      <Icon icon={GearSix} />
+      {hasUpdate ? <span className={styles.updateDot} aria-hidden="true" /> : null}
+    </span>
+  );
+}
+
 /**
  * The frame of every signed-in page: a transparent top bar, the content, then one floating glass
  * capsule, in that reading order. A container query on the frame adapts both to the room given.
@@ -44,12 +54,15 @@ const SETTINGS_HREF = "/settings";
  */
 export async function AppShell({
   amountsHidden,
+  hasUpdate,
   children,
 }: {
   amountsHidden: boolean;
+  hasUpdate: boolean;
   children: ReactNode;
 }) {
   const t = await getTranslations("navigation");
+  const settingsLabel = t(hasUpdate ? "settingsWithUpdate" : "settings");
 
   return (
     <div className={styles.frame}>
@@ -67,10 +80,10 @@ export async function AppShell({
           <div className={styles.narrowOnly}>
             <NavLink
               href={SETTINGS_HREF}
-              aria-label={t("settings")}
+              aria-label={settingsLabel}
               className={roundButtonClass("glass")}
             >
-              <Icon icon={GearSix} />
+              <SettingsIcon hasUpdate={hasUpdate} />
             </NavLink>
           </div>
           {/* No scroll: the flow opens in a dialog over this page, which stays where it was. */}
@@ -100,10 +113,10 @@ export async function AppShell({
           <span className={styles.divider} aria-hidden="true" />
           <NavLink
             href={SETTINGS_HREF}
-            aria-label={t("settings")}
+            aria-label={settingsLabel}
             className={`${styles.item} ${styles.settings} motion-press`}
           >
-            <Icon icon={GearSix} />
+            <SettingsIcon hasUpdate={hasUpdate} />
           </NavLink>
         </div>
       </nav>

@@ -294,6 +294,15 @@ To convert an amount at a date, the app uses the most recent rate on or before t
 | imported_at, file_name | Traceability. |
 | mapping | For CSV and XLS: the column mapping used, reusable for the next import from the same bank. Null for OFX and PDF. |
 
+### Update check
+
+Stored in the `settings` table, with no migration:
+
+| Settings field | Description |
+| --- | --- |
+| update_check_daily | `"true"` or `"false"`, false when absent. Turns on the daily check after signed-in server renders once the last check is over 24 hours old. |
+| update_check_last | JSON holding `checkedAt` (ISO timestamp), `outcome` (`found`, `noRelease`, `limitReached` or `unreachable`) and `latestVersion` (validated semantic version or null, kept when a later check fails). Compared with the installed version at read time. |
+
 ## Invariants
 
 These rules must hold at all times and are the first candidates for unit tests.

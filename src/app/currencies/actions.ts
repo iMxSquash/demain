@@ -111,7 +111,7 @@ function describeEcbFetchFailure(error: unknown): MessageRef {
   return messageRef("ecbFetchFailed");
 }
 
-/** The only outbound call of the app, made on the owner's click and nowhere else. */
+/** Made on the owner's click and nowhere else. */
 export async function fetchEcbRatesAction(): Promise<void> {
   await requireSession();
   let storedCount: number;
