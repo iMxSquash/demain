@@ -14,6 +14,8 @@ Then open http://localhost:4173. A server is needed because browsers refuse Java
 
 Publish the content of this folder as is on any static host, with `landing` as the root directory and no build command. The canonical address is `https://demain.elwen.dev/`: if the page lives elsewhere, replace it in `index.html`, `robots.txt`, `sitemap.xml` and `llms.txt`.
 
+On Vercel, import the repository with `landing` as the root directory. `vercel.json` sets the response headers (the page can only be framed by `elwen.dev`) and skips the build when a push changes nothing in this folder. `elwen.dev` is managed outside Vercel, so add the `CNAME` record for `demain` that Vercel shows.
+
 The page is ready once these addresses answer with the domain: `/`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/og.png`.
 
 ## Files
