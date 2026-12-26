@@ -5,9 +5,11 @@ const landing = new URL("../../landing/", import.meta.url);
 const page = readFileSync(new URL("index.html", landing), "utf8");
 
 const NAMED_ENTITIES: Record<string, string> = { "&nbsp;": " ", "&amp;": "&" };
+// Text between the tags of our own page: an extraction for comparison, not a sanitizer.
 const visibleText = (markup: string) =>
   markup
-    .replace(/<[^>]*>|[<>]/g, "")
+    .split(/<[^>]*>/)
+    .join("")
     .replace(/&\w+;/g, (entity) => NAMED_ENTITIES[entity] ?? entity)
     .replace(/\s+/g, " ")
     .trim();
