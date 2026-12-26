@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Demain&nbsp;: budget personnel libre et auto-hébergé</title>
+    <meta
+      name="description"
+      content="Demain calcule ce qu’il vous restera à la fin du mois et compare vos grandes décisions avant de les prendre. Application de budget libre, hébergée chez vous."
+    />
+    <link rel="canonical" href="https://demain.elwen.dev/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Elwen" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2f2f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Demain" />
+    <meta property="og:url" content="https://demain.elwen.dev/" />
+    <meta property="og:title" content="Combien vous restera-t-il à la fin du mois&nbsp;?" />
+    <meta
+      property="og:description"
+      content="Faites le calcul avec vos chiffres, puis comparez une décision avant de la prendre. Demain est une application de budget libre, hébergée chez vous."
+    />
+    <meta property="og:image" content="https://demain.elwen.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Demain, avec la question «&nbsp;Combien vous restera-t-il à la fin du mois&nbsp;?&nbsp;» et une courbe de solde."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="fonts/Outfit-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js"></script>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://demain.elwen.dev/#website",
+            "url": "https://demain.elwen.dev/",
+            "name": "Demain",
+            "inLanguage": "fr",
+            "author": { "@id": "https://elwen.dev/#person" },
+            "publisher": { "@id": "https://elwen.dev/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://elwen.dev/#person",
+            "name": "Elwen",
+            "url": "https://elwen.dev"
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://demain.elwen.dev/#webpage",
+            "url": "https://demain.elwen.dev/",
+            "name": "Demain : budget personnel libre et auto-hébergé",
+            "isPartOf": { "@id": "https://demain.elwen.dev/#website" },
+            "about": { "@id": "https://demain.elwen.dev/#app" },
+            "inLanguage": "fr",
+            "datePublished": "2026-12-26",
+            "dateModified": "2026-12-26"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://demain.elwen.dev/#app",
+            "name": "Demain",
+            "description": "Application de budget personnel, libre et auto-hébergée. Elle calcule le solde de fin de mois à partir des transactions réelles et des paiements datés, et compare jusqu’à trois scénarios.",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Docker (x86-64, ARM64)",
+            "softwareVersion": "0.1.0",
+            "datePublished": "2026-12-24",
+            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+            "url": "https://demain.elwen.dev/",
+            "downloadUrl": "https://github.com/iMxSquash/demain",
+            "screenshot": "https://demain.elwen.dev/images/overview-light.webp",
+            "inLanguage": ["fr", "en"],
+            "featureList": [
+              "Solde prévu en fin de mois et jour le plus bas",
+              "Import de relevés PDF, Excel, CSV et OFX",
+              "Comparaison de trois scénarios sur 6, 12 ou 24 mois",
+              "Sauvegarde chiffrée et export JSON"
+            ],
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+            "author": { "@id": "https://elwen.dev/#person" }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://demain.elwen.dev/#faq",
+            "inLanguage": "fr",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Demain est-il gratuit ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Oui. Demain est un logiciel libre, sous licence AGPL-3.0. Il n’y a ni abonnement, ni publicité, ni compte à créer chez un éditeur : vous l’installez sur votre machine."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Demain se connecte-t-il à ma banque ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Non, pas pour l’instant. Vous importez vos relevés en PDF, Excel (.xls), CSV ou OFX, jusqu’à 20 Mo par fichier. Une synchronisation bancaire facultative est prévue sur la feuille de route."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Mes données quittent-elles mon serveur ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Non. Par défaut, Demain ne fait aucun appel réseau sortant. Vous pouvez activer les taux de change de la Banque centrale européenne et la vérification des mises à jour : ni l’un ni l’autre n’envoie vos transactions."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Faut-il savoir gérer un serveur ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pour l’essai, il suffit de lancer une commande Docker. Pour s’en servir tous les jours, il faut une machine allumée en permanence, un accès HTTPS et des sauvegardes. Le guide d’installation décrit chaque étape."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Demain marche-t-il sur téléphone ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Oui, dans le navigateur, avec une mise en page prévue pour les petits écrans, en français ou en anglais. Il n’y a pas d’application à télécharger sur l’App Store ou Google Play."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Quelle différence avec Actual Budget ou Firefly III ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Les trois sont libres et auto-hébergés. Demain se distingue par la comparaison de scénarios : une voiture, un déménagement ou un crédit, posés à côté de vos comptes réels. Actual Budget et Firefly III sont plus anciens et plus mûrs : si vous n’avez pas besoin de comparer des scénarios, prenez l’un des deux."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "À qui Demain ne convient-il pas ?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "À un couple qui veut un budget commun, car une installation sert une seule personne. À qui suit des placements en bourse, que Demain ne gère pas. Et à qui cherche un outil figé : la version 0.1.0 date du 24 décembre 2026 et peut encore changer."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <header class="topbar wrap">
+      <a class="logo" href="/" aria-label="Demain, accueil">
+        <picture>
+          <source srcset="images/logo-dark.svg" media="(prefers-color-scheme: dark)" />
+          <img src="images/logo-light.svg" width="110" height="28" alt="" />
+        </picture>
+      </a>
+      <div class="topbar-actions">
+        <a class="button glass" href="https://github.com/iMxSquash/demain">
+          <svg class="icon" viewBox="0 0 256 256" aria-hidden="true">
+            <path
+              d="M206.13,75.92A57.79,57.79,0,0,0,201.2,29a6,6,0,0,0-5.2-3,57.77,57.77,0,0,0-47,24H123A57.77,57.77,0,0,0,76,26a6,6,0,0,0-5.2,3,57.79,57.79,0,0,0-4.93,46.92A55.88,55.88,0,0,0,58,104v8a54.06,54.06,0,0,0,50.45,53.87A37.85,37.85,0,0,0,98,192v10H72a26,26,0,0,1-26-26A38,38,0,0,0,8,138a6,6,0,0,0,0,12,26,26,0,0,1,26,26,38,38,0,0,0,38,38H98v18a6,6,0,0,0,12,0V192a26,26,0,0,1,52,0v40a6,6,0,0,0,12,0V192a37.85,37.85,0,0,0-10.45-26.13A54.06,54.06,0,0,0,214,112v-8A55.88,55.88,0,0,0,206.13,75.92ZM202,112a42,42,0,0,1-42,42H112a42,42,0,0,1-42-42v-8a43.86,43.86,0,0,1,7.3-23.69,6,6,0,0,0,.81-5.76,45.85,45.85,0,0,1,1.43-36.42,45.85,45.85,0,0,1,35.23,21.1A6,6,0,0,0,119.83,62h32.34a6,6,0,0,0,5.06-2.76,45.83,45.83,0,0,1,35.23-21.11,45.85,45.85,0,0,1,1.43,36.42,6,6,0,0,0,.79,5.74A43.78,43.78,0,0,1,202,104Z"
+            />
+          </svg>
+          <span class="button-label">Code source</span>
+        </a>
+        <a class="button primary" href="#installer">Essayer Demain</a>
+      </div>
+    </header>
+
+    <nav class="capsule" aria-label="Sections de la page">
+      <a class="capsule-wide" href="#calcul">Votre mois</a>
+      <a href="#comparer">Comparer</a>
+      <a href="#application">L’appli</a>
+      <a href="#donnees">Vos données</a>
+      <a href="#installer">Installer</a>
+    </nav>
+
+    <main id="contenu" tabindex="-1">
+      <section class="hero wrap" id="calcul" aria-labelledby="titre">
+        <div class="hero-ask">
+          <h1 id="titre">
+            <span class="dim">Combien vous <span class="nowrap">restera-t-il</span></span> à la fin
+            du mois&nbsp;?
+          </h1>
+          <p class="lead">
+            Demain est une application de budget personnel, libre et hébergée chez vous. Elle part
+            de vos transactions réelles et des paiements que vous avez datés, puis vous dit ce qu’il
+            restera et quel jour votre compte sera au plus bas.
+          </p>
+
+          <div class="figures" role="group" aria-label="Vos chiffres" aria-describedby="aide">
+            <p class="sentence">
+              Aujourd’hui, j’ai
+              <span class="field"
+                ><input
+                  data-field="balance"
+                  aria-label="Solde du compte aujourd’hui, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="1 240"
+                />&nbsp;€</span
+              >
+              sur mon compte. Mon salaire de
+              <span class="field"
+                ><input
+                  data-field="salary"
+                  aria-label="Salaire, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="2 140"
+                />&nbsp;€</span
+              >
+              <span class="field"
+                >arrive le&nbsp;<input
+                  data-field="salaryDay"
+                  data-kind="day"
+                  aria-label="Jour du salaire"
+                  inputmode="numeric"
+                  size="2"
+                  autocomplete="off"
+                  value="28"
+                />,</span
+              >
+              mon loyer de
+              <span class="field"
+                ><input
+                  data-field="rent"
+                  aria-label="Loyer, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="720"
+                />&nbsp;€</span
+              >
+              <span class="field"
+                >part le&nbsp;<input
+                  data-field="rentDay"
+                  data-kind="day"
+                  aria-label="Jour du loyer"
+                  inputmode="numeric"
+                  size="2"
+                  autocomplete="off"
+                  value="5"
+              /></span>
+              et mes factures,
+              <span class="field"
+                ><input
+                  data-field="bills"
+                  aria-label="Factures et abonnements du mois, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="310"
+                />&nbsp;€</span
+              >,
+              <span class="field"
+                >tombent le&nbsp;<input
+                  data-field="billsDay"
+                  data-kind="day"
+                  aria-label="Jour des factures"
+                  inputmode="numeric"
+                  size="2"
+                  autocomplete="off"
+                  value="10"
+                />.</span
+              >
+            </p>
+            <p class="hint" id="aide" role="status">
+              Remplacez les chiffres soulignés par les vôtres.
+            </p>
+          </div>
+        </div>
+
+        <div class="hero-answer">
+          <div class="mist" aria-hidden="true"></div>
+          <fieldset class="segmented">
+            <legend class="visually-hidden">Fin du mois à calculer</legend>
+            <label>
+              <input type="radio" name="horizon" value="0" />
+              <span data-horizon="0">Ce mois-ci</span>
+            </label>
+            <label>
+              <input type="radio" name="horizon" value="1" checked />
+              <span data-horizon="1">Le mois prochain</span>
+            </label>
+          </fieldset>
+          <p class="answer-label" id="reste-libelle">Il vous resterait</p>
+          <p class="answer-figure" id="reste">&nbsp;</p>
+          <p class="answer-low" id="plus-bas">&nbsp;</p>
+          <p class="note">
+            Vos courses et vos sorties n’y sont pas&nbsp;: Demain compte ce qui a une date et ne
+            devine pas le reste. Le calcul se fait dans votre navigateur, rien n’est envoyé.
+          </p>
+          <noscript>
+            <p class="note">Activez JavaScript pour faire le calcul avec vos chiffres.</p>
+          </noscript>
+        </div>
+
+        <div class="chart month-chart" id="courbe-mois">
+          <input
+            type="range"
+            class="chart-reader"
+            min="0"
+            max="1"
+            value="0"
+            aria-label="Lire le solde jour par jour"
+          />
+          <p class="chart-tooltip" hidden></p>
+        </div>
+        <table class="events">
+          <caption class="visually-hidden">
+            Mouvements prévus et solde après chacun
+          </caption>
+          <thead class="visually-hidden">
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Mouvement</th>
+              <th scope="col">Montant</th>
+              <th scope="col">Solde après</th>
+            </tr>
+          </thead>
+          <tbody id="mouvements"></tbody>
+        </table>
+        <p class="visually-hidden" role="status" id="annonce-mois"></p>
+      </section>
+
+      <section class="wrap" aria-labelledby="titre-situations">
+        <h2 id="titre-situations">
+          <span class="dim">Une de ces phrases</span> est <span class="nowrap">peut-être</span> la
+          vôtre.
+        </h2>
+        <dl class="situations">
+          <div>
+            <dt>«&nbsp;J’ai un onglet par mois dans mon tableur.&nbsp;»</dt>
+            <dd>
+              Demain a commencé comme ça, pour remplacer un Google Sheet. Vous saisissez votre loyer
+              une fois, avec sa date, et il revient chaque mois jusqu’à ce que vous l’arrêtiez.
+            </dd>
+          </div>
+          <div>
+            <dt>«&nbsp;Je ne sais jamais ce qui doit encore tomber.&nbsp;»</dt>
+            <dd>
+              L’aperçu liste les paiements à venir d’ici la fin du mois et donne le point le plus
+              bas de votre compte, avec sa date.
+            </dd>
+          </div>
+          <div>
+            <dt>«&nbsp;Mon forfait a augmenté, mes calculs sont faux.&nbsp;»</dt>
+            <dd>
+              Vous changez le prix à partir d’une date. Les mois passés gardent l’ancien montant,
+              les suivants prennent le nouveau.
+            </dd>
+          </div>
+          <div>
+            <dt>«&nbsp;Je voudrais acheter, je ne vois pas la suite.&nbsp;»</dt>
+            <dd>
+              Vous posez jusqu’à trois scénarios côte à côte, sur 6, 12 ou 24&nbsp;mois. Vos comptes
+              réels ne bougent pas. Essayez juste en dessous.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap" id="comparer" aria-labelledby="titre-comparer">
+        <h2 id="titre-comparer">
+          <span class="dim">Avant de dire oui,</span> voyez ce que ça change.
+        </h2>
+
+        <fieldset class="decisions">
+          <legend>Qu’est-ce qui vous trotte dans la tête&nbsp;?</legend>
+          <div class="tiles">
+            <label class="tile">
+              <input type="radio" name="decision" value="car" checked />
+              <picture>
+                <source srcset="images/car-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="images/car-light.webp" width="900" height="675" alt="" loading="lazy" />
+              </picture>
+              <span class="tile-name">Acheter une voiture</span>
+            </label>
+            <label class="tile">
+              <input type="radio" name="decision" value="move" />
+              <picture>
+                <source srcset="images/move-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="images/move-light.webp" width="900" height="675" alt="" loading="lazy" />
+              </picture>
+              <span class="tile-name">Déménager</span>
+            </label>
+            <label class="tile">
+              <input type="radio" name="decision" value="trip" />
+              <picture>
+                <source srcset="images/trip-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="images/trip-light.webp" width="900" height="675" alt="" loading="lazy" />
+              </picture>
+              <span class="tile-name">Partir en voyage</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="comparison">
+          <div class="figures" role="group" aria-label="Chiffres de la décision">
+            <p class="sentence" data-decision="car">
+              Une voiture à
+              <span class="field"
+                ><input
+                  data-field="price"
+                  aria-label="Prix de la voiture, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="9 000"
+                />&nbsp;€</span
+              >, puis
+              <span class="field"
+                ><input
+                  data-field="running"
+                  aria-label="Assurance et carburant par mois, en euros"
+                  inputmode="decimal"
+                  size="5"
+                  autocomplete="off"
+                  value="140"
+                />&nbsp;€</span
+              >
+              par mois d’assurance et de carburant. Ma banque me prête à
+              <span class="field"
+                ><input
+                  data-field="carRate"
+                  data-kind="rate"
+                  aria-label="Taux annuel du crédit, en pour cent"
+                  inputmode="decimal"
+                  size="4"
+                  autocomplete="off"
+                  value="5,9"
+                />&nbsp;%</span
+              >
+              sur
+              <span class="field"
+                ><input
+                  data-field="carMonths"
+                  data-kind="months"
+                  aria-label="Durée du crédit, en mois"
+                  inputmode="numeric"
+                  size="3"
+                  autocomplete="off"
+                  value="48"
+                />&nbsp;mois</span
+              >.
+            </p>
+            <p class="sentence" data-decision="move" hidden>
+              Mon loyer passerait à
+              <span class="field"
+                ><input
+                  data-field="newRent"
+                  aria-label="Nouveau loyer, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="860"
+                />&nbsp;€</span
+              >, avec
+              <span class="field"
+                ><input
+                  data-field="movingFees"
+                  aria-label="Frais du déménagement, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="1 900"
+                />&nbsp;€</span
+              >
+              de frais le mois du départ, camion et agence compris.
+            </p>
+            <p class="sentence" data-decision="trip" hidden>
+              Un voyage à
+              <span class="field"
+                ><input
+                  data-field="tripPrice"
+                  aria-label="Prix du voyage, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="2 400"
+                />&nbsp;€</span
+              >. On me propose de le payer en
+              <span class="field"
+                ><input
+                  data-field="tripMonths"
+                  data-kind="months"
+                  aria-label="Nombre de mensualités"
+                  inputmode="numeric"
+                  size="3"
+                  autocomplete="off"
+                  value="12"
+                />&nbsp;fois</span
+              >
+              à
+              <span class="field"
+                ><input
+                  data-field="tripRate"
+                  data-kind="rate"
+                  aria-label="Taux annuel du paiement en plusieurs fois, en pour cent"
+                  inputmode="decimal"
+                  size="4"
+                  autocomplete="off"
+                  value="9,9"
+                />&nbsp;%</span
+              >.
+            </p>
+            <p class="sentence">
+              J’ai
+              <span class="field"
+                ><input
+                  data-field="savings"
+                  aria-label="Épargne, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="6 000"
+                />&nbsp;€</span
+              >
+              de côté et je dépense environ
+              <span class="field"
+                ><input
+                  data-field="everyday"
+                  aria-label="Courses et sorties par mois, en euros"
+                  inputmode="decimal"
+                  size="6"
+                  autocomplete="off"
+                  value="650"
+                />&nbsp;€</span
+              >
+              par mois en courses et sorties.
+            </p>
+            <p class="hint" role="status" id="aide-comparer"></p>
+            <p class="note">
+              Le reste vient de <a href="#calcul">votre mois</a>&nbsp;:
+              <span id="rappel">salaire, loyer et factures</span>.
+            </p>
+          </div>
+
+          <div class="card">
+            <p class="takeaway" id="conclusion">&nbsp;</p>
+            <div class="chart comparison-chart" id="courbe-comparaison">
+              <input
+                type="range"
+                class="chart-reader"
+                min="0"
+                max="24"
+                value="0"
+                aria-label="Lire les soldes mois par mois"
+              />
+              <p class="chart-tooltip" hidden></p>
+            </div>
+            <table class="options" role="table">
+              <caption class="visually-hidden">
+                Les trois options comparées sur 24 mois
+              </caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Option</th>
+                  <th scope="col" role="columnheader">Point bas</th>
+                  <th scope="col" role="columnheader" id="colonne-cout">Coût</th>
+                  <th scope="col" role="columnheader">Dans 24&nbsp;mois</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup" id="options"></tbody>
+            </table>
+            <p class="visually-hidden" role="status" id="annonce-comparaison"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" id="application" aria-labelledby="titre-application">
+        <h2 id="titre-application">
+          <span class="dim">Dans l’application,</span> le même calcul avec vos vrais comptes.
+        </h2>
+        <picture class="shot">
+          <source
+            media="(max-width: 760px) and (prefers-color-scheme: dark)"
+            srcset="images/phone-dark.webp"
+            width="780"
+            height="1016"
+          />
+          <source
+            media="(max-width: 760px)"
+            srcset="images/phone-light.webp"
+            width="780"
+            height="1016"
+          />
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="images/overview-dark-1240.webp 1240w, images/overview-dark.webp 2480w"
+            sizes="(max-width: 1440px) calc(100vw - 64px), 1376px"
+          />
+          <img
+            src="images/overview-light.webp"
+            srcset="images/overview-light-1240.webp 1240w, images/overview-light.webp 2480w"
+            sizes="(max-width: 1440px) calc(100vw - 64px), 1376px"
+            width="2480"
+            height="1700"
+            loading="lazy"
+            alt="L’aperçu de Demain&nbsp;: 11 268,80 € disponibles aujourd’hui, 13 157,61 € prévus fin décembre, le point bas du compte courant, le solde de chaque compte, la courbe des fins de mois et les paiements à venir."
+          />
+        </picture>
+        <div class="screens">
+          <article>
+            <picture class="shot">
+              <source media="(prefers-color-scheme: dark)" srcset="images/import-dark.webp" />
+              <img
+                src="images/import-light.webp"
+                width="1872"
+                height="1240"
+                loading="lazy"
+                alt="Après l’import d’un relevé, Demain regroupe les transactions par marchand et propose une catégorie pour chacun."
+              />
+            </picture>
+            <h3>Vos relevés entrent, vous vérifiez</h3>
+            <p>
+              Déposez un relevé PDF, Excel, CSV ou OFX. Rien n’est enregistré avant votre accord, et
+              chaque fichier importé peut être annulé.
+            </p>
+          </article>
+          <article>
+            <picture class="shot">
+              <source media="(prefers-color-scheme: dark)" srcset="images/calendar-dark.webp" />
+              <img
+                src="images/calendar-light.webp"
+                width="1872"
+                height="1336"
+                loading="lazy"
+                alt="Le calendrier de janvier 2027, avec le loyer, les abonnements et le salaire posés sur leur jour."
+              />
+            </picture>
+            <h3>Ce qui revient se saisit une fois</h3>
+            <p>
+              Loyer, salaire, abonnements&nbsp;: donnez une date et un rythme, le calendrier les
+              répète. Quand le vrai paiement arrive, il prend la place de celui qui était prévu.
+            </p>
+          </article>
+        </div>
+        <p class="note">Captures de la version 0.1.0, avec des données inventées.</p>
+      </section>
+
+      <section class="wrap home" id="donnees" aria-labelledby="titre-donnees">
+        <picture>
+          <source srcset="images/server-dark.webp" media="(prefers-color-scheme: dark)" />
+          <img
+            src="images/server-light.webp"
+            width="1248"
+            height="832"
+            loading="lazy"
+            alt="Un petit serveur posé sur une étagère en bois, à côté de quelques livres."
+          />
+        </picture>
+        <div>
+          <h2 id="titre-donnees"><span class="dim">Vos comptes</span> restent chez vous.</h2>
+          <p class="lead">
+            Demain tourne sur votre serveur, un <span class="nowrap">mini-PC</span> ou une machine
+            louée. Tout tient dans un seul fichier, et l’application n’appelle personne tant que
+            vous ne l’avez pas demandé.
+          </p>
+          <dl class="facts">
+            <div>
+              <dt>Entrer</dt>
+              <dd>Un mot de passe, et un code à usage unique si vous l’activez.</dd>
+            </div>
+            <div>
+              <dt>Sauvegarder</dt>
+              <dd>Une copie chiffrée à télécharger, ou un export JSON complet.</dd>
+            </div>
+            <div>
+              <dt>Partir</dt>
+              <dd>Un bouton des réglages efface toutes vos données.</dd>
+            </div>
+            <div>
+              <dt>À savoir</dt>
+              <dd>
+                Le fichier de données n’est pas chiffré sur le serveur. Chiffrez le disque si la
+                machine peut être volée.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="wrap" id="installer" aria-labelledby="titre-installer">
+        <h2 id="titre-installer"><span class="dim">Essayez Demain</span> en une commande.</h2>
+        <div class="install">
+          <div class="command">
+            <pre
+              tabindex="0"
+              aria-label="Commande d’essai"
+            ><code id="commande">docker run --rm --name demain -p 127.0.0.1:3000:3000 \
+  -v demain-try:/data -e DEMAIN_DATA_DIR=/data \
+  -e DEMAIN_SETUP_TOKEN="$(openssl rand -hex 32 | tee /dev/stderr)" \
+  ghcr.io/imxsquash/demain:latest</code></pre>
+            <button type="button" class="button primary" id="copier">Copier la commande</button>
+            <p class="visually-hidden" role="status" id="annonce-copie"></p>
+          </div>
+          <ol class="steps">
+            <li>
+              Lancez la commande dans un terminal. Il faut Docker, sur une machine x86-64 ou ARM64.
+            </li>
+            <li>Copiez la première ligne affichée&nbsp;: c’est le jeton de configuration.</li>
+            <li>
+              Ouvrez <code>http://localhost:3000</code>, collez le jeton et choisissez un mot de
+              passe de 12&nbsp;caractères ou plus.
+            </li>
+          </ol>
+        </div>
+        <p class="note">
+          <code>Ctrl+C</code> arrête l’essai et <code>docker volume rm demain-try</code> l’efface.
+          Pour le garder, suivez le
+          <a href="https://github.com/iMxSquash/demain/blob/main/docs/INSTALLATION.md"
+            >guide d’installation</a
+          >
+          (en anglais)&nbsp;: Docker Compose, HTTPS et mises à jour.
+        </p>
+      </section>
+
+      <section class="wrap questions" id="questions" aria-labelledby="titre-questions">
+        <h2 id="titre-questions">Questions avant d’installer</h2>
+        <div class="answers">
+          <details open>
+            <summary><h3>Demain est-il gratuit&nbsp;?</h3></summary>
+            <p>
+              Oui. Demain est un logiciel libre, sous licence AGPL-3.0. Il n’y a ni abonnement, ni
+              publicité, ni compte à créer chez un éditeur&nbsp;: vous l’installez sur votre
+              machine.
+            </p>
+          </details>
+          <details>
+            <summary><h3>Demain se connecte-t-il à ma banque&nbsp;?</h3></summary>
+            <p>
+              Non, pas pour l’instant. Vous importez vos relevés en PDF, Excel (.xls), CSV ou OFX,
+              jusqu’à 20&nbsp;Mo par fichier. Une synchronisation bancaire facultative est prévue
+              sur la feuille de route.
+            </p>
+          </details>
+          <details>
+            <summary><h3>Mes données quittent-elles mon serveur&nbsp;?</h3></summary>
+            <p>
+              Non. Par défaut, Demain ne fait aucun appel réseau sortant. Vous pouvez activer les
+              taux de change de la Banque centrale européenne et la vérification des mises à
+              jour&nbsp;: ni l’un ni l’autre n’envoie vos transactions.
+            </p>
+          </details>
+          <details>
+            <summary><h3>Faut-il savoir gérer un serveur&nbsp;?</h3></summary>
+            <p>
+              Pour l’essai, il suffit de lancer une commande Docker. Pour s’en servir tous les
+              jours, il faut une machine allumée en permanence, un accès HTTPS et des sauvegardes.
+              Le guide d’installation décrit chaque étape.
+            </p>
+          </details>
+          <details>
+            <summary><h3>Demain marche-t-il sur téléphone&nbsp;?</h3></summary>
+            <p>
+              Oui, dans le navigateur, avec une mise en page prévue pour les petits écrans, en
+              français ou en anglais. Il n’y a pas d’application à télécharger sur l’App Store ou
+              Google Play.
+            </p>
+          </details>
+          <details>
+            <summary>
+              <h3>Quelle différence avec Actual Budget ou Firefly&nbsp;III&nbsp;?</h3>
+            </summary>
+            <p>
+              Les trois sont libres et auto-hébergés. Demain se distingue par la comparaison de
+              scénarios&nbsp;: une voiture, un déménagement ou un crédit, posés à côté de vos
+              comptes réels. Actual Budget et Firefly&nbsp;III sont plus anciens et plus mûrs&nbsp;:
+              si vous n’avez pas besoin de comparer des scénarios, prenez l’un des deux.
+            </p>
+          </details>
+          <details>
+            <summary><h3>À qui Demain ne convient-il pas&nbsp;?</h3></summary>
+            <p>
+              À un couple qui veut un budget commun, car une installation sert une seule personne. À
+              qui suit des placements en bourse, que Demain ne gère pas. Et à qui cherche un outil
+              figé&nbsp;: la version 0.1.0 date du 24&nbsp;décembre 2026 et peut encore changer.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer wrap">
+      <p>
+        Demain est développé par
+        <a href="https://elwen.dev" rel="author">Elwen</a> et publié sous licence AGPL-3.0. Page
+        mise à jour le <time datetime="2026-12-26">26&nbsp;décembre 2026</time>.
+      </p>
+      <ul>
+        <li><a href="https://github.com/iMxSquash/demain">Code source</a></li>
+        <li>
+          <a href="https://github.com/iMxSquash/demain/blob/main/docs/PRODUCT.md">Documentation</a>
+        </li>
+        <li><a href="https://github.com/iMxSquash/demain/issues">Signaler un problème</a></li>
+      </ul>
+    </footer>
+  </body>
+</html>
