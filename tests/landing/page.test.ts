@@ -7,7 +7,7 @@ const page = readFileSync(new URL("index.html", landing), "utf8");
 const NAMED_ENTITIES: Record<string, string> = { "&nbsp;": " ", "&amp;": "&" };
 const visibleText = (markup: string) =>
   markup
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^>]*>|[<>]/g, "")
     .replace(/&\w+;/g, (entity) => NAMED_ENTITIES[entity] ?? entity)
     .replace(/\s+/g, " ")
     .trim();
@@ -34,7 +34,7 @@ describe("landing page", () => {
   });
 
   it("only refers to files that exist, and loads none from another site", () => {
-    const loaded = [...page.matchAll(/<(?:img|source|script|link)\b[^>]*>/g)]
+    const loaded = [...page.matchAll(/<(?:img|source|script|link)\b[^>]*>/gi)]
       .map(([tag]) => tag)
       .filter((tag) => !tag.includes('rel="canonical"'))
       .flatMap((tag) => [...tag.matchAll(/\b(?:src|srcset|href)="([^"]+)"/g)])
