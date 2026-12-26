@@ -1,0 +1,214 @@
+/*
+ * Demain identity tokens: the only place where a value is written. This file is the source
+ * of truth; design-system-preview/identity/tokens.css stays as the copy the reference pages
+ * were validated with.
+ * Layer 1: primitives (raw values, each traced to a reference image in
+ * design-system-preview/identity/00-reference-audit.md).
+ * Layer 2: semantic tokens (what the interface uses), light by default, dark through
+ * prefers-color-scheme or [data-theme="dark"]; [data-theme="light"] forces light.
+ * The values are those of the Brume identity, DESIGN.md sections 22 and 25, which list the measured contrast.
+ */
+
+/* Outfit, SIL Open Font License 1.1 (fonts/OFL-Outfit.txt): it may ship inside the app, subset by
+   scripts/fonts/build-outfit.py (DESIGN.md section 22, "Typography").
+   The root layout loads it with next/font/local and sets --font-outfit on <html>. */
+
+:root {
+  /* ---- Primitives: the colour stops of the logo gradient (11:54, 12:21, 12:47) ---- */
+  --holo-sky: #6eb1f8; /* 12:21 */
+  --holo-blue: #9ac6f8; /* 12:21 */
+  --holo-aqua: #bbebf6; /* 12:21 */
+  --holo-rose: #f2cee1; /* 12:47 */
+  --holo-peach: #f1b28d; /* 12:21 */
+  --holo-sand: #f9e1cf; /* 11:54 */
+  --holo-cream: #f9f6e4; /* 12:21 */
+
+  /* ---- Typography ---- */
+  /* The fallback name keeps the value valid if the variable is ever missing. */
+  --font-sans: var(--font-outfit, "Outfit"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500; /* axis maximum of the shipped subset */
+  /* Type scale of DESIGN.md section 25: each size with its line height, tracking only where named */
+  --text-label: 0.875rem; /* 14 px */
+  --leading-label: 1.25rem; /* 20 px */
+  --text-caption: 0.8125rem; /* 13 px */
+  --leading-caption: 1.125rem; /* 18 px */
+  --text-body: 0.9375rem; /* 15 px */
+  --leading-body: 1.375rem; /* 22 px */
+  --text-title: 1.25rem; /* 20 px, h2 of a card, dialog title */
+  --leading-title: 1.75rem; /* 28 px */
+  --text-heading: 2.25rem; /* 36 px, h1 of an inner page */
+  --leading-heading: 2.5rem; /* 40 px */
+  --tracking-heading: -0.01em;
+  --text-amount: 1.5rem; /* 24 px, an amount in a list or a card */
+  --leading-amount: 1.75rem; /* 28 px */
+  --text-display: 3.5rem; /* 56 px, a lone big figure */
+  --leading-display: 3.5rem; /* 56 px */
+  --tracking-display: -0.02em;
+  --text-display-compact: 3rem; /* 48 px, the amount of the add flow under 761 px (section 27) */
+
+  /* ---- Space: 4 px grid; card padding 24 (01, 08:25) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-16: 64px;
+
+  /* ---- Radii (measured, see audit) ---- */
+  --radius-control: 16px; /* fields, lists, pickers, notices, toasts, tiles (DESIGN.md section 25) */
+  --radius-card: 28px; /* cards and dialogs (DESIGN.md section 22) */
+  --radius-card-compact: 24px; /* cards under 761 px */
+  --radius-capsule: 16px; /* the floating capsule */
+  --radius-pill: 999px; /* pills, chips, segmented controls, 01, 07:32, 13:19 */
+  --radius-option: 10px; /* an option of a list (DESIGN.md section 25) */
+  --radius-checkbox: 6px;
+
+  /* ---- Size ---- */
+  --target-min: 44px; /* touch target */
+  --icon-size: 20px; /* Phosphor Light (DESIGN.md section 22, Icons): no stroke token */
+
+  /* ---- App shell (DESIGN.md section 22, "Top bar" and "Navigation"); compact is under 761 px ---- */
+  --blur-glass: 16px; /* glass: always with surface-glass and a border-glass border */
+  --top-bar-height: 72px;
+  --top-bar-height-compact: 64px;
+  --logo-height: 28px;
+  --logo-height-compact: 24px;
+  --round-button: 48px; /* compact: --target-min */
+  --capsule-height: 56px;
+  --capsule-height-compact: 64px;
+  --capsule-padding: 6px;
+  --capsule-offset: var(--space-6); /* above the bottom edge, plus the safe area */
+  --capsule-offset-compact: var(--space-4);
+  /* Room kept above the capsule for the toasts and a focused element: 56 + 24 + 12 px wide and
+     64 + 16 + 12 px compact, the same 92 px */
+  --capsule-clearance: calc(
+    var(--capsule-height) + var(--capsule-offset) + var(--space-3) + env(safe-area-inset-bottom)
+  );
+  --content-clearance: 120px; /* under the last block of a page; Home sets 132 px itself */
+  --content-clearance-compact: 100px;
+
+  /* ---- Motion (owner, 12 Nov 2026): short, no bounce, only on a change the user caused ---- */
+  /* The references are still images, so these values are chosen by role, see DECISIONS.md "Motion" */
+  --motion-duration-state: 120ms; /* a tone change on hover, press, check or selection */
+  --motion-duration-exit: 140ms; /* a layer that leaves: shorter than its entrance */
+  --motion-duration-enter: 200ms; /* a layer or a page that arrives */
+  --motion-duration-step: 200ms; /* a step of the add-transaction flow, the progress bar */
+  --motion-duration-draw: 600ms; /* the trajectory line drawn once, the longest motion allowed */
+  --motion-duration-shimmer: 1500ms; /* one sweep of the loading skeleton, the only repeating motion */
+  --motion-duration-fade: 160ms; /* the horizon fade (DESIGN.md section 22, Motion) */
+  --motion-duration-blur: 180ms; /* Hide amounts: the figures blur and clear */
+  --motion-duration-zoom: 240ms; /* the months of a comparison chart zoomed by a button (section 29) */
+  --motion-ease-enter: cubic-bezier(0.2, 0, 0, 1); /* decelerates: arrives fast, settles */
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1); /* accelerates: leaves without lingering */
+  --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* from one place or tone to another */
+  /* The sliding segment, with the enter duration; the press uses the state duration with the enter easing */
+  --motion-ease-slide: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-ease-zoom: cubic-bezier(0.77, 0, 0.175, 1); /* something already on screen that moves */
+  --motion-offset: 8px; /* rise of a layer or a page as it fades in */
+  --motion-offset-step: 12px; /* slide of a flow step, towards where the user is going */
+
+  /* ---- Semantic, Brume (DESIGN.md sections 22 and 25): light-dark() gives the light value, then
+     the dark one, and follows the color-scheme the theme blocks below set ---- */
+  color-scheme: light;
+  --color-bg: light-dark(oklch(0.962 0.004 286), oklch(0.145 0.002 286));
+  --color-surface: light-dark(oklch(0.993 0.002 286), oklch(0.213 0.008 264));
+  --color-surface-glass: light-dark(oklch(0.993 0.002 286 / 55%), oklch(0.213 0.008 264 / 40%));
+  /* The navigation capsule: denser than the other glass in dark, so its labels keep 4.5:1 with a
+     primary button scrolled under them. */
+  --color-surface-capsule: light-dark(oklch(0.993 0.002 286 / 55%), oklch(0.213 0.008 264 / 70%));
+  --color-surface-float: light-dark(oklch(0.993 0.002 286), oklch(0.25 0.009 264));
+  --color-control: light-dark(oklch(0.93 0.004 286), oklch(0.255 0.009 264));
+  --color-control-hover: light-dark(oklch(0.255 0.012 286 / 6%), oklch(0.28 0.01 264));
+  --color-control-fill-hover: light-dark(oklch(0.9 0.005 286), oklch(0.29 0.01 264));
+  --color-glass-hover: light-dark(oklch(0.993 0.002 286 / 80%), oklch(0.25 0.01 264 / 65%));
+  --color-divider: light-dark(oklch(0.255 0.012 286 / 9%), oklch(1 0 0 / 7%));
+  --color-border-glass: light-dark(oklch(0.255 0.012 286 / 15%), oklch(1 0 0 / 12%));
+  --color-border-control: light-dark(oklch(0.58 0.014 277), oklch(0.56 0.016 277));
+  --color-text: light-dark(oklch(0.255 0.012 286), oklch(0.854 0.012 286));
+  --color-text-muted: light-dark(oklch(0.48 0.018 277), oklch(0.64 0.02 277));
+  --color-text-dim: oklch(0.6 0.014 269); /* the same in both themes */
+  --color-primary: light-dark(oklch(0.255 0.012 286), oklch(0.854 0.012 286));
+  --color-primary-hover: light-dark(oklch(0.34 0.012 286), oklch(0.9 0.012 286));
+  --color-on-primary: light-dark(oklch(0.985 0.003 286), oklch(0.145 0.002 286));
+  --color-positive: light-dark(oklch(0.5 0.11 155), oklch(0.8 0.11 158));
+  --color-negative: light-dark(oklch(0.52 0.17 27), oklch(0.72 0.14 20));
+  --color-warning: light-dark(oklch(0.5 0.1 70), oklch(0.84 0.11 82));
+  --color-danger-hover: light-dark(oklch(0.46 0.17 27), oklch(0.77 0.13 20));
+  --color-on-danger: light-dark(oklch(0.985 0.003 286), oklch(0.145 0.002 286));
+  --color-backdrop: light-dark(oklch(0.255 0.012 286 / 32%), oklch(0.145 0.002 286 / 72%));
+  --color-focus: light-dark(oklch(0.54 0.16 251), #9ac6f8);
+  --color-selection: light-dark(oklch(0.86 0.06 251), #9ac6f8);
+  --color-on-selection: light-dark(oklch(0.255 0.012 286), oklch(0.145 0.002 286));
+  --chart-savings: light-dark(oklch(0.6 0.13 52), #f1b28d);
+  --chart-checking: light-dark(oklch(0.55 0.16 251), #6eb1f8);
+  /* The simulations of a comparison, by position (DESIGN.md section 29): ink for the reference, then
+     the logo gradient after its sky (aqua, rose, sand). Never alone: each also has a line and a marker. */
+  --series-1: var(--color-text);
+  --series-2: light-dark(oklch(0.5 0.08 205), oklch(0.84 0.1 205));
+  --series-3: light-dark(oklch(0.5 0.12 350), oklch(0.78 0.1 350));
+  --series-4: light-dark(oklch(0.52 0.09 80), oklch(0.88 0.09 92));
+  --mist-sky: light-dark(oklch(0.72 0.13 251), #6eb1f8);
+  --mist-aqua: light-dark(oklch(0.84 0.08 213), #bbebf6);
+  --mist-rose: light-dark(oklch(0.82 0.08 345), #f2cee1);
+  --mist-peach: light-dark(oklch(0.8 0.11 52), #f1b28d);
+  --mist-image:
+    radial-gradient(ellipse at 78% 19%, var(--mist-sky) 0%, transparent 30%),
+    radial-gradient(ellipse at 67% 37%, var(--mist-aqua) 0%, transparent 32%),
+    radial-gradient(ellipse at 56% 55%, var(--mist-rose) 0%, transparent 31%),
+    radial-gradient(ellipse at 46% 72%, var(--mist-peach) 0%, transparent 29%);
+  --mist-opacity: 0.75;
+  /* From 761 to 960 px the mist sits under the balance: text over it keeps its contrast (DESIGN.md section 22) */
+  --mist-medium-opacity: 0.4;
+  --mist-mobile-opacity: 0.6;
+  /* Category marks (DESIGN section 22): the colour key a category carries, drawn as a swatch
+     next to its name, never alone. */
+  --color-cat-peach: light-dark(oklch(0.6 0.13 52), #f1b28d);
+  --color-cat-blue: light-dark(oklch(0.6 0.11 240), #9ac6f8);
+  --color-cat-aqua: light-dark(oklch(0.6 0.1 213), #bbebf6);
+  --color-cat-rose: light-dark(oklch(0.6 0.14 345), #f2cee1);
+  --color-cat-sand: light-dark(oklch(0.6 0.1 75), #f9e1cf);
+  --color-cat-sky: light-dark(oklch(0.55 0.16 251), #6eb1f8);
+  /* Follow the theme through the values above. Danger fills the destructive button, in the
+     confirmation dialog only. */
+  --color-danger: var(--color-negative);
+  --color-on-positive: var(--color-on-danger);
+  --color-cat-neutral: var(--color-text-dim);
+  --logo-ink: var(--color-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --mist-opacity: 0.8;
+    --mist-medium-opacity: 0.18;
+    --mist-mobile-opacity: 0.45;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mist-opacity: 0.8;
+  --mist-medium-opacity: 0.18;
+  --mist-mobile-opacity: 0.45;
+}
+
+/* Reduced motion turns every motion off, fades included (owner's rule): each change is then
+   instant, as before motion existed. Components never test the preference themselves for CSS. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-state: 0ms;
+    --motion-duration-exit: 0ms;
+    --motion-duration-enter: 0ms;
+    --motion-duration-step: 0ms;
+    --motion-duration-draw: 0ms;
+    --motion-duration-shimmer: 0ms; /* a zero active duration applies nothing: the band stays outside its block */
+    --motion-duration-fade: 0ms;
+    --motion-duration-blur: 0ms;
+    --motion-duration-zoom: 0ms;
+    --motion-offset: 0px;
+    --motion-offset-step: 0px;
+  }
+}

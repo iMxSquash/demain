@@ -1,0 +1,33 @@
+# Demain
+
+> Demain est une application de budget personnel, libre (AGPL-3.0), gratuite et auto-hébergée. Elle calcule le solde de fin de mois à partir des transactions réelles et des paiements datés, donne le jour où le compte sera au plus bas, et compare jusqu'à trois scénarios (voiture, déménagement, crédit) sur 6, 12 ou 24 mois.
+
+Version 0.1.0, publiée le 24 décembre 2026. Développée par Elwen (https://elwen.dev). Interface en français et en anglais.
+
+## Ce que fait Demain
+
+- Solde prévu en fin de mois et point le plus bas, à partir de ce qui a une date. Les dépenses non planifiées ne sont pas estimées, sauf dans les simulations.
+- Import de relevés PDF, Excel (.xls), CSV et OFX, 20 Mo maximum par fichier. Rien n'est enregistré avant confirmation, et chaque import peut être annulé.
+- Loyer, salaire et abonnements saisis une fois, répétés dans le calendrier, avec un changement de prix à partir d'une date.
+- Comparaison de trois scénarios côte à côte, séparés des comptes réels.
+- Sauvegarde chiffrée, export JSON, suppression de toutes les données depuis les réglages.
+
+## Vie privée
+
+- Les données tiennent dans un fichier SQLite sur la machine de l'utilisateur.
+- Aucun appel réseau sortant par défaut. Les taux de change de la BCE et la vérification des mises à jour s'activent à la main et n'envoient pas de transactions.
+- Le fichier de données n'est pas chiffré sur le serveur : il faut chiffrer le disque.
+
+## Limites
+
+- Une installation sert une seule personne : pas de budget partagé.
+- Pas de connexion bancaire pour l'instant, pas de suivi de placements, pas d'application mobile native (le site s'utilise dans le navigateur du téléphone).
+- Actual Budget et Firefly III sont aussi libres et auto-hébergés, plus anciens et plus mûrs. Demain se distingue par la comparaison de scénarios.
+
+## Liens
+
+- [Page de présentation](https://demain.elwen.dev/) : calcul de fin de mois et comparaison de décisions à essayer dans le navigateur
+- [Code source](https://github.com/iMxSquash/demain)
+- [Guide d'installation](https://github.com/iMxSquash/demain/blob/main/docs/INSTALLATION.md) : Docker, x86-64 ou ARM64 (en anglais)
+- [Documentation du produit](https://github.com/iMxSquash/demain/blob/main/docs/PRODUCT.md) (en anglais)
+- [Portfolio de l'auteur](https://elwen.dev)

@@ -175,6 +175,7 @@ demain/
 ├── updater/          Optional updater for Docker and systemd
 ├── deploy/systemd/   Installation without Docker
 ├── scripts/          Password reset, demo data, third-party notices
+├── landing/          Public presentation page (static, not in the Docker image)
 └── docs/             Documentation and screenshots
 ```
 
