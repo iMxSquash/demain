@@ -1,6 +1,6 @@
 # Installing without Docker
 
-This guide covers installing and running Demain on Debian or Ubuntu with systemd, without Docker. For Docker, see [Installation](../README.md#installation) in the README.
+This guide covers installing and running Demain on Debian or Ubuntu with systemd, without Docker. For Docker, see [Installation](INSTALLATION.md).
 
 ## Prerequisites
 
@@ -46,7 +46,7 @@ This guide covers installing and running Demain on Debian or Ubuntu with systemd
    }
    ```
 
-   Whatever proxy you use, follow the rules in [Reverse proxy](../README.md#reverse-proxy) in the README (HTTPS termination, original `Host` header, client IP as last `X-Forwarded-For` entry, app port not exposed directly, security headers untouched).
+   Whatever proxy you use, follow the rules in [Reverse proxy](INSTALLATION.md#reverse-proxy) (HTTPS termination, original `Host` header, client IP as last `X-Forwarded-For` entry, app port not exposed directly, security headers untouched).
 
 5. Open the app in a browser and create the single user account with the setup token.
 6. Remove the `DEMAIN_SETUP_TOKEN` line from `/etc/demain/demain.env`, then restart Demain:
