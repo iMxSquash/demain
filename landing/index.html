@@ -314,8 +314,8 @@
             </label>
           </fieldset>
           <p class="answer-label" id="reste-libelle">Il vous resterait</p>
-          <p class="answer-figure" id="reste">&nbsp;</p>
-          <p class="answer-low" id="plus-bas">&nbsp;</p>
+          <p class="answer-figure waiting" data-arrive="clear" id="reste">&nbsp;</p>
+          <p class="answer-low waiting" data-arrive="clear" id="plus-bas">&nbsp;</p>
           <p class="note">
             Vos courses et vos sorties n’y sont pas&nbsp;: Demain compte ce qui a une date et ne
             devine pas le reste. Le calcul se fait dans votre navigateur, rien n’est envoyé.
@@ -325,7 +325,7 @@
           </noscript>
         </div>
 
-        <div class="chart month-chart" id="courbe-mois">
+        <div class="chart month-chart waiting" data-arrive="lift" id="courbe-mois">
           <input
             type="range"
             class="chart-reader"
@@ -354,7 +354,7 @@
       </section>
 
       <section class="wrap" aria-labelledby="titre-situations">
-        <h2 id="titre-situations">
+        <h2 data-arrive="light" id="titre-situations">
           <span class="dim">Une de ces phrases</span> est <span class="nowrap">peut-être</span> la
           vôtre.
         </h2>
@@ -391,7 +391,7 @@
       </section>
 
       <section class="wrap" id="comparer" aria-labelledby="titre-comparer">
-        <h2 id="titre-comparer">
+        <h2 data-arrive="light" id="titre-comparer">
           <span class="dim">Avant de dire oui,</span> voyez ce que ça change.
         </h2>
 
@@ -568,7 +568,7 @@
 
           <div class="card">
             <p class="takeaway" id="conclusion">&nbsp;</p>
-            <div class="chart comparison-chart" id="courbe-comparaison">
+            <div class="chart comparison-chart waiting" data-arrive="lift" id="courbe-comparaison">
               <input
                 type="range"
                 class="chart-reader"
@@ -599,10 +599,10 @@
       </section>
 
       <section class="wrap" id="application" aria-labelledby="titre-application">
-        <h2 id="titre-application">
+        <h2 data-arrive="light" id="titre-application">
           <span class="dim">Dans l’application,</span> le même calcul avec vos vrais comptes.
         </h2>
-        <picture class="shot">
+        <picture class="shot" data-arrive="lift">
           <source
             media="(max-width: 760px) and (prefers-color-scheme: dark)"
             srcset="images/phone-dark.webp"
@@ -632,7 +632,7 @@
         </picture>
         <div class="screens">
           <article>
-            <picture class="shot">
+            <picture class="shot" data-arrive="lift">
               <source media="(prefers-color-scheme: dark)" srcset="images/import-dark.webp" />
               <img
                 src="images/import-light.webp"
@@ -649,7 +649,7 @@
             </p>
           </article>
           <article>
-            <picture class="shot">
+            <picture class="shot" data-arrive="lift">
               <source media="(prefers-color-scheme: dark)" srcset="images/calendar-dark.webp" />
               <img
                 src="images/calendar-light.webp"
@@ -670,7 +670,7 @@
       </section>
 
       <section class="wrap home" id="donnees" aria-labelledby="titre-donnees">
-        <picture>
+        <picture data-arrive="lift">
           <source srcset="images/server-dark.webp" media="(prefers-color-scheme: dark)" />
           <img
             src="images/server-light.webp"
@@ -681,7 +681,9 @@
           />
         </picture>
         <div>
-          <h2 id="titre-donnees"><span class="dim">Vos comptes</span> restent chez vous.</h2>
+          <h2 data-arrive="light" id="titre-donnees">
+            <span class="dim">Vos comptes</span> restent chez vous.
+          </h2>
           <p class="lead">
             Demain tourne sur votre serveur, un <span class="nowrap">mini-PC</span> ou une machine
             louée. Tout tient dans un seul fichier, et l’application n’appelle personne tant que
@@ -712,7 +714,9 @@
       </section>
 
       <section class="wrap" id="installer" aria-labelledby="titre-installer">
-        <h2 id="titre-installer"><span class="dim">Essayez Demain</span> en une commande.</h2>
+        <h2 data-arrive="light" id="titre-installer">
+          <span class="dim">Essayez Demain</span> en une commande.
+        </h2>
         <div class="install">
           <div class="command">
             <pre
@@ -747,7 +751,7 @@
       </section>
 
       <section class="wrap questions" id="questions" aria-labelledby="titre-questions">
-        <h2 id="titre-questions">Questions avant d’installer</h2>
+        <h2 data-arrive="light" id="titre-questions">Questions avant d’installer</h2>
         <div class="answers">
           <details open>
             <summary><h3>Demain est-il gratuit&nbsp;?</h3></summary>

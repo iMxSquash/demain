@@ -278,7 +278,23 @@ h3 {
   transform: translateX(-50%);
 }
 
+/* One fill under the links, cut to the current one (main.js): it slides instead of jumping. */
+.capsule-mark {
+  position: absolute;
+  inset: 0;
+  background: var(--color-control);
+  opacity: 0;
+  transition:
+    clip-path var(--motion-duration-enter) var(--motion-ease-slide),
+    opacity var(--motion-duration-enter) var(--motion-ease-move);
+}
+
+.capsule-mark[data-on] {
+  opacity: 1;
+}
+
 .capsule a {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: var(--target-min);
@@ -288,13 +304,10 @@ h3 {
   font-size: var(--text-body);
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    background-color var(--motion-duration-state) var(--motion-ease-move),
-    color var(--motion-duration-state) var(--motion-ease-move);
+  transition: color var(--motion-duration-state) var(--motion-ease-move);
 }
 
 .capsule a[aria-current] {
-  background: var(--color-control);
   color: var(--color-text);
 }
 
@@ -597,6 +610,13 @@ main > section + section {
   font-size: var(--text-label);
   line-height: var(--leading-label);
   pointer-events: none;
+  transition: opacity var(--motion-duration-state) var(--motion-ease-enter);
+}
+
+@starting-style {
+  .chart-tooltip {
+    opacity: 0;
+  }
 }
 
 .chart-tooltip > span {
@@ -634,6 +654,7 @@ main > section + section {
 }
 
 .chart .grid {
+  fill: none;
   stroke: var(--color-divider);
 }
 
@@ -668,8 +689,15 @@ main > section + section {
   fill: var(--series);
 }
 
-.month-line {
+.month-line,
+.ring {
   --series: var(--chart-checking);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--series);
+  vector-effect: non-scaling-stroke;
 }
 
 .series-1 {
@@ -782,10 +810,15 @@ main > section + section {
   transition: border-color var(--motion-duration-state) var(--motion-ease-move);
 }
 
+.tile picture {
+  overflow: hidden;
+}
+
 .tile img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  transition: transform var(--motion-duration-draw) var(--motion-ease-slide);
 }
 
 .tile-name {
@@ -806,6 +839,7 @@ main > section + section {
   height: 20px;
   border: 1px solid var(--color-border-control);
   border-radius: 50%;
+  transition: border var(--motion-duration-state) var(--motion-ease-move);
 }
 
 .tile:has(input:checked) {
@@ -823,6 +857,10 @@ main > section + section {
 
   .tile:has(input:checked):hover {
     border-color: var(--color-text);
+  }
+
+  .tile:hover img {
+    transform: scale(1.03);
   }
 }
 
@@ -1025,6 +1063,15 @@ main > section + section {
   line-height: 1.75;
 }
 
+/* A band outside of the text at rest: it passes once over the command that has just been copied. */
+.command code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  background: linear-gradient(90deg, transparent 34%, var(--color-control) 50%, transparent 66%)
+    100% 0 / 300% 100% no-repeat;
+}
+
 .steps {
   padding-left: 1.5em;
 }
@@ -1127,6 +1174,158 @@ main > section + section {
   min-height: var(--target-min);
 }
 
+/* ---- Motion ----
+   Three gestures, on the durations and curves of the app:
+   - lift: a chart or a picture comes out of the mist from left to right, the way time goes;
+   - clear: an answer comes out of the blur;
+   - light: a title takes its full tone.
+   Text is never hidden while it waits, and nothing waits with reduced motion or on paper. */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --lift-duration: calc(2 * var(--motion-duration-draw));
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .waiting:not([data-arrive="light"]) {
+    opacity: 0;
+  }
+
+  [data-arrive="lift"].arrived {
+    animation: lift var(--lift-duration) var(--motion-ease-move) backwards;
+  }
+
+  /* A picture is there to be looked at: most of it shows in the first third. */
+  picture.arrived {
+    animation-timing-function: var(--motion-ease-enter);
+  }
+
+  .screens article + article .arrived {
+    animation-delay: var(--motion-duration-state);
+  }
+
+  /* The figure lands with the end of the line. */
+  [data-arrive="clear"].arrived {
+    animation: clear var(--motion-duration-draw) var(--motion-ease-enter)
+      var(--motion-duration-draw) backwards;
+  }
+
+  [data-arrive="light"] {
+    transition: color var(--motion-duration-draw) var(--motion-ease-move);
+  }
+
+  [data-arrive="light"].waiting {
+    color: var(--color-text-dim);
+  }
+
+  .situations dt {
+    transition: color var(--motion-duration-enter) var(--motion-ease-move);
+  }
+
+  .situations:has([data-read]) > :not([data-read]) dt {
+    color: var(--color-text-muted);
+  }
+
+  /* The sentence of the chosen decision, each time it replaces another. */
+  .sentence[data-decision] {
+    animation: enter var(--motion-duration-enter) var(--motion-ease-enter);
+  }
+
+  /* Once the line is drawn, the hover tone runs through the figures the visitor can change. */
+  .hero .field input {
+    animation: point var(--motion-duration-draw) var(--motion-ease-move)
+      calc(var(--lift-duration) + var(--order) * 1ms);
+  }
+
+  .hero .field:nth-child(1) {
+    --order: 0;
+  }
+
+  .hero .field:nth-child(2) {
+    --order: 110;
+  }
+
+  .hero .field:nth-child(3) {
+    --order: 200;
+  }
+
+  .hero .field:nth-child(4) {
+    --order: 280;
+  }
+
+  .hero .field:nth-child(5) {
+    --order: 350;
+  }
+
+  .hero .field:nth-child(6) {
+    --order: 410;
+  }
+
+  .hero .field:nth-child(7) {
+    --order: 460;
+  }
+
+  .answers {
+    interpolate-size: allow-keywords;
+  }
+
+  .answers details::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height var(--motion-duration-enter) var(--motion-ease-slide),
+      opacity var(--motion-duration-enter) var(--motion-ease-enter),
+      content-visibility var(--motion-duration-enter) allow-discrete;
+  }
+
+  .answers details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+/* The mask lives in the keyframes only: once the element has arrived, nothing cuts its edges. */
+@keyframes lift {
+  from,
+  to {
+    mask: linear-gradient(to right, black 40%, transparent 60%) no-repeat;
+    mask-size: 250% 100%;
+  }
+
+  from {
+    mask-position: 100% 0;
+  }
+
+  to {
+    mask-position: 0 0;
+  }
+}
+
+@keyframes clear {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-offset));
+  }
+}
+
+@keyframes point {
+  40% {
+    border-color: var(--color-text);
+    background-color: var(--color-control);
+  }
+}
+
 /* ---- Medium and compact widths ---- */
 
 @media (max-width: 1100px) {
@@ -1175,6 +1374,15 @@ main > section + section {
 
   .mist::before {
     filter: blur(22px);
+  }
+
+  /* A shorter way, and the figure sits above the chart, out of the same screen. */
+  :root {
+    --lift-duration: calc(1.5 * var(--motion-duration-draw));
+  }
+
+  [data-arrive="clear"].arrived {
+    animation-delay: 0ms;
   }
 
   .month-chart {

@@ -25,14 +25,34 @@ The page is ready once these addresses answer with the domain: `/`, `/robots.txt
 | `tokens.css`, `fonts/` | Copies of `src/app/tokens.css` and `src/app/fonts/` |
 | `forecast.js` | Pure computation: amounts in cents, today as an argument |
 | `main.js` | Fields, charts and page behavior |
+| `motion.js` | The motions CSS cannot run alone: curves that follow the figures |
 | `images/` | Screenshots of version 0.1.0 with synthetic data (dark and light), object photos, logo |
 | `og.png` | Share image, 1200 x 630 |
+
+## Motion
+
+The page uses the durations and curves of `tokens.css`, and few gestures, each with one job:
+
+| Gesture | Where | Why |
+| --- | --- | --- |
+| Lift: a soft edge uncovers the element from left to right | Charts, screenshots, the server photo, once, when they come into view | The future comes out of the mist, in the direction of time |
+| Glide: the lines move from their last place to the new one | Both charts, when a figure or a choice changes | Shows the effect of what the visitor has just typed |
+| Clear: a short blur that goes away | The month-end figure on arrival, and every answer a choice replaces | Same gesture as "Hide amounts" in the app |
+| Light: the tone rises to full | Section titles, the situation at the height of the eyes | Guides the reading; the text is readable all along |
+| Point: the hover tone runs through the fields once | The figures of the first sentence | Shows what can be changed |
+
+The navigation mark slides, a ring marks the lowest point once, the answers to the questions unfold, and a band passes over the command once it is copied.
+
+Rules, from `design-system-preview/identity/DESIGN.md` (sections 6 and 22): the mist never moves, a figure never counts up, nothing loops and nothing follows the scroll position. One exception to the 600 ms limit of the app: the lift takes 1200 ms (900 ms on phones), because this page is seen once and the line is its message.
+
+Nothing is hidden without JavaScript, on paper or with `prefers-reduced-motion: reduce`, which turns every motion off. The lines move by their attributes and not in CSS, because Safari parses the `d` property without applying it.
 
 ## What the tests check
 
 `npm test` covers this folder (`tests/landing/`):
 
 - the forecast, and the loan schedule against the one of `src/domain/loan.ts`;
+- the path between two drawings of a line;
 - the copies: when the tokens or the font of the app change, the test fails until they are copied again (`cp src/app/tokens.css landing/tokens.css`);
 - the questions of the page against their JSON-LD, and the presence of every file the page refers to.
 

@@ -10,6 +10,7 @@ import {
   parseAmount,
   project,
 } from "./forecast.js";
+import { clear, glide, motion } from "./motion.js";
 
 const COMPACT = matchMedia("(max-width: 760px)");
 const MAX_RATE_BP = 3_000;
@@ -135,7 +136,7 @@ function bindField(input) {
     input.setAttribute("aria-invalid", value === null);
     if (value === null) return;
     figures[name] = value;
-    render();
+    render(motion("zoom", "slide"));
   });
   input.addEventListener("change", () => {
     const value = kind.parse(input.value);
@@ -214,10 +215,16 @@ function readableChart(container, draw) {
     tooltip.style.transform = `translate(${left}px, ${plot.top}px)`;
   };
 
-  const redraw = () => {
-    plot?.node.remove();
+  /** Without a timing (first drawing, new width), the plot is in place at once. */
+  const redraw = (timing) => {
+    const past = plot;
+    past?.node.remove();
     plot = draw(container.clientWidth);
     container.prepend(plot.node);
+    if (past && timing) {
+      if (past.count === plot.count) glide(past.node, plot.node, timing);
+      else plot.node.animate({ opacity: [0, 1] }, motion("fade", "enter"));
+    }
     reader.max = plot.count - 1;
     show(Math.min(Number(reader.value), plot.count - 1));
   };
@@ -248,7 +255,7 @@ function readableChart(container, draw) {
     if (reader.matches(":active")) return;
     show(Number(reader.value));
   });
-  new ResizeObserver(redraw).observe(container);
+  new ResizeObserver(() => redraw()).observe(container);
   return redraw;
 }
 
@@ -345,22 +352,39 @@ const drawMonth = readableChart(byId("courbe-mois"), (width) => {
 
   const node = svg("svg", { height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
   node.append(
-    svg("line", { class: "zero", x1: 0, x2: width, y1: y(0), y2: y(0) }),
-    svg("text", { class: "muted", x: width, y: y(0) - 8, "text-anchor": "end" }, "0\u00a0€"),
+    svg("path", { class: "zero", d: `M0 ${y(0)}H${width}`, "data-glide": "zero" }),
+    svg(
+      "text",
+      {
+        class: "muted",
+        transform: `translate(${width} ${y(0) - 8})`,
+        "text-anchor": "end",
+        "data-glide": "zero-label",
+      },
+      "0\u00a0€",
+    ),
     ...labels.map(({ at, row, index }) =>
-      svg("line", {
+      svg("path", {
         class: "grid",
-        x1: at,
-        x2: at,
-        y1: y(balances[index]),
-        y2: bottom + 56 + row * 52,
+        d: `M${at} ${y(balances[index])}V${bottom + 56 + row * 52}`,
+        "data-glide": `movement-${index}`,
       }),
     ),
     svg("line", { class: "rule", x1: x(0), x2: x(0), y1: 30, y2: bottom }),
     svg("rect", { class: "pill", x: 0.5, y: 0.5, width: 98, height: 30, rx: 15 }),
     svg("text", { class: "muted", x: 49.5, y: 20, "text-anchor": "middle" }, "Aujourd’hui"),
-    svg("path", { class: "line month-line", d: path, "stroke-dasharray": "6 5" }),
-    svg("circle", { class: "mark-fill month-line", cx: x(0), cy: y(balances[0]), r: MARK_RADIUS }),
+    svg("path", {
+      class: "line month-line",
+      d: path,
+      "stroke-dasharray": "6 5",
+      "data-glide": "line",
+    }),
+    svg("circle", {
+      class: "mark-fill month-line",
+      transform: `translate(${x(0)} ${y(balances[0])})`,
+      r: MARK_RADIUS,
+      "data-glide": "today",
+    }),
     ...labels.map(({ texts, at, row, isBefore }) => {
       const attributes = {
         x: at + (isBefore ? -10 : 10),
@@ -378,7 +402,12 @@ const drawMonth = readableChart(byId("courbe-mois"), (width) => {
   if (low.date !== today) {
     const at = days.indexOf(low);
     node.append(
-      svg("circle", { class: "mark month-line", cx: x(at), cy: y(low.balance), r: MARK_RADIUS }),
+      svg("circle", {
+        class: "mark month-line",
+        transform: `translate(${x(at)} ${y(low.balance)})`,
+        r: MARK_RADIUS,
+        "data-glide": `low-${low.date}`,
+      }),
     );
   }
 
@@ -538,12 +567,9 @@ const drawComparison = readableChart(byId("courbe-comparaison"), (width) => {
   const node = svg("svg", { height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
   for (const value of values) {
     node.append(
-      svg("line", {
+      svg("path", {
+        d: `M${left} ${y(value)}H${right}`,
         class: value === 0 ? "zero" : "grid",
-        x1: left,
-        x2: right,
-        y1: y(value),
-        y2: y(value),
       }),
       svg(
         "text",
@@ -562,16 +588,28 @@ const drawComparison = readableChart(byId("courbe-comparaison"), (width) => {
   options.forEach(({ balances }, index) => {
     const d = balances.map((value, at) => `${at ? "L" : "M"}${x(at)} ${y(value)}`).join("");
     node.append(
-      svg("path", { class: `line series-${index + 1}`, d, "stroke-dasharray": LINE_DASHES[index] }),
+      svg("path", {
+        class: `line series-${index + 1}`,
+        d,
+        "stroke-dasharray": LINE_DASHES[index],
+        "data-glide": `line-${index}`,
+      }),
     );
   });
   options.forEach((option, index) => {
-    node.append(marker(index, x(option.lowMonth), y(lowBalance(option))));
+    const low = marker(index, x(option.lowMonth), y(lowBalance(option)));
+    low.dataset.glide = `low-${index}-${option.lowMonth}`;
+    node.append(low);
   });
   if (!isCompact) {
-    const ends = options.map(({ name, balances }) => ({ name, y: y(balances.at(-1)) }));
+    const ends = options.map(({ name, balances }, index) => ({
+      name,
+      index,
+      y: y(balances.at(-1)),
+    }));
     for (const end of endLabels(ends)) {
-      node.append(svg("text", { x: right + 12, y: end.y + 5 }, end.name));
+      const transform = `translate(${right + 12} ${end.y + 5})`;
+      node.append(svg("text", { transform, "data-glide": `name-${end.index}` }, end.name));
     }
   }
 
@@ -597,11 +635,11 @@ const drawComparison = readableChart(byId("courbe-comparaison"), (width) => {
 
 // ---- Page ----
 
-function render() {
+function render(timing) {
   renderMonth();
-  drawMonth();
+  drawMonth(timing);
   renderComparison();
-  drawComparison();
+  drawComparison(timing);
 }
 
 /** Said once the visitor leaves a field, not at each key. */
@@ -619,6 +657,7 @@ function bindCopy() {
     try {
       await navigator.clipboard.writeText(byId("commande").textContent);
       button.textContent = "Commande copiée";
+      byId("commande").animate({ backgroundPosition: ["100% 0", "0% 0"] }, motion("draw", "move"));
     } catch {
       // No clipboard permission: the command is selected for the visitor to copy.
       getSelection().selectAllChildren(byId("commande"));
@@ -629,21 +668,106 @@ function bindCopy() {
   });
 }
 
+/** The link of the section in the middle of the window, under one mark that slides to it. */
 function bindCapsule() {
-  const links = [...document.querySelectorAll(".capsule a")];
+  const capsule = document.querySelector(".capsule");
+  const links = [...capsule.querySelectorAll("a")];
+  const mark = html("span", { class: "capsule-mark" });
+  const crossed = new Set();
+
+  const place = () => {
+    const current = [...crossed].at(-1);
+    for (const link of links) {
+      if (link === current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+    mark.toggleAttribute("data-on", Boolean(current));
+    if (!current) return;
+    const { offsetLeft: left, offsetTop: top, offsetWidth: width } = current;
+    const right = capsule.clientWidth - left - width;
+    mark.style.clipPath = `inset(${top}px ${right}px ${top}px ${left}px round 10px)`;
+  };
+
   const observer = new IntersectionObserver(
     (entries) => {
       for (const { target, isIntersecting } of entries) {
         const link = links.find(({ hash }) => hash === `#${target.id}`);
-        if (isIntersecting) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
+        if (isIntersecting) crossed.add(link);
+        else crossed.delete(link);
       }
+      place();
     },
-    // A section is current while it crosses the middle of the window.
-    { rootMargin: "-50% 0px -50% 0px" },
+    // Taller than the gap between two sections: the mark goes straight from one to the next.
+    { rootMargin: "-38% 0px -38% 0px" },
   );
   for (const { hash } of links) observer.observe(document.querySelector(hash));
+  capsule.prepend(mark);
+  new ResizeObserver(place).observe(capsule);
 }
+
+/**
+ * Plays the arrival of each `[data-arrive]` once, when it comes into view (styles.css, Motion).
+ * What the visitor already sees when the page opens stays as it is, apart from the figures and
+ * the charts: this script draws them, so index.html marks them as waiting.
+ */
+function bindArrivals() {
+  const arrive = async (node) => {
+    // A slow image would arrive empty; a broken one arrives with its text.
+    await node
+      .querySelector("img")
+      ?.decode()
+      .catch(() => {});
+    node.classList.replace("waiting", "arrived");
+  };
+  const observe = (selector, rootMargin) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) {
+            target.classList.add("waiting");
+            continue;
+          }
+          observer.unobserve(target);
+          arrive(target);
+        }
+      },
+      { rootMargin },
+    );
+    for (const node of document.querySelectorAll(selector)) observer.observe(node);
+  };
+  observe(".hero [data-arrive]", "0px 0px -10% 0px");
+  observe("section:not(.hero) [data-arrive]", "0px 0px -18% 0px");
+
+  // The line has reached the end of the month: one ring ties the lowest point to its sentence.
+  byId("courbe-mois").addEventListener("animationend", ({ currentTarget }) => {
+    const low =
+      currentTarget.querySelector("[data-glide^=low]") ??
+      currentTarget.querySelector("[data-glide=today]");
+    const place = low.getAttribute("transform");
+    const ring = svg("g", { transform: place }, svg("circle", { class: "ring", r: MARK_RADIUS }));
+    low.before(ring);
+    ring.firstChild
+      .animate({ transform: ["scale(1)", "scale(5)"], opacity: [1, 0] }, motion("draw", "enter"))
+      .finished.then(() => ring.remove());
+  });
+}
+
+/** The sentence at the height of the eyes keeps the full tone; the last one read stays lit. */
+function bindSituations() {
+  const rows = [...document.querySelectorAll(".situations > div")];
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const read = entries.find(({ isIntersecting }) => isIntersecting)?.target;
+      if (!read) return;
+      for (const row of rows) row.toggleAttribute("data-read", row === read);
+    },
+    { rootMargin: "-50% 0px -50% 0px" },
+  );
+  for (const row of rows) observer.observe(row);
+}
+
+/** What a choice replaces, besides the curves. */
+const ANSWERS = { horizon: ["reste", "plus-bas"], decision: ["conclusion", "options"] };
 
 for (const segment of document.querySelectorAll("[data-horizon]")) {
   segment.textContent = `Fin ${monthName(monthEnd(today, Number(segment.dataset.horizon)))}`;
@@ -654,10 +778,13 @@ document.querySelector(`[name=horizon][value="${daysLeft < MIN_DAYS_LEFT ? 1 : 0
 document.querySelectorAll("[data-field]").forEach(bindField);
 for (const input of document.querySelectorAll("[name=horizon], [name=decision]")) {
   input.addEventListener("change", () => {
-    render();
+    render(motion("draw", "zoom"));
+    for (const id of ANSWERS[input.name]) clear(byId(id));
     announce();
   });
 }
 bindCopy();
 bindCapsule();
+bindSituations();
 render();
+bindArrivals();
