@@ -94,6 +94,20 @@ export interface AssertionLinkSnapshot {
   assertions: readonly AssertionSnapshot[];
 }
 
+/** The snapshot as it will be once a statement has opened the account with its own balance. */
+export function withOpeningBalance(
+  snapshot: AssertionLinkSnapshot,
+  accountId: number,
+  openingBalance: number,
+): AssertionLinkSnapshot {
+  return {
+    ...snapshot,
+    accounts: snapshot.accounts.map((account) =>
+      account.id === accountId ? { ...account, openingBalance } : account,
+    ),
+  };
+}
+
 export interface AssertionLinkFile {
   /** The account that receives the file. */
   accountId: number;

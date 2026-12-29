@@ -47,6 +47,12 @@ describe("where an issue is", () => {
     expect(message).toContain("€200.00");
   });
 
+  it("names no row for an opening balance refused, which belongs to the account", () => {
+    const { message } = describeImportIssue({ kind: "openingRefused" }, say);
+
+    expect(message).toMatch(/^This account has movements now/);
+  });
+
   it("names no row for a loop in the chain, which belongs to the accounts", () => {
     const { message } = describeImportIssue({ kind: "overflowChainCycle" }, say);
 

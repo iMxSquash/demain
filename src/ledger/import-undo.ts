@@ -26,7 +26,7 @@ export class ImportBatchChangedError extends Error {
  * removed, when the batch cannot be verified, when any of its transactions
  * changed or disappeared since it was recorded, or when an account it touches
  * is archived. Returns the number of transactions removed. The rules, the
- * balance assertions and the overflow accounts created with the file stay.
+ * balance assertions, the opening balance and the overflow accounts created with the file stay.
  */
 export function undoImportBatch(db: AppDatabase, batchId: number): number {
   return db.transaction((tx) => {

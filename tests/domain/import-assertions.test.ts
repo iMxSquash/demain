@@ -11,6 +11,7 @@ import {
   filePeriod,
   linkAssertions,
   linkReviewAssertions,
+  withOpeningBalance,
   type FileContext,
 } from "../../src/domain/import-assertions";
 import { planReview, type ReviewedFile, type ReviewedRow } from "../../src/domain/import-review";
@@ -459,6 +460,19 @@ describe("linkReviewAssertions", () => {
       const [, second] = linkReplacing([{ ...march, phase: "cancelled" }, april], [[entry], []]);
 
       expect(second?.accounts[0]?.links[0]).toMatchObject({ computedBalance: 97_000, gap: 0 });
+    });
+  });
+
+  it("reads the balance a statement opens the account with, for that account only", () => {
+    const snapshot = { accounts: ASSERTED_ACCOUNTS, transactions: [], assertions: [] };
+
+    expect(withOpeningBalance(snapshot, CHECKING_ID, 50_000)).toEqual({
+      ...snapshot,
+      accounts: [
+        { id: CHECKING_ID, openingBalance: 50_000 },
+        { id: A_ID, openingBalance: 90_000 },
+        { id: B_ID, openingBalance: 20_000 },
+      ],
     });
   });
 

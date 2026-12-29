@@ -16,9 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional systemd update service (`demain-updater.service`, off by default, `updater/systemd.ts` and `updater/systemd-main.ts`) reusing the file protocol and rollback journal of the Docker updater: builds each release in sandboxed `systemd-run` units as `demain-build` without install scripts, checks that the tag's `package.json` matches the version, verifies `http://127.0.0.1:<PORT>/health`, keeps only the previous release, and rolls back both the release link and any migrated database on failure, exercised across six scenarios by `deploy/systemd/trial.sh` (#403).
 - `DEMAIN_INSTALL` environment variable (`docker` by default, `systemd` set by `demain.service`, `source` for manual checkouts) so Settings shows the matching update and log commands and the "About and privacy" page lists `github.com` and `registry.npmjs.org` under outbound calls for non-Docker installations (#403).
 - A presentation page in French in `landing/`: a static site without build step or dependency, deployed on its own and left out of the Docker build by `.dockerignore`. Visitors fill in their figures to see their month-end balance and compare a decision, computed in the browser. The curves follow what they type, and every motion stops with `prefers-reduced-motion`.
+- The import opens an empty account with the starting balance of its first statement. The review shows this balance, its date and the file it comes from, checked in advance, and says which opening balance it replaces. It is recorded with the file, or not at all (#420).
 
 ### Changed
 
+- The form of an account says that the opening balance can stay at 0 when statements will be imported (#420).
 - The README presents the app with screenshots of the overview, the comparison, the calendar and the import review (light and dark, synthetic data), and gives a one-command trial with Docker. The installation details, the reverse proxy rules, the update and reset procedures and the GDPR section are now in `docs/INSTALLATION.md`.
 
 ### Fixed

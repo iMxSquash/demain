@@ -12,6 +12,7 @@ import { DataTable } from "../../components/data-display";
 import { FileInput } from "../../components/file-input";
 import { Notice } from "../../components/notice";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
+import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../../domain/import-csv";
 import { isAmountText } from "../../domain/money";
@@ -148,10 +149,12 @@ export function ImportForm({
   overflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  emptyAccounts,
   defaultAccountId,
 }: Pick<ImportView, "accounts" | "overflowAccounts"> & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
+  emptyAccounts: EmptyAccount[];
   /** The account chosen from the start; null when nothing tells which one it is. */
   defaultAccountId: number | null;
 }) {
@@ -178,7 +181,8 @@ export function ImportForm({
     }
     // `/imports` stays mounted while hidden: back from the review, it must not show this file's mapping.
     setState(null);
-    setReview({
+    setReview((current) => ({
+      session: (current?.session ?? 0) + 1,
       accountId: Number(accountText),
       sources: files,
       files: staged,
@@ -186,11 +190,12 @@ export function ImportForm({
       storedOverflowAccounts: overflowAccounts,
       assertionSnapshot,
       enteredPayments,
+      emptyAccounts,
       overflowChoices: [],
       columnChoices: {},
       mappings,
       batch: 1,
-    });
+    }));
     router.push("/imports/review");
   }
 

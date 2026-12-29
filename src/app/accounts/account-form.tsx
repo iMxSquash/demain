@@ -99,7 +99,10 @@ export function AccountForm({
       </FormRow>
 
       <FormRow>
-        <FormField {...fieldProps("openingBalance", t("form.openingBalance"))}>
+        <FormField
+          {...fieldProps("openingBalance", t("form.openingBalance"))}
+          hint={t("form.openingBalanceHint")}
+        >
           <AmountInput {...controlProps("openingBalance")} required />
         </FormField>
 

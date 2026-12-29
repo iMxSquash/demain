@@ -12,12 +12,15 @@ import {
   type RowDetails,
 } from "../../src/domain/import-draft";
 import {
+  archiveAccount,
   createAccount,
   getAccount,
   getAccountBalance,
   listAccounts,
+  listEmptyAccounts,
   updateAccount,
 } from "../../src/ledger/accounts";
+import { undoImportBatch } from "../../src/ledger/import-undo";
 import { listImportBatches } from "../../src/ledger/imports";
 import { commitDrafts } from "../../src/ledger/staged-import";
 import { getMonthlySynthesis } from "../../src/ledger/synthesis";
@@ -157,6 +160,97 @@ describe("commitDrafts", () => {
       batchId: null,
     });
     expect(listImportBatches(db, accountId)).toHaveLength(1);
+  });
+
+  describe("with the starting balance of the first statement", () => {
+    const OPENING = { amount: 50_000, date: "2026-02-10" };
+    const MOVEMENTS = [
+      draft({ date: "2026-02-12", label: "GIFT", amount: "20,00" }),
+      draft({ date: "2026-02-15", label: "WITHDRAWAL", amount: "-50,00" }),
+    ];
+    const open = (drafts = MOVEMENTS) =>
+      commitDrafts(db, {
+        accountId,
+        format: "pdf",
+        fileName: "february.pdf",
+        mapping: null,
+        drafts,
+        now: NOW,
+        today: TODAY,
+        opening: OPENING,
+      });
+
+    it("opens the empty account on it, with the file", () => {
+      const before = getAccount(db, accountId);
+
+      expect(open()).toMatchObject({ status: "done", newCount: 2 });
+
+      expect(getAccountBalance(db, accountId)).toBe(47_000);
+      expect(getAccount(db, accountId)).toEqual({
+        ...before,
+        openingBalance: 50_000,
+        openingDate: "2026-02-10",
+      });
+    });
+
+    it("refuses the file when the account has a movement, and writes nothing", () => {
+      commit([draft()]);
+      const before = getAccount(db, accountId);
+
+      expect(open()).toEqual({ status: "blocked", issues: [{ kind: "openingRefused" }] });
+
+      expect(getAccount(db, accountId)).toEqual(before);
+      expect(listTransactions(db)).toHaveLength(1);
+      expect(listImportBatches(db, accountId)).toHaveLength(1);
+    });
+
+    it("refuses the file when the account is archived, and writes nothing", () => {
+      archiveAccount(db, accountId, TODAY);
+      const before = getAccount(db, accountId);
+
+      expect(open()).toEqual({ status: "blocked", issues: [{ kind: "openingRefused" }] });
+
+      expect(getAccount(db, accountId)).toEqual(before);
+      expect(listImportBatches(db, accountId)).toEqual([]);
+    });
+
+    it("leaves the opening balance as it was when a row is refused", () => {
+      const before = getAccount(db, accountId);
+      const contradicted = draft({
+        details: { ...detailsFromSign(-1), type: "savings", savingsAccountId: accountId },
+      });
+
+      expect(open([...MOVEMENTS, contradicted]).status).toBe("blocked");
+      expect(getAccount(db, accountId)).toEqual(before);
+      expect(open([...MOVEMENTS, draft({ amount: "0" })]).status).toBe("invalid");
+      expect(getAccount(db, accountId)).toEqual(before);
+      expect(listTransactions(db)).toEqual([]);
+    });
+
+    it("keeps the opening balance when the file is undone", () => {
+      const result = open();
+      if (result.status !== "done" || result.batchId === null) throw new Error("Not recorded");
+
+      undoImportBatch(db, result.batchId);
+
+      expect(listTransactions(db)).toEqual([]);
+      expect(getAccount(db, accountId)).toMatchObject({
+        openingBalance: 50_000,
+        openingDate: "2026-02-10",
+      });
+    });
+
+    it("lists the active accounts without a movement as those it can open", () => {
+      const other = { kind: "checking", currency: "EUR", openingDate: "2026-01-01" } as const;
+      const empty = createAccount(db, { ...other, name: "Empty", openingBalance: 1_200 });
+      const archived = createAccount(db, { ...other, name: "Archived", openingBalance: 0 });
+      archiveAccount(db, archived.id, TODAY);
+      commit([draft()]);
+
+      expect(listEmptyAccounts(db)).toEqual([
+        { id: empty.id, openingBalance: 1_200, openingDate: "2026-01-01" },
+      ]);
+    });
   });
 });
 

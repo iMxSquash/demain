@@ -198,6 +198,19 @@ test("accounts and balances: journeys, anchors, Brume measures, themes, Hide amo
   await page.context().clearCookies({ name: "amounts" });
 
   try {
+    await test.step("the add-account form hints that the first statement gives the starting balance", async () => {
+      await page.goto("/accounts");
+      const dialog = await openAddDialog(page, "Add an account");
+      const hint =
+        "Leave 0 if you import your statements: the first one gives the starting balance.";
+      await expect(dialog.getByText(hint)).toBeVisible();
+      await expect(
+        dialog.getByLabel("Opening balance", { exact: true }),
+      ).toHaveAccessibleDescription(hint);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    });
+
     await test.step("creates a checking account and a savings account with a ceiling, shown in words and as a gauge", async () => {
       await page.goto("/accounts");
       await addAccount(page, { name: main, openingDate: OPENING_DATE, openingBalance: "0" });

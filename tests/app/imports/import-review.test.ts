@@ -112,9 +112,11 @@ const REVIEW: Review = {
   storedOverflowAccounts: [],
   assertionSnapshot: { accounts: [], assertions: [], transactions: [] },
   enteredPayments: [],
+  emptyAccounts: [],
   overflowChoices: [],
   columnChoices: {},
   mappings: {},
+  session: 1,
   batch: 1,
 };
 
@@ -140,6 +142,7 @@ function render(initialReview: Review | null): string {
     overflowAccounts: [],
     assertionSnapshot: REVIEW.assertionSnapshot,
     enteredPayments: initialReview?.enteredPayments ?? [],
+    emptyAccounts: initialReview?.emptyAccounts ?? [],
   });
   return renderWithIntl(createElement(SessionProvider, { initialReview }, review));
 }
@@ -172,6 +175,33 @@ describe("ImportReview", () => {
 
     expect(flat(markup)).toContain("Import 2 movements");
     expect(flat(markup)).toContain("2 duplicates will be ignored");
+  });
+
+  describe("the starting balance of the first statement", () => {
+    const statement = {
+      ...FILE,
+      balances: { ...NO_BALANCES, opening: { date: "2026-03-01", amount: 50_000 } },
+    };
+    const empty = { id: 1, openingBalance: 0, openingDate: "2026-01-01" };
+    const line = "Starting balance: €500.00 on Mar 1, 2026, read in march-synthetic.csv.";
+
+    it("is offered, checked, for an account without a movement", () => {
+      const markup = render({ ...REVIEW, files: [statement], emptyAccounts: [empty] });
+
+      expect(flat(markup)).toContain(line);
+      expect(flat(markup)).not.toContain("It replaces the opening balance");
+    });
+
+    it("says which opening balance it replaces", () => {
+      const emptyAccounts = [{ ...empty, openingBalance: -1_200 }];
+      const markup = render({ ...REVIEW, files: [statement], emptyAccounts });
+
+      expect(flat(markup)).toContain("It replaces the opening balance of the account, −€12.00.");
+    });
+
+    it("is not offered for an account with a movement", () => {
+      expect(flat(render({ ...REVIEW, files: [statement] }))).not.toContain("Starting balance");
+    });
   });
 
   it("holds the import and says why while a row is to fix", () => {

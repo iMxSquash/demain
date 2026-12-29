@@ -325,7 +325,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Context.** M1 first shipped a one-time migration (`/migration`) that read the monthly tabs and the Summary tab together and recorded everything in one transaction: opening balances, history, split transfers, balance assertions and rules. It refused any account that already had transactions. Since then, the file import (ADR-016) reads the same monthly tabs, splits savings rows along the overflow chain, deduplicates against the account and compares each file with the balance assertions of its period, and `/balances/summary` records the real account balances of the Summary tab as assertions. The migration had become a second, stricter path to the same result.
 
-**Decision.** `/migration` and its code are removed. The monthly tabs go through the import, file by file. The Summary tab goes through `/balances/summary`, which also compares its figures with the stored history. Opening balances are set only when an account is created. The first-run rule (refuse a non-empty account) is replaced by the deduplication of the import, which makes a repeated or resumed run harmless. The chain validation of ADR-013 is unchanged: it applies to every save and every load, whatever the entry point.
+**Decision.** `/migration` and its code are removed. The monthly tabs go through the import, file by file. The Summary tab goes through `/balances/summary`, which also compares its figures with the stored history. Opening balances are set only when an account is created (since then, a first statement may also open an empty account, see ADR-031). The first-run rule (refuse a non-empty account) is replaced by the deduplication of the import, which makes a repeated or resumed run harmless. The chain validation of ADR-013 is unchanged: it applies to every save and every load, whatever the entry point.
 
 **Alternatives rejected.**
 
@@ -576,6 +576,19 @@ The app learns how it was installed from `DEMAIN_INSTALL` (`docker` by default, 
 - A build needs a few minutes, about 2 GB of memory and the disk space of one more release. It is the first process the kernel stops when memory runs out.
 - The update service does not update its own code or the units: `install.sh` does.
 - The CI cannot run systemd. The logic has unit tests with injected commands, and `deploy/systemd/trial.sh` tries the real thing by hand on Debian machines.
+
+### ADR-031: The first statement opens an empty account
+
+**Context.** An account created with an opening balance of 0 and then filled with all its statements showed a wrong balance, although every movement was read. The missing figure is the balance the first statement starts from, which the import already reads to check that the file is complete.
+
+**Decision.** When the account holds no transaction, the review offers the starting balance of its earliest statement, checked in advance, and says which opening balance it replaces when that one is not 0. The balance and its date are written with that file, in one transaction. The server checks again that the account is active and empty, and refuses the whole file otherwise. Only the earliest file can give the balance: when it writes none, nothing is offered.
+
+**Alternatives rejected.**
+
+- *Asking for the balance when the account is created.* The user would have to look for a figure the app has already read.
+- *Correcting the account only after the import ("Start from the balance of the bank").* A wrong balance is recorded first, and the correction is easy to miss. It stays for the accounts that already have movements and for the files that write no starting balance.
+
+**Consequences.** Undoing the file leaves the opening balance, as for any other setting saved with a file (ADR-017). The review works on the list of empty accounts read with the files, so an account that receives a transaction in between is only refused at the import.
 
 ## Tooling
 

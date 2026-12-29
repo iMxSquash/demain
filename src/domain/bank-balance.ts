@@ -4,6 +4,7 @@
  */
 
 import { parseDateOfAnyFormat } from "./import-csv";
+import { compareDates, orderFilesByDate } from "./import-savings";
 import { MoneyParseError, parseAmount } from "./money";
 
 export interface BankBalance {
@@ -76,4 +77,35 @@ export function statementGap(
 ): number | null {
   if (opening === null || closing === null) return null;
   return movements.reduce((gap, amount) => gap - amount, closing.amount - opening.amount);
+}
+
+/** What opens an empty account: the balance its first statement starts from. */
+export interface StatementOpening {
+  /** Position of the file in the list given. */
+  fileIndex: number;
+  /** The balance as the bank writes it. */
+  balance: BankBalance;
+  /** The day the account opens: that of the balance, or the first movement when it is earlier. */
+  openingDate: string;
+}
+
+/**
+ * The balance that opens an account these files fill. Only the earliest file can give it: before
+ * the balance of a later one, the movements of the others would be counted twice.
+ */
+export function openingOfFirstStatement(
+  files: readonly { firstDate: string | null; balances: StatementBalances; isRecorded: boolean }[],
+): StatementOpening | null {
+  const [first] = orderFilesByDate(
+    files.flatMap(({ firstDate, balances, isRecorded }, fileIndex) =>
+      isRecorded && firstDate !== null ? [{ firstDate, balance: balances.opening, fileIndex }] : [],
+    ),
+  );
+  if (first === undefined || first.balance === null) return null;
+  const { firstDate, balance, fileIndex } = first;
+  return {
+    fileIndex,
+    balance,
+    openingDate: compareDates(firstDate, balance.date) < 0 ? firstDate : balance.date,
+  };
 }

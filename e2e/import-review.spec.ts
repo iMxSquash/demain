@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -5,6 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { tokenColor } from "./colors";
 import {
   addAccount,
+  addOutflow,
   addPlannedExpense,
   archiveAccount,
   chooseIn,
@@ -13,6 +15,7 @@ import {
   deleteTransaction,
   openFile,
   openImportReview,
+  openSettled,
   undoRecentImports,
 } from "./forms";
 import {
@@ -34,6 +37,8 @@ const fixture = (name: string) => path.join(process.cwd(), "tests/fixtures", nam
 const main = (page: Page) => page.getByRole("main");
 const region = (page: Page, name: string) => main(page).getByRole("region", { name });
 const importButton = (page: Page) => main(page).getByRole("button", { name: /^Import .*movement/ });
+const openingCheckbox = (page: Page) =>
+  main(page).getByRole("checkbox", { name: /^Starting balance:/ });
 const dialogOf = (page: Page, file: string) =>
   page.getByRole("dialog", { name: `Undo the import of ${file}?` });
 
@@ -152,6 +157,140 @@ test("a savings ceiling asks for an overflow account before the file can be reco
   }
 });
 
+test("an empty account starts from the balance of its first statement, and switching accounts follows", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Open ${tag}`;
+  const prefilled = `Prefilled ${tag}`;
+  const used = `Used ${tag}`;
+  const coffee = `Coffee ${tag}`;
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+  await addAccount(page, { name: prefilled, openingDate: "2020-01-01", openingBalance: "1200" });
+  await addOpenAccount(page, used);
+  await addOutflow(page, used, coffee, "5.00");
+
+  try {
+    await openImportReview(page, account, fixture("statement.pdf"));
+    const opening = openingCheckbox(page);
+
+    await test.step("the starting balance is shown and checked, with no replacement note", async () => {
+      await expect(opening).toBeVisible();
+      await expect(opening).toBeChecked();
+      await expect(opening).toHaveAccessibleName(
+        "Starting balance: €512.35 on Jun 11, 2026, read in statement.pdf.",
+      );
+      await expect(main(page).getByText(/It replaces the opening balance/)).toHaveCount(0);
+    });
+
+    await test.step("changing accounts resets the choice, warns on a non-zero opening and hides on a used account", async () => {
+      await opening.uncheck();
+      await expect(opening).not.toBeChecked();
+
+      const receiving = main(page).getByRole("combobox", { name: "Account", exact: true });
+      await chooseIn(receiving, prefilled);
+      await expect(receiving).toBeFocused();
+      await expect(opening).toBeChecked();
+      await expect(
+        main(page).getByText("It replaces the opening balance of the account, €1,200.00."),
+      ).toBeVisible();
+      await expectSoundAtEveryWidth(page, "the starting balance");
+      await page.setViewportSize({ width: 1440, height: 900 });
+
+      await chooseIn(receiving, used);
+      await expect(receiving).toBeFocused();
+      await expect(opening).toHaveCount(0);
+
+      await chooseIn(receiving, account);
+      await expect(receiving).toBeFocused();
+      await expect(opening).toBeChecked();
+      await expect(main(page).getByText(/It replaces the opening balance/)).toHaveCount(0);
+    });
+
+    await test.step("the files read again from the import page start a new review", async () => {
+      await opening.uncheck();
+      await main(page).locator("header").getByRole("link", { name: "Back to the import" }).click();
+      const form = main(page).locator("form");
+      await form.locator('input[type="file"]').setInputFiles(fixture("statement.pdf"));
+      await form.getByRole("button", { name: "Continue" }).click();
+      await expect(page).toHaveURL(/\/imports\/review$/);
+      await expect(opening).toBeChecked();
+    });
+
+    await test.step("importing opens the account at the statement balance and lands on the bank balance", async () => {
+      await importButton(page).click();
+      const result = region(page, "6 movements imported");
+      await expect(result.getByRole("status")).toContainText(
+        "On Jul 10, 2026, the balances match.",
+      );
+      await expect(
+        result.getByRole("button", { name: "Start from the balance of the bank" }),
+      ).toHaveCount(0);
+
+      await openSettled(page, "/accounts");
+      const row = page.getByRole("row").filter({ hasText: account });
+      await expect(row).toContainText("€512.35");
+      await expect(row).toContainText("€1,572.85");
+    });
+  } finally {
+    // Accounts with a non-zero opening balance stay unarchived; the zero-balance one is archived.
+    await undoRecentImports(page, account);
+    await deleteTransaction(page, coffee);
+    await archiveAccount(page, used);
+  }
+});
+
+test("several files given out of order open the account from the earliest one only", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Multi ${tag}`;
+  const later = csvFile(`july-${tag}.csv`, [
+    "Solde;31/07/2026;1500,00 EUR",
+    "Date;Description;Montant",
+    `15/07/2026;Bakery ${tag};-72,85`,
+  ]);
+  const earlier = {
+    name: "statement.pdf",
+    mimeType: "application/pdf",
+    buffer: readFileSync(fixture("statement.pdf")),
+  };
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await test.step("the review takes the starting balance from the earliest file", async () => {
+      await openImportReview(page, account, [later, earlier]);
+      const opening = openingCheckbox(page);
+      await expect(opening).toBeChecked();
+      await expect(opening).toHaveAccessibleName(
+        "Starting balance: €512.35 on Jun 11, 2026, read in statement.pdf.",
+      );
+    });
+
+    await test.step("importing both files records the opening once and reaches the final balance", async () => {
+      await importButton(page).click();
+      const result = region(page, "7 movements imported");
+      await expect(result.getByRole("status")).toContainText(
+        "On Jul 31, 2026, the balances match.",
+      );
+      await expect(
+        result.getByRole("button", { name: "Start from the balance of the bank" }),
+      ).toHaveCount(0);
+
+      await openSettled(page, "/accounts");
+      const row = page.getByRole("row").filter({ hasText: account });
+      await expect(row).toContainText("€512.35");
+      await expect(row).toContainText("€1,500.00");
+    });
+  } finally {
+    await undoRecentImports(page, account);
+  }
+});
+
 test("the balance of the bank is checked and aligned, and an undo keeps the focus in the page", async ({
   page,
 }, testInfo) => {
@@ -162,6 +301,11 @@ test("the balance of the bank is checked and aligned, and an undo keeps the focu
 
   try {
     await openImportReview(page, account, fixture("statement.pdf"));
+    const opening = openingCheckbox(page);
+    await expect(opening).toBeChecked();
+    await opening.focus();
+    await page.keyboard.press("Space");
+    await expect(opening).not.toBeChecked();
     await importButton(page).click();
     const result = region(page, "6 movements imported");
 

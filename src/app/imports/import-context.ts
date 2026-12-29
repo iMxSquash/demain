@@ -1,4 +1,4 @@
-import { listAccounts, listOverflowAccounts } from "../../ledger/accounts";
+import { listAccounts, listEmptyAccounts, listOverflowAccounts } from "../../ledger/accounts";
 import { readAssertionLinkSnapshot } from "../../ledger/balance-assertions";
 import { listCategories } from "../../ledger/categories";
 import { listRecentImports } from "../../ledger/import-history";
@@ -11,7 +11,8 @@ const RECENT_IMPORT_COUNT = 10;
 
 /**
  * What the import and its review both start from: the accounts, the categories, the balance
- * snapshots and the entries marked as paid that a bank row may replace.
+ * snapshots, the entries marked as paid that a bank row may replace and the accounts a statement
+ * may open.
  */
 export async function readImportContext() {
   "use cache";
@@ -20,6 +21,7 @@ export async function readImportContext() {
     view: toImportView(listAccounts(db), listCategories(db), listOverflowAccounts(db)),
     assertionSnapshot: readAssertionLinkSnapshot(db),
     enteredPayments: listEnteredPayments(db),
+    emptyAccounts: listEmptyAccounts(db),
     recentImports: listRecentImports(db, RECENT_IMPORT_COUNT),
   }));
 }

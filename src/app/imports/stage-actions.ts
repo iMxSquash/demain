@@ -203,7 +203,7 @@ export async function commitStagedFileAction(
 
   const parsed = commitRequestSchema.safeParse(request);
   if (!parsed.success) return fail(translate(messageRef("importFailed")));
-  const { savingsAccountId, overflowChoices, rememberedLabels, ...file } = parsed.data;
+  const { savingsAccountId, overflowChoices, opening, rememberedLabels, ...file } = parsed.data;
 
   try {
     const now = new Date();
@@ -215,6 +215,7 @@ export async function commitStagedFileAction(
         now,
         today,
         overflow: { choices: overflowChoices, openingDate: today },
+        opening: opening ?? undefined,
       });
       return {
         currency: getAccount(db, file.accountId).currency,
