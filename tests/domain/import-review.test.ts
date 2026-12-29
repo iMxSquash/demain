@@ -181,16 +181,21 @@ describe("splitSegments", () => {
     ]);
   });
 
-  it("lists a withdrawal as one amount coming from the savings account", () => {
+  it("lists the part of a withdrawal taken from each account, in the order it is taken", () => {
     const transfer: SavingsTransfer = {
       kind: "withdrawal",
       index: 1,
       date: "2026-03-11",
-      accountId: 2,
-      amount: 5_000,
+      placements: [
+        { accountId: 3, amount: 3_000 },
+        { accountId: 2, amount: 2_000 },
+      ],
     };
 
-    expect(splitSegments(transfer)).toEqual([{ direction: "from", accountId: 2, amount: 5_000 }]);
+    expect(splitSegments(transfer)).toEqual([
+      { direction: "from", accountId: 3, amount: 3_000 },
+      { direction: "from", accountId: 2, amount: 2_000 },
+    ]);
   });
 });
 
@@ -267,7 +272,7 @@ describe("planReview", () => {
     account({ id: A_ID, balance: 90_000, ceiling: 100_000, overflowAccountId: B_ID }),
     account({ id: B_ID }),
   ];
-  const context = { currency: "EUR", defaultSavingsAccountId: A_ID, accounts };
+  const context = { accountId: 1, currency: "EUR", defaultSavingsAccountId: A_ID, accounts };
   const deposit = (amount: string, date = "2026-03-10"): ReviewedRow =>
     reviewedRow({ draft: { date, label: "VIR", amount, externalId: null } });
   const file = (rows: ReviewedRow[], overrides: Partial<ReviewedFile> = {}): ReviewedFile => ({
@@ -548,6 +553,7 @@ describe("planReview shortfalls", () => {
     defaultId: number | null = SAVINGS_ID,
   ) => {
     const [first] = planReview([{ firstDate: "2026-03-01", phase: "reviewing", rows }], {
+      accountId: 1,
       currency: "EUR",
       defaultSavingsAccountId: defaultId,
       accounts,

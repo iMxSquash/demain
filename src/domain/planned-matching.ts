@@ -279,14 +279,17 @@ export interface EnteredPaymentMatch<T extends EnteredPayment> {
  * outgoing side, from the account it leaves (the savings account for a withdrawal), whatever its
  * split along the overflow chain. No label or category selects a transfer, so none is kept.
  */
-export function savingsRowTransaction(
-  { index, date, amount, savingsAccountId }: SavingsMovement,
-  fileAccountId: number,
-): MatchTransaction {
+export function savingsRowTransaction({
+  index,
+  date,
+  amount,
+  savingsAccountId,
+  receivingAccountId,
+}: SavingsMovement): MatchTransaction {
   const isDeposit = amount < 0;
   return {
     id: index,
-    accountId: isDeposit ? fileAccountId : savingsAccountId,
+    accountId: isDeposit ? receivingAccountId : savingsAccountId,
     categoryId: null,
     date,
     label: "",

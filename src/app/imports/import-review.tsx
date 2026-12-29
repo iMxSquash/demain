@@ -29,11 +29,13 @@ export function ImportReview({
   enteredPayments,
   transferCandidates,
   emptyAccounts,
+  accountsWithImports,
 }: ImportView & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
   transferCandidates: TransferCandidate[];
   emptyAccounts: EmptyAccount[];
+  accountsWithImports: number[];
 }) {
   const t = useTranslations("imports");
   const router = useRouter();
@@ -79,6 +81,7 @@ export function ImportReview({
             enteredPayments,
             transferCandidates,
             emptyAccounts,
+            accountsWithImports,
             // The balances are back to the stored ones: the choices go with them.
             overflowChoices: [],
             batch: current.batch + 1,
@@ -141,6 +144,7 @@ export function ImportReview({
       enteredPayments={review.enteredPayments}
       transferCandidates={review.transferCandidates}
       emptyAccounts={review.emptyAccounts}
+      accountsWithImports={review.accountsWithImports}
       overflowChoices={review.overflowChoices}
       readingText={staging === null ? null : t("staged.reading", { ...staging })}
       onAccountChange={changeReviewAccount}

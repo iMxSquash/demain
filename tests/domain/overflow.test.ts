@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertOverflowTargetAllowed,
+  overflowChainHead,
   overflowChainAccounts,
   overflowChainProblem,
   overflowTargetsOf,
   routeAlongOverflowChain,
+  withdrawAlongOverflowChain,
   type OverflowAccount,
 } from "../../src/domain/overflow";
 
@@ -26,6 +28,103 @@ function account(
     ...overrides,
   };
 }
+
+describe("withdrawAlongOverflowChain", () => {
+  const MAIN_ID = 1;
+  const OVERFLOW_ID = 2;
+  const LAST_ID = 3;
+  const pair = (main: number, overflow: number) => [
+    account({ id: MAIN_ID, balance: main, ceiling: 100_000, overflowAccountId: OVERFLOW_ID }),
+    account({ id: OVERFLOW_ID, balance: overflow }),
+  ];
+
+  it.each([
+    [100_000, 30_000, 20_000, [{ accountId: OVERFLOW_ID, amount: 20_000 }]],
+    [
+      100_000,
+      30_000,
+      50_000,
+      [
+        { accountId: OVERFLOW_ID, amount: 30_000 },
+        { accountId: MAIN_ID, amount: 20_000 },
+      ],
+    ],
+    [100_000, 0, 20_000, [{ accountId: MAIN_ID, amount: 20_000 }]],
+    [10_000, -2_000, 15_000, [{ accountId: MAIN_ID, amount: 15_000 }]],
+  ])(
+    "with %i and %i, takes %i from the overflow account first",
+    (main, overflow, amount, parts) => {
+      expect(withdrawAlongOverflowChain(amount, MAIN_ID, pair(main, overflow))).toEqual(parts);
+    },
+  );
+
+  it("goes up a chain of three accounts from its end", () => {
+    const accounts = [
+      account({ id: MAIN_ID, balance: 1_000, overflowAccountId: OVERFLOW_ID }),
+      account({ id: OVERFLOW_ID, balance: 200, overflowAccountId: LAST_ID }),
+      account({ id: LAST_ID, balance: 100 }),
+    ];
+
+    expect(withdrawAlongOverflowChain(500, MAIN_ID, accounts)).toEqual([
+      { accountId: LAST_ID, amount: 100 },
+      { accountId: OVERFLOW_ID, amount: 200 },
+      { accountId: MAIN_ID, amount: 200 },
+    ]);
+  });
+
+  it("takes everything from the account chosen when it has no overflow account", () => {
+    expect(withdrawAlongOverflowChain(500, OVERFLOW_ID, pair(0, 100))).toEqual([
+      { accountId: OVERFLOW_ID, amount: 500 },
+    ]);
+  });
+
+  it.each([
+    ["loops", { overflowAccountId: MAIN_ID }],
+    ["reaches an archived account", { archived: true }],
+    ["changes currency", { currency: "USD" }],
+  ])("takes everything from the account chosen when the chain %s", (_name, broken) => {
+    const [main, overflow] = pair(1_000, 1_000);
+
+    expect(withdrawAlongOverflowChain(500, MAIN_ID, [main!, { ...overflow!, ...broken }])).toEqual([
+      { accountId: MAIN_ID, amount: 500 },
+    ]);
+  });
+
+  it("refuses an unknown account and an amount that is not a positive integer", () => {
+    expect(() => withdrawAlongOverflowChain(500, 99, pair(0, 0))).toThrow("Unknown account 99");
+    expect(() => withdrawAlongOverflowChain(-1, MAIN_ID, pair(0, 0))).toThrow(RangeError);
+    expect(() => withdrawAlongOverflowChain(1.5, MAIN_ID, pair(0, 0))).toThrow(RangeError);
+  });
+});
+
+describe("overflowChainHead", () => {
+  it("goes up to the account the chain starts from", () => {
+    const accounts = [
+      account({ id: 1, overflowAccountId: 2 }),
+      account({ id: 2, overflowAccountId: 3 }),
+      account({ id: 3 }),
+    ];
+
+    expect([1, 2, 3].map((id) => overflowChainHead(id, accounts))).toEqual([1, 1, 1]);
+  });
+
+  it("stops where two accounts share an overflow account, ignores archived ones and survives a loop", () => {
+    const shared = [
+      account({ id: 1, overflowAccountId: 3 }),
+      account({ id: 2, overflowAccountId: 3 }),
+      account({ id: 3 }),
+    ];
+    const archived = [account({ id: 1, overflowAccountId: 3, archived: true }), account({ id: 3 })];
+    const loop = [
+      account({ id: 1, overflowAccountId: 2 }),
+      account({ id: 2, overflowAccountId: 1 }),
+    ];
+
+    expect(overflowChainHead(3, shared)).toBe(3);
+    expect(overflowChainHead(3, archived)).toBe(3);
+    expect(overflowChainHead(2, loop)).toBe(2);
+  });
+});
 
 describe("routeAlongOverflowChain", () => {
   it("splits a transfer between a nearly full account and its overflow account", () => {

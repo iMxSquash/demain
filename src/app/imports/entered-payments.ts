@@ -57,7 +57,15 @@ export function enteredMatchesOf(
     if (type === "savings") {
       const { savingsAccountId } = withDefaultSavingsAccount(row.details, defaultSavingsAccountId);
       if (savingsAccountId === null) return [];
-      return [savingsRowTransaction({ index, date, amount, savingsAccountId }, accountId)];
+      return [
+        savingsRowTransaction({
+          index,
+          date,
+          amount,
+          savingsAccountId,
+          receivingAccountId: accountId,
+        }),
+      ];
     }
     const signed = signedAmountForType(type, amount);
     return [

@@ -1862,6 +1862,7 @@
         "create": "Create and use as overflow account",
         "chosen": "{overflow} will be the overflow account of {account} when a file is imported."
       },
+      "savingsHasStatements": "{account} has its own statements in Demain. Movements classified as savings towards it may be counted twice: choose \"Later\" for them, and link them when you import its statements.",
       "unplacedNote": "Part of a savings row fits nowhere along the overflow chain: this file will be refused as it is.",
       "entered": {
         "heading": "Entries already marked as paid",

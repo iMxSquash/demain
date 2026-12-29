@@ -87,6 +87,7 @@ const assertion = (
 
 function movementsOf(reviewed: ReviewedFile): AssertionMovement[] {
   const [plan] = planReview([reviewed], {
+    accountId: CONTEXT.accountId,
     currency: CONTEXT.currency,
     defaultSavingsAccountId: DEFAULT_SAVINGS_ACCOUNT_ID,
     accounts: OVERFLOW_ACCOUNTS,
@@ -114,8 +115,10 @@ describe("fileMovements", () => {
     ]);
   });
 
-  it("takes a savings withdrawal from the savings account", () => {
-    expect(movementsOf(file([row("2026-03-10", "40,00", SAVINGS)]))).toEqual([
+  it("takes a savings withdrawal from the overflow account, then from the account chosen", () => {
+    expect(movementsOf(file([row("2026-03-10", "240,00", SAVINGS)]))).toEqual([
+      { accountId: CHECKING_ID, date: "2026-03-10", amount: 20_000 },
+      { accountId: B_ID, date: "2026-03-10", amount: -20_000 },
       { accountId: CHECKING_ID, date: "2026-03-10", amount: 4_000 },
       { accountId: A_ID, date: "2026-03-10", amount: -4_000 },
     ]);
@@ -141,6 +144,7 @@ describe("fileMovements", () => {
 
   it("records nothing of the part of a deposit that fits nowhere", () => {
     const [plan] = planReview([file([row("2026-03-10", "-150,00", SAVINGS)])], {
+      accountId: CONTEXT.accountId,
       currency: "EUR",
       defaultSavingsAccountId: A_ID,
       accounts: [
@@ -387,6 +391,7 @@ describe("linkReviewAssertions", () => {
     linkReviewAssertions(
       files,
       planReview(files, {
+        accountId: CONTEXT.accountId,
         currency: CONTEXT.currency,
         defaultSavingsAccountId: DEFAULT_SAVINGS_ACCOUNT_ID,
         accounts: OVERFLOW_ACCOUNTS,
@@ -436,6 +441,7 @@ describe("linkReviewAssertions", () => {
       linkReviewAssertions(
         files,
         planReview(files, {
+          accountId: CONTEXT.accountId,
           currency: CONTEXT.currency,
           defaultSavingsAccountId: DEFAULT_SAVINGS_ACCOUNT_ID,
           accounts: OVERFLOW_ACCOUNTS,

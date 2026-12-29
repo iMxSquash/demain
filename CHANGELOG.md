@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- In an import, a savings withdrawal is taken from the last account of the overflow chain first, then goes up to the savings account chosen. The review also warns, without blocking, when rows classified as savings touch an account that has its own imported statements, since they may be counted twice (#424).
 - The form of an account says that the opening balance can stay at 0 when statements will be imported (#420).
 - The README presents the app with screenshots of the overview, the comparison, the calendar and the import review (light and dark, synthetic data), and gives a one-command trial with Docker. The installation details, the reverse proxy rules, the update and reset procedures and the GDPR section are now in `docs/INSTALLATION.md`.
 

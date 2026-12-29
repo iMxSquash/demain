@@ -1,7 +1,7 @@
 import { listAccounts, listEmptyAccounts, listOverflowAccounts } from "../../ledger/accounts";
 import { readAssertionLinkSnapshot } from "../../ledger/balance-assertions";
 import { listCategories } from "../../ledger/categories";
-import { listRecentImports } from "../../ledger/import-history";
+import { listAccountsWithImports, listRecentImports } from "../../ledger/import-history";
 import { listEnteredPayments } from "../../ledger/planned-matching";
 import { listTransferCandidates } from "../../ledger/transfer-links";
 import { withDatabase } from "../../storage/with-database";
@@ -13,7 +13,7 @@ const RECENT_IMPORT_COUNT = 10;
 /**
  * What the import and its review both start from: the accounts, the categories, the balance
  * snapshots, the entries marked as paid that a bank row may replace, the movements that may be the
- * other side of a transfer and the accounts a statement may open.
+ * other side of a transfer, the accounts a statement may open and those that have statements.
  */
 export async function readImportContext() {
   "use cache";
@@ -24,6 +24,7 @@ export async function readImportContext() {
     enteredPayments: listEnteredPayments(db),
     transferCandidates: listTransferCandidates(db),
     emptyAccounts: listEmptyAccounts(db),
+    accountsWithImports: listAccountsWithImports(db),
     recentImports: listRecentImports(db, RECENT_IMPORT_COUNT),
   }));
 }

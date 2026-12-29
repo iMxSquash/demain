@@ -54,6 +54,7 @@ async function ImportSection() {
     enteredPayments,
     transferCandidates,
     emptyAccounts,
+    accountsWithImports,
     recentImports,
   } = await readImportContext();
 
@@ -71,6 +72,7 @@ async function ImportSection() {
       enteredPayments={enteredPayments}
       transferCandidates={transferCandidates}
       emptyAccounts={emptyAccounts}
+      accountsWithImports={accountsWithImports}
       defaultAccountId={defaultImportAccountId(view.accounts, recentImports[0]?.accountId)}
     />
   );
