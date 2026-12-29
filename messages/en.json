@@ -1760,7 +1760,8 @@
           "savingsAccountRequired": "Choose the savings account."
         },
         "replacementRefused": "The entry chosen to be replaced by this row is not one it can replace any more. Read the file again and choose again.",
-        "openingRefused": "This account has movements now, so its opening balance is not changed. Go back to the import and read the files again."
+        "openingRefused": "This account has movements now, so its opening balance is not changed. Go back to the import and read the files again.",
+        "transferLinkRefused": "This movement can no longer be linked to the other account. Read the files again and choose again."
       },
       "problems": {
         "dateInvalid": "Enter a valid date.",

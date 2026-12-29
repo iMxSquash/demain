@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNotNull, max, min } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, max, min } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { normalizeLabel } from "../domain/import-row";
@@ -17,7 +17,15 @@ export function listSavingsLabels(db: AppDatabase, accountId: number): Map<strin
       savingsAccountId: accounts.id,
     })
     .from(transactions)
-    .leftJoin(counterparts, eq(counterparts.id, transactions.transferCounterpartId))
+    // Two sides linked at import both have a fingerprint, and teach nothing: the label is often the
+    // name of the user, whatever the account.
+    .leftJoin(
+      counterparts,
+      and(
+        eq(counterparts.id, transactions.transferCounterpartId),
+        isNull(counterparts.importFingerprint),
+      ),
+    )
     .leftJoin(
       accounts,
       and(

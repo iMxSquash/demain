@@ -1760,7 +1760,8 @@
           "savingsAccountRequired": "Choisissez le compte d'épargne."
         },
         "replacementRefused": "L'entrée choisie pour être remplacée par cette ligne n'est plus une entrée qu'elle peut remplacer. Relisez le fichier et choisissez de nouveau.",
-        "openingRefused": "Ce compte a maintenant des opérations, son solde d'ouverture n'est donc pas modifié. Revenez à l'import et relisez les fichiers."
+        "openingRefused": "Ce compte a maintenant des opérations, son solde d'ouverture n'est donc pas modifié. Revenez à l'import et relisez les fichiers.",
+        "transferLinkRefused": "Cette opération ne peut plus être reliée à l'autre compte. Relisez les fichiers et choisissez à nouveau."
       },
       "problems": {
         "dateInvalid": "Saisissez une date valide.",

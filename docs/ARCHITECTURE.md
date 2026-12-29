@@ -590,6 +590,22 @@ The app learns how it was installed from `DEMAIN_INSTALL` (`docker` by default, 
 
 **Consequences.** Undoing the file leaves the opening balance, as for any other setting saved with a file (ADR-017). The review works on the list of empty accounts read with the files, so an account that receives a transaction in between is only refused at the import.
 
+### ADR-032: Transfers between two imported accounts are linked at import
+
+**Context.** Importing the statements of every account records each internal transfer twice, as an expense on one account and an income on the other. The balances are right, but the income and expenses of the month are inflated and the savings show nothing. Both rows must stay: each one holds the fingerprint that recognizes its movement when the file is read again.
+
+**Decision.** A commit request can link a new row with a row that the import of another account recorded (`transferLinks`). The server computes the matches again, as it does for `replacements`, and one link that no longer holds blocks the whole file. Both rows become the legs of one transfer and keep their amount, date, label, file and fingerprint. The overflow chain (ADR-013) is not used.
+
+The link changes a row of another batch, whose digest guards its undo (ADR-017). `keepBatchDigests` (`src/ledger/batch-digest.ts`) takes that digest again when it matched before the write, and leaves a batch the user had changed as it was. Undoing one file releases the leg of the other one before the deletion, with the same care.
+
+**Alternatives rejected.**
+
+- *Reviewing several accounts at once.* A review covers one account (ADR-016).
+- *Deleting the recorded row and creating a new pair.* The fingerprint would be lost, and the same file could be imported twice.
+- *Guessing with the amount and the date alone.* Two unrelated movements of one day can have the same amount, so without a bank reference the match is only possible, and the user decides.
+
+**Consequences.** The two legs can have different dates: the savings of a month follow the leg on the savings account. A category given to the recorded row before the link is lost, and does not come back with the undo.
+
 ## Tooling
 
 Default choices for the implementation. They can be revisited when a milestone starts; none is exotic.

@@ -199,6 +199,7 @@ export async function commitStagedFileAction(
     endDate: null,
     importedCount: 0,
     replacedCount: 0,
+    linkedCount: 0,
   });
 
   const parsed = commitRequestSchema.safeParse(request);
@@ -237,6 +238,7 @@ export async function commitStagedFileAction(
         endDate: null,
         importedCount: 0,
         replacedCount: 0,
+        linkedCount: 0,
       };
     }
 
@@ -258,6 +260,7 @@ export async function commitStagedFileAction(
         endDate: null,
         importedCount: 0,
         replacedCount: 0,
+        linkedCount: 0,
       };
     }
 
@@ -289,6 +292,7 @@ export async function commitStagedFileAction(
       endDate,
       importedCount: outcome.newCount,
       replacedCount: outcome.replacedCount,
+      linkedCount: outcome.linkedCount,
     };
   } catch (error) {
     if (error instanceof AccountNotFoundError) {
