@@ -124,6 +124,8 @@ export function ImportReview({
 
   return (
     <StagedImportReview
+      // The page stays mounted while hidden: without a key, new files would show the earlier review.
+      key={review.session}
       batch={review.batch}
       files={review.files}
       accountId={review.accountId}

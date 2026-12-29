@@ -50,6 +50,7 @@ import { rereadFile } from "./reread-file";
 import { FileDetails } from "./review-file";
 import {
   importBlockers,
+  importOrder,
   initReview,
   parseOptionalId,
   reviewReducer,
@@ -138,10 +139,13 @@ function ReviewBody({
   const [chosenLabels, setChosenLabels] = useState<ReadonlyMap<string, ChosenPlace>>(new Map());
   const [isRemembered, setIsRemembered] = useState(true);
   const [isOpeningTaken, setIsOpeningTaken] = useState(true);
+  // The opening balance an imported file wrote: it stays in the account when that file is undone.
+  const [recordedOpening, setRecordedOpening] = useState<number | null>(null);
   if (seenBatch !== batch) {
     setSeenBatch(batch);
     setEnteredChoices(new Map());
     setIsOpeningTaken(true);
+    setRecordedOpening(null);
     dispatch({
       type: "replaceAll",
       staged: files,
@@ -217,24 +221,26 @@ function ReviewBody({
       ),
     [state.files, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
   );
+  const done = state.files.filter(({ phase }) => phase === "done");
   const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
-  // The files already recorded count too: the first one stays the one that opened the account.
+  const hasImported = done.length > 0;
   const opening = useMemo(
     () =>
-      emptyAccount === undefined
+      emptyAccount === undefined || hasImported
         ? null
         : openingOfFirstStatement(
             state.files.map((file) => ({ ...file, isRecorded: isFileRecorded(file) })),
           ),
-    [emptyAccount, state.files],
+    [emptyAccount, hasImported, state.files],
   );
   const takenOpening = isOpeningTaken ? opening : null;
+  const linkedOpening = takenOpening?.balance.amount ?? recordedOpening;
   const linkedSnapshot = useMemo(
     () =>
-      takenOpening === null
+      linkedOpening === null
         ? assertionSnapshot
-        : withOpeningBalance(assertionSnapshot, accountId, takenOpening.balance.amount),
-    [assertionSnapshot, accountId, takenOpening],
+        : withOpeningBalance(assertionSnapshot, accountId, linkedOpening),
+    [assertionSnapshot, accountId, linkedOpening],
   );
   // Computed from the plans of the review, so that the figures agree with what the import records.
   const assertionLinks = useMemo(
@@ -343,6 +349,10 @@ function ReviewBody({
       });
       return isDone;
     };
+    const fileOpening =
+      takenOpening?.fileIndex === index
+        ? { amount: takenOpening.balance.amount, date: takenOpening.openingDate }
+        : null;
     try {
       const { status, message, warnings, issues, batchId, endDate, importedCount, replacedCount } =
         await commitStagedFileAction({
@@ -356,13 +366,11 @@ function ReviewBody({
             overflowChoices,
             storedPlans[index]?.shortfalls ?? [],
           ),
-          opening:
-            takenOpening?.fileIndex === index && done.length === 0
-              ? { amount: takenOpening.balance.amount, date: takenOpening.openingDate }
-              : null,
+          opening: fileOpening,
           replacements: entered[index]?.settled.replacements ?? [],
           rememberedLabels: [...labels],
         });
+      if (status === "done" && fileOpening !== null) setRecordedOpening(fileOpening.amount);
       return settle(status === "done", {
         message,
         warnings,
@@ -381,9 +389,7 @@ function ReviewBody({
   // In the order of the dates, each file planned from the balances the one before leaves: the
   // first one refused stops the others.
   async function importAll() {
-    const indexes = state.files.flatMap(({ phase }, index) =>
-      phase === "reviewing" ? [index] : [],
-    );
+    const indexes = importOrder(state.files);
     for (const [position, index] of indexes.entries()) {
       setImporting({ current: position + 1, total: indexes.length });
       if (!(await importFile(index))) break;
@@ -394,7 +400,6 @@ function ReviewBody({
 
   const filesHeadingId = useId();
   const reviewed = state.files.filter(({ phase }) => phase === "reviewing");
-  const done = state.files.filter(({ phase }) => phase === "done");
   const failed = state.files.filter(({ phase }) => phase === "failed");
   const readable = state.files.length - failed.length;
   const isResultShown = done.length > 0 && importing === null;
@@ -497,12 +502,12 @@ function ReviewBody({
                 </FormField>
               ) : null}
             </FormRow>
-            {opening === null || emptyAccount === undefined || done.length > 0 ? null : (
+            {opening === null || emptyAccount === undefined ? null : (
               <OpeningChoice
                 balance={opening.balance}
                 fileName={state.files[opening.fileIndex]?.fileName ?? ""}
                 currency={currency}
-                replacedBalance={emptyAccount.openingBalance}
+                replacedBalance={recordedOpening ?? emptyAccount.openingBalance}
                 isTaken={isOpeningTaken}
                 isBusy={isBusy}
                 onTakenChange={setIsOpeningTaken}

@@ -209,6 +209,16 @@ test("an empty account starts from the balance of its first statement, and switc
       await expect(main(page).getByText(/It replaces the opening balance/)).toHaveCount(0);
     });
 
+    await test.step("the files read again from the import page start a new review", async () => {
+      await opening.uncheck();
+      await main(page).locator("header").getByRole("link", { name: "Back to the import" }).click();
+      const form = main(page).locator("form");
+      await form.locator('input[type="file"]').setInputFiles(fixture("statement.pdf"));
+      await form.getByRole("button", { name: "Continue" }).click();
+      await expect(page).toHaveURL(/\/imports\/review$/);
+      await expect(opening).toBeChecked();
+    });
+
     await test.step("importing opens the account at the statement balance and lands on the bank balance", async () => {
       await importButton(page).click();
       const result = region(page, "6 movements imported");

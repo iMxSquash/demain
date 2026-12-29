@@ -181,7 +181,8 @@ export function ImportForm({
     }
     // `/imports` stays mounted while hidden: back from the review, it must not show this file's mapping.
     setState(null);
-    setReview({
+    setReview((current) => ({
+      session: (current?.session ?? 0) + 1,
       accountId: Number(accountText),
       sources: files,
       files: staged,
@@ -194,7 +195,7 @@ export function ImportForm({
       columnChoices: {},
       mappings,
       batch: 1,
-    });
+    }));
     router.push("/imports/review");
   }
 

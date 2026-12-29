@@ -38,6 +38,8 @@ export interface Review {
   columnChoices: ColumnChoicesBySource;
   /** The mappings set by hand, by position in `sources`: a file mapped by hand is read again with its own. */
   mappings: MappingsBySource;
+  /** Counts the choices of files on the import page: each one starts a review of its own. */
+  session: number;
   /** Counts the readings of the files: what was edited belongs to one of them. */
   batch: number;
 }

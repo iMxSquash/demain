@@ -4,6 +4,7 @@ import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedFile, StagedRowView } from "../../../src/app/imports/import-form-data";
 import {
   importBlockers,
+  importOrder,
   initReview,
   reviewReducer,
   reviewTotals,
@@ -752,6 +753,32 @@ describe("reviewReducer when a file cannot be read again", () => {
     const state = start();
 
     expect(reviewReducer(state, { type: "rereadFailed", file: 4, message: "x" })).toBe(state);
+  });
+});
+
+describe("importOrder", () => {
+  it("follows a date corrected in the review, and leaves out what is not to import", () => {
+    const dated = (date: string) => stagedRow({ draft: { ...stagedRow().draft, date } });
+    const state = start([
+      stagedFile("march.csv", [dated("2026-03-05")], { firstDate: "2026-03-05" }),
+      stagedFile("april.csv", [dated("2026-04-05")], { firstDate: "2026-04-05" }),
+      stagedFile("unread.csv", [dated("?")], { firstDate: null }),
+    ]);
+    expect(importOrder(state.files)).toEqual([0, 1, 2]);
+
+    const corrected = reviewReducer(state, {
+      type: "edit",
+      file: 2,
+      row: 0,
+      field: "date",
+      value: "2026-01-15",
+    });
+
+    expect(corrected.files[2]?.firstDate).toBe("2026-01-15");
+    expect(importOrder(corrected.files)).toEqual([2, 0, 1]);
+
+    const leftOut = reviewReducer(corrected, { type: "setPhase", file: 0, phase: "cancelled" });
+    expect(importOrder(leftOut.files)).toEqual([2, 1]);
   });
 });
 

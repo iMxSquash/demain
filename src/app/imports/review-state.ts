@@ -461,7 +461,24 @@ function applyCorrection(
 /** Any change to a row or a file may make or undo a repeat in the files after it. */
 export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
   const next = applyAction(state, action);
-  return next === state ? state : { ...next, files: withRepeatsFlagged(next.files) };
+  return next === state
+    ? state
+    : { ...next, files: withRepeatsFlagged(next.files).map(withFirstDate) };
+}
+
+// A corrected date can change which file comes first, and so which balance opens the account.
+function withFirstDate(file: ReviewFile): ReviewFile {
+  const firstDate = firstMovementDate(file.rows.map(({ draft }) => draft.date));
+  return firstDate === file.firstDate ? file : { ...file, firstDate };
+}
+
+/** Positions of the files still to import, by date: the order `planReview` plans them in. */
+export function importOrder(files: readonly ReviewFile[]): number[] {
+  return orderFilesByDate(
+    files.flatMap(({ phase, firstDate }, index) =>
+      phase === "reviewing" ? [{ firstDate, index }] : [],
+    ),
+  ).map(({ index }) => index);
 }
 
 function applyAction(state: ReviewState, action: ReviewAction): ReviewState {

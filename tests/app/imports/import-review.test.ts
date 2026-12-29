@@ -116,6 +116,7 @@ const REVIEW: Review = {
   overflowChoices: [],
   columnChoices: {},
   mappings: {},
+  session: 1,
   batch: 1,
 };
 
