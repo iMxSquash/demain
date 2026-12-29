@@ -302,6 +302,47 @@ describe("commitStagedFileAction", () => {
     });
   });
 
+  describe("a row linked to the other side of its transfer", () => {
+    /** The other side, recorded by the import of the account B. */
+    function recordOtherSide(): number {
+      commitImport(db, {
+        accountId: B_ID,
+        rows: [{ date: "2026-03-02", label: "FROM CHECKING", amount: 1_250, externalId: null }],
+        format: "csv",
+        fileName: "b.csv",
+        mapping: null,
+        now: new Date("2026-03-03T10:00:00Z"),
+        today: "2026-03-03",
+      });
+      return listTransactions(db)[0]!.id;
+    }
+
+    it("becomes one transfer with it, and the state counts it", async () => {
+      const counterpartId = recordOtherSide();
+
+      const state = await commit([draft({ details: EXPENSE_DETAILS })], {
+        transferLinks: [{ index: 0, counterpartId }],
+      });
+
+      expect(state).toMatchObject({ status: "done", importedCount: 1, linkedCount: 1 });
+      expect(listTransactions(db).map(({ kind }) => kind)).toEqual(["transfer", "transfer"]);
+    });
+
+    it("blocks the file when the link no longer holds", async () => {
+      const counterpartId = recordOtherSide();
+
+      const state = await commit([draft({ amount: "-99,00", details: EXPENSE_DETAILS })], {
+        transferLinks: [{ index: 0, counterpartId }],
+      });
+
+      expect(state).toMatchObject({ status: "blocked", linkedCount: 0 });
+      expect(state.issues[0]?.message).toContain("transferLinkRefused");
+      expect(listTransactions(db)).toEqual([
+        expect.objectContaining({ id: counterpartId, kind: "income" }),
+      ]);
+    });
+  });
+
   describe("when the ledger blocks the file", () => {
     it("says why, in words and with the row, and records nothing", async () => {
       updateAccount(db, A_ID, {

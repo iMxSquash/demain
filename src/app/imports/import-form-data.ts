@@ -181,6 +181,8 @@ export interface CommitStagedState {
   importedCount: number;
   /** Entries marked as paid that rows of the file replaced: the undo does not bring them back. */
   replacedCount: number;
+  /** Rows linked with the movement of another account as one transfer. */
+  linkedCount: number;
 }
 
 export interface BalanceCheckState {

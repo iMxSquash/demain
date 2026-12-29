@@ -40,15 +40,16 @@ const overflowChoiceSchema = z.strictObject({
   ]),
 });
 
-const replacementSchema = z.strictObject({
-  /** Position of the row in `drafts`. */
-  index: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_ROWS - 1),
-  entryId: id,
-});
+/** Position of a row in `drafts`. */
+const rowIndex = z
+  .number()
+  .int()
+  .min(0)
+  .max(MAX_ROWS - 1);
+
+const replacementSchema = z.strictObject({ index: rowIndex, entryId: id });
+
+const transferLinkSchema = z.strictObject({ index: rowIndex, counterpartId: id });
 
 export const bankBalanceSchema = z.strictObject({
   date: z.string().refine(isCalendarDate),
@@ -69,6 +70,8 @@ export const commitRequestSchema = z.strictObject({
   opening: bankBalanceSchema.nullable().default(null),
   /** The entries marked as paid that rows replace; the ledger checks each one again. */
   replacements: z.array(replacementSchema).max(MAX_ROWS).default([]),
+  /** The rows that are the other side of a movement of another account; checked again too. */
+  transferLinks: z.array(transferLinkSchema).max(MAX_ROWS).default([]),
   /** The labels whose category the next imports take: one rule each. */
   rememberedLabels: z.array(z.string().max(MAX_CELL_LENGTH)).max(MAX_ROWS).default([]),
 });

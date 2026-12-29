@@ -11,6 +11,7 @@ const ISSUES: ImportIssue[] = [
   { kind: "overflowChainCycle" },
   { kind: "rowProblem", index: 0, problem: "savingsAccountRequired" },
   { kind: "rowInvalid", index: 1, ref: messageRef("importSavingsAccountArchived") },
+  { kind: "transferLinkRefused", index: 0 },
 ];
 
 describe.each(["en", "fr"] as const)("describing import issues in %s", (locale) => {
@@ -51,6 +52,12 @@ describe("where an issue is", () => {
     const { message } = describeImportIssue({ kind: "openingRefused" }, say);
 
     expect(message).toMatch(/^This account has movements now/);
+  });
+
+  it("names the row whose link to the other account no longer holds", () => {
+    expect(describeImportIssue({ kind: "transferLinkRefused", index: 0 }, say).message).toBe(
+      "VIR LIVRET (Mar 10, 2026): This movement can no longer be linked to the other account. Read the files again and choose again.",
+    );
   });
 
   it("names no row for a loop in the chain, which belongs to the accounts", () => {

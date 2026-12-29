@@ -44,6 +44,18 @@ import { stageStatement } from "./stage-statement";
 const WARNING_COUNT = 20;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
+/** What a commit that records nothing reports, beside its status and its message. */
+const NOTHING_RECORDED: Omit<CommitStagedState, "status" | "message"> = {
+  warnings: [],
+  problems: [],
+  issues: [],
+  batchId: null,
+  endDate: null,
+  importedCount: 0,
+  replacedCount: 0,
+  linkedCount: 0,
+};
+
 /**
  * Reads one file of a multi-file import and records nothing. The browser calls
  * this once per file, in turn: a file that cannot be read does not stop the
@@ -190,15 +202,9 @@ export async function commitStagedFileAction(
     getTimeZone(),
   ]);
   const fail = (message: string): CommitStagedState => ({
+    ...NOTHING_RECORDED,
     status: "error",
     message,
-    warnings: [],
-    problems: [],
-    issues: [],
-    batchId: null,
-    endDate: null,
-    importedCount: 0,
-    replacedCount: 0,
   });
 
   const parsed = commitRequestSchema.safeParse(request);
@@ -228,15 +234,10 @@ export async function commitStagedFileAction(
     });
     if (outcome.status === "invalid") {
       return {
+        ...NOTHING_RECORDED,
         status: "invalid",
         message: t("staged.stillInvalid", { count: outcome.problems.length }),
-        warnings: [],
         problems: outcome.problems,
-        issues: [],
-        batchId: null,
-        endDate: null,
-        importedCount: 0,
-        replacedCount: 0,
       };
     }
 
@@ -249,15 +250,10 @@ export async function commitStagedFileAction(
         rows: file.drafts,
       };
       return {
+        ...NOTHING_RECORDED,
         status: "blocked",
         message: t("staged.blocked"),
-        warnings: [],
-        problems: [],
         issues: outcome.issues.map((issue) => describeImportIssue(issue, say)),
-        batchId: null,
-        endDate: null,
-        importedCount: 0,
-        replacedCount: 0,
       };
     }
 
@@ -289,6 +285,7 @@ export async function commitStagedFileAction(
       endDate,
       importedCount: outcome.newCount,
       replacedCount: outcome.replacedCount,
+      linkedCount: outcome.linkedCount,
     };
   } catch (error) {
     if (error instanceof AccountNotFoundError) {

@@ -1,4 +1,18 @@
-import { and, asc, between, desc, eq, gt, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  between,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 
 import type { AssertionMovement } from "../domain/balance-assertion";
 import { addDays, daysBetween } from "../domain/calendar-date";
@@ -32,7 +46,7 @@ import { dateRangeOf, type DateRange } from "../domain/recurrence";
 import type { AppDatabase } from "../storage/database";
 import { accounts, plannedItems, transactions } from "../storage/schema";
 import { getDefaultPaymentMode } from "./default-payment-mode";
-import { getImportBatch } from "./import-batch-lookup";
+import { getImportBatch, pointsToBatch } from "./import-batch-lookup";
 import {
   listPlannedItems,
   PlannedItemNotFoundError,
@@ -308,10 +322,13 @@ interface TransferRow {
   representative: Transaction;
   /** Every outgoing leg of the row, in id order: all of them carry the link. */
   legIds: number[];
+  /** Both sides come from a file: the row is that pair alone, never a split along the chain. */
+  isLinked: boolean;
 }
 
 function startsNewRow(current: TransferRow, leg: Transaction, counterpart?: Transaction): boolean {
   if (
+    current.isLinked ||
     leg.importFingerprint !== null ||
     (counterpart !== undefined && counterpart.importFingerprint !== null)
   ) {
@@ -319,6 +336,11 @@ function startsNewRow(current: TransferRow, leg: Transaction, counterpart?: Tran
   }
   const { date, label, accountId } = current.representative;
   return leg.date !== date || leg.label !== label || leg.accountId !== accountId;
+}
+
+/** The rows of a batch and the other side of its transfers, whichever file recorded them. */
+function belongsToBatch(batchId: number): SQL | undefined {
+  return or(eq(transactions.importBatchId, batchId), pointsToBatch(batchId));
 }
 
 /**
@@ -330,7 +352,7 @@ function transferRowsOf(db: Pick<AppDatabase, "select">, batchId: number): Trans
   const legs = db
     .select()
     .from(transactions)
-    .where(and(eq(transactions.importBatchId, batchId), eq(transactions.kind, "transfer")))
+    .where(and(belongsToBatch(batchId), eq(transactions.kind, "transfer")))
     .orderBy(asc(transactions.id))
     .all();
   const legsById = new Map(legs.map((leg) => [leg.id, leg]));
@@ -342,7 +364,12 @@ function transferRowsOf(db: Pick<AppDatabase, "select">, batchId: number): Trans
     const current = rows.at(-1);
     if (current === undefined || startsNewRow(current, leg, counterpart)) {
       // A copy, so that summing the row leaves the selected leg as read.
-      rows.push({ representative: { ...leg }, legIds: [leg.id] });
+      rows.push({
+        representative: { ...leg },
+        legIds: [leg.id],
+        isLinked:
+          leg.importFingerprint !== null && (counterpart?.importFingerprint ?? null) !== null,
+      });
       continue;
     }
     current.representative.amount += leg.amount;
@@ -554,7 +581,7 @@ function matchedRowsOf(
     .innerJoin(plannedItems, eq(plannedItems.id, transactions.plannedItemId))
     .where(
       and(
-        eq(transactions.importBatchId, batchId),
+        belongsToBatch(batchId),
         isNotNull(transactions.plannedItemId),
         isNotNull(transactions.occurrenceDate),
       ),
@@ -666,7 +693,7 @@ export function undoMatch(db: AppDatabase, batchId: number, transactionId: numbe
     const transaction = tx
       .select()
       .from(transactions)
-      .where(and(eq(transactions.id, transactionId), eq(transactions.importBatchId, batchId)))
+      .where(and(eq(transactions.id, transactionId), belongsToBatch(batchId)))
       .get();
     if (transaction === undefined || transaction.plannedItemId === null) {
       throw new PlannedLinkError(

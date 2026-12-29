@@ -93,6 +93,21 @@ describe("commitRequestSchema", () => {
     expect(parse(request({ replacements })).success).toBe(false);
   });
 
+  it("defaults the transfer links to an empty list and keeps those given", () => {
+    expect(parse(request()).data?.transferLinks).toEqual([]);
+    expect(
+      parse(request({ transferLinks: [{ index: 0, counterpartId: 9 }] })).data?.transferLinks,
+    ).toEqual([{ index: 0, counterpartId: 9 }]);
+  });
+
+  it.each([
+    ["a row index beyond the rows a file may have", { index: MAX_ROWS, counterpartId: 9 }],
+    ["a counterpart id of zero", { index: 0, counterpartId: 0 }],
+    ["a field a link does not have", { index: 0, counterpartId: 9, amount: 1 }],
+  ])("refuses a transfer link with %s", (_name, link) => {
+    expect(parse(request({ transferLinks: [link] })).success).toBe(false);
+  });
+
   it("accepts drafts with no details, and no savings account", () => {
     expect(parse(request({ drafts: [DRAFT] })).success).toBe(true);
     expect(parse(request({ savingsAccountId: null })).success).toBe(true);

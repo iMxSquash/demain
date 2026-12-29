@@ -53,6 +53,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 - E2E projects (`playwright.config.ts`): `fresh` runs the specs that need an instance with no account (`setup`, `font`), then `owner.setup.ts` creates the owner once, and every other spec starts signed in with its session. A new spec that needs data signs in for free; never create the owner in a spec.
 - Counting streamed rows: open the page with `openSettled` (`e2e/forms.ts`). Before the sections replace their skeletons the count is 0.
 - Measuring positions: call `page.emulateMedia({ reducedMotion: "reduce" })` first. A box read while the page enters is off by a pixel or two.
+- Measuring a `Select`: aim at its button (`.and(page.locator("button"))`). The native select sent by the server has the same role and name, and is hidden once the page hydrates: its box is then null.
 - Visual checks: `next start` on a free port (3100, or the next free one when another worktree uses it) with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
 
 ## Pitfalls

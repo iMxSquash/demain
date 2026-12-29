@@ -25,8 +25,10 @@ const PRESSED = "matrix(0.97, 0, 0, 0.97, 0, 0)";
 
 const queueRow = (page: Page, label: string) =>
   page.getByRole("listitem").filter({ hasText: label });
+// The button only: the native select of the server is hidden while the page hydrates, and a box
+// read at that moment is null.
 const categorySelect = (page: Page, label: string) =>
-  page.getByRole("combobox", { name: `Category for ${label}` });
+  page.getByRole("combobox", { name: `Category for ${label}` }).and(page.locator("button"));
 const toast = (page: Page, text: string) => page.getByRole("status").getByText(text);
 
 /** Picks an option of the select that has the focus, with the keyboard only. */
