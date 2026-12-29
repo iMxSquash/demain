@@ -630,7 +630,6 @@ function buildSavingsPairs(
  */
 function checkReplacements(
   db: AppDatabase,
-  accountId: number,
   outcome: Pick<RowOutcome, "fresh" | "movements">,
   replacements: readonly EntryReplacement[],
 ): { checked: CheckedReplacement[]; issues: ImportIssue[]; removed: AssertionMovement[] } {
@@ -790,7 +789,7 @@ function planImport(db: AppDatabase, request: ImportRequest): ImportPlan {
 
   let transfers: SavingsTransfer[] = [];
   let pairs: FreshTransfer[] = [];
-  const replacements = checkReplacements(db, account.id, outcome, request.replacements ?? []);
+  const replacements = checkReplacements(db, outcome, request.replacements ?? []);
   const issues = [...links.issues, ...outcome.issues, ...replacements.issues];
   if (outcome.movements.length > 0) {
     const accounts = withoutMovements(listOverflowAccounts(db), replacements.removed);

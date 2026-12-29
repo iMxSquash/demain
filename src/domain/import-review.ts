@@ -174,7 +174,7 @@ export interface ReviewedFile {
 
 interface ReviewContext {
   /** The account that receives the files. */
-  accountId: AccountRef;
+  accountId: number;
   currency: string;
   /** The savings account of the savings rows that name none. */
   defaultSavingsAccountId: number | null;

@@ -45,20 +45,17 @@ export function listSavingsLabels(db: AppDatabase, accountId: number): Map<strin
       ),
     )
     // A row split along the overflow chain carries its fingerprint on its first transfer only:
-    // the account it was meant for.
+    // the account a deposit was meant for, the end of the chain for a withdrawal.
     .where(and(eq(transactions.accountId, accountId), isNotNull(transactions.importFingerprint)))
     .orderBy(asc(transactions.id))
     .all();
-  const last = new Map(
-    rows.map(({ label, amount, savingsAccountId }) => [
-      normalizeLabel(label),
+  const last = new Map(rows.map((row) => [normalizeLabel(row.label), row]));
+  return new Map(
+    [...last].flatMap(([label, { amount, savingsAccountId: id }]) =>
       // A withdrawal is taken from the end of the chain first: the account chosen is its head.
-      savingsAccountId !== null && amount > 0
-        ? overflowChainHead(savingsAccountId, chains)
-        : savingsAccountId,
-    ]),
+      id === null ? [] : [[label, amount > 0 ? overflowChainHead(id, chains) : id] as const],
+    ),
   );
-  return new Map([...last].flatMap(([label, id]) => (id === null ? [] : [[label, id] as const])));
 }
 
 /** The accounts that have their own imported statements. */
