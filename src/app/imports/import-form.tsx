@@ -162,7 +162,7 @@ export function ImportForm({
   const [state, setState] = useState<ImportFormState | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { setReview, freshStarts } = useReviewSession();
+  const { setReview, finishedReviews } = useReviewSession();
   const { staging, stageFiles } = useStaging();
 
   async function stageThenReview(
@@ -247,7 +247,7 @@ export function ImportForm({
         </FormField>
         <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
           <FileInput
-            key={freshStarts}
+            key={finishedReviews}
             id="file"
             name="file"
             multiple

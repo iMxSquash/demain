@@ -2512,7 +2512,7 @@ Both `/imports` and `/imports/review` use the default width (960 px). Nothing on
 
 ### `/imports`
 
-1. **Form card.** No title of its own. "Account" (chosen in advance when it can be told), then "Files", the drop zone of section 25, with its hint above and the chosen files listed under it. A file added or removed discards the column mapping. The list stays when the user comes back from the review, and is empty after "Import other files". When the columns of a lone file are not found, the raw first rows and the column mapping appear under a `divider` rule. A polite region holds the reading progress and the errors. One primary button, "Continue".
+1. **Form card.** No title of its own. "Account" (chosen in advance when it can be told), then "Files", the drop zone of section 25, with its hint above and the chosen files listed under it. A file added or removed discards the column mapping. The list stays when the user comes back from the review, and is empty once every file is imported. When the columns of a lone file are not found, the raw first rows and the column mapping appear under a `divider` rule. A polite region holds the reading progress and the errors. One primary button, "Continue".
 2. **Last imports card**, only once there is one. One row per file, 64 px at least, `divider` rules: the file name (wraps anywhere), under it in 13 px `text-muted` the account, the number of movements and the period, and at the end the secondary "Undo this import" with its confirmation dialog. Under a 560 px card the row stacks. The result of an undo is a polite status in the card.
 
 ### `/imports/review`

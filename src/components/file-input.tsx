@@ -71,6 +71,8 @@ export function FileInput({
     const transfer = new DataTransfer();
     for (const file of next) transfer.items.add(file);
     input.files = transfer.files;
+    // Files already there or a closed picker: what the page knows of the files still holds.
+    if (next.length === files.length && next.every((file, index) => file === files[index])) return;
     setFiles(next);
     onFilesChange?.();
   }
@@ -146,7 +148,7 @@ export function FileInput({
       {field}
       <FocusKeeper ids={rows.map(({ removeId }) => removeId)} headingId={rest.id} toNextRow>
         {rows.length === 0 ? null : (
-          <ul aria-label={t("chosenFiles")} className="divide-y divide-divider">
+          <ul role="list" aria-label={t("chosenFiles")} className="divide-y divide-divider">
             {rows.map(({ file, key, removeId }) => (
               <li key={key} className="flex min-h-16 items-center justify-between gap-4 py-2.5">
                 <TwoLines title={file.name} facts={formatFileSize(file.size, locale)} />

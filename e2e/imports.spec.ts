@@ -624,6 +624,8 @@ test("Remove all empties the field and changing files discards the column mappin
       await form.getByRole("button", { name: "Continue" }).click();
       await expect(mapping).toBeVisible();
 
+      await fileInput.setInputFiles([]);
+      await expect(mapping).toBeVisible();
       await fileInput.setInputFiles(fixture("statement.csv"));
       await expect(rows).toHaveCount(2);
       await expect(mapping).toHaveCount(0);
@@ -646,7 +648,7 @@ test("Remove all empties the field and changing files discards the column mappin
   }
 });
 
-test("Import other files brings back an empty file field", async ({ page }, testInfo) => {
+test("the file field is empty once every file is imported", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const tag = `${testInfo.workerIndex}-${Date.now()}`;
   const account = `Fresh ${tag}`;
@@ -656,8 +658,8 @@ test("Import other files brings back an empty file field", async ({ page }, test
   try {
     await openImportReview(page, account, fixture("statement.csv"));
     await importButton(page).click();
-    const result = region(page, "4 movements imported");
-    await result.getByRole("button", { name: "Import other files" }).click();
+    await expect(region(page, "4 movements imported")).toBeVisible();
+    await main(page).locator("header").getByRole("link", { name: "Back to the import" }).click();
     await expect(page).toHaveURL(/\/imports$/);
 
     const form = main(page).locator("form");

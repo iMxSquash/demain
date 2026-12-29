@@ -98,8 +98,8 @@ interface ReviewBodyProps {
   onRestage: (sourceIndex: number, choices: ColumnChoiceFields) => Promise<StagedFile>;
   /** Leaves the review: what was not imported is dropped. */
   onLeave: () => void;
-  /** Leaves the files just imported for others, with an empty field. */
-  onImportOthers: () => void;
+  /** Every file of the review is imported. */
+  onFinished: () => void;
 }
 
 function ReviewBody({
@@ -120,7 +120,7 @@ function ReviewBody({
   onOverflowChosen,
   onRestage,
   onLeave,
-  onImportOthers,
+  onFinished,
 }: ReviewBodyProps) {
   const t = useTranslations("imports.staged");
   const accountSelectId = useId();
@@ -393,10 +393,13 @@ function ReviewBody({
   // first one refused stops the others.
   async function importAll() {
     const indexes = importOrder(state.files);
+    let isEveryFileDone = true;
     for (const [position, index] of indexes.entries()) {
       setImporting({ current: position + 1, total: indexes.length });
-      if (!(await importFile(index))) break;
+      isEveryFileDone = await importFile(index);
+      if (!isEveryFileDone) break;
     }
+    if (isEveryFileDone) onFinished();
     isFocusDue.current = true;
     setImporting(null);
   }
@@ -446,7 +449,7 @@ function ReviewBody({
           files={done}
           currency={currency}
           isLast={reviewed.length === 0}
-          onImportOthers={onImportOthers}
+          onLeave={onLeave}
           headingRef={resultHeadingRef}
         />
       ) : null}

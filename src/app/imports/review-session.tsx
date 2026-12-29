@@ -47,9 +47,9 @@ export interface Review {
 interface ReviewSession {
   review: Review | null;
   setReview: Dispatch<SetStateAction<Review | null>>;
-  /** Counts the times the user left finished files for others: the field starts empty each time. */
-  freshStarts: number;
-  startFresh: () => void;
+  /** Counts the reviews imported to the end: the field of the import page starts empty after each. */
+  finishedReviews: number;
+  finishReview: () => void;
 }
 
 const ReviewSessionContext = createContext<ReviewSession | null>(null);
@@ -68,15 +68,11 @@ export function ReviewSessionProvider({
   initialReview?: Review | null;
 }) {
   const [review, setReview] = useState<Review | null>(initialReview);
-  const [freshStarts, setFreshStarts] = useState(0);
-
-  function startFresh() {
-    setReview(null);
-    setFreshStarts((count) => count + 1);
-  }
+  const [finishedReviews, setFinishedReviews] = useState(0);
+  const finishReview = () => setFinishedReviews((count) => count + 1);
 
   return (
-    <ReviewSessionContext value={{ review, setReview, freshStarts, startFresh }}>
+    <ReviewSessionContext value={{ review, setReview, finishedReviews, finishReview }}>
       {children}
     </ReviewSessionContext>
   );
