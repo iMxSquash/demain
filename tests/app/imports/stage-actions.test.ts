@@ -122,6 +122,20 @@ describe("commitStagedFileAction", () => {
     } as CommitStagedRequest);
   }
 
+  it("opens an empty account with the balance given, and refuses it once it has a movement", async () => {
+    const opening = { amount: 50_000, date: "2026-02-10" };
+
+    expect((await commit([draft()], { opening })).status).toBe("done");
+    expect(getAccount(db, CHECKING_ID)).toMatchObject({
+      openingBalance: 50_000,
+      openingDate: "2026-02-10",
+    });
+
+    const second = await commit([draft({ label: "OTHER" })], { opening });
+    expect(second.status).toBe("blocked");
+    expect(second.issues).toHaveLength(1);
+  });
+
   it("records the type, category, payment mode and description the user chose", async () => {
     const groceries = createCategory(db, { name: "Groceries" });
 

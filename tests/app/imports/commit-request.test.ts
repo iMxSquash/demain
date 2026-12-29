@@ -68,6 +68,22 @@ describe("commitRequestSchema", () => {
     expect(parse(request({ replacements: [replacement] })).success).toBe(false);
   });
 
+  it("takes an opening balance, null or none at all", () => {
+    const opening = { amount: -50_000, date: "2025-02-10" };
+
+    expect(parse(request({ opening })).data?.opening).toEqual(opening);
+    expect(parse(request({ opening: null })).data?.opening).toBeNull();
+    expect(parse(request()).data?.opening).toBeNull();
+  });
+
+  it.each([
+    ["a decimal amount", { amount: 500.5, date: "2025-02-10" }],
+    ["an impossible date", { amount: 50_000, date: "2025-02-30" }],
+    ["a field it does not have", { amount: 50_000, date: "2025-02-10", note: "x" }],
+  ])("refuses an opening balance with %s", (_name, opening) => {
+    expect(parse(request({ opening })).success).toBe(false);
+  });
+
   it("refuses more replacements than a file may have rows", () => {
     const replacements = Array.from({ length: MAX_ROWS + 1 }, (_, index) => ({
       index: 0,

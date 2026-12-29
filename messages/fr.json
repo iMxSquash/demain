@@ -317,6 +317,7 @@
       "currencyHint": "Code ISO 4217, par exemple EUR.",
       "openingDate": "Date d'ouverture",
       "openingBalance": "Solde d'ouverture",
+      "openingBalanceHint": "Laissez 0 si vous importez vos relevés : le premier donne le solde de départ.",
       "depositCeiling": "Plafond de dépôt",
       "depositCeilingHint": "Laissez vide s'il n'y en a pas.",
       "overflowAccount": "Compte de débordement"
@@ -1758,7 +1759,8 @@
         "rowProblem": {
           "savingsAccountRequired": "Choisissez le compte d'épargne."
         },
-        "replacementRefused": "L'entrée choisie pour être remplacée par cette ligne n'est plus une entrée qu'elle peut remplacer. Relisez le fichier et choisissez de nouveau."
+        "replacementRefused": "L'entrée choisie pour être remplacée par cette ligne n'est plus une entrée qu'elle peut remplacer. Relisez le fichier et choisissez de nouveau.",
+        "openingRefused": "Ce compte a maintenant des opérations, son solde d'ouverture n'est donc pas modifié. Revenez à l'import et relisez les fichiers."
       },
       "problems": {
         "dateInvalid": "Saisissez une date valide.",
@@ -1781,6 +1783,10 @@
       "importFailed": "Une erreur est survenue, rien n'a été importé de ce fichier.",
       "receivingAccount": "Compte",
       "savingsAccount": "Compte d'épargne des virements",
+      "opening": {
+        "label": "Solde de départ : {amount} au {date}, lu dans {name}.",
+        "replaces": "Il remplace le solde d'ouverture du compte, {amount}."
+      },
       "noSavingsAccount": "Aucun compte d'épargne",
       "columnType": "Type",
       "columnCategory": "Catégorie",

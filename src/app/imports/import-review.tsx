@@ -10,6 +10,7 @@ import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { EmptyState } from "../../components/data-display";
 import { withOverflowChoice, type OverflowTarget } from "../../domain/import-overflow";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
+import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import { failedStagedFile, type ColumnChoiceFields, type ImportView } from "./import-form-data";
 import { useReviewSession } from "./review-session";
@@ -25,9 +26,11 @@ export function ImportReview({
   overflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  emptyAccounts,
 }: ImportView & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
+  emptyAccounts: EmptyAccount[];
 }) {
   const t = useTranslations("imports");
   const router = useRouter();
@@ -71,6 +74,7 @@ export function ImportReview({
             storedOverflowAccounts: overflowAccounts,
             assertionSnapshot,
             enteredPayments,
+            emptyAccounts,
             // The balances are back to the stored ones: the choices go with them.
             overflowChoices: [],
             batch: current.batch + 1,
@@ -129,6 +133,7 @@ export function ImportReview({
       storedOverflowAccounts={review.storedOverflowAccounts}
       assertionSnapshot={review.assertionSnapshot}
       enteredPayments={review.enteredPayments}
+      emptyAccounts={review.emptyAccounts}
       overflowChoices={review.overflowChoices}
       readingText={staging === null ? null : t("staged.reading", { ...staging })}
       onAccountChange={changeReviewAccount}

@@ -2535,6 +2535,7 @@ Before a file is imported, the screen asks one thing: press the import button. C
 - The duplicates, in `text-muted`.
 - Notices: a file that could not be read (error), a difference with the balances of a statement, a period no file covers (warnings).
 - "Account" and, only when a transfer needs it, "Savings account of the transfers", as fields. The account is disabled once a file is imported.
+- Under them, when the account has no movement and its first statement writes a starting balance, a checkbox checked in advance: "Starting balance: {amount} on {date}, read in {name}." When the opening balance of the account is not 0, a second sentence in 13 px `text-muted`, inside the label, says which one is replaced. The line leaves once a file is imported.
 - A file the ledger refused: its error notice and the list of reasons.
 - The blockers (below), the buttons "Import {count} movements" (primary) and "Cancel" (secondary; "Back to the import" when nothing is left), and a 13 px `text-muted` note that nothing is recorded before the click, with the number of movements left without a category.
 

@@ -1,12 +1,19 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 
+import { TextWithAmounts } from "../../components/amount";
+import { Checkbox } from "../../components/checkbox";
 import { FocusKeeper } from "../../components/focus-keeper";
 import { PageSection } from "../../components/page-section";
 import { Select, type SelectHandle } from "../../components/select";
-import { linkReviewAssertions, type AssertionLinkSnapshot } from "../../domain/import-assertions";
+import { openingOfFirstStatement } from "../../domain/bank-balance";
+import {
+  linkReviewAssertions,
+  withOpeningBalance,
+  type AssertionLinkSnapshot,
+} from "../../domain/import-assertions";
 import {
   choicesForShortfalls,
   overflowDemands,
@@ -15,7 +22,10 @@ import {
 } from "../../domain/import-overflow";
 import { emptyFilePlan, isFileRecorded, planReview } from "../../domain/import-review";
 import { defaultSavingsAccountId, isSelectableSavingsAccount } from "../../domain/import-savings";
+import { formatDisplayAmount } from "../../domain/money";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
+import { formatCalendarDate } from "../../i18n/dates";
+import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import { FORM_CLASS, FormField, FormRow } from "../form-field";
 import {
@@ -77,6 +87,8 @@ interface ReviewBodyProps {
   assertionSnapshot: AssertionLinkSnapshot;
   /** The entries marked as paid when the files were read: a bank row may replace one. */
   enteredPayments: readonly EnteredPaymentEntry[];
+  /** The accounts without a movement when the files were read: the first statement may open one. */
+  emptyAccounts: readonly EmptyAccount[];
   isReading: boolean;
   accountSelectRef: RefObject<SelectHandle | null>;
   onAccountChange: (accountId: number) => void;
@@ -100,6 +112,7 @@ function ReviewBody({
   storedOverflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  emptyAccounts,
   isReading,
   accountSelectRef,
   onAccountChange,
@@ -109,6 +122,7 @@ function ReviewBody({
   onLeave,
 }: ReviewBodyProps) {
   const t = useTranslations("imports.staged");
+  const locale = useLocale();
   const accountSelectId = useId();
   const savingsSelectId = useId();
   const undoNoteId = useId();
@@ -127,9 +141,11 @@ function ReviewBody({
   // The labels classified by hand, and whether the next imports take their category.
   const [chosenLabels, setChosenLabels] = useState<ReadonlyMap<string, ChosenPlace>>(new Map());
   const [isRemembered, setIsRemembered] = useState(true);
+  const [isOpeningTaken, setIsOpeningTaken] = useState(true);
   if (seenBatch !== batch) {
     setSeenBatch(batch);
     setEnteredChoices(new Map());
+    setIsOpeningTaken(true);
     dispatch({
       type: "replaceAll",
       staged: files,
@@ -205,17 +221,36 @@ function ReviewBody({
       ),
     [state.files, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
   );
+  const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
+  // The files already recorded count too: the first one stays the one that opened the account.
+  const opening = useMemo(
+    () =>
+      emptyAccount === undefined
+        ? null
+        : openingOfFirstStatement(
+            state.files.map((file) => ({ ...file, isRecorded: isFileRecorded(file) })),
+          ),
+    [emptyAccount, state.files],
+  );
+  const takenOpening = isOpeningTaken ? opening : null;
+  const linkedSnapshot = useMemo(
+    () =>
+      takenOpening === null
+        ? assertionSnapshot
+        : withOpeningBalance(assertionSnapshot, accountId, takenOpening.balance.amount),
+    [assertionSnapshot, accountId, takenOpening],
+  );
   // Computed from the plans of the review, so that the figures agree with what the import records.
   const assertionLinks = useMemo(
     () =>
       linkReviewAssertions(
         state.files,
         plans,
-        assertionSnapshot,
+        linkedSnapshot,
         { accountId, currency },
         replacedByEachFile,
       ),
-    [state.files, plans, assertionSnapshot, accountId, currency, replacedByEachFile],
+    [state.files, plans, linkedSnapshot, accountId, currency, replacedByEachFile],
   );
   const demands = useMemo(
     () => overflowDemands(plans.map(({ shortfalls }) => shortfalls)),
@@ -325,6 +360,10 @@ function ReviewBody({
             overflowChoices,
             storedPlans[index]?.shortfalls ?? [],
           ),
+          opening:
+            takenOpening?.fileIndex === index && done.length === 0
+              ? { amount: takenOpening.balance.amount, date: takenOpening.openingDate }
+              : null,
           replacements: entered[index]?.settled.replacements ?? [],
           rememberedLabels: [...labels],
         });
@@ -462,6 +501,41 @@ function ReviewBody({
                 </FormField>
               ) : null}
             </FormRow>
+            {opening === null || emptyAccount === undefined || done.length > 0 ? null : (
+              <Checkbox
+                checked={isOpeningTaken}
+                disabled={isBusy}
+                onChange={(event) => setIsOpeningTaken(event.currentTarget.checked)}
+                label={
+                  <span className="flex flex-col gap-1 wrap-anywhere">
+                    <span>
+                      <TextWithAmounts
+                        text={t("opening.label", {
+                          amount: formatDisplayAmount(opening.balance.amount, currency, locale),
+                          date: formatCalendarDate(opening.balance.date, locale),
+                          name: state.files[opening.fileIndex]?.fileName ?? "",
+                        })}
+                        currency={currency}
+                      />
+                    </span>
+                    {emptyAccount.openingBalance === 0 ? null : (
+                      <span className="text-caption text-text-muted">
+                        <TextWithAmounts
+                          text={t("opening.replaces", {
+                            amount: formatDisplayAmount(
+                              emptyAccount.openingBalance,
+                              currency,
+                              locale,
+                            ),
+                          })}
+                          currency={currency}
+                        />
+                      </span>
+                    )}
+                  </span>
+                }
+              />
+            )}
           </div>
         </ReviewSummary>
       ) : null}

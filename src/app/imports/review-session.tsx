@@ -11,6 +11,7 @@ import {
 
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { PendingOverflow } from "../../domain/import-overflow";
+import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
 import type { StagedFile } from "./import-form-data";
@@ -29,6 +30,8 @@ export interface Review {
   assertionSnapshot: AssertionLinkSnapshot;
   /** The entries marked as paid when the files were read: what a bank row of a file may replace. */
   enteredPayments: EnteredPaymentEntry[];
+  /** The accounts without a movement when the files were read: the first statement may open one. */
+  emptyAccounts: EmptyAccount[];
   /** The overflow accounts chosen so far: written with the first file imported, never before. */
   overflowChoices: PendingOverflow[];
   /** The columns chosen by hand, by position in `sources`: a file is read again with its own. */

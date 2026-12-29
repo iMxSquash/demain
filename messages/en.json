@@ -317,6 +317,7 @@
       "currencyHint": "ISO 4217 code, for example EUR.",
       "openingDate": "Opening date",
       "openingBalance": "Opening balance",
+      "openingBalanceHint": "Leave 0 if you import your statements: the first one gives the starting balance.",
       "depositCeiling": "Deposit ceiling",
       "depositCeilingHint": "Leave empty for none.",
       "overflowAccount": "Overflow account"
@@ -1758,7 +1759,8 @@
         "rowProblem": {
           "savingsAccountRequired": "Choose the savings account."
         },
-        "replacementRefused": "The entry chosen to be replaced by this row is not one it can replace any more. Read the file again and choose again."
+        "replacementRefused": "The entry chosen to be replaced by this row is not one it can replace any more. Read the file again and choose again.",
+        "openingRefused": "This account has movements now, so its opening balance is not changed. Go back to the import and read the files again."
       },
       "problems": {
         "dateInvalid": "Enter a valid date.",
@@ -1781,6 +1783,10 @@
       "importFailed": "Something went wrong, nothing was imported from this file.",
       "receivingAccount": "Account",
       "savingsAccount": "Savings account of the transfers",
+      "opening": {
+        "label": "Starting balance: {amount} on {date}, read in {name}.",
+        "replaces": "It replaces the opening balance of the account, {amount}."
+      },
       "noSavingsAccount": "No savings account",
       "columnType": "Type",
       "columnCategory": "Category",

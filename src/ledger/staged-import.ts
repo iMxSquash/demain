@@ -8,7 +8,7 @@ import {
 } from "../domain/import-draft";
 import type { PendingOverflow } from "../domain/import-overflow";
 import type { AppDatabase } from "../storage/database";
-import { getAccount } from "./accounts";
+import { AccountNotOpenableError, getAccount, openAccountFromStatement } from "./accounts";
 import { applyImportOverflowChoices } from "./import-overflow";
 import {
   commitImport,
@@ -27,6 +27,8 @@ export interface CommitDraftsRequest extends Omit<CommitImportRequest, "rows"> {
     /** YYYY-MM-DD, the opening date of the accounts the choices create. */
     openingDate: string;
   };
+  /** The balance the first statement starts from, when it opens an empty account. */
+  opening?: { amount: number; date: string };
 }
 
 export interface DraftRowProblem {
@@ -50,19 +52,23 @@ export type CommitDraftsResult =
  * The overflow accounts chosen in the review are saved in the same transaction
  * as the file: a file that is not recorded leaves no account and no link behind,
  * and a choice the ledger refuses refuses the file (the error is thrown).
+ * So is the opening balance: an account that is not empty any more blocks the file.
  */
 export function commitDrafts(db: AppDatabase, request: CommitDraftsRequest): CommitDraftsResult {
-  const { overflow, ...file } = request;
-  if (overflow === undefined) {
+  const { overflow, opening, ...file } = request;
+  if (overflow === undefined && opening === undefined) {
     return commitReviewedDrafts(db, file);
   }
   // The native transaction nests the one of `commitImport` as a savepoint.
   const run = db.$client.transaction((): CommitDraftsResult => {
-    applyImportOverflowChoices(db, {
-      receivingAccountId: file.accountId,
-      choices: overflow.choices,
-      openingDate: overflow.openingDate,
-    });
+    if (opening !== undefined) openEmptyAccount(db, file.accountId, opening);
+    if (overflow !== undefined) {
+      applyImportOverflowChoices(db, {
+        receivingAccountId: file.accountId,
+        choices: overflow.choices,
+        openingDate: overflow.openingDate,
+      });
+    }
     const result = commitReviewedDrafts(db, file);
     // Not recorded: the accounts and links made for it go with it.
     if (result.status !== "done") throw new FileNotRecorded(result);
@@ -83,9 +89,24 @@ class FileNotRecorded extends Error {
   }
 }
 
+function openEmptyAccount(
+  db: AppDatabase,
+  accountId: number,
+  opening: { amount: number; date: string },
+): void {
+  try {
+    openAccountFromStatement(db, accountId, opening);
+  } catch (error) {
+    if (error instanceof AccountNotOpenableError) {
+      throw new FileNotRecorded({ status: "blocked", issues: [{ kind: "openingRefused" }] });
+    }
+    throw error;
+  }
+}
+
 function commitReviewedDrafts(
   db: AppDatabase,
-  request: Omit<CommitDraftsRequest, "overflow">,
+  request: Omit<CommitDraftsRequest, "overflow" | "opening">,
 ): CommitDraftsResult {
   const { drafts, ...rest } = request;
   const { currency } = getAccount(db, request.accountId);

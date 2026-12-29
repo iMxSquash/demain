@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, notExists, sql } from "drizzle-orm";
 
 import {
   AccountValidationError,
@@ -42,6 +42,14 @@ export class AccountNotEmptyError extends Error {
   constructor(id: number, balance: number) {
     super(`Account ${id} has a balance of ${balance} minor units: empty it first, then archive it`);
     this.name = "AccountNotEmptyError";
+  }
+}
+
+/** A statement opens an active account that holds nothing yet, and no other. */
+export class AccountNotOpenableError extends Error {
+  constructor(id: number) {
+    super(`Account ${id} has a transaction or is archived: a statement cannot open it`);
+    this.name = "AccountNotOpenableError";
   }
 }
 
@@ -165,6 +173,53 @@ export function updateAccount(db: AppDatabase, id: number, input: AccountInput):
     hasTransactions: hasTransactions(db, id),
   });
   return db.update(accounts).set(toRow(valid)).where(eq(accounts.id, id)).returning().get();
+}
+
+export interface EmptyAccount {
+  id: number;
+  openingBalance: number;
+  openingDate: string;
+}
+
+/** The active accounts that hold no transaction: a statement may still open them. */
+export function listEmptyAccounts(db: AppDatabase): EmptyAccount[] {
+  return db
+    .select({
+      id: accounts.id,
+      openingBalance: accounts.openingBalance,
+      openingDate: accounts.openingDate,
+    })
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.archived, false),
+        notExists(
+          db
+            .select({ id: transactions.id })
+            .from(transactions)
+            .where(eq(transactions.accountId, accounts.id)),
+        ),
+      ),
+    )
+    .orderBy(asc(accounts.id))
+    .all();
+}
+
+/** Sets the opening balance and date of an account that holds no transaction yet. */
+export function openAccountFromStatement(
+  db: AppDatabase,
+  accountId: number,
+  opening: { amount: number; date: string },
+): Account {
+  const account = getAccount(db, accountId);
+  if (account.archived || hasTransactions(db, accountId)) {
+    throw new AccountNotOpenableError(accountId);
+  }
+  return updateAccount(db, accountId, {
+    ...account,
+    openingBalance: opening.amount,
+    openingDate: opening.date,
+  });
 }
 
 /** `today` decides which planned items are over: the ledger never reads the clock. */

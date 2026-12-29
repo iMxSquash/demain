@@ -117,7 +117,9 @@ export type ImportIssue =
   /** The ledger refuses the row. */
   | { kind: "rowInvalid"; index: number; ref: MessageRef }
   /** The entry chosen for replacement is not one the row can replace (any more), or is chosen twice. */
-  | { kind: "replacementRefused"; index: number };
+  | { kind: "replacementRefused"; index: number }
+  /** The account to open with the file has a movement by now, or is archived. */
+  | { kind: "openingRefused" };
 
 export class ImportBlockedError extends Error {
   constructor(readonly issues: readonly ImportIssue[]) {
