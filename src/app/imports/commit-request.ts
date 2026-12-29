@@ -50,6 +50,11 @@ const replacementSchema = z.strictObject({
   entryId: id,
 });
 
+export const bankBalanceSchema = z.strictObject({
+  date: z.string().refine(isCalendarDate),
+  amount: z.number().int(),
+});
+
 export const commitRequestSchema = z.strictObject({
   accountId: id,
   fileName: z.string().max(MAX_FILE_NAME_LENGTH),
@@ -61,10 +66,7 @@ export const commitRequestSchema = z.strictObject({
   /** The overflow accounts chosen in the review: saved with the file, or not at all. */
   overflowChoices: z.array(overflowChoiceSchema).max(MAX_OVERFLOW_CHOICES).default([]),
   /** The balance the first statement starts from, when it opens the account. */
-  opening: z
-    .strictObject({ amount: z.number().int(), date: z.string().refine(isCalendarDate) })
-    .nullable()
-    .default(null),
+  opening: bankBalanceSchema.nullable().default(null),
   /** The entries marked as paid that rows replace; the ledger checks each one again. */
   replacements: z.array(replacementSchema).max(MAX_ROWS).default([]),
   /** The labels whose category the next imports take: one rule each. */

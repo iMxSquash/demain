@@ -1,10 +1,8 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 
-import { TextWithAmounts } from "../../components/amount";
-import { Checkbox } from "../../components/checkbox";
 import { FocusKeeper } from "../../components/focus-keeper";
 import { PageSection } from "../../components/page-section";
 import { Select, type SelectHandle } from "../../components/select";
@@ -22,9 +20,7 @@ import {
 } from "../../domain/import-overflow";
 import { emptyFilePlan, isFileRecorded, planReview } from "../../domain/import-review";
 import { defaultSavingsAccountId, isSelectableSavingsAccount } from "../../domain/import-savings";
-import { formatDisplayAmount } from "../../domain/money";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
-import { formatCalendarDate } from "../../i18n/dates";
 import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import { FORM_CLASS, FormField, FormRow } from "../form-field";
@@ -47,6 +43,7 @@ import type {
 import { ImportResult, isRecordedFile } from "./import-result";
 import { LabelChoices, type ChosenPlace } from "./label-choices";
 import { groupByLabel, isUndecided } from "./label-groups";
+import { OpeningChoice } from "./opening-choice";
 import { OverflowPrompt } from "./overflow-prompt";
 import { PlannedMatchesPanel } from "./planned-matches-panel";
 import { rereadFile } from "./reread-file";
@@ -122,7 +119,6 @@ function ReviewBody({
   onLeave,
 }: ReviewBodyProps) {
   const t = useTranslations("imports.staged");
-  const locale = useLocale();
   const accountSelectId = useId();
   const savingsSelectId = useId();
   const undoNoteId = useId();
@@ -502,38 +498,14 @@ function ReviewBody({
               ) : null}
             </FormRow>
             {opening === null || emptyAccount === undefined || done.length > 0 ? null : (
-              <Checkbox
-                checked={isOpeningTaken}
-                disabled={isBusy}
-                onChange={(event) => setIsOpeningTaken(event.currentTarget.checked)}
-                label={
-                  <span className="flex flex-col gap-1 wrap-anywhere">
-                    <span>
-                      <TextWithAmounts
-                        text={t("opening.label", {
-                          amount: formatDisplayAmount(opening.balance.amount, currency, locale),
-                          date: formatCalendarDate(opening.balance.date, locale),
-                          name: state.files[opening.fileIndex]?.fileName ?? "",
-                        })}
-                        currency={currency}
-                      />
-                    </span>
-                    {emptyAccount.openingBalance === 0 ? null : (
-                      <span className="text-caption text-text-muted">
-                        <TextWithAmounts
-                          text={t("opening.replaces", {
-                            amount: formatDisplayAmount(
-                              emptyAccount.openingBalance,
-                              currency,
-                              locale,
-                            ),
-                          })}
-                          currency={currency}
-                        />
-                      </span>
-                    )}
-                  </span>
-                }
+              <OpeningChoice
+                balance={opening.balance}
+                fileName={state.files[opening.fileIndex]?.fileName ?? ""}
+                currency={currency}
+                replacedBalance={emptyAccount.openingBalance}
+                isTaken={isOpeningTaken}
+                isBusy={isBusy}
+                onTakenChange={setIsOpeningTaken}
               />
             )}
           </div>

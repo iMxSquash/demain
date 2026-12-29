@@ -7,6 +7,7 @@ import {
   type AccountInput,
   type ValidAccountInput,
 } from "../domain/account";
+import type { BankBalance } from "../domain/bank-balance";
 import { assertOverflowTargetAllowed, type OverflowAccount } from "../domain/overflow";
 import { messageRef } from "../domain/message";
 import type { AppDatabase } from "../storage/database";
@@ -209,7 +210,7 @@ export function listEmptyAccounts(db: AppDatabase): EmptyAccount[] {
 export function openAccountFromStatement(
   db: AppDatabase,
   accountId: number,
-  opening: { amount: number; date: string },
+  opening: BankBalance,
 ): Account {
   const account = getAccount(db, accountId);
   if (account.archived || hasTransactions(db, accountId)) {

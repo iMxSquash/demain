@@ -4,7 +4,7 @@
  */
 
 import { parseDateOfAnyFormat } from "./import-csv";
-import { firstMovementDate, orderFilesByDate } from "./import-savings";
+import { compareDates, orderFilesByDate } from "./import-savings";
 import { MoneyParseError, parseAmount } from "./money";
 
 export interface BankBalance {
@@ -106,6 +106,6 @@ export function openingOfFirstStatement(
   return {
     fileIndex,
     balance,
-    openingDate: firstMovementDate([balance.date, firstDate]) ?? balance.date,
+    openingDate: compareDates(firstDate, balance.date) < 0 ? firstDate : balance.date,
   };
 }

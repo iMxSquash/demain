@@ -1,3 +1,4 @@
+import type { BankBalance } from "../domain/bank-balance";
 import {
   checkRowDetails,
   readImportDraft,
@@ -28,7 +29,7 @@ export interface CommitDraftsRequest extends Omit<CommitImportRequest, "rows"> {
     openingDate: string;
   };
   /** The balance the first statement starts from, when it opens an empty account. */
-  opening?: { amount: number; date: string };
+  opening?: BankBalance;
 }
 
 export interface DraftRowProblem {
@@ -61,7 +62,7 @@ export function commitDrafts(db: AppDatabase, request: CommitDraftsRequest): Com
   }
   // The native transaction nests the one of `commitImport` as a savepoint.
   const run = db.$client.transaction((): CommitDraftsResult => {
-    if (opening !== undefined) openEmptyAccount(db, file.accountId, opening);
+    if (opening !== undefined) openAccountFromStatement(db, file.accountId, opening);
     if (overflow !== undefined) {
       applyImportOverflowChoices(db, {
         receivingAccountId: file.accountId,
@@ -78,6 +79,9 @@ export function commitDrafts(db: AppDatabase, request: CommitDraftsRequest): Com
     return run();
   } catch (error) {
     if (error instanceof FileNotRecorded) return error.result;
+    if (error instanceof AccountNotOpenableError) {
+      return { status: "blocked", issues: [{ kind: "openingRefused" }] };
+    }
     throw error;
   }
 }
@@ -86,21 +90,6 @@ class FileNotRecorded extends Error {
   constructor(readonly result: Exclude<CommitDraftsResult, { status: "done" }>) {
     super("The file is not recorded");
     this.name = "FileNotRecorded";
-  }
-}
-
-function openEmptyAccount(
-  db: AppDatabase,
-  accountId: number,
-  opening: { amount: number; date: string },
-): void {
-  try {
-    openAccountFromStatement(db, accountId, opening);
-  } catch (error) {
-    if (error instanceof AccountNotOpenableError) {
-      throw new FileNotRecorded({ status: "blocked", issues: [{ kind: "openingRefused" }] });
-    }
-    throw error;
   }
 }
 
