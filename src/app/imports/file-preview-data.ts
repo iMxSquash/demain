@@ -1,6 +1,6 @@
 import { isCalendarDate } from "../../domain/account";
 import type { BankBalance } from "../../domain/bank-balance";
-import { amountTextForType, readImportDraft } from "../../domain/import-draft";
+import { readImportDraft, signedAmountForType } from "../../domain/import-draft";
 import { firstMovementDate, lastMovementDate } from "../../domain/import-savings";
 import { formatDisplayAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
@@ -36,8 +36,7 @@ export function filePreviewData(file: StagedFile, locale: string): FilePreviewDa
     ...file.balances,
     gap: file.statementGap,
     rows: file.rows.slice(0, PREVIEW_ROW_COUNT).map(({ line, rawDate, draft, details }) => {
-      const amount = amountTextForType(draft.amount, details.type, currency);
-      const reading = readImportDraft({ ...draft, amount }, currency);
+      const reading = readImportDraft(draft, currency);
       if (!reading.ok) {
         const date = isCalendarDate(draft.date)
           ? formatCalendarDate(draft.date, locale)
@@ -49,7 +48,12 @@ export function filePreviewData(file: StagedFile, locale: string): FilePreviewDa
         line,
         date: formatCalendarDate(row.date, locale),
         label: row.label,
-        amount: formatDisplayAmount(row.amount, currency, locale, "exceptZero"),
+        amount: formatDisplayAmount(
+          signedAmountForType(details.type, row.amount),
+          currency,
+          locale,
+          "exceptZero",
+        ),
         isRead: true,
       };
     }),

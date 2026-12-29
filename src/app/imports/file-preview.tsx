@@ -10,9 +10,9 @@ import { DefinitionList } from "../../components/definition-list";
 import { Notice } from "../../components/notice";
 import {
   placeholders,
+  SkeletonDataTable,
   SkeletonLine,
   SkeletonRegion,
-  SkeletonRows,
 } from "../../components/skeleton";
 import { formatAmount, formatDisplayAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
@@ -20,7 +20,29 @@ import { filePreviewData, type FilePreviewData } from "./file-preview-data";
 import type { StagedFile } from "./import-form-data";
 import { useStaging } from "./use-staging";
 
+function PreviewTableHead() {
+  const t = useTranslations("imports.preview");
+
+  return (
+    <thead>
+      <tr role="row">
+        <th role="columnheader" scope="col">
+          {t("date")}
+        </th>
+        <th role="columnheader" scope="col">
+          {t("label")}
+        </th>
+        <th role="columnheader" scope="col" className="text-right">
+          {t("amount")}
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
 function PreviewSkeleton({ label }: { label: string }) {
+  const t = useTranslations("imports.preview");
+
   return (
     <SkeletonRegion label={label} className="skeleton-card flex flex-col gap-5">
       <div aria-hidden="true" className="divide-y divide-divider">
@@ -31,18 +53,14 @@ function PreviewSkeleton({ label }: { label: string }) {
           </div>
         ))}
       </div>
-      <div aria-hidden="true">
-        <div className="pb-3">
-          <SkeletonLine size="caption" width="1/3" />
-        </div>
-        <div className="flex h-10 items-center gap-3">
-          {placeholders(3).map((column) => (
-            <div key={column} className="min-w-0 flex-1">
-              <SkeletonLine size="caption" width="1/2" />
-            </div>
-          ))}
-        </div>
-        <SkeletonRows columns={3} rows={5} rowClassName="h-14 border-t border-divider" />
+      <div data-card="">
+        <SkeletonDataTable
+          caption={t("caption")}
+          stacks
+          head={<PreviewTableHead />}
+          columns={["start", "start", "end"]}
+          rows={5}
+        />
       </div>
     </SkeletonRegion>
   );
@@ -111,19 +129,7 @@ function PreviewTable({ rows }: { rows: FilePreviewData["rows"] }) {
   return (
     <div data-card="">
       <DataTable caption={t("caption")} stacks>
-        <thead>
-          <tr role="row">
-            <th role="columnheader" scope="col">
-              {t("date")}
-            </th>
-            <th role="columnheader" scope="col">
-              {t("label")}
-            </th>
-            <th role="columnheader" scope="col" className="text-right">
-              {t("amount")}
-            </th>
-          </tr>
-        </thead>
+        <PreviewTableHead />
         <tbody>
           {rows.map((row, index) => (
             <tr key={`${row.line}-${index}`} role="row">
