@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsPresent } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 
@@ -19,6 +20,9 @@ import { formatCalendarDate } from "../../i18n/dates";
 import { filePreviewData, type FilePreviewData } from "./file-preview-data";
 import type { StagedFile } from "./import-form-data";
 import { useStaging } from "./use-staging";
+
+// The date or the amount of an unreadable row can be any text of the file, of any length.
+const UNREAD_TEXT_CLASS = "inline-block max-w-[20ch] whitespace-normal wrap-anywhere";
 
 function PreviewTableHead() {
   const t = useTranslations("imports.preview");
@@ -133,7 +137,9 @@ function PreviewTable({ rows }: { rows: FilePreviewData["rows"] }) {
         <tbody>
           {rows.map((row, index) => (
             <tr key={`${row.line}-${index}`} role="row">
-              <td role="cell">{row.date}</td>
+              <td role="cell">
+                <span className={row.isRead ? undefined : UNREAD_TEXT_CLASS}>{row.date}</span>
+              </td>
               <th role="rowheader" scope="row" className="py-2">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="min-w-0 whitespace-normal wrap-anywhere">{row.label}</span>
@@ -141,7 +147,7 @@ function PreviewTable({ rows }: { rows: FilePreviewData["rows"] }) {
                 </span>
               </th>
               <td role="cell" data-cell="figure" className="text-right">
-                <span className="whitespace-nowrap">
+                <span className={row.isRead ? "whitespace-nowrap" : UNREAD_TEXT_CLASS}>
                   <Amount>{row.amount}</Amount>
                 </span>
               </td>
@@ -160,10 +166,13 @@ export function FilePreview({ file, accountText }: { file: File; accountText: st
   const locale = useLocale();
   const { stageOne } = useStaging();
   const [staged, setStaged] = useState<StagedFile | null>(null);
+  // False while the closed dialog leaves: an answer that comes then must not be announced.
+  const isPresent = useIsPresent();
 
   const readFile = useEffectEvent((target: File, account: string) => stageOne(target, account, {}));
 
   useEffect(() => {
+    if (!isPresent) return;
     let isCurrent = true;
     void readFile(file, accountText).then((result) => {
       if (isCurrent) setStaged(result);
@@ -171,7 +180,7 @@ export function FilePreview({ file, accountText }: { file: File; accountText: st
     return () => {
       isCurrent = false;
     };
-  }, [file, accountText]);
+  }, [file, accountText, isPresent]);
 
   const data = useMemo(
     () => (staged?.status === "ready" ? filePreviewData(staged, locale) : null),

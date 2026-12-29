@@ -832,6 +832,33 @@ test("a chosen file is previewed from its row and nothing is recorded", async ({
       await expect(seeFee).toBeFocused();
     });
 
+    await test.step("the long texts of an unreadable row wrap in the dialog", async () => {
+      const name = "unreadable.csv";
+      const long = "UNREADABLE".repeat(12);
+      await fileInput.setInputFiles(
+        csvFile(name, ["Date;Libellé;Montant", "03/02/2026;SHOP;-5,00", `${long};${long};${long}`]),
+      );
+      await rows
+        .nth(2)
+        .getByRole("button", { name: `See ${name}`, exact: true })
+        .click();
+      const unreadable = page.getByRole("dialog", { name, exact: true });
+      await expect(unreadable.getByRole("rowheader").filter({ hasText: "To check" })).toBeVisible();
+      for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const element of [
+          unreadable.locator("xpath=./div[1]"),
+          unreadable.getByRole("region", { name: "Movements read in the file" }),
+        ]) {
+          const overflow = await element.evaluate((node) => node.scrollWidth - node.clientWidth);
+          expect(overflow, `${width}: sideways scroll`).toBeLessThanOrEqual(0);
+        }
+      }
+      await page.keyboard.press("Escape");
+      await list.getByRole("button", { name: `Remove ${name}`, exact: true }).click();
+      await expect(rows).toHaveCount(2);
+    });
+
     await test.step("previews leave the chosen files as they were and record nothing", async () => {
       await expect(page).toHaveURL(/\/imports$/);
       await expect(rows).toHaveCount(2);
