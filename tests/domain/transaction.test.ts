@@ -124,6 +124,7 @@ describe("buildTransferLegs", () => {
         amount: -45_000,
         kind: "transfer",
         label: "Monthly savings",
+        description: null,
         paymentMode: "transfer",
       },
       {
@@ -132,9 +133,26 @@ describe("buildTransferLegs", () => {
         amount: 45_000,
         kind: "transfer",
         label: "Monthly savings",
+        description: null,
         paymentMode: "transfer",
       },
     ]);
+  });
+
+  it.each([
+    ["keeps the trimmed description", "  VIR RECU 1234567890123 ", "VIR RECU 1234567890123"],
+    ["turns a blank description into none", "   ", null],
+  ])("%s on both legs", (_name, description, expected) => {
+    const legs = buildTransferLegs({
+      source: endpoint({ id: CHECKING_ID }),
+      destination: endpoint({ id: LIVRET_A_ID }),
+      amount: 45_000,
+      date: "2026-03-01",
+      label: "Monthly savings",
+      description,
+    });
+
+    expect(legs.map((leg) => leg.description)).toEqual([expected, expected]);
   });
 
   it("rejects a transfer from an account to itself", () => {

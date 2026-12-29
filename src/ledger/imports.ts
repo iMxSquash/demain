@@ -1,8 +1,9 @@
-import { and, asc, between, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../domain/import-csv";
 import type { AssertionMovement } from "../domain/balance-assertion";
+import { addDays } from "../domain/calendar-date";
 import { assertCategoryAssignable } from "../domain/category";
 import { findMatchingRule, type CategorizationRule } from "../domain/categorization-rule";
 import {
@@ -12,6 +13,7 @@ import {
   withDefaultSavingsAccount,
   type RowDetails,
 } from "../domain/import-draft";
+import { readTransferReference } from "../domain/bank-label";
 import { digestBatchTransactions } from "../domain/import-digest";
 import {
   fingerprintRows,
@@ -44,6 +46,11 @@ import {
   type TransferLeg,
   type ValidTransactionInput,
 } from "../domain/transaction";
+import {
+  findRecordedSides,
+  MAX_TRANSFER_DELAY_DAYS,
+  type TransferSide,
+} from "../domain/transfer-matching";
 import type { AppDatabase } from "../storage/database";
 import { importBatches, transactions } from "../storage/schema";
 import {
@@ -307,9 +314,18 @@ function fingerprintWithDuplicateFlags(
         : [{ index, row, texts: [row.label, request.rows[index]?.details?.description ?? ""] }],
     ),
   );
+  const recorded = findRecordedByAnotherAccount(
+    db,
+    request.accountId,
+    flagged.flatMap(({ row, isDuplicate }, index) =>
+      isDuplicate || earlier.has(index)
+        ? []
+        : [{ index, row, details: request.rows[index]?.details }],
+    ),
+  );
   return flagged.map(({ row, isDuplicate }, index) => ({
     row,
-    isDuplicate: isDuplicate || earlier.has(index),
+    isDuplicate: isDuplicate || earlier.has(index) || recorded.has(index),
   }));
 }
 
@@ -357,6 +373,71 @@ function findUnderEarlierLabel(
     found.add(index);
   }
   return found;
+}
+
+// The operation text is the description, or the label when it was not shortened.
+function transferReferenceOf(label: string, description: string | null | undefined): string | null {
+  return readTransferReference(description ?? "") ?? readTransferReference(label);
+}
+
+/**
+ * The rows whose movement the import of another account already recorded, as the other side of a
+ * savings transfer. Only the batches of other accounts count: a savings row of this account split
+ * along the overflow chain leaves legs without a fingerprint too, which would hide a real movement.
+ */
+function findRecordedByAnotherAccount(
+  db: AppDatabase,
+  accountId: number,
+  rows: readonly { index: number; row: FingerprintedRow; details: RowDetails | undefined }[],
+): Set<number> {
+  const dates = rows.map(({ row }) => row.date).toSorted();
+  const [first, last] = [dates[0], dates.at(-1)];
+  if (first === undefined || last === undefined) return new Set();
+  const legs = db
+    .select({
+      id: transactions.id,
+      date: transactions.date,
+      amount: transactions.amount,
+      label: transactions.label,
+      description: transactions.description,
+      paymentMode: transactions.paymentMode,
+    })
+    .from(transactions)
+    .innerJoin(importBatches, eq(transactions.importBatchId, importBatches.id))
+    .where(
+      and(
+        eq(transactions.accountId, accountId),
+        eq(transactions.kind, "transfer"),
+        isNull(transactions.importFingerprint),
+        ne(importBatches.accountId, accountId),
+        between(
+          transactions.date,
+          addDays(first, -MAX_TRANSFER_DELAY_DAYS),
+          addDays(last, MAX_TRANSFER_DELAY_DAYS),
+        ),
+      ),
+    )
+    .orderBy(asc(transactions.id))
+    .all();
+  if (legs.length === 0) return new Set();
+  const { currency } = getAccount(db, accountId);
+  return findRecordedSides(
+    rows.map(({ index, row, details }): TransferSide => ({
+      id: index,
+      accountId,
+      currency,
+      date: row.date,
+      amount: row.amount,
+      reference: transferReferenceOf(row.label, details?.description),
+      paymentMode: details?.paymentMode ?? null,
+    })),
+    legs.map(({ label, description, ...leg }): TransferSide => ({
+      ...leg,
+      accountId,
+      currency,
+      reference: transferReferenceOf(label, description),
+    })),
+  );
 }
 
 /** For each row, in order, whether the account already holds that movement. Writes nothing. */
@@ -461,11 +542,12 @@ function planRow(
 
 // One row can split into several pairs that fail alike: it is reported once.
 function buildSavingsPairs(
-  accountId: number,
+  request: ImportRequest,
   transfers: readonly SavingsTransfer[],
   accounts: readonly OverflowAccount[],
   savingsRows: ReadonlyMap<number, FingerprintedRow>,
 ): { pairs: FreshTransfer[]; issues: ImportIssue[] } {
+  const { accountId } = request;
   const endpointOf = (id: number) => {
     const found = accounts.find((account) => account.id === id);
     if (found === undefined) throw new Error(`Unknown account ${id}`);
@@ -494,6 +576,7 @@ function buildSavingsPairs(
           amount: part.amount,
           date: row.date,
           label: row.label,
+          description: request.rows[transfer.index]?.details?.description,
         }),
         keys: null,
         keyedLeg: transfer.kind === "deposit" ? 0 : 1,
@@ -603,7 +686,7 @@ function planImport(db: AppDatabase, request: ImportRequest): ImportPlan {
   if (outcome.movements.length > 0) {
     const accounts = withoutMovements(listOverflowAccounts(db), replacements.removed);
     const plan = planSavingsTransfers(outcome.movements, accounts);
-    const built = buildSavingsPairs(account.id, plan.transfers, accounts, outcome.savingsRows);
+    const built = buildSavingsPairs(request, plan.transfers, accounts, outcome.savingsRows);
     transfers = plan.transfers;
     pairs = built.pairs;
     issues.push(...plan.issues, ...built.issues);

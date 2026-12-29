@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readBankLabel } from "../../src/domain/bank-label";
+import { readBankLabel, readTransferReference } from "../../src/domain/bank-label";
 
 describe("readBankLabel", () => {
   it.each([
@@ -75,5 +75,24 @@ describe("readBankLabel", () => {
       label: "100000000000014IOPD",
       paymentMode: "card",
     });
+  });
+});
+
+describe("readTransferReference", () => {
+  it.each([
+    ["VIR RECU 1234567890123 DE: M. JEAN EXEMPLE MOTIF: EPARGNE", "1234567890123"],
+    ["VIR INST RE 1234567890123 DE: M. JEAN EXEMPLE", "1234567890123"],
+    [
+      "000001 VIR EUROPEEN EMIS LOGITEL POUR: M. JEAN EXEMPLE 01 02 SG 00000 CPT 00000000000 REF: 1234567890123 MOTIF: EPARGNE",
+      "1234567890123",
+    ],
+    ["  VIR  RECU    1234567890123  DE: M. JEAN EXEMPLE", "1234567890123"],
+    ["000001 VIR PERM POUR: M. JEAN EXEMPLE  REF:  1234567890123", "1234567890123"],
+    ["VIR RECU 123 DE: M. JEAN EXEMPLE", null],
+    ["CARTE X0000 01/02 SHOP REF: 1234567890123", null],
+    ["PRELEVEMENT EUROPEEN 1234567890 DE: ENERGIE REF: 1234567890123", null],
+    ["Virement epargne", null],
+  ])("reads the reference of %s", (text, reference) => {
+    expect(readTransferReference(text)).toBe(reference);
   });
 });
