@@ -6,7 +6,7 @@ import { importBatches, transactions } from "../storage/schema";
 import { getImportBatch } from "./import-batch-lookup";
 
 /** The digest of what the rows of a batch hold now. */
-export function readBatchDigest(db: Pick<AppDatabase, "select">, batchId: number): string {
+function readBatchDigest(db: Pick<AppDatabase, "select">, batchId: number): string {
   return digestBatchTransactions(
     db.select().from(transactions).where(eq(transactions.importBatchId, batchId)).all(),
   );
