@@ -119,7 +119,7 @@ function RawRows({ rows }: { rows: string[][] }) {
   const width = Math.max(...rows.map((row) => row.length));
 
   return (
-    <DataTable caption={t("rawHeading")}>
+    <DataTable caption={t("rawHeading")} roundsRows>
       <thead>
         <tr>
           {Array.from({ length: width }, (_, index) => (
@@ -245,8 +245,9 @@ export function ImportForm({
             defaultValue={defaultAccountId ?? ""}
           />
         </FormField>
-        <FormField key={freshStarts} id="file" label={t("fileLabel")} hint={t("fileHint")}>
+        <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
           <FileInput
+            key={freshStarts}
             id="file"
             name="file"
             multiple

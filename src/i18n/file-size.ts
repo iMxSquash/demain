@@ -1,5 +1,5 @@
-const BYTES_PER_KILOBYTE = 1024;
-const BYTES_PER_MEGABYTE = 1024 * BYTES_PER_KILOBYTE;
+export const BYTES_PER_KILOBYTE = 1024;
+export const BYTES_PER_MEGABYTE = 1024 * BYTES_PER_KILOBYTE;
 
 /** The size of a file: whole kilobytes, 1 at least, then megabytes with one decimal at most. */
 export function formatFileSize(bytes: number, locale: string): string {

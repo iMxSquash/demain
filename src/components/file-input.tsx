@@ -17,6 +17,7 @@ import { addFiles, fileKey } from "./chosen-files";
 import { FocusKeeper } from "./focus-keeper";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
+import { RowActions } from "./row-actions";
 import { TwoLines } from "./two-lines";
 import { useFormReset } from "./use-form-reset";
 
@@ -149,14 +150,16 @@ export function FileInput({
             {rows.map(({ file, key, removeId }) => (
               <li key={key} className="flex min-h-16 items-center justify-between gap-4 py-2.5">
                 <TwoLines title={file.name} facts={formatFileSize(file.size, locale)} />
-                <IconButton
-                  id={removeId}
-                  type="button"
-                  icon={X}
-                  label={t("removeFile", { name: file.name })}
-                  tip={t("removeFileTip")}
-                  onClick={() => writeFiles(files.filter((other) => fileKey(other) !== key))}
-                />
+                <RowActions>
+                  <IconButton
+                    id={removeId}
+                    type="button"
+                    icon={X}
+                    label={t("removeFile", { name: file.name })}
+                    tip={t("removeFileTip")}
+                    onClick={() => writeFiles(files.filter((other) => other !== file))}
+                  />
+                </RowActions>
               </li>
             ))}
           </ul>
