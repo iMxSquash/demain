@@ -322,10 +322,13 @@ interface TransferRow {
   representative: Transaction;
   /** Every outgoing leg of the row, in id order: all of them carry the link. */
   legIds: number[];
+  /** Both sides come from a file: the row is that pair alone, never a split along the chain. */
+  isLinked: boolean;
 }
 
 function startsNewRow(current: TransferRow, leg: Transaction, counterpart?: Transaction): boolean {
   if (
+    current.isLinked ||
     leg.importFingerprint !== null ||
     (counterpart !== undefined && counterpart.importFingerprint !== null)
   ) {
@@ -361,7 +364,12 @@ function transferRowsOf(db: Pick<AppDatabase, "select">, batchId: number): Trans
     const current = rows.at(-1);
     if (current === undefined || startsNewRow(current, leg, counterpart)) {
       // A copy, so that summing the row leaves the selected leg as read.
-      rows.push({ representative: { ...leg }, legIds: [leg.id] });
+      rows.push({
+        representative: { ...leg },
+        legIds: [leg.id],
+        isLinked:
+          leg.importFingerprint !== null && (counterpart?.importFingerprint ?? null) !== null,
+      });
       continue;
     }
     current.representative.amount += leg.amount;

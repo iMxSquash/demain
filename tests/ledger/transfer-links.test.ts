@@ -33,6 +33,7 @@ import {
 import { getMonthlySynthesis } from "../../src/ledger/synthesis";
 import {
   createTransaction,
+  deleteTransaction,
   listTransactions,
   setTransactionCategory,
   type Transaction,
@@ -487,6 +488,37 @@ describe("linking the two sides of a transfer at import", () => {
     importFile(savingsId, [IN], { transferLinks: [{ index: 0, counterpartId: only(mainId).id }] });
 
     expect(listImportBatches(db, mainId)[0]?.contentDigest).toBeNull();
+  });
+
+  it("never adds to a linked transfer the rest of a savings row whose first pair was deleted", () => {
+    const overflowId = addAccount("Overflow", "savings", 0);
+    const cappedId = createAccount(db, {
+      ...ACCOUNT,
+      name: "Capped",
+      kind: "savings",
+      openingBalance: 0,
+      depositCeiling: 5_000,
+      overflowAccountId: overflowId,
+    }).id;
+    createPlannedItem(db, {
+      name: "Savings plan",
+      kind: "transfer",
+      accountId: mainId,
+      destinationAccountId: savingsId,
+      startDate: DATE,
+      repetition: null,
+      amount: -20_000,
+    });
+    const mainBatch = importFile(mainId, [
+      OUT,
+      row(-8_000, { details: { type: "savings", savingsAccountId: cappedId } }),
+    ]).batchId!;
+    const idOf = (amount: number) => listTransactions(db).find((t) => t.amount === amount)!.id;
+    deleteTransaction(db, idOf(-5_000));
+
+    importFile(savingsId, [IN], { transferLinks: [{ index: 0, counterpartId: idOf(-20_000) }] });
+
+    expect(listBatchMatches(db, mainBatch, TODAY).matched).toMatchObject([{ amount: -20_000 }]);
   });
 
   it("teaches nothing about a label, unlike a savings row", () => {
