@@ -20,6 +20,8 @@ interface ReviewSummaryProps {
   currency: string;
   /** The account that receives the files, and the savings account when a row needs one. */
   children: ReactNode;
+  /** Savings accounts of the rows that have their own statements. */
+  accountsCountedTwice: readonly { id: number; name: string }[];
   /** What holds the import, one sentence each. */
   blockers: readonly string[];
   /** Movements a category could still be given to. */
@@ -36,6 +38,7 @@ export function ReviewSummary({
   files,
   currency,
   children,
+  accountsCountedTwice,
   blockers,
   undecidedCount,
   isBusy,
@@ -129,6 +132,11 @@ export function ReviewSummary({
         </Notice>
       ))}
       {reviewed.length === 0 ? null : children}
+      <div aria-live="polite" className="flex flex-col gap-3 empty:-mb-5">
+        {accountsCountedTwice.map(({ id, name }) => (
+          <Notice key={id}>{t("savingsHasStatements", { account: name })}</Notice>
+        ))}
+      </div>
       {refused.map(({ fileName, outcome, sourceIndex }) => (
         <div key={sourceIndex} className="flex flex-col gap-3">
           <Notice tone="error">

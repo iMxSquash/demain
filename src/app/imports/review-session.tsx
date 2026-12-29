@@ -35,6 +35,8 @@ export interface Review {
   transferCandidates: TransferCandidate[];
   /** The accounts without a movement when the files were read: the first statement may open one. */
   emptyAccounts: EmptyAccount[];
+  /** The accounts that had imported statements when the files were read: savings rows may count them twice. */
+  accountsWithImports: number[];
   /** The overflow accounts chosen so far: written with the first file imported, never before. */
   overflowChoices: PendingOverflow[];
   /** The columns chosen by hand, by position in `sources`: a file is read again with its own. */

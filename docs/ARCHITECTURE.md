@@ -262,6 +262,8 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Consequences.** The account screen must validate a graph, not just a field. The routing logic is a pure function shared by manual entry, planned items, simulations and the import of files, and it needs thorough tests for cycles and partial fits. The import of files uses the same pure routing, fed with running balances (ADR-016).
 
+**Note (#424).** An imported savings withdrawal also follows the chain, from its end up to the account chosen (`withdrawAlongOverflowChain`). It is a guess for savings accounts without statements: linked transfers (ADR-032) come first, and the review warns when a part touches an account that has its own imports. Planned, simulated and hand-entered transfers still leave the account they name.
+
 ### ADR-014: Language from a cookie, translation files discovered on disk, domain messages as keys
 
 **Context.** The interface must exist in French and English from the first milestone, and a contributor must be able to add a language without touching the code. The domain is pure and must stay free of any language, yet its validation errors are shown to the user.

@@ -332,6 +332,8 @@ A ceiling limits the balance an account may reach through deposits. An account m
 - For a transfer **entered by hand**, the app shows the split before recording and offers: cancel; **deposit only the room** (the surplus is simply not transferred, as if the user had only typed that amount); or deposit the room and send the surplus to **an account chosen by the user** (the overflow account is pre-selected when there is one, and the same room check applies to the chosen account).
 - For a **planned occurrence** and for a **simulated** transfer (including a savings goal), the split follows the overflow chain **automatically**: the occurrence does not exist yet, so nothing is asked. The result is shown in the calendar and in the simulation, with any unplaced surplus flagged.
 - The **savings rows of an imported file** are split the same way, one after the other in date order, from the running balances of the accounts. What fits nowhere blocks the whole file, unless the user gives the account at the end of the chain an overflow account: the review shows the amount that does not fit, asks which account takes it, and the account chosen (or created, in the currency of the savings account) becomes that overflow account for good. The choice is only remembered in the review: the link, and the account when it is new, are written with the file, in the same transaction, and a refused or abandoned import writes neither. The review only asks when the account has a ceiling and no overflow account, only offers active savings accounts of the currency, never the account that receives the file, and the usual rules apply to the choice (no cycle, same currency, savings kind, no archived target). A new question follows if the chosen account is full in turn and has no overflow account.
+- A **withdrawal in an imported file** (a savings row that brings money back) is taken from the **end of the chain first**: from the last account up to the first overflow account, each one gives the smaller of what remains and what it holds, and an account at zero or below gives nothing. All that remains comes from the savings account chosen, even below zero, since the movement already happened and is never refused. Balances are those of the plan, after the movements before it. The account that receives the file never gives anything, even when it is in the chain, and a broken chain (loop, other currency, archived account) is not followed: everything comes from the account chosen. This is a guess for savings accounts without statements. Planned transfers, simulated ones and transfers entered by hand name the account the money leaves, and are not concerned.
+- **Known limit.** A planned transfer from a savings account is matched on the leg that leaves each account: an imported withdrawal split over two accounts does not settle it.
 - An **income** that would exceed a ceiling is not routed, since the money has really arrived there. It is accepted with a warning.
 - A transaction **imported from the bank is never changed**, since the movement already happened. It is accepted and flagged with a visible warning ("exceeds the declared ceiling: check it, or mark it as interest").
 
@@ -349,6 +351,14 @@ The chain comes from user input, so it is never trusted:
 
 - A Livret Jeune with a ceiling of 1 600.00 EUR, a balance of 1 550.00 and the Livret A as overflow account. A transfer of 200.00 from checking is split into 50.00 to the Livret Jeune and 150.00 to the Livret A.
 - Same Livret Jeune, and the Livret A has a ceiling of 22 950.00 EUR and a balance of 22 900.00. The same transfer is split into 50.00, 50.00 and 100.00 that stays in checking, reported as unplaced.
+- Imported withdrawals, with "Main savings" as the account chosen and "Overflow" as its overflow account:
+
+| Main savings | Overflow | Withdrawal | From Overflow | From Main savings |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 000.00 | 300.00 | 200.00 | 200.00 | 0 |
+| 1 000.00 | 300.00 | 500.00 | 300.00 | 200.00 |
+| 1 000.00 | 0.00 | 200.00 | 0 | 200.00 |
+| 100.00 | -20.00 | 150.00 | 0 | 150.00 (ends at -50.00) |
 
 ## Monthly synthesis
 
@@ -822,7 +832,7 @@ A row whose label is empty and whose category is filled takes the category as la
 
 An import records the movements of a bank file on an account that may already hold transactions. See ADR-016 and, for the history of the sheet, Migration from the sheet.
 
-- **Savings go both ways.** A negative amount typed as savings is a deposit: the money leaves the account of the file and is split along the overflow chain of the savings account, one linked pair of transfers per part. A positive amount typed as savings is a withdrawal: a transfer from the savings account to the account of the file.
+- **Savings go both ways.** A negative amount typed as savings is a deposit: the money leaves the account of the file and is split along the overflow chain of the savings account, one linked pair of transfers per part. A positive amount typed as savings is a withdrawal: transfers to the account of the file, from the end of the overflow chain first and then from the savings account, one linked pair per part (see [Deposit ceiling and overflow](#deposit-ceiling-and-overflow)). The review shows the split that is recorded. When a part touches an account that has its own imported statements, the review warns that the movements may be counted twice, and blocks nothing. The savings account remembered for the label of a withdrawal is the head of the chain, not the overflow account the money was taken from.
 - **Date order.** The rows of a file, and the files of one import, are taken in date order so that the ceilings are read from the balances as they were. Files are ordered by the date of their first movement, a file with no movement last and ties keeping the order the files were chosen in; the review lists them in that order. A file is processed whole: when the dates of several files overlap, the savings rows of the later file are placed after all those of the earlier one, not interleaved by day (each file is one batch recorded in its own transaction).
 - **One file, one batch, all or nothing.** Each file is recorded in one transaction under its own batch, and deduplicated against the account that receives it. A part that fits nowhere, a loop in the chain or a row the ledger refuses records nothing of the file.
 - **Not the first run.** An account that already has transactions is accepted.

@@ -121,15 +121,13 @@ export interface SplitSegment {
 
 /** The parts a planned savings row is split into, in the order they are recorded. */
 export function splitSegments(transfer: SavingsTransfer<AccountRef>): SplitSegment[] {
-  if (transfer.kind === "withdrawal") {
-    return [{ direction: "from", accountId: transfer.accountId, amount: transfer.amount }];
-  }
+  const direction = transfer.kind === "deposit" ? "to" : "from";
   const segments = transfer.placements.map(({ accountId, amount }): SplitSegment => ({
-    direction: "to",
+    direction,
     accountId,
     amount,
   }));
-  if (transfer.unplaced > 0) {
+  if (transfer.kind === "deposit" && transfer.unplaced > 0) {
     segments.push({ direction: "unplaced", accountId: null, amount: transfer.unplaced });
   }
   return segments;
@@ -175,6 +173,8 @@ export interface ReviewedFile {
 }
 
 interface ReviewContext {
+  /** The account that receives the files. */
+  accountId: number;
   currency: string;
   /** The savings account of the savings rows that name none. */
   defaultSavingsAccountId: number | null;
@@ -197,7 +197,7 @@ export function emptyFilePlan(): FilePlan {
 
 function savingsMovementsOf(
   rows: readonly ReviewedRow[],
-  { currency, defaultSavingsAccountId, accounts }: ReviewContext,
+  { accountId, currency, defaultSavingsAccountId, accounts }: ReviewContext,
 ): SavingsMovement<AccountRef>[] {
   const known = new Set(accounts.map(({ id }) => id));
   return rows.flatMap((row, index) => {
@@ -206,7 +206,8 @@ function savingsMovementsOf(
     if (savingsAccountId === null || !known.has(savingsAccountId)) return [];
     const reading = readImportDraft(row.draft, currency);
     if (!reading.ok) return [];
-    return [{ index, date: reading.row.date, amount: reading.row.amount, savingsAccountId }];
+    const { date, amount } = reading.row;
+    return [{ index, date, amount, savingsAccountId, receivingAccountId: accountId }];
   });
 }
 

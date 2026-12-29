@@ -529,7 +529,13 @@ function planRow(
       outcome.issues.push({ kind: "rowInvalid", index, ref: refusal });
       return;
     }
-    outcome.movements.push({ index, date: row.date, amount: row.amount, savingsAccountId });
+    outcome.movements.push({
+      index,
+      date: row.date,
+      amount: row.amount,
+      savingsAccountId,
+      receivingAccountId: request.accountId,
+    });
     outcome.flows.push({
       date: row.date,
       amount: row.amount,
@@ -584,14 +590,11 @@ function buildSavingsPairs(
   for (const transfer of transfers) {
     const row = savingsRows.get(transfer.index);
     if (row === undefined) throw new Error(`Unknown savings row ${transfer.index}`);
-    const parts =
+    const parts = transfer.placements.map((placement) =>
       transfer.kind === "deposit"
-        ? transfer.placements.map((placement) => ({
-            source: accountId,
-            destination: placement.accountId,
-            amount: placement.amount,
-          }))
-        : [{ source: transfer.accountId, destination: accountId, amount: transfer.amount }];
+        ? { source: accountId, destination: placement.accountId, amount: placement.amount }
+        : { source: placement.accountId, destination: accountId, amount: placement.amount },
+    );
     try {
       const rowPairs = parts.map((part): FreshTransfer => ({
         index: transfer.index,
@@ -627,7 +630,6 @@ function buildSavingsPairs(
  */
 function checkReplacements(
   db: AppDatabase,
-  accountId: number,
   outcome: Pick<RowOutcome, "fresh" | "movements">,
   replacements: readonly EntryReplacement[],
 ): { checked: CheckedReplacement[]; issues: ImportIssue[]; removed: AssertionMovement[] } {
@@ -637,7 +639,7 @@ function checkReplacements(
   );
   const rows: MatchTransaction[] = [
     ...outcome.fresh.map(({ index, input }) => ({ ...input, id: index })),
-    ...outcome.movements.map((movement) => savingsRowTransaction(movement, accountId)),
+    ...outcome.movements.map(savingsRowTransaction),
   ];
   const entered = listEnteredPayments(db, [...new Set(rows.map((row) => row.accountId))]);
   const enteredById = new Map(entered.map((entry) => [entry.id, entry]));
@@ -787,7 +789,7 @@ function planImport(db: AppDatabase, request: ImportRequest): ImportPlan {
 
   let transfers: SavingsTransfer[] = [];
   let pairs: FreshTransfer[] = [];
-  const replacements = checkReplacements(db, account.id, outcome, request.replacements ?? []);
+  const replacements = checkReplacements(db, outcome, request.replacements ?? []);
   const issues = [...links.issues, ...outcome.issues, ...replacements.issues];
   if (outcome.movements.length > 0) {
     const accounts = withoutMovements(listOverflowAccounts(db), replacements.removed);

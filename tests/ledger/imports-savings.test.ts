@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { detailsFromSign, type RowDetails } from "../../src/domain/import-draft";
 import type { ImportedRow } from "../../src/domain/import-row";
 import { createAccount, getAccountBalance, updateAccount } from "../../src/ledger/accounts";
+import { undoImportBatch } from "../../src/ledger/import-undo";
 import { createCategory } from "../../src/ledger/categories";
 import {
   commitImport,
@@ -180,6 +181,56 @@ describe("importing savings rows", () => {
     ]);
     expect([getAccountBalance(db, A_ID), getAccountBalance(db, CHECKING_ID)]).toEqual([
       85_000, 105_000,
+    ]);
+  });
+
+  it("records a withdrawal as one pair per account, from the end of the chain, and undoes them", () => {
+    db.$client.exec("update accounts set opening_balance = 100000 where id = 2");
+    db.$client.exec("update accounts set opening_balance = 30000 where id = 3");
+
+    const { batchId } = importRows([savingsRow({ amount: 50_000 })]);
+
+    expect(legs()).toEqual([
+      [B_ID, -30_000, "transfer"],
+      [CHECKING_ID, 30_000, "transfer"],
+      [A_ID, -20_000, "transfer"],
+      [CHECKING_ID, 20_000, "transfer"],
+    ]);
+    expect(listTransactions(db).map((t) => t.importFingerprint !== null)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+    const balances = () => [CHECKING_ID, A_ID, B_ID].map((id) => getAccountBalance(db, id));
+    expect(balances()).toEqual([150_000, 80_000, 0]);
+    expect(importRows([savingsRow({ amount: 50_000 })], "again.csv")).toMatchObject({
+      newCount: 0,
+      duplicateCount: 1,
+    });
+
+    undoImportBatch(db, batchId!);
+
+    expect(listTransactions(db)).toEqual([]);
+    expect(balances()).toEqual([100_000, 100_000, 30_000]);
+  });
+
+  it("records a withdrawal on the statement of the overflow account itself", () => {
+    db.$client.exec("update accounts set opening_balance = 30000 where id = 3");
+
+    commitImport(db, {
+      accountId: B_ID,
+      format: "csv",
+      fileName: "overflow.csv",
+      mapping: null,
+      rows: [savingsRow({ amount: 5_000 })],
+      now: NOW,
+      today: TODAY,
+    });
+
+    expect(legs()).toEqual([
+      [A_ID, -5_000, "transfer"],
+      [B_ID, 5_000, "transfer"],
     ]);
   });
 

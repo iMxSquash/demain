@@ -18,8 +18,17 @@ import {
   type OverflowTarget,
   type PendingOverflow,
 } from "../../domain/import-overflow";
-import { emptyFilePlan, isFileRecorded, planReview } from "../../domain/import-review";
-import { defaultSavingsAccountId, isSelectableSavingsAccount } from "../../domain/import-savings";
+import {
+  emptyFilePlan,
+  isFileRecorded,
+  isFileToImport,
+  planReview,
+} from "../../domain/import-review";
+import {
+  defaultSavingsAccountId,
+  isSelectableSavingsAccount,
+  savingsAccountsWithStatements,
+} from "../../domain/import-savings";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
 import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
@@ -88,6 +97,8 @@ interface ReviewBodyProps {
   transferCandidates: readonly TransferCandidate[];
   /** The accounts without a movement when the files were read: the first statement may open one. */
   emptyAccounts: readonly EmptyAccount[];
+  /** The accounts that had imported statements when the files were read: savings rows may count them twice. */
+  accountsWithImports: readonly number[];
   isReading: boolean;
   accountSelectRef: RefObject<SelectHandle | null>;
   onAccountChange: (accountId: number) => void;
@@ -115,6 +126,7 @@ function ReviewBody({
   enteredPayments,
   transferCandidates,
   emptyAccounts,
+  accountsWithImports,
   isReading,
   accountSelectRef,
   onAccountChange,
@@ -235,10 +247,15 @@ function ReviewBody({
     () =>
       planReview(
         files,
-        { currency, defaultSavingsAccountId: savingsAccountId, accounts: overflowAccounts },
+        {
+          accountId,
+          currency,
+          defaultSavingsAccountId: savingsAccountId,
+          accounts: overflowAccounts,
+        },
         replacedByEachFile,
       ),
-    [files, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
+    [files, accountId, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
   );
   const done = files.filter(({ phase }) => phase === "done");
   const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
@@ -286,6 +303,7 @@ function ReviewBody({
         : planReview(
             files,
             {
+              accountId,
               currency,
               defaultSavingsAccountId: savingsAccountId,
               accounts: storedOverflowAccounts,
@@ -296,12 +314,17 @@ function ReviewBody({
       plans,
       overflowChoices.length,
       files,
+      accountId,
       currency,
       savingsAccountId,
       storedOverflowAccounts,
       replacedByEachFile,
     ],
   );
+  const accountsCountedTwice = savingsAccountsWithStatements(
+    plans.filter((_, index) => files[index] !== undefined && isFileToImport(files[index])),
+    accountsWithImports,
+  ).map((id) => ({ id, name: accountNames.get(id) ?? t("unknownAccount") }));
   const groups = useMemo(() => groupByLabel(files, savingsAccountId), [files, savingsAccountId]);
 
   // Index of the file being read again with other columns.
@@ -475,6 +498,7 @@ function ReviewBody({
         <ReviewSummary
           files={files}
           currency={currency}
+          accountsCountedTwice={accountsCountedTwice}
           blockers={blockers}
           undecidedCount={groups
             .filter(isUndecided)

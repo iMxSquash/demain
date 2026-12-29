@@ -162,12 +162,14 @@ export function ImportForm({
   enteredPayments,
   transferCandidates,
   emptyAccounts,
+  accountsWithImports,
   defaultAccountId,
 }: Pick<ImportView, "accounts" | "overflowAccounts"> & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
   transferCandidates: TransferCandidate[];
   emptyAccounts: EmptyAccount[];
+  accountsWithImports: number[];
   /** The account chosen from the start; null when nothing tells which one it is. */
   defaultAccountId: number | null;
 }) {
@@ -217,6 +219,7 @@ export function ImportForm({
       enteredPayments,
       transferCandidates,
       emptyAccounts,
+      accountsWithImports,
       overflowChoices: [],
       columnChoices: {},
       mappings,

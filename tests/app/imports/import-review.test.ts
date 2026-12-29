@@ -114,6 +114,7 @@ const REVIEW: Review = {
   enteredPayments: [],
   transferCandidates: [],
   emptyAccounts: [],
+  accountsWithImports: [],
   overflowChoices: [],
   columnChoices: {},
   mappings: {},
@@ -145,6 +146,7 @@ function render(initialReview: Review | null): string {
     enteredPayments: initialReview?.enteredPayments ?? [],
     transferCandidates: initialReview?.transferCandidates ?? [],
     emptyAccounts: initialReview?.emptyAccounts ?? [],
+    accountsWithImports: initialReview?.accountsWithImports ?? [],
   });
   return renderWithIntl(createElement(SessionProvider, { initialReview }, review));
 }

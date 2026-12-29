@@ -5,9 +5,11 @@
  */
 
 import { isCalendarDate, type AccountKind } from "./account";
+import type { FilePlan } from "./import-review";
 import { messageRef, type MessageRef } from "./message";
 import {
   routeAlongOverflowChain,
+  withdrawAlongOverflowChain,
   withoutMovements,
   type AccountMovement,
   type AccountRef,
@@ -27,6 +29,8 @@ export interface SavingsMovement<Id extends AccountRef = number> {
    */
   amount: number;
   savingsAccountId: Id;
+  /** The account that receives the file: a withdrawal cannot be taken from it. */
+  receivingAccountId: Id;
 }
 
 export type SavingsTransfer<Id extends AccountRef = number> =
@@ -45,9 +49,8 @@ export type SavingsTransfer<Id extends AccountRef = number> =
       kind: "withdrawal";
       index: number;
       date: string;
-      accountId: Id;
-      /** Positive, in minor units. */
-      amount: number;
+      /** Part taken from each account, in the order it is taken. */
+      placements: Placement<Id>[];
     };
 
 /** What the check of a savings account needs to know about it. */
@@ -147,11 +150,20 @@ function isValidAmount(amount: number): boolean {
   return Number.isSafeInteger(amount) && amount !== 0;
 }
 
+function moveBalance<Id extends AccountRef>(
+  accounts: readonly OverflowAccount<Id>[],
+  accountId: Id,
+  amount: number,
+): void {
+  const account = accounts.find(({ id }) => id === accountId);
+  if (account !== undefined) account.balance += amount;
+}
+
 /**
  * Plans the movements in date order, each one from the balances left by the
  * previous one: a deposit fills the first account up to its ceiling and the
- * rest goes down the chain, and a withdrawal lowers the balance without any
- * check. The balances of the accounts given are not modified. A loop in the
+ * rest goes down the chain, and a withdrawal takes from the end of the chain
+ * first, then from the account chosen, whatever it holds. The balances of the accounts given are not modified. A loop in the
  * chain spoils every deposit, so it plans nothing.
  */
 export function planSavingsTransfers<Id extends AccountRef = number>(
@@ -171,12 +183,19 @@ export function planSavingsTransfers<Id extends AccountRef = number>(
     return false;
   });
 
-  for (const { index, date, amount, savingsAccountId } of valid) {
+  for (const { index, date, amount, savingsAccountId, receivingAccountId } of valid) {
     if (amount > 0) {
-      const account = running.find(({ id }) => id === savingsAccountId);
-      if (account === undefined) throw new Error(`Unknown account ${savingsAccountId}`);
-      account.balance -= amount;
-      transfers.push({ kind: "withdrawal", index, date, accountId: account.id, amount });
+      const placements = withdrawAlongOverflowChain(
+        amount,
+        savingsAccountId,
+        // The account of the file may be in the chain: it cannot give the money it receives.
+        running.map((account) =>
+          account.id === receivingAccountId ? { ...account, balance: 0 } : account,
+        ),
+      );
+      for (const placement of placements)
+        moveBalance(running, placement.accountId, -placement.amount);
+      transfers.push({ kind: "withdrawal", index, date, placements });
       continue;
     }
 
@@ -190,8 +209,7 @@ export function planSavingsTransfers<Id extends AccountRef = number>(
       };
     }
     for (const placement of routing.placements) {
-      const account = running.find(({ id }) => id === placement.accountId);
-      if (account !== undefined) account.balance += placement.amount;
+      moveBalance(running, placement.accountId, placement.amount);
     }
     transfers.push({
       kind: "deposit",
@@ -267,4 +285,20 @@ export function planFilesInDateOrder<
     current = plan.accounts;
     return { file, plan };
   });
+}
+
+/**
+ * The accounts that the planned parts of the savings rows touch and that have their own imported
+ * statements: the same movements may then be counted twice.
+ */
+export function savingsAccountsWithStatements(
+  plans: readonly Pick<FilePlan, "splits">[],
+  accountsWithImports: readonly number[],
+): number[] {
+  const touched = new Set(
+    plans.flatMap(({ splits }) =>
+      [...splits.values()].flatMap((segments) => segments.map(({ accountId }) => accountId)),
+    ),
+  );
+  return accountsWithImports.filter((id) => touched.has(id));
 }

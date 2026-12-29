@@ -12,12 +12,15 @@ import {
   archiveAccount,
   archiveCategory,
   chooseIn,
+  chooseOption,
   csvFile,
   deletePlannedItem,
   deleteTransaction,
+  openAddDialog,
   openFile,
   openImportReview,
   openSettled,
+  setDate,
   typeInto,
   undoRecentImports,
 } from "./forms";
@@ -111,6 +114,47 @@ async function cleanTransferAccounts(
   await archiveAccount(page, mainAccount);
   if (category !== undefined) await archiveCategory(page, category);
 }
+
+async function addSavingsAccount(
+  page: Page,
+  account: {
+    name: string;
+    openingBalance: string;
+    depositCeiling: string;
+    overflowAccount?: string;
+  },
+) {
+  const dialog = await openAddDialog(page, "Add an account");
+  await dialog.getByLabel("Name", { exact: true }).fill(account.name);
+  await setDate(dialog, "openingDate", "2020-01-01");
+  await dialog.getByLabel("Opening balance", { exact: true }).fill(account.openingBalance);
+  await chooseOption(dialog, "kind", "Savings");
+  await dialog.getByLabel(/^Deposit ceiling/).fill(account.depositCeiling);
+  if (account.overflowAccount !== undefined) {
+    await chooseOption(dialog, "overflowAccountId", `${account.overflowAccount} (EUR)`);
+  }
+  await dialog.getByRole("button", { name: "Add account" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(account.name).first()).toBeVisible();
+}
+
+async function resetAndArchiveAccount(page: Page, name: string) {
+  await openSettled(page, "/accounts");
+  const edit = page.getByRole("link", { name: `Edit ${name}`, exact: true });
+  if ((await edit.count()) === 0) return;
+  await edit.click();
+  const form = main(page).locator("form");
+  await form.getByLabel("Opening balance", { exact: true }).fill("0");
+  await chooseOption(form, "overflowAccountId", "None");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/accounts$/);
+  await archiveAccount(page, name);
+}
+
+const statementsWarning = (page: Page, account: string) =>
+  main(page).getByText(
+    `${account} has its own statements in Demain. Movements classified as savings towards it may be counted twice: choose "Later" for them, and link them when you import its statements.`,
+  );
 
 /** Presses Tab from the top bar until the element has the focus. */
 async function tabTo(page: Page, target: Locator) {
@@ -918,5 +962,134 @@ test("transfers to confirm wait for a choice, and the list holds at a hundred", 
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await cleanTransferAccounts(page, mainAccount, savingsAccount);
+  }
+});
+
+test("a savings withdrawal takes from the overflow account first and warns when an account has statements", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const mainAccount = `Main ${tag}`;
+  const overflowAccount = `Overflow ${tag}`;
+  const savingsAccount = `Savings ${tag}`;
+  const firstFile = `withdraw-first-${tag}.csv`;
+  const overflowFile = `overflow-${tag}.csv`;
+  const secondFile = `withdraw-second-${tag}.csv`;
+  const withdrawLabel = `RETRAIT EPARGNE ${tag}`;
+  const overflowCreditLabel = `CREDIT DIVERS ${tag}`;
+  const secondLabel = `RETRAIT DEUX ${tag}`;
+
+  try {
+    await test.step("create checking, Overflow, and Savings pointing to Overflow", async () => {
+      await openSettled(page, "/accounts");
+      await addOpenAccount(page, mainAccount);
+      await addSavingsAccount(page, {
+        name: overflowAccount,
+        openingBalance: "300",
+        depositCeiling: "100000",
+      });
+      await addSavingsAccount(page, {
+        name: savingsAccount,
+        openingBalance: "1000",
+        depositCeiling: "1000",
+        overflowAccount,
+      });
+    });
+
+    await test.step("classifying a 500 withdrawal as savings splits from Overflow first, then Savings", async () => {
+      await openImportReview(page, mainAccount, [
+        csvFile(firstFile, [CSV_HEADER, `${TRANSFER_DATE};${withdrawLabel};;500,00`]),
+      ]);
+      await openFile(page, firstFile);
+      const row = rowsOf(page, firstFile).getByRole("listitem");
+      await expect(row).toContainText(withdrawLabel);
+      await row.getByRole("button", { name: /^Edit / }).click();
+      await chooseIn(row.getByRole("combobox", { name: "Type, row 2" }), "Savings");
+      await chooseIn(row.getByRole("combobox", { name: "Savings account, row 2" }), savingsAccount);
+      await row.getByRole("button", { name: "Done" }).click();
+      await expect(row).toContainText(
+        `Split: €300.00 from ${overflowAccount}, €200.00 from ${savingsAccount}`,
+      );
+    });
+
+    await test.step("no double-counting warning appears while neither savings account has imports", async () => {
+      await expect(main(page).getByText("has its own statements in Demain")).toHaveCount(0);
+    });
+
+    await test.step("importing records two transfers: 300 from Overflow and 200 from Savings", async () => {
+      await importButton(page).click();
+      await expect(region(page, "1 movement imported")).toBeVisible();
+
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openSettled(page, "/transactions");
+      await expect(
+        main(page).getByRole("table").getByRole("row").filter({ hasText: withdrawLabel }),
+      ).toHaveCount(2);
+
+      const fromOverflow = transferRow(page, overflowAccount, withdrawLabel);
+      await expect(fromOverflow).toHaveCount(1);
+      await expect(fromOverflow).toContainText(`${overflowAccount} to ${mainAccount}`);
+      await expect(fromOverflow).toContainText("Transfer");
+      await expect(fromOverflow.locator("[data-amount]")).toHaveText("€300.00");
+
+      const fromSavings = transferRow(page, savingsAccount, withdrawLabel);
+      await expect(fromSavings).toHaveCount(1);
+      await expect(fromSavings).toContainText(`${savingsAccount} to ${mainAccount}`);
+      await expect(fromSavings).toContainText("Transfer");
+      await expect(fromSavings.locator("[data-amount]")).toHaveText("€200.00");
+    });
+
+    await test.step("importing statements on Overflow raises a non-blocking warning cleared by changing type", async () => {
+      await openImportReview(page, overflowAccount, [
+        csvFile(overflowFile, [CSV_HEADER, `19/04/2026;${overflowCreditLabel};;150,00`]),
+      ]);
+      await importButton(page).click();
+      await expect(region(page, "1 movement imported")).toBeVisible();
+
+      await openImportReview(page, mainAccount, [
+        csvFile(secondFile, [CSV_HEADER, `20/04/2026;${secondLabel};;250,00`]),
+      ]);
+      await openFile(page, secondFile);
+      const row = rowsOf(page, secondFile).getByRole("listitem");
+      await expect(row).toContainText(secondLabel);
+      await row.getByRole("button", { name: /^Edit / }).click();
+      await chooseIn(row.getByRole("combobox", { name: "Type, row 2" }), "Savings");
+      await chooseIn(row.getByRole("combobox", { name: "Savings account, row 2" }), savingsAccount);
+
+      await expect(row).toContainText(
+        `Split: €150.00 from ${overflowAccount}, €100.00 from ${savingsAccount}`,
+      );
+      await expect(statementsWarning(page, overflowAccount)).toHaveCount(1);
+      await expect(statementsWarning(page, overflowAccount)).toBeVisible();
+      await expect(statementsWarning(page, savingsAccount)).toHaveCount(0);
+      await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
+
+      await chooseIn(row.getByRole("combobox", { name: "Type, row 2" }), "Income");
+      await expect(statementsWarning(page, overflowAccount)).toHaveCount(0);
+    });
+
+    await test.step("with the warning displayed, the review is sound at every width and theme", async () => {
+      const row = rowsOf(page, secondFile).getByRole("listitem");
+      await chooseIn(row.getByRole("combobox", { name: "Type, row 2" }), "Savings");
+      await chooseIn(row.getByRole("combobox", { name: "Savings account, row 2" }), savingsAccount);
+      await row.getByRole("button", { name: "Done" }).click();
+      await expect(statementsWarning(page, overflowAccount)).toHaveCount(1);
+      await expect(statementsWarning(page, overflowAccount)).toBeVisible();
+      await expectSoundAtEveryWidth(page, "savings statements warning");
+    });
+  } finally {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await undoRecentImports(page, mainAccount);
+    await undoRecentImports(page, overflowAccount);
+    await resetAndArchiveAccount(page, savingsAccount);
+    await resetAndArchiveAccount(page, overflowAccount);
+    await openSettled(page, "/accounts");
+    if (
+      (await page.getByRole("button", { name: `Archive ${mainAccount}`, exact: true }).count()) > 0
+    ) {
+      await archiveAccount(page, mainAccount);
+    }
   }
 });

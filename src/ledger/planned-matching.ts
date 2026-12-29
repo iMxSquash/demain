@@ -334,8 +334,16 @@ function startsNewRow(current: TransferRow, leg: Transaction, counterpart?: Tran
   ) {
     return true;
   }
-  const { date, label, accountId } = current.representative;
-  return leg.date !== date || leg.label !== label || leg.accountId !== accountId;
+  const { date, label, accountId, plannedItemId, occurrenceDate } = current.representative;
+  // A withdrawal leaves several accounts: its legs show they are one row once they settle one
+  // occurrence, which replacing an entry does.
+  const isSameOccurrence =
+    plannedItemId !== null &&
+    leg.plannedItemId === plannedItemId &&
+    leg.occurrenceDate === occurrenceDate;
+  return (
+    leg.date !== date || leg.label !== label || (leg.accountId !== accountId && !isSameOccurrence)
+  );
 }
 
 /** The rows of a batch and the other side of its transfers, whichever file recorded them. */

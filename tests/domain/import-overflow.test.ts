@@ -144,7 +144,15 @@ describe("withOverflowChoice", () => {
     });
 
     const plan = planSavingsTransfers(
-      [{ index: 0, date: "2026-01-05", amount: -1_500, savingsAccountId: 2 }],
+      [
+        {
+          index: 0,
+          date: "2026-01-05",
+          amount: -1_500,
+          savingsAccountId: 2,
+          receivingAccountId: 1,
+        },
+      ],
       accounts,
     );
 

@@ -1862,6 +1862,7 @@
         "create": "Créer et utiliser comme compte de débordement",
         "chosen": "{overflow} sera le compte de débordement de {account} à l'import d'un fichier."
       },
+      "savingsHasStatements": "{account} a ses propres relevés dans Demain. Les opérations classées en épargne vers ce compte risquent d'être comptées deux fois : choisissez « Plus tard », puis reliez-les en important ses relevés.",
       "unplacedNote": "Une partie d'une ligne d'épargne ne tient nulle part dans la chaîne de débordement : ce fichier sera refusé tel quel.",
       "entered": {
         "heading": "Entrées déjà marquées comme payées",
