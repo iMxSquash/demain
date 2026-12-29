@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The import opens an empty account with the starting balance of its first statement. The review shows this balance, its date and the file it comes from, checked in advance, and says which opening balance it replaces. It is recorded with the file, or not at all (#420).
 - The import can record the two sides of a transfer, found in the files of two accounts, as one linked transfer: no amount, date or balance changes, and both files can still be undone. The review does not offer it yet (#422).
 - The "Files" field of the import takes files little by little: choosing or dropping files adds them to the ones already there, each is listed with its name and size and can be removed, and "Remove all" empties the field (#418).
+- The import can record the two sides of a transfer, found in the files of two accounts, as one linked transfer: no amount, date or balance changes, and both files can still be undone (#422).
+- The import review shows a "Transfers between your accounts" card when rows match recorded movements of another account. Transfers proven by the bank reference are linked in advance under one checkbox (indeterminate when partly checked) and a closed disclosure; same-day, same-amount matches wait under "To confirm" as unchecked checkboxes or radio groups with "Do not link", and a movement already taken by another row is disabled. Linked rows show "Transfer with {account}" instead of a category without an edit button, unlinking restores their type and category, and the result card says how many transfers were linked (#423).
 
 ### Changed
 

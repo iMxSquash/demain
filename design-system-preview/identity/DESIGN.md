@@ -2521,11 +2521,12 @@ The h1 block with "Back to the import", then cards 24 px apart (16 under 761 px)
 
 1. **Result**, once something is imported.
 2. **Summary**, while something is left to import.
-3. **Overflow demand**, one card per account whose surplus has nowhere to go, with the status sentence of the choice under them.
-4. **Entered payments**, one card per file that has a row to decide, named by its file when there are several.
-5. **Planned items**, one card per imported file that has a match or a proposal.
-6. **Classify by merchant.**
-7. **Files.**
+3. **Transfers between your accounts**, when a row matches a recorded movement of another account.
+4. **Overflow demand**, one card per account whose surplus has nowhere to go, with the status sentence of the choice under them.
+5. **Entered payments**, one card per file that has a row to decide, named by its file when there are several.
+6. **Planned items**, one card per imported file that has a match or a proposal.
+7. **Classify by merchant.**
+8. **Files.**
 
 Before a file is imported, the screen asks one thing: press the import button. Classifying and opening a file are optional unless something holds the import.
 
@@ -2542,7 +2543,7 @@ Before a file is imported, the screen asks one thing: press the import button. C
 
 While it imports, the button reads "Importing…" and a status for assistive technology says which file of how many.
 
-**Result card.** Heading: the number of movements imported. Then, once no file is left to import, the comparison with the balance of the bank, run without asking: a polite status with `CheckCircle` when it matches. When the gap can be absorbed by the opening balance, the sentence says why and the button "Start from the balance of the bank" is primary. Otherwise the gap is a warning notice and the button "Keep this balance as a check" is secondary. Without a balance in the statements, the typed balance check sits in a closed Disclosure. Then the warnings of the import, and, once no file is left, "See the transactions" (primary, secondary while the alignment is offered), "Classify {count} movements" and "Import other files".
+**Result card.** Heading: the number of movements imported, followed by a sentence saying how many transfers were linked when any were. Then, once no file is left to import, the comparison with the balance of the bank, run without asking: a polite status with `CheckCircle` when it matches. When the gap can be absorbed by the opening balance, the sentence says why and the button "Start from the balance of the bank" is primary. Otherwise the gap is a warning notice and the button "Keep this balance as a check" is secondary. Without a balance in the statements, the typed balance check sits in a closed Disclosure. Then the warnings of the import, and, once no file is left, "See the transactions" (primary, secondary while the alignment is offered), "Classify {count} movements" and "Import other files".
 
 **Classify by merchant.** Heading with the secondary "Add a category" control, and one intro sentence. One row per label and direction, the largest sums first, 64 px at least between `divider` rules: label and number of movements, the signed sum, and a select of at most 17 rem (categories, "Savings: {account}", "Later", "Different choices"). Under a 640 px card the select takes its own line. The first 8 unclassified rows are shown, then "Show the {count} others" (secondary), which gives the focus to the first one revealed. Labels already classified sit in a closed Disclosure, and a row never changes list while the user is on it. Last, the checkbox "Remember these choices for the next imports", checked.
 
@@ -2551,7 +2552,7 @@ While it imports, the button reads "Importing…" and a status for assistive tec
 - **Summary:** the file name, under it in 13 px `text-muted` the movements, the period, the duplicates and "complete statement"; at the end a tag: "To check" (warning), "Imported", "Nothing new", "Left out" or "Import undone".
 - **Closed by default.** It opens by itself when a row is to check or a new reading failed, and never closes under the user.
 - **Content, in order:** reread error and "Read the file again"; chain and unplaced notices; the rows; the balance assertions of the period (when there is one to compare); "Columns of this file" (Disclosure, top rule only); "Leave this file out" or "Import this file after all" (secondary, when there are several files); after import, "Undo this import".
-- **Rows.** Read as text, a grid `1fr auto 44px`, 64 px at least: the label, under it the date, the payment mode and the category, savings account or "Duplicate" in 13 px `text-muted`, then "To check:" and the savings split; the signed amount; a round pencil button. A duplicate is in `text-muted`. Rows to check come first under the heading "To check", the others under "Other movements".
+- **Rows.** Read as text, a grid `1fr auto 44px`, 64 px at least: the label, under it the date, the payment mode and the category, savings account, "Transfer with {account}" or "Duplicate" in 13 px `text-muted`, then "To check:" and the savings split; the signed amount; a round pencil button. A linked transfer row and a duplicate keep an empty 44 px slot in place of the pencil; a duplicate is in `text-muted`. Rows to check come first under the heading "To check", the others under "Other movements".
 - **Amounts are not coloured** on these screens: the signed text stays in `text`.
 
 ### The row editor
@@ -2578,6 +2579,7 @@ The pencil opens the row in place; "Done" (secondary) closes it and returns the 
 
 ### Panels
 
+- **Transfers between your accounts:** one checkbox for every transfer proven by the bank reference (indeterminate when only part of them are checked) over a closed Disclosure listing them one by one; under "To confirm", unchecked checkboxes for one candidate, and a fieldset of radios with "Do not link" when several candidates match. A recorded movement already taken by another row is disabled.
 - **Planned items:** matched items as a list with a secondary "Undo" each; a pending group as radios (20 px ring in `border-control`, checked fills `btn` with an 8 px `on-btn` dot), then the secondary confirm button.
 - **Undo of a file:** the secondary button, then the confirmation dialog of section 25 (Cancel takes the focus, the destructive action in `danger`), with the note on replaced entries.
 - **Assertions of a file:** a summary and a table (`DataTable`, stacked under 560 px).
