@@ -1879,6 +1879,20 @@
         "takesTransfer": "Replacing a transfer deletes every leg you entered for it, on each account of the overflow chain. The bank row settles the occurrence, split as the import splits it.",
         "undoNote": "If you undo this file later, a replaced entry does not come back: its occurrence becomes unsettled again, and you can mark it again."
       },
+      "transfers": {
+        "heading": "Transfers between your accounts",
+        "intro": "These movements are the other side of movements already imported on another account. A linked transfer counts neither as income nor as an expense.",
+        "linkAll": "{count, plural, one {Link the transfer found by the bank reference} other {Link the # transfers found by the bank reference}}",
+        "see": "See the transfers",
+        "row": "{label}, {date}, {amount}",
+        "route": "From {from} to {to}",
+        "toConfirm": "To confirm",
+        "toConfirmIntro": "Same day and same amount, but no reference proves it.",
+        "other": "{account}: {label}, {date}",
+        "doNotLink": "Do not link",
+        "linkedTo": "Transfer with {account}",
+        "linked": "{count, plural, one {# transfer linked with another account.} other {# transfers linked with your other accounts.}}"
+      },
       "rowName": "Row {line}",
       "edit": "Edit",
       "editRow": "Edit row {line}, {label}",
@@ -1912,7 +1926,7 @@
       },
       "groups": {
         "heading": "Classify by merchant",
-        "intro": "One choice covers every movement with the same label. Optional: what has no category waits in Categories.",
+        "intro": "One choice covers every movement with the same label. Optional: what has no category waits in Categories. Leave the transfers between your accounts on \"Later\" if you also import the statements of the other account: they are linked then.",
         "noCategory": "Add a category, for example Groceries or Housing, to classify these movements now. You can also import and do it later.",
         "allKnown": "Every movement is classified.",
         "count": "{count, plural, one {# movement} other {# movements}}",

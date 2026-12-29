@@ -41,13 +41,15 @@ async function ReviewSection() {
   await requireSession();
   // The page reads the database: it must run per request, never at build time.
   await connection();
-  const { view, assertionSnapshot, enteredPayments, emptyAccounts } = await readImportContext();
+  const { view, assertionSnapshot, enteredPayments, transferCandidates, emptyAccounts } =
+    await readImportContext();
 
   return (
     <ImportReview
       {...view}
       assertionSnapshot={assertionSnapshot}
       enteredPayments={enteredPayments}
+      transferCandidates={transferCandidates}
       emptyAccounts={emptyAccounts}
     />
   );

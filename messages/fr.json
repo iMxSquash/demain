@@ -1879,6 +1879,20 @@
         "takesTransfer": "Remplacer un virement supprime toutes les jambes que vous avez saisies pour lui, sur chaque compte de la chaîne de débordement. La ligne bancaire règle l'occurrence, selon le découpage de l'import.",
         "undoNote": "Si vous annulez ce fichier plus tard, une entrée remplacée ne revient pas : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau."
       },
+      "transfers": {
+        "heading": "Virements entre vos comptes",
+        "intro": "Ces opérations sont l'autre côté d'opérations déjà importées sur un autre compte. Un virement relié ne compte ni comme revenu ni comme dépense.",
+        "linkAll": "{count, plural, one {Relier le virement trouvé par la référence bancaire} other {Relier les # virements trouvés par la référence bancaire}}",
+        "see": "Voir les virements",
+        "row": "{label}, {date}, {amount}",
+        "route": "De {from} vers {to}",
+        "toConfirm": "À confirmer",
+        "toConfirmIntro": "Même jour et même montant, mais aucune référence ne le prouve.",
+        "other": "{account} : {label}, {date}",
+        "doNotLink": "Ne pas relier",
+        "linkedTo": "Virement avec {account}",
+        "linked": "{count, plural, one {# virement relié à un autre compte.} other {# virements reliés à vos autres comptes.}}"
+      },
       "rowName": "Ligne {line}",
       "edit": "Modifier",
       "editRow": "Modifier la ligne {line}, {label}",
@@ -1912,7 +1926,7 @@
       },
       "groups": {
         "heading": "Classer par marchand",
-        "intro": "Un choix vaut pour toutes les opérations du même libellé. Facultatif : ce qui reste sans catégorie attend dans Catégories.",
+        "intro": "Un choix vaut pour toutes les opérations du même libellé. Facultatif : ce qui reste sans catégorie attend dans Catégories. Laissez les virements entre vos comptes sur « Plus tard » si vous importez aussi les relevés de l'autre compte : ils seront alors reliés.",
         "noCategory": "Ajoutez une catégorie, par exemple Courses ou Logement, pour classer ces opérations maintenant. Vous pouvez aussi importer et le faire plus tard.",
         "allKnown": "Toutes les opérations sont classées.",
         "count": "{count, plural, one {# opération} other {# opérations}}",

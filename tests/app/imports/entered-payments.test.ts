@@ -37,6 +37,7 @@ function row(
   amount: string,
   overrides: {
     isDuplicate?: boolean;
+    linkedTo?: string;
     type?: "expense" | "income" | "savings";
     savingsAccountId?: number | null;
   } = {},
@@ -50,6 +51,7 @@ function row(
     },
     isDuplicate: overrides.isDuplicate ?? false,
     problem: null,
+    linkedTo: overrides.linkedTo ?? null,
   };
 }
 
@@ -66,6 +68,12 @@ describe("enteredMatchesOf", () => {
     const rent = entry();
 
     expect(enteredMatchesOf([row("650,00")], CONTEXT, [rent])).toHaveLength(1);
+  });
+
+  it("leaves out a row linked as a transfer", () => {
+    expect(enteredMatchesOf([row("-650,00", { linkedTo: "Savings" })], CONTEXT, [entry()])).toEqual(
+      [],
+    );
   });
 
   it("leaves out duplicates, savings rows against payments and entries replaced by a file already imported", () => {

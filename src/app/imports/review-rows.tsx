@@ -54,9 +54,11 @@ const RowText = memo(function RowText({
       ? lookups.defaultSavingsName
       : lookups.savingsAccounts.find(({ id }) => id === savingsAccountId)?.name;
   const classified =
-    type === "savings"
-      ? savingsName && t("groups.savings", { name: savingsName })
-      : lookups.categories.find(({ id }) => id === categoryId)?.name;
+    row.linkedTo !== null
+      ? t("transfers.linkedTo", { account: row.linkedTo })
+      : type === "savings"
+        ? savingsName && t("groups.savings", { name: savingsName })
+        : lookups.categories.find(({ id }) => id === categoryId)?.name;
   const facts = [
     isCalendarDate(date) ? formatCalendarDate(date, locale) : date,
     paymentMode === null ? null : modes(paymentMode),
@@ -126,8 +128,12 @@ export function ReviewRows({
   }, []);
 
   const places = file.rows.map((row, index) => ({ row, index }));
+  // A linked row has nothing to edit: its editor comes back when the user unlinks it.
+  const isEditing = ({ line, linkedTo }: ReviewRow) => linkedTo === null && editing.has(line);
   const inPart = (part: Part) =>
-    places.filter(({ row }) => (editing.get(row.line) ?? partOf(row)) === part);
+    places.filter(
+      ({ row }) => ((isEditing(row) ? editing.get(row.line) : undefined) ?? partOf(row)) === part,
+    );
 
   const list = (part: Part, labelledBy?: string) => (
     <ul
@@ -138,7 +144,7 @@ export function ReviewRows({
         const splitText = splitTexts.get(index) ?? null;
         return (
           <li key={row.line} className="border-divider not-first:border-t">
-            {isEditable && editing.has(row.line) ? (
+            {isEditable && isEditing(row) ? (
               <div className="flex flex-col items-start gap-4 py-4 *:w-full">
                 <RowEditor
                   row={row}
@@ -166,7 +172,7 @@ export function ReviewRows({
                   lookups={lookups}
                   splitText={splitText}
                 />
-                {isEditable && !row.isDuplicate ? (
+                {isEditable && !row.isDuplicate && row.linkedTo === null ? (
                   <IconButton
                     ref={(node) => {
                       if (node === null) editButtons.current.delete(row.line);

@@ -8,6 +8,7 @@ import { accounts, transactions } from "../storage/schema";
 /** A recorded row that may be the other side of a transfer. */
 export interface TransferCandidate extends TransferSide {
   label: string;
+  accountName: string;
 }
 
 /** The review links the row at `index` with this recorded transaction. */
@@ -22,6 +23,7 @@ export function listTransferCandidates(db: Pick<AppDatabase, "select">): Transfe
     .select({
       id: transactions.id,
       accountId: transactions.accountId,
+      accountName: accounts.name,
       currency: accounts.currency,
       date: transactions.date,
       amount: transactions.amount,

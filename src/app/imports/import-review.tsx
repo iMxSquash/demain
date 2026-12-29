@@ -12,6 +12,7 @@ import { withOverflowChoice, type OverflowTarget } from "../../domain/import-ove
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
+import type { TransferCandidate } from "../../ledger/transfer-links";
 import { failedStagedFile, type ColumnChoiceFields, type ImportView } from "./import-form-data";
 import { useReviewSession } from "./review-session";
 import { StagedImportReview } from "./staged-import-review";
@@ -26,10 +27,12 @@ export function ImportReview({
   overflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  transferCandidates,
   emptyAccounts,
 }: ImportView & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
+  transferCandidates: TransferCandidate[];
   emptyAccounts: EmptyAccount[];
 }) {
   const t = useTranslations("imports");
@@ -74,6 +77,7 @@ export function ImportReview({
             storedOverflowAccounts: overflowAccounts,
             assertionSnapshot,
             enteredPayments,
+            transferCandidates,
             emptyAccounts,
             // The balances are back to the stored ones: the choices go with them.
             overflowChoices: [],
@@ -135,6 +139,7 @@ export function ImportReview({
       storedOverflowAccounts={review.storedOverflowAccounts}
       assertionSnapshot={review.assertionSnapshot}
       enteredPayments={review.enteredPayments}
+      transferCandidates={review.transferCandidates}
       emptyAccounts={review.emptyAccounts}
       overflowChoices={review.overflowChoices}
       readingText={staging === null ? null : t("staged.reading", { ...staging })}

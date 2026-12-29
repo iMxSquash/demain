@@ -32,7 +32,8 @@ function choiceOf(
 
 /**
  * The rows still to import gathered by label over every file, the largest sums first: one choice
- * then classifies all the movements of a merchant or of a person.
+ * then classifies all the movements of a merchant or of a person. A row linked as a transfer has no
+ * category to choose.
  */
 export function groupByLabel(
   files: readonly ReviewFile[],
@@ -43,7 +44,7 @@ export function groupByLabel(
     if (file.phase !== "reviewing") return;
     file.rows.forEach((row, rowIndex) => {
       const movement = rowToImport(row, file.currency);
-      if (movement === null) return;
+      if (movement === null || row.linkedTo !== null) return;
       const { amount } = movement;
       const isOutgoing = amount < 0;
       const key = `${isOutgoing ? "out" : "in"}|${normalizeLabel(row.draft.label)}`;

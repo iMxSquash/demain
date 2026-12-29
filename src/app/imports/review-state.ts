@@ -61,6 +61,8 @@ export interface ReviewRow extends StagedRowView {
   needsConfirmation: boolean;
   /** Null until the user changes the row. */
   correction: RowCorrection | null;
+  /** The other account of a row linked as a transfer (`withLinkedRows`); null for any other row. */
+  linkedTo: string | null;
 }
 
 /** What the last attempt to import a file said. */
@@ -168,6 +170,7 @@ function reviewRow(
         problem: reviewRowProblem(row.draft, row.details, currency, defaultSavingsAccountId),
         guessReasons: confirmReasons(row.guess),
         correction: null,
+        linkedTo: null,
       },
       currency,
     ),
