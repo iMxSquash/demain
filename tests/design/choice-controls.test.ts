@@ -88,6 +88,11 @@ describe("FileInput", () => {
     expect(markup).toContain("min-h-11");
   });
 
+  it("announces the number of files politely, only where it takes several", () => {
+    expect(markup).toContain('aria-live="polite"');
+    expect(render(createElement(FileInput, { id: "one" }))).not.toContain("aria-live");
+  });
+
   it("rings the button when the input has keyboard focus", () => {
     expect(markup).toContain("peer-focus-visible:outline-focus");
     expect(markup.indexOf('type="file"')).toBeLessThan(markup.indexOf("<label"));

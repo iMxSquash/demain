@@ -119,7 +119,7 @@ function RawRows({ rows }: { rows: string[][] }) {
   const width = Math.max(...rows.map((row) => row.length));
 
   return (
-    <DataTable caption={t("rawHeading")}>
+    <DataTable caption={t("rawHeading")} roundsRows>
       <thead>
         <tr>
           {Array.from({ length: width }, (_, index) => (
@@ -162,7 +162,7 @@ export function ImportForm({
   const [state, setState] = useState<ImportFormState | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { setReview } = useReviewSession();
+  const { setReview, finishedReviews } = useReviewSession();
   const { staging, stageFiles } = useStaging();
 
   async function stageThenReview(
@@ -247,12 +247,13 @@ export function ImportForm({
         </FormField>
         <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
           <FileInput
+            key={finishedReviews}
             id="file"
             name="file"
             multiple
             isDropZone
             accept=".pdf,.xls,.csv,.ofx,.qfx,.txt,application/pdf,application/vnd.ms-excel,text/csv,application/x-ofx"
-            onChange={discardMapping}
+            onFilesChange={discardMapping}
           />
         </FormField>
       </div>

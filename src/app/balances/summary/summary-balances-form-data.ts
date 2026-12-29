@@ -1,4 +1,5 @@
-import { BYTES_PER_KILOBYTE, isChosenFile, MAX_FILE_BYTES } from "../../form-files";
+import { BYTES_PER_KILOBYTE } from "../../../i18n/file-size";
+import { isChosenFile, MAX_FILE_BYTES } from "../../form-files";
 
 const YEAR_PATTERN = /^\d{4}$/;
 const ACCOUNT_ID_PATTERN = /^\d{1,9}$/;

@@ -47,6 +47,9 @@ export interface Review {
 interface ReviewSession {
   review: Review | null;
   setReview: Dispatch<SetStateAction<Review | null>>;
+  /** Counts the reviews imported to the end: the field of the import page starts empty after each. */
+  finishedReviews: number;
+  finishReview: () => void;
 }
 
 const ReviewSessionContext = createContext<ReviewSession | null>(null);
@@ -65,8 +68,14 @@ export function ReviewSessionProvider({
   initialReview?: Review | null;
 }) {
   const [review, setReview] = useState<Review | null>(initialReview);
+  const [finishedReviews, setFinishedReviews] = useState(0);
+  const finishReview = () => setFinishedReviews((count) => count + 1);
 
-  return <ReviewSessionContext value={{ review, setReview }}>{children}</ReviewSessionContext>;
+  return (
+    <ReviewSessionContext value={{ review, setReview, finishedReviews, finishReview }}>
+      {children}
+    </ReviewSessionContext>
+  );
 }
 
 export function useReviewSession(): ReviewSession {

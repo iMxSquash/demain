@@ -1,7 +1,7 @@
 "use client";
 
-import { File as FileIcon } from "@phosphor-icons/react/ssr";
-import { useTranslations } from "next-intl";
+import { File as FileIcon, X } from "@phosphor-icons/react/ssr";
+import { useLocale, useTranslations } from "next-intl";
 import {
   useRef,
   useState,
@@ -10,8 +10,15 @@ import {
   type DragEvent,
 } from "react";
 
+import { formatFileSize } from "../i18n/file-size";
+import { Button } from "./button";
 import { buttonClass } from "./button-class";
+import { addFiles, fileKey } from "./chosen-files";
+import { FocusKeeper } from "./focus-keeper";
 import { Icon } from "./icon";
+import { IconButton } from "./icon-button";
+import { RowActions } from "./row-actions";
+import { TwoLines } from "./two-lines";
 import { useFormReset } from "./use-form-reset";
 
 // The button is the label of the input, so a click or a tap opens the native picker without
@@ -27,35 +34,53 @@ type FileInputProps = Omit<ComponentPropsWithoutRef<"input">, "type" | "classNam
   id: string;
   /** Also takes the files dropped on it, in a dashed box: for a field that takes several. */
   isDropZone?: boolean;
+  /** For a field that takes several: a file was added or removed, or all of them were. */
+  onFilesChange?: () => void;
 };
 
 const DROP_ZONE_CLASS =
   "rounded-control border border-dashed border-border-control p-4 data-dragging:border-text data-dragging:bg-control-hover";
 
+/**
+ * A field of one file, or of several with `multiple`: then each choice adds to the files already
+ * there, listed under the field with a button to remove them. The native input always holds the
+ * whole list, so a form reads it as any file field.
+ */
 export function FileInput({
   onChange,
+  onFilesChange,
   isDropZone = false,
   "aria-describedby": describedBy,
   ...rest
 }: FileInputProps) {
   const t = useTranslations("common");
+  const locale = useLocale();
   const nameId = `${rest.id}-name`;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [summary, setSummary] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
   // A form reset (the action of a form resets it) clears the files without a change event.
-  useFormReset(inputRef, () => setSummary(null));
+  useFormReset(inputRef, () => setFiles([]));
 
-  function describeFiles(files: FileList | null): string | null {
-    if (files === null || files.length === 0) return null;
-    return files.length === 1
-      ? (files[0]?.name ?? null)
-      : t("filesChosen", { count: files.length });
+  // Setting `files` fires no change event, and none must be sent for a removal: `handleChange`
+  // would add the earlier files back.
+  function writeFiles(next: File[]) {
+    const input = inputRef.current;
+    if (input === null) return;
+    const transfer = new DataTransfer();
+    for (const file of next) transfer.items.add(file);
+    input.files = transfer.files;
+    // Files already there or a closed picker: what the page knows of the files still holds.
+    if (next.length === files.length && next.every((file, index) => file === files[index])) return;
+    setFiles(next);
+    onFilesChange?.();
   }
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    setSummary(describeFiles(event.currentTarget.files));
+    const chosen = [...(event.currentTarget.files ?? [])];
+    if (rest.multiple) writeFiles(addFiles(files, chosen));
+    else setFiles(chosen);
     onChange?.(event);
   }
 
@@ -80,7 +105,11 @@ export function FileInput({
       }
     : {};
 
-  return (
+  const summary = rest.multiple
+    ? files.length > 0 && t("filesChosen", { count: files.length })
+    : files[0]?.name;
+
+  const field = (
     <div
       {...dropProps}
       className={`flex min-w-0 flex-wrap items-center gap-3 ${isDropZone ? DROP_ZONE_CLASS : ""}`}
@@ -95,14 +124,59 @@ export function FileInput({
       />
       <label htmlFor={rest.id} className={BUTTON_CLASS}>
         <Icon icon={FileIcon} />
-        {t(rest.multiple ? "chooseFiles" : "chooseFile")}
+        {t(rest.multiple ? (files.length > 0 ? "addFiles" : "chooseFiles") : "chooseFile")}
       </label>
       <span
         id={nameId}
-        className={`max-w-full min-w-0 truncate text-caption ${summary === null ? "text-text-muted" : "text-text"}`}
+        aria-live={rest.multiple ? "polite" : undefined}
+        className={`max-w-full min-w-0 truncate text-caption ${summary ? "text-text" : "text-text-muted"}`}
       >
-        {summary ?? t(isDropZone ? "dropFiles" : "noFileChosen")}
+        {summary || t(isDropZone ? "dropFiles" : "noFileChosen")}
       </span>
+    </div>
+  );
+  if (!rest.multiple) return field;
+
+  const rows = files.map((file) => {
+    const key = fileKey(file);
+    // Encoded: a file name can hold spaces, an id cannot.
+    return { file, key, removeId: `${rest.id}-remove-${encodeURIComponent(key)}` };
+  });
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {field}
+      <FocusKeeper ids={rows.map(({ removeId }) => removeId)} headingId={rest.id} toNextRow>
+        {rows.length === 0 ? null : (
+          <ul role="list" aria-label={t("chosenFiles")} className="divide-y divide-divider">
+            {rows.map(({ file, key, removeId }) => (
+              <li key={key} className="flex min-h-16 items-center justify-between gap-4 py-2.5">
+                <TwoLines title={file.name} facts={formatFileSize(file.size, locale)} />
+                <RowActions>
+                  <IconButton
+                    id={removeId}
+                    type="button"
+                    icon={X}
+                    label={t("removeFile", { name: file.name })}
+                    tip={t("removeFileTip")}
+                    onClick={() => writeFiles(files.filter((other) => other !== file))}
+                  />
+                </RowActions>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FocusKeeper>
+      {files.length < 2 ? null : (
+        <Button
+          type="button"
+          variant="secondary"
+          className="self-start"
+          onClick={() => writeFiles([])}
+        >
+          {t("removeAllFiles")}
+        </Button>
+      )}
     </div>
   );
 }

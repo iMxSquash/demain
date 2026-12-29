@@ -3,7 +3,6 @@
  * under `serverActions.bodySizeLimit` in next.config.ts, which must stay above it.
  */
 export const MAX_FILE_BYTES = 512 * 1024;
-export const BYTES_PER_KILOBYTE = 1024;
 
 // A browser sends one nameless file when nothing was chosen in a file input.
 export const isChosenFile = (value: FormDataEntryValue): value is File =>

@@ -454,3 +454,224 @@ test("rows are edited by hand, columns reread and the account changed without lo
     await archiveAccount(page, other);
   }
 });
+
+test("files are added little by little and removed one at a time", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Accumulate ${tag}`;
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await openSettled(page, "/imports");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const form = main(page).locator("form");
+    await chooseOption(form, "accountId", account);
+    const fileInput = form.locator('input[type="file"]');
+    const list = form.getByRole("list", { name: "Chosen files" });
+    const rows = list.getByRole("listitem");
+
+    await test.step("picking files one by one keeps their order and shows their sizes", async () => {
+      // Retried: a change fired before hydration is missed by React.
+      await expect(async () => {
+        await fileInput.setInputFiles([]);
+        await fileInput.setInputFiles(fixture("statement.xls"));
+        await expect(rows).toHaveCount(1, { timeout: 500 });
+      }).toPass();
+      await fileInput.setInputFiles(fixture("statement.pdf"));
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toContainText("statement.xls");
+      await expect(rows.nth(0)).toContainText("6 kB");
+      await expect(rows.nth(1)).toContainText("statement.pdf");
+      await expect(rows.nth(1)).toContainText("3 kB");
+      await expect(form.getByText("Add files", { exact: true })).toBeVisible();
+      await expect(form.getByText("2 files", { exact: true })).toHaveAttribute(
+        "aria-live",
+        "polite",
+      );
+    });
+
+    await test.step("picking the same file again or cancelling leaves the list unchanged", async () => {
+      await fileInput.setInputFiles(fixture("statement.xls"));
+      await expect(rows).toHaveCount(2);
+      await fileInput.setInputFiles([]);
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toContainText("statement.xls");
+      await expect(rows.nth(1)).toContainText("statement.pdf");
+    });
+
+    await test.step("dropping a third file adds it at the end", async () => {
+      const content = [...readFileSync(fixture("statement.csv"))];
+      const dataTransfer = await page.evaluateHandle((bytes) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(
+          new File([new Uint8Array(bytes)], "statement.csv", {
+            type: "text/csv",
+            lastModified: 1,
+          }),
+        );
+        return transfer;
+      }, content);
+      await fileInput.locator("..").dispatchEvent("drop", { dataTransfer });
+      await dataTransfer.dispose();
+      await expect(rows).toHaveCount(3);
+      await expect(rows.nth(2)).toContainText("statement.csv");
+      await expect(rows.nth(2)).toContainText("1 kB");
+      await expect(form.getByText("3 files", { exact: true })).toBeVisible();
+    });
+
+    await test.step("removal controls are at least 44 px and the page is sound at every width", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      for (const name of [
+        "Remove statement.xls",
+        "Remove statement.pdf",
+        "Remove statement.csv",
+        "Remove all",
+      ]) {
+        const box = await requireBox(form.getByRole("button", { name, exact: true }));
+        atLeast(box.width, 44, `${name} width`);
+        atLeast(box.height, 44, `${name} height`);
+      }
+      await expectSoundAtEveryWidth(page, "/imports with chosen files");
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+
+    await test.step("removing by keyboard moves focus to the next row, then to the field", async () => {
+      const removeFirst = list.getByRole("button", { name: "Remove statement.xls", exact: true });
+      await removeFirst.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        list.getByRole("button", { name: "Remove statement.pdf", exact: true }),
+      ).toBeFocused();
+
+      const removeLast = list.getByRole("button", { name: "Remove statement.csv", exact: true });
+      await removeLast.focus();
+      await page.keyboard.press("Enter");
+      await expect(fileInput).toBeFocused();
+      expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+
+      await expect(form.getByRole("button", { name: "Remove all", exact: true })).toHaveCount(0);
+      await expect(form.getByText("1 file", { exact: true })).toBeVisible();
+      expect(
+        await fileInput.evaluate((input: HTMLInputElement) =>
+          [...(input.files ?? [])].map((file) => file.name),
+        ),
+      ).toEqual(["statement.pdf"]);
+    });
+
+    await test.step("the review gets only the remaining file, and going back keeps it", async () => {
+      await form.getByRole("button", { name: "Continue" }).click();
+      await expect(page).toHaveURL(/\/imports\/review$/);
+      // The closed file disclosure hides its nested "Columns of this file" summary.
+      await expect(region(page, "1 file")).toBeVisible();
+      const summary = main(page).locator("summary:visible");
+      await expect(summary).toHaveCount(1);
+      await expect(summary).toContainText("statement.pdf");
+
+      await main(page).locator("header").getByRole("link", { name: "Back to the import" }).click();
+      await expect(page).toHaveURL(/\/imports$/);
+      await expect(rows).toHaveCount(1);
+      await expect(rows.nth(0)).toContainText("statement.pdf");
+      await expect(form.getByText("1 file", { exact: true })).toBeVisible();
+    });
+  } finally {
+    await archiveAccount(page, account);
+  }
+});
+
+test("Remove all empties the field and changing files discards the column mapping", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Clear ${tag}`;
+  const unknownRows = ["zz1;zz2;zz3", "aa;bb;cc"];
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await openSettled(page, "/imports");
+    const form = main(page).locator("form");
+    await chooseOption(form, "accountId", account);
+    const fileInput = form.locator('input[type="file"]');
+    const list = form.getByRole("list", { name: "Chosen files" });
+    const rows = list.getByRole("listitem");
+    const mapping = form.getByRole("group", { name: "CSV columns" });
+
+    await test.step("Remove all by keyboard clears the list and returns focus to the field", async () => {
+      await expect(async () => {
+        await fileInput.setInputFiles([]);
+        await fileInput.setInputFiles(fixture("statement.csv"));
+        await expect(rows).toHaveCount(1, { timeout: 500 });
+      }).toPass();
+      await fileInput.setInputFiles(fixture("statement.pdf"));
+      await expect(rows).toHaveCount(2);
+
+      const removeAll = form.getByRole("button", { name: "Remove all", exact: true });
+      await removeAll.focus();
+      await page.keyboard.press("Enter");
+      await expect(list).toHaveCount(0);
+      await expect(fileInput).toBeFocused();
+      expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+      expect(await fileInput.evaluate((input: HTMLInputElement) => input.files?.length ?? -1)).toBe(
+        0,
+      );
+      await expect(form.getByText("Choose files", { exact: true })).toBeVisible();
+    });
+
+    await test.step("adding a file discards the column mapping", async () => {
+      await fileInput.setInputFiles(csvFile(`unknown-a-${tag}.csv`, unknownRows));
+      await form.getByRole("button", { name: "Continue" }).click();
+      await expect(mapping).toBeVisible();
+
+      await fileInput.setInputFiles([]);
+      await expect(mapping).toBeVisible();
+      await fileInput.setInputFiles(fixture("statement.csv"));
+      await expect(rows).toHaveCount(2);
+      await expect(mapping).toHaveCount(0);
+    });
+
+    await test.step("removing the lone file discards the column mapping", async () => {
+      await form.getByRole("button", { name: "Remove all", exact: true }).click();
+      await expect(list).toHaveCount(0);
+      const name = `unknown-b-${tag}.csv`;
+      await fileInput.setInputFiles(csvFile(name, unknownRows));
+      await form.getByRole("button", { name: "Continue" }).click();
+      await expect(mapping).toBeVisible();
+
+      await list.getByRole("button", { name: `Remove ${name}`, exact: true }).click();
+      await expect(list).toHaveCount(0);
+      await expect(mapping).toHaveCount(0);
+    });
+  } finally {
+    await archiveAccount(page, account);
+  }
+});
+
+test("the file field is empty once every file is imported", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Fresh ${tag}`;
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await openImportReview(page, account, fixture("statement.csv"));
+    await importButton(page).click();
+    await expect(region(page, "4 movements imported")).toBeVisible();
+    await main(page).locator("header").getByRole("link", { name: "Back to the import" }).click();
+    await expect(page).toHaveURL(/\/imports$/);
+
+    const form = main(page).locator("form");
+    await expect(form.getByRole("list", { name: "Chosen files" })).toHaveCount(0);
+    await expect(form.getByText("Choose files", { exact: true })).toBeVisible();
+    expect(
+      await form
+        .locator('input[type="file"]')
+        .evaluate((input: HTMLInputElement) => input.files?.length ?? -1),
+    ).toBe(0);
+  } finally {
+    await undoRecentImports(page, account);
+    await archiveAccount(page, account);
+  }
+});

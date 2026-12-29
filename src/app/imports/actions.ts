@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ImportParseError } from "../../domain/import-row";
 import { messageRef } from "../../domain/message";
+import { BYTES_PER_MEGABYTE } from "../../i18n/file-size";
 import { AccountNotFoundError, getAccount } from "../../ledger/accounts";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
@@ -12,8 +13,6 @@ import { getTranslator } from "../translator";
 import { MAX_IMPORT_FILE_BYTES, readMappingFields, type ImportFormState } from "./import-form-data";
 import { readImportFile } from "./read-file";
 import { readCsv } from "./read-statement";
-
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 /**
  * Reads a lone CSV file whose columns were not found, for the mapping form:

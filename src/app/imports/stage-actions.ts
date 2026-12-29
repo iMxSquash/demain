@@ -10,6 +10,7 @@ import { withKnownLabels, type TypedStagedRow } from "../../domain/import-stagin
 import { messageRef } from "../../domain/message";
 import { formatAmount } from "../../domain/money";
 import { formatCalendarDate, todayIn } from "../../i18n/dates";
+import { BYTES_PER_MEGABYTE } from "../../i18n/file-size";
 import { AccountValidationError } from "../../domain/account";
 import { AccountNotFoundError, getAccount } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
@@ -42,7 +43,6 @@ import { readImportFile } from "./read-file";
 import { stageStatement } from "./stage-statement";
 
 const WARNING_COUNT = 20;
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 /** What a commit that records nothing reports, beside its status and its message. */
 const NOTHING_RECORDED: Omit<CommitStagedState, "status" | "message"> = {

@@ -6,8 +6,8 @@ import {
   type MessageRef,
   type Translate,
 } from "../../domain/message";
+import { BYTES_PER_MEGABYTE } from "../../i18n/file-size";
 
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 // Server actions accept 21 MB (next.config.ts): this stays under it.
 export const MAX_SNAPSHOT_FILE_BYTES = 20 * BYTES_PER_MEGABYTE;
 export const MAX_SNAPSHOT_FILE_MEGABYTES = MAX_SNAPSHOT_FILE_BYTES / BYTES_PER_MEGABYTE;

@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A presentation page in French in `landing/`: a static site without build step or dependency, deployed on its own and left out of the Docker build by `.dockerignore`. Visitors fill in their figures to see their month-end balance and compare a decision, computed in the browser. The curves follow what they type, and every motion stops with `prefers-reduced-motion`.
 - The import opens an empty account with the starting balance of its first statement. The review shows this balance, its date and the file it comes from, checked in advance, and says which opening balance it replaces. It is recorded with the file, or not at all (#420).
 - The import can record the two sides of a transfer, found in the files of two accounts, as one linked transfer: no amount, date or balance changes, and both files can still be undone. The review does not offer it yet (#422).
+- The "Files" field of the import takes files little by little: choosing or dropping files adds them to the ones already there, each is listed with its name and size and can be removed, and "Remove all" empties the field (#418).
 
 ### Changed
 
