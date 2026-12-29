@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The README presents the app with screenshots of the overview, the comparison, the calendar and the import review (light and dark, synthetic data), and gives a one-command trial with Docker. The installation details, the reverse proxy rules, the update and reset procedures and the GDPR section are now in `docs/INSTALLATION.md`.
 
+### Fixed
+
+- Importing the statement of an account no longer records its side of a transfer that the import of another account already recorded: the row is shown as a duplicate, recognized by the bank reference (within 3 days) or, without one, by the same day and amount. Both sides of an imported transfer now keep the operation text of the bank (#421).
+
 ## [0.1.0] - 2026-12-24
 
 First published version of Demain, a personal budget app that you host yourself, in one Docker container for `linux/amd64` and `linux/arm64`.

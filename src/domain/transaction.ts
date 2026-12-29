@@ -78,6 +78,10 @@ function assertCalendarDate(date: string): void {
   }
 }
 
+function normalizeDescription(description: string | null | undefined): string | null {
+  return description?.trim() || null;
+}
+
 function normalizeLabel(label: string): string {
   const trimmed = label.trim();
   if (trimmed.length === 0) {
@@ -124,7 +128,7 @@ export function validateTransactionInput(input: TransactionInput): ValidTransact
   return {
     ...input,
     label: normalizeLabel(input.label),
-    description: input.description?.trim() || null,
+    description: normalizeDescription(input.description),
     paymentMode: normalizePaymentMode(input.paymentMode),
     categoryId: input.categoryId ?? null,
   };
@@ -145,6 +149,8 @@ export interface TransferInput {
   /** Calendar date, YYYY-MM-DD. */
   date: string;
   label: string;
+  /** The operation text of an imported transfer; none for one entered by hand. */
+  description?: string | null;
 }
 
 export interface TransferLeg {
@@ -153,6 +159,7 @@ export interface TransferLeg {
   amount: number;
   kind: "transfer";
   label: string;
+  description: string | null;
   /** A transfer always goes through the "transfer" payment mode. */
   paymentMode: "transfer";
 }
@@ -196,6 +203,7 @@ export function buildTransferLegs(
   assertCalendarDate(input.date);
   const { date, amount } = input;
   const label = normalizeLabel(input.label);
+  const description = normalizeDescription(input.description);
   return [
     {
       accountId: input.source.id,
@@ -203,6 +211,7 @@ export function buildTransferLegs(
       amount: -amount,
       kind: "transfer",
       label,
+      description,
       paymentMode: TRANSFER_PAYMENT_MODE,
     },
     {
@@ -211,6 +220,7 @@ export function buildTransferLegs(
       amount,
       kind: "transfer",
       label,
+      description,
       paymentMode: TRANSFER_PAYMENT_MODE,
     },
   ];

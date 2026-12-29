@@ -23,10 +23,15 @@ const DIRECT_DEBIT = /^PRELEVEMENT /;
 const TRANSFER = /^(?:\d+ )?VIR /;
 const OTHER_PARTY =
   / (?:DE|POUR|POUR CPTE DE): ?(.+?)(?= (?:ID|MOTIF|REF|DATE|CHEZ|IBAN):| MANDAT | \d{2} \d{2} (?:SG|BQ) |$)/;
+// The reference sits right after the word on the side that receives, after "REF:" on the side that sends.
+const RECEIVED_REFERENCE = /\bVIR (?:INST )?RE(?:CU)? (\d{10,})\b/;
+const SENT_REFERENCE = /\bREF: ?(\d{10,})\b/;
+
+const singleSpaced = (text: string) => text.trim().replace(/\s+/g, " ");
 
 /** Null when the text is not one of the operation texts known here: it is then kept as it is. */
 export function readBankLabel(text: string): BankLabel | null {
-  const raw = text.trim().replace(/\s+/g, " ");
+  const raw = singleSpaced(text);
 
   const [, operation = "", details] = CARD.exec(raw) ?? [];
   if (details !== undefined) {
@@ -44,4 +49,22 @@ export function readBankLabel(text: string): BankLabel | null {
       : null;
   const party = OTHER_PARTY.exec(raw)?.[1];
   return paymentMode === null || party === undefined ? null : { label: party, paymentMode };
+}
+
+/**
+ * The bank reference of a transfer, the same in the statements of both accounts; null when there is
+ * none. A standing order repeats it every month: it never identifies a transfer on its own.
+ */
+export function readTransferReference(text: string): string | null {
+  const raw = singleSpaced(text);
+  if (!TRANSFER.test(raw)) return null;
+  return (RECEIVED_REFERENCE.exec(raw) ?? SENT_REFERENCE.exec(raw))?.[1] ?? null;
+}
+
+/** The reference of a movement: the operation text is its description when the label was shortened. */
+export function transferReferenceOf(movement: {
+  label: string;
+  description?: string | null;
+}): string | null {
+  return readTransferReference(movement.description ?? "") ?? readTransferReference(movement.label);
 }

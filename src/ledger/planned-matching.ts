@@ -28,7 +28,7 @@ import {
   type MatchPair,
   type ProvisionOccurrence,
 } from "../domain/planned-matching";
-import type { DateRange } from "../domain/recurrence";
+import { dateRangeOf, type DateRange } from "../domain/recurrence";
 import type { AppDatabase } from "../storage/database";
 import { accounts, plannedItems, transactions } from "../storage/schema";
 import { getDefaultPaymentMode } from "./default-payment-mode";
@@ -210,11 +210,6 @@ export function unlinkTransaction(db: Executor, transactionId: number): void {
     })
     .where(eq(transactions.id, transactionId))
     .run();
-}
-
-function dateRangeOf(rows: readonly Transaction[]): DateRange {
-  const dates = rows.map((row) => row.date).sort();
-  return { from: dates[0]!, to: dates[dates.length - 1]! };
 }
 
 function linksOf(
