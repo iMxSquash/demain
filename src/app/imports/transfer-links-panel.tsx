@@ -27,8 +27,7 @@ interface TransferLinksPanelProps {
   /** The files as they will be recorded. */
   files: readonly ReviewFile[];
   transfers: readonly ReviewTransfer[];
-  receivingAccountId: number;
-  accountNames: ReadonlyMap<number, string>;
+  receivingName: string;
   currency: string;
   isBusy: boolean;
   onChoose: (choices: readonly TransferChoice[]) => void;
@@ -37,8 +36,7 @@ interface TransferLinksPanelProps {
 interface TransferItemProps {
   transfer: ReviewTransfer;
   row: ReviewRow;
-  receivingAccountId: number;
-  accountNames: ReadonlyMap<number, string>;
+  receivingName: string;
   currency: string;
   taken: ReadonlySet<number>;
   isBusy: boolean;
@@ -61,22 +59,25 @@ function describeRow(
   };
 }
 
-function routeOf(
-  candidate: TransferCandidate,
-  receivingAccountId: number,
-  accountNames: ReadonlyMap<number, string>,
-): { from: string; to: string } {
-  const receiving = accountNames.get(receivingAccountId) ?? "";
-  const other = accountNames.get(candidate.accountId) ?? "";
+function describeOther({ accountName, label, date }: TransferCandidate, locale: string) {
+  return { account: accountName, label, date: formatCalendarDate(date, locale) };
+}
+
+function routeOf({ amount, accountName }: TransferCandidate, receivingName: string) {
   // The row and its counterpart carry opposite signs.
-  return candidate.amount > 0 ? { from: receiving, to: other } : { from: other, to: receiving };
+  return amount > 0
+    ? { from: receivingName, to: accountName }
+    : { from: accountName, to: receivingName };
+}
+
+function isTakenElsewhere(id: number, { chosenId }: ReviewTransfer, taken: ReadonlySet<number>) {
+  return taken.has(id) && chosenId !== id;
 }
 
 function TransferCheckbox({
   transfer,
   row,
-  receivingAccountId,
-  accountNames,
+  receivingName,
   currency,
   taken,
   isBusy,
@@ -88,12 +89,11 @@ function TransferCheckbox({
   const locale = useLocale();
   const candidate = transfer.match.candidates[0];
   if (candidate === undefined) return null;
-  const isTakenElsewhere = taken.has(candidate.id) && transfer.chosenId !== candidate.id;
 
   return (
     <Checkbox
       checked={transfer.chosenId !== null}
-      disabled={isBusy || isTakenElsewhere}
+      disabled={isBusy || isTakenElsewhere(candidate.id, transfer, taken)}
       aria-describedby={describedBy}
       onChange={(event) =>
         onChoose([{ transfer, candidateId: event.currentTarget.checked ? candidate.id : null }])
@@ -107,15 +107,11 @@ function TransferCheckbox({
             />
           </span>
           <span className="text-caption text-text-muted">
-            {t("route", routeOf(candidate, receivingAccountId, accountNames))}
+            {t("route", routeOf(candidate, receivingName))}
           </span>
           {showOther ? (
             <span className="text-caption text-text-muted">
-              {t("other", {
-                account: accountNames.get(candidate.accountId) ?? "",
-                label: candidate.label,
-                date: formatCalendarDate(candidate.date, locale),
-              })}
+              {t("other", describeOther(candidate, locale))}
             </span>
           ) : null}
         </span>
@@ -127,8 +123,7 @@ function TransferCheckbox({
 function TransferOptions({
   transfer,
   row,
-  receivingAccountId,
-  accountNames,
+  receivingName,
   currency,
   taken,
   isBusy,
@@ -148,26 +143,19 @@ function TransferOptions({
         <TextWithAmounts text={t("row", describeRow(row, currency, locale))} currency={currency} />
       </legend>
       {transfer.match.candidates.map((candidate) => {
-        const isTakenElsewhere = taken.has(candidate.id) && transfer.chosenId !== candidate.id;
         return (
           <Radio
             key={candidate.id}
             name={radioName}
             value={String(candidate.id)}
             checked={transfer.chosenId === candidate.id}
-            disabled={isBusy || isTakenElsewhere}
+            disabled={isBusy || isTakenElsewhere(candidate.id, transfer, taken)}
             onChange={() => onChoose([{ transfer, candidateId: candidate.id }])}
             label={
               <span className="flex flex-col gap-1 wrap-anywhere">
-                <span>
-                  {t("other", {
-                    account: accountNames.get(candidate.accountId) ?? "",
-                    label: candidate.label,
-                    date: formatCalendarDate(candidate.date, locale),
-                  })}
-                </span>
+                <span>{t("other", describeOther(candidate, locale))}</span>
                 <span className="text-caption text-text-muted">
-                  {t("route", routeOf(candidate, receivingAccountId, accountNames))}
+                  {t("route", routeOf(candidate, receivingName))}
                 </span>
               </span>
             }
@@ -190,8 +178,7 @@ function TransferOptions({
 export function TransferLinksPanel({
   files,
   transfers,
-  receivingAccountId,
-  accountNames,
+  receivingName,
   currency,
   isBusy,
   onChoose,
@@ -211,7 +198,14 @@ export function TransferLinksPanel({
 
   const taken = takenCandidates(transfers);
   const all = groups.proven.length > 0 ? linkAll(groups.proven, taken) : null;
-  const shared = { receivingAccountId, accountNames, currency, taken, isBusy, onChoose };
+  const shared = { receivingName, currency, taken, isBusy, onChoose };
+  const itemsOf = (group: readonly ReviewTransfer[]) =>
+    group.flatMap((transfer) => {
+      const row = files[transfer.file]?.rows[transfer.row];
+      return row === undefined
+        ? []
+        : [{ key: `${transfer.file}-${transfer.row}`, item: { ...shared, transfer, row } }];
+    });
 
   return (
     <PageSection id={headingId} heading={t("heading")} card>
@@ -230,32 +224,19 @@ export function TransferLinksPanel({
           />
           <Disclosure summary={t("see")}>
             <ul className="flex flex-col gap-1">
-              {groups.proven.map((transfer) => {
-                const row = files[transfer.file]?.rows[transfer.row];
-                if (row === undefined) return null;
-                return (
-                  <li key={`${transfer.file}-${transfer.row}`}>
-                    <TransferCheckbox transfer={transfer} row={row} {...shared} />
-                  </li>
-                );
-              })}
+              {itemsOf(groups.proven).map(({ key, item }) => (
+                <li key={key}>
+                  <TransferCheckbox {...item} />
+                </li>
+              ))}
             </ul>
           </Disclosure>
         </div>
       )}
 
-      {groups.provenSeveral.map((transfer) => {
-        const row = files[transfer.file]?.rows[transfer.row];
-        if (row === undefined) return null;
-        return (
-          <TransferOptions
-            key={`${transfer.file}-${transfer.row}`}
-            transfer={transfer}
-            row={row}
-            {...shared}
-          />
-        );
-      })}
+      {itemsOf(groups.provenSeveral).map(({ key, item }) => (
+        <TransferOptions key={key} {...item} />
+      ))}
 
       {groups.toConfirm.length === 0 ? null : (
         <div className="flex flex-col gap-2">
@@ -263,29 +244,13 @@ export function TransferLinksPanel({
           <p id={toConfirmIntroId} className="max-w-[72ch] text-text-muted">
             {t("toConfirmIntro")}
           </p>
-          {groups.toConfirm.map((transfer) => {
-            const row = files[transfer.file]?.rows[transfer.row];
-            if (row === undefined) return null;
-            const key = `${transfer.file}-${transfer.row}`;
-            return transfer.match.candidates.length === 1 ? (
-              <TransferCheckbox
-                key={key}
-                transfer={transfer}
-                row={row}
-                describedBy={toConfirmIntroId}
-                showOther
-                {...shared}
-              />
+          {itemsOf(groups.toConfirm).map(({ key, item }) =>
+            item.transfer.match.candidates.length === 1 ? (
+              <TransferCheckbox key={key} {...item} describedBy={toConfirmIntroId} showOther />
             ) : (
-              <TransferOptions
-                key={key}
-                transfer={transfer}
-                row={row}
-                describedBy={toConfirmIntroId}
-                {...shared}
-              />
-            );
-          })}
+              <TransferOptions key={key} {...item} describedBy={toConfirmIntroId} />
+            ),
+          )}
         </div>
       )}
     </PageSection>

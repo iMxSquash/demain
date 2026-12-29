@@ -177,16 +177,8 @@ function ReviewBody({
     [accounts, receiving],
   );
   const accountNames = useMemo(
-    () =>
-      new Map([
-        // An archived account is not offered in the review, but a transfer may come from it.
-        ...transferCandidates.map((other): [number, string] => [
-          other.accountId,
-          other.accountName,
-        ]),
-        ...accounts.map((account): [number, string] => [account.id, account.name]),
-      ]),
-    [accounts, transferCandidates],
+    () => new Map(accounts.map((account): [number, string] => [account.id, account.name])),
+    [accounts],
   );
   const { defaultSavingsAccountId: savingsAccountId } = state;
   const lookups = useMemo<RowLookups>(
@@ -559,8 +551,7 @@ function ReviewBody({
       <TransferLinksPanel
         files={files}
         transfers={transfers}
-        receivingAccountId={accountId}
-        accountNames={accountNames}
+        receivingName={accountNames.get(accountId) ?? ""}
         currency={currency}
         isBusy={isBusy}
         onChoose={(choices) =>

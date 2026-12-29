@@ -1,13 +1,12 @@
-import { readTransferReference } from "../../domain/bank-label";
-import { readImportDraft } from "../../domain/import-draft";
-import { isFileRecorded } from "../../domain/import-review";
+import { transferReferenceOf } from "../../domain/bank-label";
+import { isFileRecorded, isFileToImport } from "../../domain/import-review";
 import {
   findTransferMatches,
   type TransferMatch,
   type TransferSide,
 } from "../../domain/transfer-matching";
 import type { TransferCandidate } from "../../ledger/transfer-links";
-import type { ReviewFile, ReviewRow, RowPlace } from "./review-state";
+import { rowToImport, type ReviewFile, type ReviewRow, type RowPlace } from "./review-state";
 
 /** What the user chose, by file then by `transferChoiceKey`: a candidate, or null to leave the row as it is. */
 export type TransferChoices = ReadonlyMap<number, ReadonlyMap<string, number | null>>;
@@ -41,12 +40,11 @@ export function reviewTransfers(
     !isFileRecorded(file)
       ? []
       : file.rows.flatMap((row, rowIndex) => {
-          const reading = readImportDraft(row.draft, receiving.currency);
-          if (row.isDuplicate || !reading.ok) return [];
-          const { date, amount } = reading.row;
+          const movement = rowToImport(row, receiving.currency);
+          if (movement === null) return [];
+          const { date, amount } = movement;
           const { description, paymentMode } = row.details;
-          const reference =
-            readTransferReference(description ?? "") ?? readTransferReference(row.draft.label);
+          const reference = transferReferenceOf({ label: row.draft.label, description });
           return [
             {
               place: { file: fileIndex, row: rowIndex },
@@ -75,10 +73,7 @@ export function reviewTransfers(
 }
 
 /** The recorded movement a row is linked with; undefined when it is left as it is. */
-export function chosenCandidate({
-  match,
-  chosenId,
-}: ReviewTransfer): TransferCandidate | undefined {
+function chosenCandidate({ match, chosenId }: ReviewTransfer): TransferCandidate | undefined {
   return match.candidates.find(({ id }) => id === chosenId);
 }
 
@@ -128,7 +123,7 @@ export function withLinkedRows(
 }
 
 /** What the panel asks, for the files still to import. */
-export interface TransferGroups {
+interface TransferGroups {
   /** One movement, proven by the bank reference. */
   proven: ReviewTransfer[];
   /** Several movements carry the reference: the user picks one. */
@@ -142,8 +137,8 @@ export function groupTransfers(
   transfers: readonly ReviewTransfer[],
 ): TransferGroups {
   const open = transfers.filter(({ file }) => {
-    const phase = files[file]?.phase;
-    return phase === "reviewing" || phase === "importing";
+    const source = files[file];
+    return source !== undefined && isFileToImport(source);
   });
   const isProven = ({ match }: ReviewTransfer) => match.certainty === "certain";
   const isAlone = ({ match }: ReviewTransfer) => match.candidates.length === 1;

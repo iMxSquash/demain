@@ -9,6 +9,7 @@ import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { CheckLine } from "../../components/check-line";
 import { Notice } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
+import { isFileToImport } from "../../domain/import-review";
 import { formatAmount, formatDisplayAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
 import { reviewTotals, uncoveredSpans, type ReviewFile } from "./review-state";
@@ -49,7 +50,7 @@ export function ReviewSummary({
   const blockersId = useId();
   const noteId = useId();
 
-  const reviewed = files.filter(({ phase }) => phase === "reviewing" || phase === "importing");
+  const reviewed = files.filter(isFileToImport);
   const failed = files.filter(({ phase }) => phase === "failed");
   const refused = reviewed.filter(({ outcome }) => outcome !== null);
   const totals = reviewTotals(reviewed);
