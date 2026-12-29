@@ -60,3 +60,11 @@ export function readTransferReference(text: string): string | null {
   if (!TRANSFER.test(raw)) return null;
   return (RECEIVED_REFERENCE.exec(raw) ?? SENT_REFERENCE.exec(raw))?.[1] ?? null;
 }
+
+/** The reference of a movement: the operation text is its description when the label was shortened. */
+export function transferReferenceOf(movement: {
+  label: string;
+  description?: string | null;
+}): string | null {
+  return readTransferReference(movement.description ?? "") ?? readTransferReference(movement.label);
+}

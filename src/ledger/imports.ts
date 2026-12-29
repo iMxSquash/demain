@@ -13,7 +13,7 @@ import {
   withDefaultSavingsAccount,
   type RowDetails,
 } from "../domain/import-draft";
-import { readTransferReference } from "../domain/bank-label";
+import { transferReferenceOf } from "../domain/bank-label";
 import { digestBatchTransactions } from "../domain/import-digest";
 import {
   fingerprintRows,
@@ -46,6 +46,7 @@ import {
   type TransferLeg,
   type ValidTransactionInput,
 } from "../domain/transaction";
+import { dateRangeOf } from "../domain/recurrence";
 import {
   findRecordedSides,
   MAX_TRANSFER_DELAY_DAYS,
@@ -342,7 +343,7 @@ function findUnderEarlierLabel(
 ): Set<number> {
   const found = new Set<number>();
   if (rows.length === 0) return found;
-  const dates = rows.map(({ row }) => row.date).toSorted();
+  const { from, to } = dateRangeOf(rows.map(({ row }) => row));
   const stored = db
     .select({
       date: transactions.date,
@@ -355,7 +356,7 @@ function findUnderEarlierLabel(
       and(
         eq(transactions.accountId, accountId),
         isNotNull(transactions.importContentKey),
-        between(transactions.date, dates[0] ?? "", dates.at(-1) ?? ""),
+        between(transactions.date, from, to),
       ),
     )
     .orderBy(asc(transactions.id))
@@ -375,11 +376,6 @@ function findUnderEarlierLabel(
   return found;
 }
 
-// The operation text is the description, or the label when it was not shortened.
-function transferReferenceOf(label: string, description: string | null | undefined): string | null {
-  return readTransferReference(description ?? "") ?? readTransferReference(label);
-}
-
 /**
  * The rows whose movement the import of another account already recorded, as the other side of a
  * savings transfer. Only the batches of other accounts count: a savings row of this account split
@@ -390,9 +386,8 @@ function findRecordedByAnotherAccount(
   accountId: number,
   rows: readonly { index: number; row: FingerprintedRow; details: RowDetails | undefined }[],
 ): Set<number> {
-  const dates = rows.map(({ row }) => row.date).toSorted();
-  const [first, last] = [dates[0], dates.at(-1)];
-  if (first === undefined || last === undefined) return new Set();
+  if (rows.length === 0) return new Set();
+  const { from, to } = dateRangeOf(rows.map(({ row }) => row));
   const legs = db
     .select({
       id: transactions.id,
@@ -412,8 +407,8 @@ function findRecordedByAnotherAccount(
         ne(importBatches.accountId, accountId),
         between(
           transactions.date,
-          addDays(first, -MAX_TRANSFER_DELAY_DAYS),
-          addDays(last, MAX_TRANSFER_DELAY_DAYS),
+          addDays(from, -MAX_TRANSFER_DELAY_DAYS),
+          addDays(to, MAX_TRANSFER_DELAY_DAYS),
         ),
       ),
     )
@@ -428,14 +423,14 @@ function findRecordedByAnotherAccount(
       currency,
       date: row.date,
       amount: row.amount,
-      reference: transferReferenceOf(row.label, details?.description),
+      reference: transferReferenceOf({ label: row.label, description: details?.description }),
       paymentMode: details?.paymentMode ?? null,
     })),
     legs.map(({ label, description, ...leg }): TransferSide => ({
       ...leg,
       accountId,
       currency,
-      reference: transferReferenceOf(label, description),
+      reference: transferReferenceOf({ label, description }),
     })),
   );
 }

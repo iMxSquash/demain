@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { readBankLabel, readTransferReference } from "../../src/domain/bank-label";
+import {
+  readBankLabel,
+  readTransferReference,
+  transferReferenceOf,
+} from "../../src/domain/bank-label";
 
 describe("readBankLabel", () => {
   it.each([
@@ -94,5 +98,18 @@ describe("readTransferReference", () => {
     ["Virement epargne", null],
   ])("reads the reference of %s", (text, reference) => {
     expect(readTransferReference(text)).toBe(reference);
+  });
+});
+
+describe("transferReferenceOf", () => {
+  const TEXT = "VIR RECU 1234567890123 DE: M. JEAN EXEMPLE";
+
+  it.each([
+    ["the description", { label: "M. JEAN EXEMPLE", description: TEXT }, "1234567890123"],
+    ["the label without a description", { label: TEXT }, "1234567890123"],
+    ["the label beside a note", { label: TEXT, description: "a note" }, "1234567890123"],
+    ["neither", { label: "M. JEAN EXEMPLE", description: null }, null],
+  ])("reads %s", (_name, movement, reference) => {
+    expect(transferReferenceOf(movement)).toBe(reference);
   });
 });
