@@ -34,7 +34,7 @@ export function ImportReview({
 }) {
   const t = useTranslations("imports");
   const router = useRouter();
-  const { review, setReview } = useReviewSession();
+  const { review, setReview, startFresh } = useReviewSession();
   const { staging, stageOne, stageFiles } = useStaging();
 
   if (review === null) {
@@ -122,6 +122,11 @@ export function ImportReview({
     router.push(IMPORT_PATH);
   }
 
+  function importOthers() {
+    startFresh();
+    router.push(IMPORT_PATH);
+  }
+
   return (
     <StagedImportReview
       // The page stays mounted while hidden: without a key, new files would show the earlier review.
@@ -142,6 +147,7 @@ export function ImportReview({
       onOverflowChosen={chooseOverflow}
       onRestage={restageSource}
       onLeave={leave}
+      onImportOthers={importOthers}
     />
   );
 }

@@ -23,7 +23,7 @@
     "choiceError": "le choix n'a pas été enregistré. Le précédent est rétabli. Réessayez.",
     "chooseFile": "Choisir un fichier",
     "noFileChosen": "Aucun fichier choisi",
-    "filesChosen": "{count} fichiers",
+    "filesChosen": "{count, plural, one {# fichier} other {# fichiers}}",
     "toastDismiss": "Fermer la notification",
     "datePicker": {
       "dialog": "Choisir une date",
@@ -38,6 +38,11 @@
     },
     "close": "Fermer",
     "dropFiles": "ou glissez-les ici",
+    "addFiles": "Ajouter des fichiers",
+    "chosenFiles": "Fichiers choisis",
+    "removeFile": "Retirer {name}",
+    "removeFileTip": "Retirer",
+    "removeAllFiles": "Tout retirer",
     "chooseFiles": "Choisir des fichiers",
     "accountPassword": "Votre mot de passe Demain actuel"
   },

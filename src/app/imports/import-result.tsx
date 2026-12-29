@@ -44,7 +44,7 @@ export function ImportResult({
   files,
   currency,
   isLast,
-  onLeave,
+  onImportOthers,
   headingRef,
 }: {
   /** The files settled by an import, those that held nothing new included. */
@@ -52,7 +52,7 @@ export function ImportResult({
   currency: string;
   /** No file is left to import: the next step is offered. */
   isLast: boolean;
-  onLeave: () => void;
+  onImportOthers: () => void;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const t = useTranslations("imports.staged");
@@ -121,7 +121,7 @@ export function ImportResult({
               {t("result.classify", { count: toClassify })}
             </Link>
           )}
-          <Button type="button" variant="secondary" onClick={onLeave}>
+          <Button type="button" variant="secondary" onClick={onImportOthers}>
             {t("result.another")}
           </Button>
         </div>

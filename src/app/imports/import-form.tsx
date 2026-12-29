@@ -162,7 +162,7 @@ export function ImportForm({
   const [state, setState] = useState<ImportFormState | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { setReview } = useReviewSession();
+  const { setReview, freshStarts } = useReviewSession();
   const { staging, stageFiles } = useStaging();
 
   async function stageThenReview(
@@ -245,14 +245,14 @@ export function ImportForm({
             defaultValue={defaultAccountId ?? ""}
           />
         </FormField>
-        <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
+        <FormField key={freshStarts} id="file" label={t("fileLabel")} hint={t("fileHint")}>
           <FileInput
             id="file"
             name="file"
             multiple
             isDropZone
             accept=".pdf,.xls,.csv,.ofx,.qfx,.txt,application/pdf,application/vnd.ms-excel,text/csv,application/x-ofx"
-            onChange={discardMapping}
+            onFilesChange={discardMapping}
           />
         </FormField>
       </div>

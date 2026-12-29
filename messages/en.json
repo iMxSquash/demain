@@ -23,7 +23,7 @@
     "choiceError": "the choice was not saved. The previous one is back. Try again.",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
-    "filesChosen": "{count} files",
+    "filesChosen": "{count, plural, one {# file} other {# files}}",
     "toastDismiss": "Dismiss the notification",
     "datePicker": {
       "dialog": "Choose a date",
@@ -38,6 +38,11 @@
     },
     "close": "Close",
     "dropFiles": "or drop them here",
+    "addFiles": "Add files",
+    "chosenFiles": "Chosen files",
+    "removeFile": "Remove {name}",
+    "removeFileTip": "Remove",
+    "removeAllFiles": "Remove all",
     "chooseFiles": "Choose files",
     "accountPassword": "Your current Demain password"
   },

@@ -98,6 +98,8 @@ interface ReviewBodyProps {
   onRestage: (sourceIndex: number, choices: ColumnChoiceFields) => Promise<StagedFile>;
   /** Leaves the review: what was not imported is dropped. */
   onLeave: () => void;
+  /** Leaves the files just imported for others, with an empty field. */
+  onImportOthers: () => void;
 }
 
 function ReviewBody({
@@ -118,6 +120,7 @@ function ReviewBody({
   onOverflowChosen,
   onRestage,
   onLeave,
+  onImportOthers,
 }: ReviewBodyProps) {
   const t = useTranslations("imports.staged");
   const accountSelectId = useId();
@@ -443,7 +446,7 @@ function ReviewBody({
           files={done}
           currency={currency}
           isLast={reviewed.length === 0}
-          onLeave={onLeave}
+          onImportOthers={onImportOthers}
           headingRef={resultHeadingRef}
         />
       ) : null}
