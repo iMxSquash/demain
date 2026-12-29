@@ -2,12 +2,20 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 
 import { EntitySelect } from "../entity-select";
 import { Amount } from "../../components/amount";
 import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
+import { fileKey } from "../../components/chosen-files";
 import { DataTable } from "../../components/data-display";
 import { FileInput } from "../../components/file-input";
 import { Notice } from "../../components/notice";
@@ -18,7 +26,9 @@ import type { TransferCandidate } from "../../ledger/transfer-links";
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../../domain/import-csv";
 import { isAmountText } from "../../domain/money";
 import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
+import { Modal } from "../modal";
 import { readMappingAction } from "./actions";
+import { FilePreview } from "./file-preview";
 import {
   AMOUNT_KINDS,
   readMappingFields,
@@ -163,10 +173,22 @@ export function ImportForm({
 }) {
   const t = useTranslations("imports");
   const [state, setState] = useState<ImportFormState | null>(null);
+  const [previewed, setPreviewed] = useState<{ file: File; accountText: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const { setReview, finishedReviews } = useReviewSession();
   const { staging, stageFiles } = useStaging();
+  const closePreview = useCallback(() => setPreviewed(null), []);
+
+  // Next.js hides a page it leaves with its state: coming back must not open the dialog again.
+  useLayoutEffect(() => closePreview, [closePreview]);
+
+  function openPreview(file: File) {
+    const accountText =
+      formRef.current === null ? "" : String(new FormData(formRef.current).get("accountId") ?? "");
+    setPreviewed({ file, accountText });
+  }
 
   async function stageThenReview(
     files: File[],
@@ -237,58 +259,80 @@ export function ImportForm({
   const discardMapping = () => setState(null);
 
   return (
-    <form onSubmit={handleSubmit} className="@container flex flex-col gap-5" noValidate>
-      <div className={FORM_CLASS}>
-        <FormField id="accountId" label={t("accountLabel")}>
-          <EntitySelect
-            id="accountId"
-            name="accountId"
-            onChange={discardMapping}
-            options={accounts}
-            placeholder={t("chooseAccount")}
-            defaultValue={defaultAccountId ?? ""}
-          />
-        </FormField>
-        <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
-          <FileInput
-            key={finishedReviews}
-            id="file"
-            name="file"
-            multiple
-            isDropZone
-            accept=".pdf,.xls,.csv,.ofx,.qfx,.txt,application/pdf,application/vnd.ms-excel,text/csv,application/x-ofx"
-            onFilesChange={discardMapping}
-          />
-        </FormField>
-      </div>
-
-      {state !== null && state.mapping !== null ? (
-        <div className="flex min-w-0 flex-col gap-6 border-t border-divider pt-6">
-          {state.rawRows.length > 0 ? <RawRows rows={state.rawRows} /> : null}
-          <MappingFieldset key={JSON.stringify(state.mapping)} fields={state.mapping} />
+    <>
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="@container flex flex-col gap-5"
+        noValidate
+      >
+        <div className={FORM_CLASS}>
+          <FormField id="accountId" label={t("accountLabel")}>
+            <EntitySelect
+              id="accountId"
+              name="accountId"
+              onChange={discardMapping}
+              options={accounts}
+              placeholder={t("chooseAccount")}
+              defaultValue={defaultAccountId ?? ""}
+            />
+          </FormField>
+          <FormField id="file" label={t("fileLabel")} hint={t("fileHint")}>
+            <FileInput
+              key={finishedReviews}
+              id="file"
+              name="file"
+              multiple
+              isDropZone
+              accept=".pdf,.xls,.csv,.ofx,.qfx,.txt,application/pdf,application/vnd.ms-excel,text/csv,application/x-ofx"
+              onFilesChange={discardMapping}
+              onPreview={openPreview}
+            />
+          </FormField>
         </div>
-      ) : null}
 
-      <div aria-live="polite" className="flex flex-col gap-3 empty:-mt-5">
-        {staging === null ? null : (
-          <p role="status" className="text-caption text-text-muted">
-            {t("staged.reading", { ...staging })}
-          </p>
-        )}
-        {state === null ? null : (
-          <Notice tone={state.status === "error" ? "error" : "warning"}>{state.message}</Notice>
-        )}
-      </div>
+        {state !== null && state.mapping !== null ? (
+          <div className="flex min-w-0 flex-col gap-6 border-t border-divider pt-6">
+            {state.rawRows.length > 0 ? <RawRows rows={state.rawRows} /> : null}
+            <MappingFieldset key={JSON.stringify(state.mapping)} fields={state.mapping} />
+          </div>
+        ) : null}
 
-      <div className="flex flex-wrap gap-3">
-        <Button
-          type="submit"
-          pending={isPending || staging !== null}
-          pendingLabel={t("previewSubmitPending")}
-        >
-          {t("previewSubmit")}
-        </Button>
-      </div>
-    </form>
+        <div aria-live="polite" className="flex flex-col gap-3 empty:-mt-5">
+          {staging === null ? null : (
+            <p role="status" className="text-caption text-text-muted">
+              {t("staged.reading", { ...staging })}
+            </p>
+          )}
+          {state === null ? null : (
+            <Notice tone={state.status === "error" ? "error" : "warning"}>{state.message}</Notice>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="submit"
+            pending={isPending || staging !== null}
+            pendingLabel={t("previewSubmitPending")}
+          >
+            {t("previewSubmit")}
+          </Button>
+        </div>
+      </form>
+      <Modal
+        isOpen={previewed !== null}
+        onClose={closePreview}
+        title={previewed?.file.name ?? ""}
+        isForm
+      >
+        {previewed === null ? null : (
+          <FilePreview
+            key={fileKey(previewed.file)}
+            file={previewed.file}
+            accountText={previewed.accountText}
+          />
+        )}
+      </Modal>
+    </>
   );
 }

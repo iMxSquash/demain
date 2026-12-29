@@ -40,6 +40,8 @@
     "dropFiles": "or drop them here",
     "addFiles": "Add files",
     "chosenFiles": "Chosen files",
+    "previewFile": "See {name}",
+    "previewFileTip": "See",
     "removeFile": "Remove {name}",
     "removeFileTip": "Remove",
     "removeAllFiles": "Remove all",
@@ -1950,6 +1952,19 @@
     "recent": {
       "heading": "Last imports",
       "facts": "{account}, {count, plural, one {# movement} other {# movements}}, {from} to {to}"
+    },
+    "preview": {
+      "period": "Period",
+      "movements": "Movements",
+      "opening": "Starting balance on {date}",
+      "closing": "Ending balance on {date}",
+      "complete": "The movements explain the ending balance to the cent.",
+      "gap": "{amount} of difference between the movements read and the balances of the statement.",
+      "caption": "Movements read in the file",
+      "date": "Date",
+      "label": "Label",
+      "amount": "Amount",
+      "more": "{count, plural, one {# more movement is not shown.} other {# more movements are not shown.}}"
     }
   },
   "backup": {

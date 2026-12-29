@@ -40,6 +40,8 @@
     "dropFiles": "ou glissez-les ici",
     "addFiles": "Ajouter des fichiers",
     "chosenFiles": "Fichiers choisis",
+    "previewFile": "Voir {name}",
+    "previewFileTip": "Voir",
     "removeFile": "Retirer {name}",
     "removeFileTip": "Retirer",
     "removeAllFiles": "Tout retirer",
@@ -1950,6 +1952,19 @@
     "recent": {
       "heading": "Derniers imports",
       "facts": "{account}, {count, plural, one {# opération} other {# opérations}}, du {from} au {to}"
+    },
+    "preview": {
+      "period": "Période",
+      "movements": "Opérations",
+      "opening": "Solde de départ au {date}",
+      "closing": "Solde de fin au {date}",
+      "complete": "Les opérations expliquent le solde de fin au centime près.",
+      "gap": "{amount} d'écart entre les opérations lues et les soldes du relevé.",
+      "caption": "Opérations lues dans le fichier",
+      "date": "Date",
+      "label": "Libellé",
+      "amount": "Montant",
+      "more": "{count, plural, one {# autre opération n'est pas affichée.} other {# autres opérations ne sont pas affichées.}}"
     }
   },
   "backup": {

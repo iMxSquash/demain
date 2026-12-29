@@ -1,0 +1,192 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+
+import { Amount, TextWithAmounts } from "../../components/amount";
+import { CheckLine } from "../../components/check-line";
+import { DataTable, Pill } from "../../components/data-display";
+import { DefinitionList } from "../../components/definition-list";
+import { Notice } from "../../components/notice";
+import {
+  placeholders,
+  SkeletonLine,
+  SkeletonRegion,
+  SkeletonRows,
+} from "../../components/skeleton";
+import { formatAmount, formatDisplayAmount } from "../../domain/money";
+import { formatCalendarDate } from "../../i18n/dates";
+import { filePreviewData, type FilePreviewData } from "./file-preview-data";
+import type { StagedFile } from "./import-form-data";
+import { useStaging } from "./use-staging";
+
+function PreviewSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonRegion label={label} className="skeleton-card flex flex-col gap-5">
+      <div aria-hidden="true" className="divide-y divide-divider">
+        {placeholders(4).map((row) => (
+          <div key={row} className="flex justify-between gap-4 py-4 first:pt-0 last:pb-0">
+            <SkeletonLine width="1/2" className="flex-1" />
+            <SkeletonLine width="1/3" align="end" className="flex-1" />
+          </div>
+        ))}
+      </div>
+      <div aria-hidden="true">
+        <div className="pb-3">
+          <SkeletonLine size="caption" width="1/3" />
+        </div>
+        <div className="flex h-10 items-center gap-3">
+          {placeholders(3).map((column) => (
+            <div key={column} className="min-w-0 flex-1">
+              <SkeletonLine size="caption" width="1/2" />
+            </div>
+          ))}
+        </div>
+        <SkeletonRows columns={3} rows={5} rowClassName="h-14 border-t border-divider" />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+function PreviewSummary({
+  data,
+  currency,
+  locale,
+}: {
+  data: FilePreviewData;
+  currency: string;
+  locale: string;
+}) {
+  const t = useTranslations("imports.preview");
+  const imports = useTranslations("imports");
+  const balance = (amount: number) => (
+    <span className="whitespace-nowrap">
+      <Amount>{formatDisplayAmount(amount, currency, locale)}</Amount>
+    </span>
+  );
+
+  const rows = [
+    ...(data.period === null
+      ? []
+      : [{ term: t("period"), value: imports("staged.file.period", data.period) }]),
+    { term: t("movements"), value: new Intl.NumberFormat(locale).format(data.count) },
+    ...(data.opening === null
+      ? []
+      : [
+          {
+            term: t("opening", { date: formatCalendarDate(data.opening.date, locale) }),
+            value: balance(data.opening.amount),
+          },
+        ]),
+    ...(data.closing === null
+      ? []
+      : [
+          {
+            term: t("closing", { date: formatCalendarDate(data.closing.date, locale) }),
+            value: balance(data.closing.amount),
+          },
+        ]),
+  ];
+
+  return (
+    <>
+      <DefinitionList rows={rows} />
+      {data.gap === 0 ? <CheckLine>{t("complete")}</CheckLine> : null}
+      {data.gap !== null && data.gap !== 0 ? (
+        <Notice>
+          <TextWithAmounts
+            text={t("gap", { amount: formatAmount(Math.abs(data.gap), currency, locale) })}
+            currency={currency}
+          />
+        </Notice>
+      ) : null}
+    </>
+  );
+}
+
+function PreviewTable({ rows }: { rows: FilePreviewData["rows"] }) {
+  const t = useTranslations("imports.preview");
+  const imports = useTranslations("imports");
+
+  return (
+    <div data-card="">
+      <DataTable caption={t("caption")} stacks>
+        <thead>
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              {t("date")}
+            </th>
+            <th role="columnheader" scope="col">
+              {t("label")}
+            </th>
+            <th role="columnheader" scope="col" className="text-right">
+              {t("amount")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={`${row.line}-${index}`} role="row">
+              <td role="cell">{row.date}</td>
+              <th role="rowheader" scope="row" className="py-2">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 whitespace-normal wrap-anywhere">{row.label}</span>
+                  {row.isRead ? null : <Pill tone="warning">{imports("staged.file.toCheck")}</Pill>}
+                </span>
+              </th>
+              <td role="cell" data-cell="figure" className="text-right">
+                <span className="whitespace-nowrap">
+                  <Amount>{row.amount}</Amount>
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </div>
+  );
+}
+
+/** Reads one chosen file without recording anything and shows its summary and rows. */
+export function FilePreview({ file, accountText }: { file: File; accountText: string }) {
+  const t = useTranslations("imports.preview");
+  const imports = useTranslations("imports");
+  const locale = useLocale();
+  const { stageOne } = useStaging();
+  const [staged, setStaged] = useState<StagedFile | null>(null);
+
+  const readFile = useEffectEvent((target: File, account: string) => stageOne(target, account, {}));
+
+  useEffect(() => {
+    let isCurrent = true;
+    void readFile(file, accountText).then((result) => {
+      if (isCurrent) setStaged(result);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [file, accountText]);
+
+  const data = useMemo(
+    () => (staged?.status === "ready" ? filePreviewData(staged, locale) : null),
+    [staged, locale],
+  );
+
+  return (
+    <div className="flex flex-col gap-5">
+      {staged === null ? <PreviewSkeleton label={imports("previewSubmitPending")} /> : null}
+      {staged?.status === "failed" ? <Notice tone="error">{staged.message}</Notice> : null}
+      <div aria-live="polite" className="flex flex-col gap-5 empty:-mt-5">
+        {data === null || staged === null ? null : (
+          <PreviewSummary data={data} currency={staged.currency} locale={locale} />
+        )}
+      </div>
+      {data !== null && data.rows.length > 0 ? <PreviewTable rows={data.rows} /> : null}
+      {data !== null && data.count > data.rows.length ? (
+        <p className="text-caption text-text-muted">
+          {t("more", { count: data.count - data.rows.length })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
