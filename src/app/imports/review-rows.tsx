@@ -106,7 +106,8 @@ export function ReviewRows({
   const t = useTranslations("imports.staged");
   const headingId = useId();
   const [editing, setEditing] = useState<ReadonlyMap<number, Part>>(new Map());
-  const editButtons = useRef(new Map<number, HTMLButtonElement>());
+  const [focusedLine, setFocusedLine] = useState<number | null>(null);
+  const focusTargets = useRef(new Map<number, HTMLElement>());
   const closedLine = useRef<number | null>(null);
 
   // A row to fix is open from the start, and stays open once it reads well: the user is typing in it.
@@ -118,7 +119,7 @@ export function ReviewRows({
   // Closing the editor removes the button that had the focus: it goes back to the row.
   useEffect(() => {
     if (closedLine.current === null) return;
-    editButtons.current.get(closedLine.current)?.focus();
+    focusTargets.current.get(closedLine.current)?.focus();
     closedLine.current = null;
   }, [editing]);
 
@@ -127,9 +128,16 @@ export function ReviewRows({
     setEditing((previous) => new Map([...previous].filter(([other]) => other !== line)));
   }, []);
 
+  const focusTarget = (line: number) => (node: HTMLElement | null) => {
+    if (node === null) focusTargets.current.delete(line);
+    else focusTargets.current.set(line, node);
+  };
+
   const places = file.rows.map((row, index) => ({ row, index }));
-  // A linked row has nothing to edit: its editor comes back when the user unlinks it.
-  const isEditing = ({ line, linkedTo }: ReviewRow) => linkedTo === null && editing.has(line);
+  // A linked row has nothing to edit: its editor comes back when the user unlinks it. An amount
+  // being typed may match a movement on the way: that editor stays until the focus leaves it.
+  const isEditing = ({ line, linkedTo }: ReviewRow) =>
+    editing.has(line) && (linkedTo === null || line === focusedLine);
   const inPart = (part: Part) =>
     places.filter(
       ({ row }) => ((isEditing(row) ? editing.get(row.line) : undefined) ?? partOf(row)) === part,
@@ -145,7 +153,13 @@ export function ReviewRows({
         return (
           <li key={row.line} className="border-divider not-first:border-t">
             {isEditable && isEditing(row) ? (
-              <div className="flex flex-col items-start gap-4 py-4 *:w-full">
+              <div
+                className="flex flex-col items-start gap-4 py-4 *:w-full"
+                onFocus={() => setFocusedLine(row.line)}
+                onBlur={({ currentTarget, relatedTarget }) => {
+                  if (!currentTarget.contains(relatedTarget)) setFocusedLine(null);
+                }}
+              >
                 <RowEditor
                   row={row}
                   fileIndex={fileIndex}
@@ -165,7 +179,12 @@ export function ReviewRows({
                 ) : null}
               </div>
             ) : (
-              <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-3 py-2.5">
+              <div
+                // Without its pencil, a linked row takes the focus itself when its editor closes.
+                ref={row.linkedTo === null ? undefined : focusTarget(row.line)}
+                tabIndex={row.linkedTo === null ? undefined : -1}
+                className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-3 py-2.5"
+              >
                 <RowText
                   row={row}
                   currency={file.currency}
@@ -174,10 +193,7 @@ export function ReviewRows({
                 />
                 {isEditable && !row.isDuplicate && row.linkedTo === null ? (
                   <IconButton
-                    ref={(node) => {
-                      if (node === null) editButtons.current.delete(row.line);
-                      else editButtons.current.set(row.line, node);
-                    }}
+                    ref={focusTarget(row.line)}
                     type="button"
                     icon={PencilSimple}
                     label={t("editRow", { line: row.line, label: row.draft.label })}

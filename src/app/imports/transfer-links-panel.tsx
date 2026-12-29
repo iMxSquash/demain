@@ -188,16 +188,12 @@ export function TransferLinksPanel({
   const toConfirmIntroId = useId();
   const groups = groupTransfers(files, transfers);
 
-  if (
-    groups.proven.length === 0 &&
-    groups.provenSeveral.length === 0 &&
-    groups.toConfirm.length === 0
-  ) {
+  if (groups.proven.length === 0 && groups.toChoose.length === 0 && groups.toConfirm.length === 0) {
     return null;
   }
 
   const taken = takenCandidates(transfers);
-  const all = groups.proven.length > 0 ? linkAll(groups.proven, taken) : null;
+  const all = groups.proven.length > 0 ? linkAll(groups.proven) : null;
   const shared = { receivingName, currency, taken, isBusy, onChoose };
   const itemsOf = (group: readonly ReviewTransfer[]) =>
     group.flatMap((transfer) => {
@@ -218,9 +214,9 @@ export function TransferLinksPanel({
               if (node !== null) node.indeterminate = all.checked === "mixed";
             }}
             checked={all.checked === true}
-            disabled={isBusy || all.count === 0}
+            disabled={isBusy}
             onChange={() => onChoose(all.toggled)}
-            label={t("linkAll", { count: all.count })}
+            label={t("linkAll", { count: groups.proven.length })}
           />
           <Disclosure summary={t("see")}>
             <ul className="flex flex-col gap-1">
@@ -234,7 +230,7 @@ export function TransferLinksPanel({
         </div>
       )}
 
-      {itemsOf(groups.provenSeveral).map(({ key, item }) => (
+      {itemsOf(groups.toChoose).map(({ key, item }) => (
         <TransferOptions key={key} {...item} />
       ))}
 

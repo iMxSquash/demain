@@ -53,6 +53,7 @@ import {
   importBlockers,
   importOrder,
   initReview,
+  NOTHING_RECORDED,
   parseOptionalId,
   reviewReducer,
   type Outcome,
@@ -67,16 +68,6 @@ import {
   type TransferChoices,
 } from "./transfer-links";
 import { TransferLinksPanel } from "./transfer-links-panel";
-
-const NOTHING_RECORDED: Outcome = {
-  message: "",
-  warnings: [],
-  issues: [],
-  batchId: null,
-  endDate: null,
-  importedCount: 0,
-  replacedCount: 0,
-};
 
 interface ReviewBodyProps {
   files: StagedFile[];
@@ -374,6 +365,7 @@ function ReviewBody({
       });
       return isDone;
     };
+    const linked = transfers.filter((entry) => entry.file === index && entry.chosenId !== null);
     const fileOpening =
       takenOpening?.fileIndex === index
         ? { amount: takenOpening.balance.amount, date: takenOpening.openingDate }
@@ -393,8 +385,8 @@ function ReviewBody({
           ),
           opening: fileOpening,
           replacements: entered[index]?.settled.replacements ?? [],
-          transferLinks: transfers.flatMap(({ file: from, row, chosenId }) =>
-            from === index && chosenId !== null ? [{ index: row, counterpartId: chosenId }] : [],
+          transferLinks: linked.flatMap(({ row, chosenId }) =>
+            chosenId === null ? [] : [{ index: row, counterpartId: chosenId }],
           ),
           rememberedLabels: [...labels],
         });
@@ -407,6 +399,7 @@ function ReviewBody({
         endDate,
         importedCount,
         replacedCount,
+        transfers: status === "done" ? linked : [],
       });
     } catch (error) {
       console.error("Staged import failed", error);

@@ -30,6 +30,7 @@ import {
 import type { ReportedImportIssue } from "./describe-issues";
 import type { SettledEnteredChoices } from "./entered-payments";
 import type { StagedFile, StagedRowView } from "./import-form-data";
+import type { ReviewTransfer } from "./transfer-links";
 
 /** The id a select holds; the empty option means no choice. */
 export function parseOptionalId(value: string): number | null {
@@ -79,7 +80,20 @@ export interface Outcome {
   importedCount: number;
   /** Entries marked as paid that the file replaced: the undo says it does not bring them back. */
   replacedCount: number;
+  /** What the file linked: its movements are no longer free for the files after it. */
+  transfers: ReviewTransfer[];
 }
+
+export const NOTHING_RECORDED: Outcome = {
+  message: "",
+  warnings: [],
+  issues: [],
+  batchId: null,
+  endDate: null,
+  importedCount: 0,
+  replacedCount: 0,
+  transfers: [],
+};
 
 export interface ReviewFile extends Omit<StagedFile, "rows"> {
   /** Position of the file among those the user chose, which the review reorders by date. */

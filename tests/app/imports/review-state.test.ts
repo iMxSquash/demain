@@ -318,6 +318,7 @@ describe("reviewReducer", () => {
       endDate: null,
       importedCount: 0,
       replacedCount: 0,
+      transfers: [],
     };
     const blocked = reviewReducer(start(), {
       type: "setPhase",
@@ -521,6 +522,7 @@ describe("reviewReducer when a file is read again", () => {
           endDate: null,
           importedCount: 0,
           replacedCount: 0,
+          transfers: [],
         },
       },
     );

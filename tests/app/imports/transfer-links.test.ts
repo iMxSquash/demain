@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import type { StagedFile } from "../../../src/app/imports/import-form-data";
-import { initReview, type ReviewFile } from "../../../src/app/imports/review-state";
+import {
+  initReview,
+  NOTHING_RECORDED,
+  type ReviewFile,
+} from "../../../src/app/imports/review-state";
 import {
   groupTransfers,
   linkAll,
   reviewTransfers,
-  takenCandidates,
   transferChoiceKey,
   withLinkedRows,
   withTransferChoices,
@@ -15,6 +18,7 @@ import {
 } from "../../../src/app/imports/transfer-links";
 import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import { detailsFromSign, type RowDetails } from "../../../src/domain/import-draft";
+import type { TransferCertainty } from "../../../src/domain/transfer-matching";
 import type { TransferCandidate } from "../../../src/ledger/transfer-links";
 
 const SAVINGS = { accountId: 2, currency: "EUR" };
@@ -87,8 +91,12 @@ const read = (
 ) => reviewTransfers(files, SAVINGS, candidates, choices);
 
 /** The choice of the user on one line of the first file. */
-const choose = (line: number, candidates: TransferCandidate[], id: number | null) =>
-  new Map([[0, new Map([[transferChoiceKey(line, { candidates }), id]])]]);
+const choose = (
+  line: number,
+  candidates: TransferCandidate[],
+  id: number | null,
+  certainty: TransferCertainty = "certain",
+) => new Map([[0, new Map([[transferChoiceKey(line, { certainty, candidates }), id]])]]);
 
 describe("reviewTransfers", () => {
   it("links a certain match without a choice, never a possible one", () => {
@@ -118,7 +126,9 @@ describe("reviewTransfers", () => {
     const possible = review(file("a.csv", [{ amount: "200,00" }]));
 
     expect(read(proven, [certain], choose(2, [certain], null))[0]?.chosenId).toBeNull();
-    expect(read(possible, [candidate()], choose(2, [candidate()], 10))[0]?.chosenId).toBe(10);
+    expect(
+      read(possible, [candidate()], choose(2, [candidate()], 10, "possible"))[0]?.chosenId,
+    ).toBe(10);
   });
 
   it("keeps a choice on its line when the rows move after a new reading", () => {
@@ -139,7 +149,7 @@ describe("reviewTransfers", () => {
       file("a.csv", [{ amount: "200,00", label: "FIRST" }]),
       file("b.csv", [{ amount: "200,00", label: "SECOND" }]),
     );
-    const key = transferChoiceKey(2, { candidates: [candidate()] });
+    const key = transferChoiceKey(2, { certainty: "possible", candidates: [candidate()] });
     const both = new Map([0, 1].map((index) => [index, new Map([[key, 10]])]));
 
     expect(read(files, [candidate()], both)).toMatchObject([
@@ -155,6 +165,31 @@ describe("reviewTransfers", () => {
     );
 
     expect(read(files, [certain]).map(({ chosenId }) => chosenId)).toEqual([null, null]);
+  });
+
+  it("does not link a match that lost its reference on the choice made when it had one", () => {
+    const files = review(file("a.csv", [{ amount: "200,00", label: "M. JEAN EXEMPLE" }]));
+
+    expect(read(files, [certain], choose(2, [certain], 10))[0]?.chosenId).toBeNull();
+  });
+
+  it("keeps what an imported file linked, whatever the files after it hold", () => {
+    const [first, second] = review(
+      file("a.csv", [{ amount: "200,00", label: RECEIVED }]),
+      file("b.csv", [{ amount: "200,00", label: `${RECEIVED} BIS` }]),
+    );
+    const links = read([first!], [certain]);
+    const imported: ReviewFile = {
+      ...first!,
+      phase: "done",
+      outcome: { ...NOTHING_RECORDED, transfers: links },
+    };
+
+    expect(links).toMatchObject([{ chosenId: 10 }]);
+    expect(read([imported, second!], [certain])).toEqual(links);
+    expect(
+      read([{ ...imported, phase: "cancelled", outcome: NOTHING_RECORDED }, second!], [certain]),
+    ).toMatchObject([{ file: 1, chosenId: 10 }]);
   });
 
   it("gives no match to a duplicate, an unreadable row or a file left out", () => {
@@ -194,7 +229,11 @@ describe("withLinkedRows", () => {
     file("b.csv", [{ amount: "-9,00", label: "OTHER" }]),
   );
   const back = candidate({ id: 11, amount: 20_000 });
-  const linked = withLinkedRows(files, read(files, [certain, back], choose(3, [back], 11)), NAMES);
+  const linked = withLinkedRows(
+    files,
+    read(files, [certain, back], choose(3, [back], 11, "possible")),
+    NAMES,
+  );
 
   it("records a linked row by the sign of its amount, with nothing left to settle", () => {
     const plain = { categoryId: null, savingsAccountId: null, paymentMode: "transfer" };
@@ -224,29 +263,50 @@ describe("withLinkedRows", () => {
 
 describe("groupTransfers", () => {
   it("sorts what the panel asks by what proves it, for the files still to import", () => {
-    const other = candidate({ id: 12, label: "OTHER" });
-    const files = review(
+    const twin = { label: "TWIN", id: 12 };
+    const [open, importing, done] = review(
       file("a.csv", [
         { amount: "200,00", label: RECEIVED },
         { amount: "30,00", label: "ONE" },
         { amount: "40,00", label: "TWO" },
+        { amount: "60,00", label: RECEIVED },
+        { amount: "60,00", label: `${RECEIVED} BIS` },
+        { amount: "70,00", label: RECEIVED },
       ]),
-      file("b.csv", [{ amount: "50,00", label: "DONE" }]),
-    ).map((entry, index) => (index === 1 ? { ...entry, phase: "done" as const } : entry));
+      file("b.csv", [{ amount: "50,00", label: "RUNNING" }]),
+      file("c.csv", [{ amount: "80,00", label: "LATER" }]),
+    );
+    const files: ReviewFile[] = [
+      open!,
+      { ...importing!, phase: "importing" },
+      { ...done!, phase: "cancelled" },
+    ];
     const transfers = read(files, [
       certain,
       candidate({ id: 13, amount: -3_000 }),
       candidate({ id: 14, amount: -4_000 }),
-      { ...other, amount: -4_000 },
+      candidate({ ...twin, amount: -4_000 }),
       candidate({ id: 15, amount: -5_000 }),
+      candidate({ id: 16, amount: -6_000, reference: REFERENCE }),
+      candidate({ id: 17, amount: -7_000, reference: REFERENCE }),
+      candidate({ id: 18, amount: -7_000, reference: REFERENCE }),
+      candidate({ id: 19, amount: -8_000 }),
     ]);
-    const rowsOf = (list: { row: number }[]) => list.map(({ row }) => row);
+    const placesOf = (list: ReviewTransfer[]) => list.map((entry) => [entry.file, entry.row]);
     const groups = groupTransfers(files, transfers);
 
-    expect(transfers).toHaveLength(4);
-    expect(rowsOf(groups.proven)).toEqual([0]);
-    expect(rowsOf(groups.provenSeveral)).toEqual([]);
-    expect(rowsOf(groups.toConfirm)).toEqual([1, 2]);
+    expect(placesOf(groups.proven)).toEqual([[0, 0]]);
+    // Two rows for one movement, then two movements for one row.
+    expect(placesOf(groups.toChoose)).toEqual([
+      [0, 3],
+      [0, 4],
+      [0, 5],
+    ]);
+    expect(placesOf(groups.toConfirm)).toEqual([
+      [0, 1],
+      [0, 2],
+      [1, 0],
+    ]);
   });
 });
 
@@ -259,35 +319,38 @@ describe("linkAll", () => {
       { amount: "300,00", label: RECEIVED },
     ]),
   );
-  const stateOf = (transfers: ReviewTransfer[]) => linkAll(transfers, takenCandidates(transfers));
+  const stateOf = (choices: TransferChoices) => linkAll(read(files, candidates, choices));
   /** The review after a press on the checkbox. */
-  const press = (of: ReviewFile[], offered: TransferCandidate[], choices: TransferChoices) =>
-    withTransferChoices(choices, of, stateOf(read(of, offered, choices)).toggled);
+  const press = (choices: TransferChoices) =>
+    withTransferChoices(choices, files, stateOf(choices).toggled);
 
   it("goes from checked to unchecked, and from mixed to checked", () => {
-    const none = press(files, candidates, NO_CHOICE);
     const mixed = choose(2, [certain], null);
 
-    expect(stateOf(read(files, candidates))).toMatchObject({ count: 2, checked: true });
-    expect(stateOf(read(files, candidates, none))).toMatchObject({ count: 2, checked: false });
-    expect(stateOf(read(files, candidates, mixed))).toMatchObject({ count: 2, checked: "mixed" });
-    expect(stateOf(read(files, candidates, press(files, candidates, mixed))).checked).toBe(true);
+    expect(stateOf(NO_CHOICE).checked).toBe(true);
+    expect(stateOf(press(NO_CHOICE)).checked).toBe(false);
+    expect(stateOf(press(press(NO_CHOICE))).checked).toBe(true);
+    expect(stateOf(mixed).checked).toBe("mixed");
+    expect(stateOf(press(mixed)).checked).toBe(true);
   });
+});
 
-  it("links one of two rows that share a movement, and none once it is pressed again", () => {
-    const twins = review(
-      file("a.csv", [
-        { amount: "200,00", label: RECEIVED },
-        { amount: "200,00", label: `${RECEIVED} BIS` },
-      ]),
+describe("withTransferChoices", () => {
+  it("gives a movement to the last row that takes it, even over a file left out", () => {
+    const [first, second] = review(
+      file("a.csv", [{ amount: "200,00", label: "FIRST" }]),
+      file("b.csv", [{ amount: "200,00", label: "SECOND" }]),
     );
-    const once = press(twins, [certain], NO_CHOICE);
+    const leftOut: ReviewFile = { ...first!, phase: "cancelled" };
+    const take = (files: ReviewFile[], choices: TransferChoices) =>
+      withTransferChoices(choices, files, [
+        { transfer: read(files, [candidate()], choices)[0]!, candidateId: 10 },
+      ]);
+    const choices = take([leftOut, second!], take([first!], NO_CHOICE));
 
-    expect(stateOf(read(twins, [certain]))).toMatchObject({ count: 1, checked: false });
-    expect(read(twins, [certain], once).map(({ chosenId }) => chosenId)).toEqual([10, null]);
-    expect(stateOf(read(twins, [certain], once))).toMatchObject({ count: 1, checked: true });
-
-    const twice = press(twins, [certain], once);
-    expect(read(twins, [certain], twice).map(({ chosenId }) => chosenId)).toEqual([null, null]);
+    expect(read([first!, second!], [candidate()], choices)).toMatchObject([
+      { file: 0, chosenId: null },
+      { file: 1, chosenId: 10 },
+    ]);
   });
 });
