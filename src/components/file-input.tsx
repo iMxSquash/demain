@@ -1,6 +1,6 @@
 "use client";
 
-import { File as FileIcon, X } from "@phosphor-icons/react/ssr";
+import { Eye, File as FileIcon, X } from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useRef,
@@ -36,6 +36,8 @@ type FileInputProps = Omit<ComponentPropsWithoutRef<"input">, "type" | "classNam
   isDropZone?: boolean;
   /** For a field that takes several: a file was added or removed, or all of them were. */
   onFilesChange?: () => void;
+  /** For a field that takes several: opens a preview of one chosen file. */
+  onPreview?: (file: File) => void;
 };
 
 const DROP_ZONE_CLASS =
@@ -49,6 +51,7 @@ const DROP_ZONE_CLASS =
 export function FileInput({
   onChange,
   onFilesChange,
+  onPreview,
   isDropZone = false,
   "aria-describedby": describedBy,
   ...rest
@@ -153,6 +156,16 @@ export function FileInput({
               <li key={key} className="flex min-h-16 items-center justify-between gap-4 py-2.5">
                 <TwoLines title={file.name} facts={formatFileSize(file.size, locale)} />
                 <RowActions>
+                  {onPreview === undefined ? null : (
+                    <IconButton
+                      type="button"
+                      aria-haspopup="dialog"
+                      icon={Eye}
+                      label={t("previewFile", { name: file.name })}
+                      tip={t("previewFileTip")}
+                      onClick={() => onPreview(file)}
+                    />
+                  )}
                   <IconButton
                     id={removeId}
                     type="button"

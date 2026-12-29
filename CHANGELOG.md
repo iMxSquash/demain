@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The "Files" field of the import takes files little by little: choosing or dropping files adds them to the ones already there, each is listed with its name and size and can be removed, and "Remove all" empties the field (#418).
 - The import can record the two sides of a transfer, found in the files of two accounts, as one linked transfer: no amount, date or balance changes, and both files can still be undone (#422).
 - The import review shows a "Transfers between your accounts" card when rows match recorded movements of another account. Transfers proven by the bank reference are linked in advance, under one checkbox; movements of the same day and the same amount wait under "To confirm". A linked row asks for no category, and unlinking it restores its type and category (#423).
+- Each chosen file on the import page has an eye button that opens a dialog showing the period, movement count, starting and ending balances, balance check and up to 200 movements read in the file (or why it cannot be read), without recording anything (#419).
 
 ### Changed
 

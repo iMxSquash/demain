@@ -619,11 +619,30 @@ test("Remove all empties the field and changing files discards the column mappin
       await expect(form.getByText("Choose files", { exact: true })).toBeVisible();
     });
 
-    await test.step("adding a file discards the column mapping", async () => {
-      await fileInput.setInputFiles(csvFile(`unknown-a-${tag}.csv`, unknownRows));
+    await test.step("previewing the unknown CSV keeps the column mapping as it is", async () => {
+      const name = `unknown-a-${tag}.csv`;
+      await fileInput.setInputFiles(csvFile(name, unknownRows));
       await form.getByRole("button", { name: "Continue" }).click();
       await expect(mapping).toBeVisible();
+      const dateColumn = mapping.getByRole("textbox", { name: "Date column" });
+      await dateColumn.fill("2");
 
+      const see = list.getByRole("button", { name: `See ${name}`, exact: true });
+      await see.click();
+      const dialog = page.getByRole("dialog", { name, exact: true });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("alert")).toContainText(
+        "The columns of this file could not be guessed.",
+      );
+      await expect(dialog.getByRole("table")).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(see).toBeFocused();
+      await expect(mapping).toBeVisible();
+      await expect(dateColumn).toHaveValue("2");
+    });
+
+    await test.step("adding a file discards the column mapping", async () => {
       await fileInput.setInputFiles([]);
       await expect(mapping).toBeVisible();
       await fileInput.setInputFiles(fixture("statement.csv"));
@@ -672,6 +691,188 @@ test("the file field is empty once every file is imported", async ({ page }, tes
     ).toBe(0);
   } finally {
     await undoRecentImports(page, account);
+    await archiveAccount(page, account);
+  }
+});
+
+test("a chosen file is previewed from its row and nothing is recorded", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = `${testInfo.workerIndex}-${Date.now()}`;
+  const account = `Preview ${tag}`;
+  await page.goto("/accounts");
+  await addOpenAccount(page, account);
+
+  try {
+    await openSettled(page, "/imports");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const form = main(page).locator("form");
+    await chooseOption(form, "accountId", account);
+    const fileInput = form.locator('input[type="file"]');
+    const list = form.getByRole("list", { name: "Chosen files" });
+    const rows = list.getByRole("listitem");
+    const seeStatement = rows
+      .nth(0)
+      .getByRole("button", { name: "See statement.pdf", exact: true });
+    const dialog = page.getByRole("dialog", { name: "statement.pdf", exact: true });
+
+    await test.step("See sits before Remove in the row and is at least 44 px", async () => {
+      // Retried: a change fired before hydration is missed by React.
+      await expect(async () => {
+        await fileInput.setInputFiles([]);
+        await fileInput.setInputFiles(fixture("statement.pdf"));
+        await expect(rows).toHaveCount(1, { timeout: 500 });
+      }).toPass();
+      await fileInput.setInputFiles(fixture("fee-summary.pdf"));
+      await expect(rows).toHaveCount(2);
+
+      const firstButtons = rows.nth(0).getByRole("button");
+      await expect(firstButtons).toHaveCount(2);
+      await expect(firstButtons.nth(0)).toHaveAccessibleName("See statement.pdf");
+      await expect(firstButtons.nth(1)).toHaveAccessibleName("Remove statement.pdf");
+      const box = await requireBox(seeStatement);
+      atLeast(box.width, 44, "See statement.pdf width");
+      atLeast(box.height, 44, "See statement.pdf height");
+    });
+
+    await test.step("keyboard opens the preview with summary, balances and 6 movements", async () => {
+      await seeStatement.focus();
+      await page.keyboard.press("Enter");
+      await expect(dialog).toBeVisible();
+
+      const table = dialog.getByRole("table", { name: "Movements read in the file" });
+      await expect(table).toBeVisible();
+      await expect(dialog.getByRole("term")).toHaveText([
+        "Period",
+        "Movements",
+        "Starting balance on Jun 11, 2026",
+        "Ending balance on Jul 10, 2026",
+      ]);
+      await expect(dialog.getByRole("definition")).toHaveText([
+        "Jun 13, 2026 to Jul 1, 2026",
+        "6",
+        "€512.35",
+        "€1,572.85",
+      ]);
+      await expect(
+        dialog.getByText("The movements explain the ending balance to the cent.", { exact: true }),
+      ).toBeVisible();
+
+      const movementRows = table.getByRole("rowgroup").nth(1).getByRole("row");
+      await expect(movementRows).toHaveCount(6);
+
+      // Values read by hand from tests/fixtures/statement.pdf (labels cleaned by readBankLabel).
+      const firstRow = movementRows.nth(0);
+      await expect(firstRow.getByRole("cell").nth(0)).toHaveText("Jun 13, 2026");
+      await expect(firstRow.getByRole("rowheader")).toHaveText("GREEN GROCER");
+      await expect(firstRow.getByRole("cell").nth(1)).toHaveText("−€18.40");
+
+      const salaryRow = movementRows.nth(4);
+      await expect(salaryRow.getByRole("cell").nth(0)).toHaveText("Jun 26, 2026");
+      await expect(salaryRow.getByRole("rowheader")).toHaveText("ACME CORP");
+      await expect(salaryRow.getByRole("cell").nth(1)).toHaveText("+€1,300.00");
+    });
+
+    await test.step("dialog sits outside the form and amounts stay uncoloured in markers", async () => {
+      await expect(main(page).locator("form dialog")).toHaveCount(0);
+      await expect(dialog.locator("[data-amount]:visible")).toHaveCount(8);
+      expect(await colouredAmounts(page)).toEqual([]);
+      expect(await amountsOutsideMarkers(page)).toEqual([]);
+    });
+
+    await test.step("open dialog is sound in light and dark with no sideways scroll", async () => {
+      const panel = dialog.locator("xpath=./div[1]");
+      const tableRegion = dialog.getByRole("region", { name: "Movements read in the file" });
+      await expect(panel).toHaveCSS("opacity", "1");
+      await expect(panel).toHaveCSS("transform", "none");
+      for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expectNoHorizontalScroll(page, width);
+        for (const [label, element] of [
+          ["dialog panel", panel],
+          ["preview table region", tableRegion],
+        ] as const) {
+          const [scrollWidth, clientWidth] = await element.evaluate((node) => [
+            node.scrollWidth,
+            node.clientWidth,
+          ]);
+          expect
+            .soft(scrollWidth, `${width}: ${label} horizontal scroll`)
+            .toBeLessThanOrEqual(clientWidth);
+        }
+      }
+      await expectSoundAtEveryWidth(page, "/imports with the file preview dialog");
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+
+    await test.step("Escape and Close dismiss the dialog and return focus to See", async () => {
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(seeStatement).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(seeStatement).toBeFocused();
+    });
+
+    await test.step("a PDF without a table shows an alert and no table", async () => {
+      const seeFee = rows.nth(1).getByRole("button", { name: "See fee-summary.pdf", exact: true });
+      await seeFee.click();
+      const feeDialog = page.getByRole("dialog", { name: "fee-summary.pdf", exact: true });
+      await expect(feeDialog).toBeVisible();
+      await expect(feeDialog.getByRole("alert")).toContainText(
+        "This PDF holds no table of movements (date, debit, credit). Choose an account statement.",
+      );
+      await expect(feeDialog.getByRole("table")).toHaveCount(0);
+      await feeDialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(feeDialog).toBeHidden();
+      await expect(seeFee).toBeFocused();
+    });
+
+    await test.step("the long texts of an unreadable row wrap in the dialog", async () => {
+      const name = "unreadable.csv";
+      const long = "UNREADABLE".repeat(12);
+      await fileInput.setInputFiles(
+        csvFile(name, ["Date;Libellé;Montant", "03/02/2026;SHOP;-5,00", `${long};${long};${long}`]),
+      );
+      await rows
+        .nth(2)
+        .getByRole("button", { name: `See ${name}`, exact: true })
+        .click();
+      const unreadable = page.getByRole("dialog", { name, exact: true });
+      await expect(unreadable.getByRole("rowheader").filter({ hasText: "To check" })).toBeVisible();
+      for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const element of [
+          unreadable.locator("xpath=./div[1]"),
+          unreadable.getByRole("region", { name: "Movements read in the file" }),
+        ]) {
+          const overflow = await element.evaluate((node) => node.scrollWidth - node.clientWidth);
+          expect(overflow, `${width}: sideways scroll`).toBeLessThanOrEqual(0);
+        }
+      }
+      await page.keyboard.press("Escape");
+      await list.getByRole("button", { name: `Remove ${name}`, exact: true }).click();
+      await expect(rows).toHaveCount(2);
+    });
+
+    await test.step("previews leave the chosen files as they were and record nothing", async () => {
+      await expect(page).toHaveURL(/\/imports$/);
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toContainText("statement.pdf");
+      await expect(rows.nth(1)).toContainText("fee-summary.pdf");
+      await expect(form.getByRole("group", { name: "CSV columns" })).toHaveCount(0);
+      await expect(
+        region(page, "Last imports").getByRole("listitem").filter({ hasText: account }),
+      ).toHaveCount(0);
+
+      await openSettled(page, "/transactions");
+      await expect(main(page).getByText(account)).toHaveCount(0);
+    });
+  } finally {
     await archiveAccount(page, account);
   }
 });
