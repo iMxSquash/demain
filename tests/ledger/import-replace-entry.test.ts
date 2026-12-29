@@ -16,9 +16,11 @@ import { undoImportBatch } from "../../src/ledger/import-undo";
 import { listImportBatches } from "../../src/ledger/imports";
 import { createPlannedItem } from "../../src/ledger/planned-items";
 import {
+  listBatchMatches,
   listDueOccurrences,
   listEnteredPayments,
   markOccurrencePaid,
+  undoMatch,
 } from "../../src/ledger/planned-matching";
 import { commitDrafts } from "../../src/ledger/staged-import";
 import {
@@ -536,6 +538,32 @@ describe("replacing an entry marked as paid by its bank row", () => {
         }),
       ]);
       expect(balances()).toEqual([100_000 + SAVING_AMOUNT, 0, 0]);
+    });
+
+    it("a withdrawal split over two accounts is one match, linked and undone as a whole", () => {
+      const setOpening = db.$client.prepare("UPDATE accounts SET opening_balance = ? WHERE id = ?");
+      setOpening.run(SAVING_AMOUNT, firstSavingsId);
+      setOpening.run(10_000, secondSavingsId);
+      const item = savingItem({ accountId: firstSavingsId, destinationAccountId: checkingId });
+      markOccurrencePaid(
+        db,
+        {
+          plannedItemId: item.id,
+          nominalDate: RENT_DATE,
+          date: RENT_DATE,
+          amount: SAVING_AMOUNT,
+        },
+        TODAY,
+      );
+      commit([savingsDraft("300,00")], [{ index: 0, entryId: enteredTransferId() }]);
+      expect(balances()).toEqual([100_000 + SAVING_AMOUNT, 10_000, 0]);
+      const batchId = listImportBatches(db, checkingId)[0]!.id;
+
+      const { matched } = listBatchMatches(db, batchId, TODAY);
+      expect(matched).toMatchObject([{ amount: -SAVING_AMOUNT, nominalDate: RENT_DATE }]);
+      undoMatch(db, batchId, matched[0]!.transactionId);
+
+      expect(listTransactions(db).every((leg) => leg.plannedItemId === null)).toBe(true);
     });
 
     it("keep both keeps the hand legs settling the occurrence and records the imported ones", () => {

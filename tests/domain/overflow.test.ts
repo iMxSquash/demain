@@ -108,20 +108,18 @@ describe("overflowChainHead", () => {
     expect([1, 2, 3].map((id) => overflowChainHead(id, accounts))).toEqual([1, 1, 1]);
   });
 
-  it("stops where two accounts share an overflow account, ignores archived ones and survives a loop", () => {
+  it("stops where two accounts share an overflow account, and survives a loop", () => {
     const shared = [
       account({ id: 1, overflowAccountId: 3 }),
       account({ id: 2, overflowAccountId: 3 }),
       account({ id: 3 }),
     ];
-    const archived = [account({ id: 1, overflowAccountId: 3, archived: true }), account({ id: 3 })];
     const loop = [
       account({ id: 1, overflowAccountId: 2 }),
       account({ id: 2, overflowAccountId: 1 }),
     ];
 
     expect(overflowChainHead(3, shared)).toBe(3);
-    expect(overflowChainHead(3, archived)).toBe(3);
     expect(overflowChainHead(2, loop)).toBe(2);
   });
 });

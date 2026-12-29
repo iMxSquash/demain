@@ -185,18 +185,18 @@ export function withdrawAlongOverflowChain<Id extends AccountRef = number>(
 
 /**
  * The account whose chain leads to `accountId`, itself when none does. The walk up stops where two
- * active accounts share an overflow account, since nothing tells which one is meant, and on a loop.
+ * accounts share an overflow account, since nothing tells which one is meant, and on a loop.
  */
 export function overflowChainHead(
   accountId: number,
-  accounts: readonly Pick<OverflowAccount, "id" | "archived" | "overflowAccountId">[],
+  accounts: readonly Pick<OverflowAccount, "id" | "overflowAccountId">[],
 ): number {
   const visited = new Set<number>();
   let head = accountId;
   while (!visited.has(head)) {
     visited.add(head);
     const [referrer, ...others] = accounts.filter(
-      ({ archived, overflowAccountId }) => !archived && overflowAccountId === head,
+      ({ overflowAccountId }) => overflowAccountId === head,
     );
     if (referrer === undefined || others.length > 0) return head;
     head = referrer.id;

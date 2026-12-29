@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, max, min } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, max, min, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { normalizeLabel } from "../domain/import-row";
@@ -12,12 +12,12 @@ import { accounts, importBatches, transactions } from "../storage/schema";
  */
 export function listSavingsLabels(db: AppDatabase, accountId: number): Map<string, number> {
   const chains = db
-    .select({
-      id: accounts.id,
-      archived: accounts.archived,
-      overflowAccountId: accounts.overflowAccountId,
-    })
+    .select({ id: accounts.id, overflowAccountId: accounts.overflowAccountId })
     .from(accounts)
+    // Only what the review may offer: the head found is proposed as the savings account of a row.
+    .where(
+      and(eq(accounts.kind, "savings"), eq(accounts.archived, false), ne(accounts.id, accountId)),
+    )
     .all();
   const counterparts = alias(transactions, "counterparts");
   const rows = db

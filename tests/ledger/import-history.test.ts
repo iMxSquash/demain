@@ -105,6 +105,20 @@ describe("the history of the imports", () => {
     expect(listSavingsLabels(db, checking)).toEqual(new Map());
   });
 
+  it("never proposes the account of the file, nor one that is not savings, for a withdrawal", () => {
+    const back = () => listSavingsLabels(db, checking);
+    record("a.csv", [savings("BACK", "2026-02-02", 100, other)]);
+
+    expect(back()).toEqual(new Map([["back", capped]]));
+    db.$client.exec(`update accounts set kind = 'other' where id = ${capped}`);
+    expect(back()).toEqual(new Map([["back", other]]));
+    db.$client.exec(`update accounts set overflow_account_id = null where id = ${capped}`);
+    db.$client.exec(
+      `update accounts set kind = 'savings', overflow_account_id = ${other} where id = ${checking}`,
+    );
+    expect(back()).toEqual(new Map([["back", other]]));
+  });
+
   it("lists once each account that has imports, until they are undone", () => {
     expect(listAccountsWithImports(db)).toEqual([]);
     const first = record("a.csv", [savings("LIVRET", "2026-02-01", -5_000, capped)]);
