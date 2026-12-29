@@ -18,6 +18,7 @@ import {
   openFile,
   openImportReview,
   openSettled,
+  typeInto,
   undoRecentImports,
 } from "./forms";
 import {
@@ -741,6 +742,52 @@ test("an unlinked transfer stays two separate movements", async ({ page }, testI
     await expect(income.getByRole("img", { name: "Internal transfer" })).toHaveCount(0);
   } finally {
     await cleanTransferAccounts(page, mainAccount, savingsAccount, category);
+  }
+});
+
+test("an amount being typed keeps its editor when it matches a transfer on the way", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const now = Date.now();
+  const tag = `${testInfo.workerIndex}-${now}`;
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Savings ${tag}`;
+  const ref = makeRef(String(now).slice(-8), testInfo.workerIndex, 4);
+  const savingsFile = `savings-${tag}.csv`;
+  await openTransferAccounts(page, mainAccount, savingsAccount);
+
+  try {
+    await openImportReview(page, mainAccount, [
+      csvFile(`main-${tag}.csv`, [CSV_HEADER, sentTransferLine(TRANSFER_DATE, ref, "30,00")]),
+    ]);
+    await importButton(page).click();
+    await expect(region(page, "1 movement imported")).toBeVisible();
+
+    await openImportReview(page, savingsAccount, [
+      csvFile(savingsFile, [CSV_HEADER, receivedTransferLine(TRANSFER_DATE, ref, "45,00")]),
+    ]);
+    const transfers = region(page, "Transfers between your accounts");
+    await expect(importButton(page)).toBeVisible();
+    await expect(transfers).toHaveCount(0);
+    await openFile(page, savingsFile);
+    const row = rowsOf(page, savingsFile).getByRole("listitem");
+    await row.getByRole("button", { name: /^Edit / }).click();
+    const amount = row.getByRole("textbox", { name: "Amount, row 2" });
+
+    await typeInto(amount, "30");
+    await expect(transfers.getByRole("checkbox").first()).toBeChecked();
+    await expect(amount).toBeFocused();
+    await page.keyboard.type("00");
+    await expect(amount).toHaveValue("3000");
+    await expect(transfers).toHaveCount(0);
+
+    await typeInto(amount, "30");
+    await row.getByRole("button", { name: "Done" }).click();
+    await expect(row).toContainText(`Transfer with ${mainAccount}`);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  } finally {
+    await cleanTransferAccounts(page, mainAccount, savingsAccount);
   }
 });
 

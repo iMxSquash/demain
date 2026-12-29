@@ -2552,7 +2552,7 @@ While it imports, the button reads "Importing…" and a status for assistive tec
 - **Summary:** the file name, under it in 13 px `text-muted` the movements, the period, the duplicates and "complete statement"; at the end a tag: "To check" (warning), "Imported", "Nothing new", "Left out" or "Import undone".
 - **Closed by default.** It opens by itself when a row is to check or a new reading failed, and never closes under the user.
 - **Content, in order:** reread error and "Read the file again"; chain and unplaced notices; the rows; the balance assertions of the period (when there is one to compare); "Columns of this file" (Disclosure, top rule only); "Leave this file out" or "Import this file after all" (secondary, when there are several files); after import, "Undo this import".
-- **Rows.** Read as text, a grid `1fr auto 44px`, 64 px at least: the label, under it the date, the payment mode and the category, savings account, "Transfer with {account}" or "Duplicate" in 13 px `text-muted`, then "To check:" and the savings split; the signed amount; a round pencil button. A linked transfer row and a duplicate keep an empty 44 px slot in place of the pencil; a duplicate is in `text-muted`. Rows to check come first under the heading "To check", the others under "Other movements".
+- **Rows.** Read as text, a grid `1fr auto 44px`, 64 px at least: the label, under it the date, the payment mode and the category, savings account, "Transfer with {account}" or "Duplicate" in 13 px `text-muted`, then "To check:" and the savings split; the signed amount; a round pencil button. An editor in use stays open when the amount being typed matches a transfer, until the focus leaves it. A linked transfer row and a duplicate keep an empty 44 px slot in place of the pencil; a duplicate is in `text-muted`. Rows to check come first under the heading "To check", the others under "Other movements".
 - **Amounts are not coloured** on these screens: the signed text stays in `text`.
 
 ### The row editor
@@ -2579,7 +2579,7 @@ The pencil opens the row in place; "Done" (secondary) closes it and returns the 
 
 ### Panels
 
-- **Transfers between your accounts:** one checkbox for every transfer proven by the bank reference (indeterminate when only part of them are checked) over a closed Disclosure listing them one by one; under "To confirm", unchecked checkboxes for one candidate, and a fieldset of radios with "Do not link" when several candidates match. A recorded movement already taken by another row is disabled.
+- **Transfers between your accounts:** one checkbox for every transfer proven by the bank reference (indeterminate when only part of them are checked) over a closed Disclosure listing them one by one; a transfer whose reference fits several movements or several rows as a fieldset of radios with "Do not link"; under "To confirm", unchecked checkboxes for one candidate, and a fieldset of radios with "Do not link" when several candidates match. A recorded movement already taken by another row is disabled.
 - **Planned items:** matched items as a list with a secondary "Undo" each; a pending group as radios (20 px ring in `border-control`, checked fills `btn` with an 8 px `on-btn` dot), then the secondary confirm button.
 - **Undo of a file:** the secondary button, then the confirmation dialog of section 25 (Cancel takes the focus, the destructive action in `danger`), with the note on replaced entries.
 - **Assertions of a file:** a summary and a table (`DataTable`, stacked under 560 px).
