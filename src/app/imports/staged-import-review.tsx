@@ -23,6 +23,7 @@ import { defaultSavingsAccountId, isSelectableSavingsAccount } from "../../domai
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
 import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
+import type { TransferCandidate } from "../../ledger/transfer-links";
 import { FORM_CLASS, FormField, FormRow } from "../form-field";
 import {
   choiceKey,
@@ -52,6 +53,7 @@ import {
   importBlockers,
   importOrder,
   initReview,
+  NOTHING_RECORDED,
   parseOptionalId,
   reviewReducer,
   type Outcome,
@@ -59,16 +61,13 @@ import {
 import { ReviewSummary } from "./review-summary";
 import { commitStagedFileAction } from "./stage-actions";
 import type { RowLookups } from "./staged-row-editor";
-
-const NOTHING_RECORDED: Outcome = {
-  message: "",
-  warnings: [],
-  issues: [],
-  batchId: null,
-  endDate: null,
-  importedCount: 0,
-  replacedCount: 0,
-};
+import {
+  reviewTransfers,
+  withLinkedRows,
+  withTransferChoices,
+  type TransferChoices,
+} from "./transfer-links";
+import { TransferLinksPanel } from "./transfer-links-panel";
 
 interface ReviewBodyProps {
   files: StagedFile[];
@@ -85,6 +84,8 @@ interface ReviewBodyProps {
   assertionSnapshot: AssertionLinkSnapshot;
   /** The entries marked as paid when the files were read: a bank row may replace one. */
   enteredPayments: readonly EnteredPaymentEntry[];
+  /** The recorded movements when the files were read: a row may be the other side of one. */
+  transferCandidates: readonly TransferCandidate[];
   /** The accounts without a movement when the files were read: the first statement may open one. */
   emptyAccounts: readonly EmptyAccount[];
   isReading: boolean;
@@ -103,7 +104,7 @@ interface ReviewBodyProps {
 }
 
 function ReviewBody({
-  files,
+  files: stagedFiles,
   batch,
   accountId,
   accounts,
@@ -112,6 +113,7 @@ function ReviewBody({
   storedOverflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  transferCandidates,
   emptyAccounts,
   isReading,
   accountSelectRef,
@@ -129,7 +131,7 @@ function ReviewBody({
 
   const currency = accounts.find((account) => account.id === accountId)?.currency ?? "";
   const receiving = useMemo(() => ({ id: accountId, currency }), [accountId, currency]);
-  const [state, dispatch] = useReducer(reviewReducer, files, (staged) =>
+  const [state, dispatch] = useReducer(reviewReducer, stagedFiles, (staged) =>
     initReview(staged, defaultSavingsAccountId(accounts, receiving)),
   );
   // All the files were read again (another account): what the user corrected follows its line.
@@ -138,6 +140,7 @@ function ReviewBody({
   const [enteredChoices, setEnteredChoices] = useState<ReadonlyMap<number, EnteredChoices>>(
     new Map(),
   );
+  const [transferChoices, setTransferChoices] = useState<TransferChoices>(new Map());
   // The labels classified by hand, and whether the next imports take their category.
   const [chosenLabels, setChosenLabels] = useState<ReadonlyMap<string, ChosenPlace>>(new Map());
   const [isRemembered, setIsRemembered] = useState(true);
@@ -147,11 +150,12 @@ function ReviewBody({
   if (seenBatch !== batch) {
     setSeenBatch(batch);
     setEnteredChoices(new Map());
+    setTransferChoices(new Map());
     setIsOpeningTaken(true);
     setRecordedOpening(null);
     dispatch({
       type: "replaceAll",
-      staged: files,
+      staged: stagedFiles,
       defaultSavingsAccountId: defaultSavingsAccountId(accounts, receiving),
     });
   }
@@ -178,10 +182,22 @@ function ReviewBody({
     [categories, savingsAccounts, accountNames, savingsAccountId],
   );
 
+  const transfers = useMemo(
+    () =>
+      reviewTransfers(state.files, { accountId, currency }, transferCandidates, transferChoices),
+    [state.files, accountId, currency, transferCandidates, transferChoices],
+  );
+  // The files as they will be recorded. The reducer keeps the rows without their links, so that
+  // unlinking one brings back what the user had chosen for it.
+  const files = useMemo(
+    () => withLinkedRows(state.files, transfers, accountNames),
+    [state.files, transfers, accountNames],
+  );
+
   // An entry an earlier file replaces is not offered by the next ones.
   const entered = useMemo(() => {
     const taken = new Set<number>();
-    return state.files.map((file, index) => {
+    return files.map((file, index) => {
       if (!isFileRecorded(file)) return { matches: [], settled: NO_ENTERED_CHOICES };
       const matches = enteredMatchesOf(
         file.rows,
@@ -197,9 +213,9 @@ function ReviewBody({
       for (const { entryId } of settled.replacements) taken.add(entryId);
       return { matches, settled };
     });
-  }, [state.files, accountId, currency, savingsAccountId, enteredPayments, enteredChoices]);
+  }, [files, accountId, currency, savingsAccountId, enteredPayments, enteredChoices]);
   function chooseEntered(fileIndex: number, match: EnteredMatch, entryId: number | null) {
-    const line = state.files[fileIndex]?.rows[match.rowId]?.line ?? -1;
+    const line = files[fileIndex]?.rows[match.rowId]?.line ?? -1;
     setEnteredChoices((previous) =>
       new Map(previous).set(
         fileIndex,
@@ -218,13 +234,13 @@ function ReviewBody({
   const plans = useMemo(
     () =>
       planReview(
-        state.files,
+        files,
         { currency, defaultSavingsAccountId: savingsAccountId, accounts: overflowAccounts },
         replacedByEachFile,
       ),
-    [state.files, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
+    [files, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
   );
-  const done = state.files.filter(({ phase }) => phase === "done");
+  const done = files.filter(({ phase }) => phase === "done");
   const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
   const hasImported = done.length > 0;
   const opening = useMemo(
@@ -232,9 +248,9 @@ function ReviewBody({
       emptyAccount === undefined || hasImported
         ? null
         : openingOfFirstStatement(
-            state.files.map((file) => ({ ...file, isRecorded: isFileRecorded(file) })),
+            files.map((file) => ({ ...file, isRecorded: isFileRecorded(file) })),
           ),
-    [emptyAccount, hasImported, state.files],
+    [emptyAccount, hasImported, files],
   );
   const takenOpening = isOpeningTaken ? opening : null;
   const linkedOpening = takenOpening?.balance.amount ?? recordedOpening;
@@ -249,13 +265,13 @@ function ReviewBody({
   const assertionLinks = useMemo(
     () =>
       linkReviewAssertions(
-        state.files,
+        files,
         plans,
         linkedSnapshot,
         { accountId, currency },
         replacedByEachFile,
       ),
-    [state.files, plans, linkedSnapshot, accountId, currency, replacedByEachFile],
+    [files, plans, linkedSnapshot, accountId, currency, replacedByEachFile],
   );
   const demands = useMemo(
     () => overflowDemands(plans.map(({ shortfalls }) => shortfalls)),
@@ -268,7 +284,7 @@ function ReviewBody({
       overflowChoices.length === 0
         ? plans
         : planReview(
-            state.files,
+            files,
             {
               currency,
               defaultSavingsAccountId: savingsAccountId,
@@ -279,17 +295,14 @@ function ReviewBody({
     [
       plans,
       overflowChoices.length,
-      state.files,
+      files,
       currency,
       savingsAccountId,
       storedOverflowAccounts,
       replacedByEachFile,
     ],
   );
-  const groups = useMemo(
-    () => groupByLabel(state.files, savingsAccountId),
-    [state.files, savingsAccountId],
-  );
+  const groups = useMemo(() => groupByLabel(files, savingsAccountId), [files, savingsAccountId]);
 
   // Index of the file being read again with other columns.
   const [restaging, setRestaging] = useState<number | null>(null);
@@ -302,14 +315,14 @@ function ReviewBody({
       ? null
       : t("reading", {
           current: restaging + 1,
-          total: state.files.length,
-          name: state.files[restaging]?.fileName ?? "",
+          total: files.length,
+          name: files[restaging]?.fileName ?? "",
         });
 
   // Resolves to false when the file could not be read again: it then keeps its
   // rows, says why, and is not imported until a reading succeeds.
   async function restageFile(fileIndex: number, choices: ColumnChoiceFields): Promise<boolean> {
-    const file = state.files[fileIndex];
+    const file = files[fileIndex];
     if (file === undefined) return false;
     setRestaging(fileIndex);
     try {
@@ -331,7 +344,7 @@ function ReviewBody({
 
   /** Resolves to whether the file is recorded: the next ones are planned after it. */
   async function importFile(index: number): Promise<boolean> {
-    const file = state.files[index];
+    const file = files[index];
     if (file === undefined) return false;
     dispatch({ type: "setPhase", file: index, phase: "importing" });
     const labels = new Set(
@@ -352,6 +365,7 @@ function ReviewBody({
       });
       return isDone;
     };
+    const linked = transfers.filter((entry) => entry.file === index && entry.chosenId !== null);
     const fileOpening =
       takenOpening?.fileIndex === index
         ? { amount: takenOpening.balance.amount, date: takenOpening.openingDate }
@@ -371,6 +385,9 @@ function ReviewBody({
           ),
           opening: fileOpening,
           replacements: entered[index]?.settled.replacements ?? [],
+          transferLinks: linked.flatMap(({ row, chosenId }) =>
+            chosenId === null ? [] : [{ index: row, counterpartId: chosenId }],
+          ),
           rememberedLabels: [...labels],
         });
       if (status === "done" && fileOpening !== null) setRecordedOpening(fileOpening.amount);
@@ -382,6 +399,7 @@ function ReviewBody({
         endDate,
         importedCount,
         replacedCount,
+        transfers: status === "done" ? linked : [],
       });
     } catch (error) {
       console.error("Staged import failed", error);
@@ -392,7 +410,7 @@ function ReviewBody({
   // In the order of the dates, each file planned from the balances the one before leaves: the
   // first one refused stops the others.
   async function importAll() {
-    const indexes = importOrder(state.files);
+    const indexes = importOrder(files);
     let isEveryFileDone = true;
     for (const [position, index] of indexes.entries()) {
       setImporting({ current: position + 1, total: indexes.length });
@@ -405,9 +423,9 @@ function ReviewBody({
   }
 
   const filesHeadingId = useId();
-  const reviewed = state.files.filter(({ phase }) => phase === "reviewing");
-  const failed = state.files.filter(({ phase }) => phase === "failed");
-  const readable = state.files.length - failed.length;
+  const reviewed = files.filter(({ phase }) => phase === "reviewing");
+  const failed = files.filter(({ phase }) => phase === "failed");
+  const readable = files.length - failed.length;
   const isResultShown = done.length > 0 && importing === null;
   // Once everything is recorded, only what could not be read still needs the summary.
   const isSummaryShown = reviewed.length > 0 || importing !== null || !isResultShown;
@@ -417,7 +435,7 @@ function ReviewBody({
         details.type === "savings" && details.savingsAccountId === null && !isDuplicate,
     ),
   );
-  const fileBlockers = state.files.flatMap((file, index) => {
+  const fileBlockers = files.flatMap((file, index) => {
     const settled = entered[index]?.settled ?? NO_ENTERED_CHOICES;
     return importBlockers(file, settled).map((blocker) =>
       t(`blockers.${blocker}`, {
@@ -455,7 +473,7 @@ function ReviewBody({
       ) : null}
       {isSummaryShown ? (
         <ReviewSummary
-          files={state.files}
+          files={files}
           currency={currency}
           blockers={blockers}
           undecidedCount={groups
@@ -511,7 +529,7 @@ function ReviewBody({
             {opening === null || emptyAccount === undefined ? null : (
               <OpeningChoice
                 balance={opening.balance}
-                fileName={state.files[opening.fileIndex]?.fileName ?? ""}
+                fileName={files[opening.fileIndex]?.fileName ?? ""}
                 currency={currency}
                 replacedBalance={recordedOpening ?? emptyAccount.openingBalance}
                 isTaken={isOpeningTaken}
@@ -523,6 +541,17 @@ function ReviewBody({
         </ReviewSummary>
       ) : null}
 
+      <TransferLinksPanel
+        files={files}
+        transfers={transfers}
+        receivingName={accountNames.get(accountId) ?? ""}
+        currency={currency}
+        isBusy={isBusy}
+        onChoose={(choices) =>
+          setTransferChoices((previous) => withTransferChoices(previous, state.files, choices))
+        }
+      />
+
       <OverflowPrompt
         demands={demands}
         accounts={accounts}
@@ -531,7 +560,7 @@ function ReviewBody({
         onChosen={onOverflowChosen}
       />
 
-      {state.files.map((file, index) => {
+      {files.map((file, index) => {
         const { matches, settled } = entered[index] ?? { matches: [], settled: NO_ENTERED_CHOICES };
         return file.phase !== "reviewing" || matches.length === 0 ? null : (
           <EnteredPaymentsPanel
@@ -582,7 +611,7 @@ function ReviewBody({
             headingId={filesHeadingId}
           >
             <div className="@container -mt-2 -mb-3 flex flex-col divide-y divide-divider">
-              {state.files.map((file, index) =>
+              {files.map((file, index) =>
                 file.phase === "failed" ? null : (
                   <FileDetails
                     key={`${batch}-${file.sourceIndex}`}

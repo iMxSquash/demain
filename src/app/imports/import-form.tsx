@@ -14,6 +14,7 @@ import { Notice } from "../../components/notice";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
+import type { TransferCandidate } from "../../ledger/transfer-links";
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../../domain/import-csv";
 import { isAmountText } from "../../domain/money";
 import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
@@ -149,11 +150,13 @@ export function ImportForm({
   overflowAccounts,
   assertionSnapshot,
   enteredPayments,
+  transferCandidates,
   emptyAccounts,
   defaultAccountId,
 }: Pick<ImportView, "accounts" | "overflowAccounts"> & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
+  transferCandidates: TransferCandidate[];
   emptyAccounts: EmptyAccount[];
   /** The account chosen from the start; null when nothing tells which one it is. */
   defaultAccountId: number | null;
@@ -190,6 +193,7 @@ export function ImportForm({
       storedOverflowAccounts: overflowAccounts,
       assertionSnapshot,
       enteredPayments,
+      transferCandidates,
       emptyAccounts,
       overflowChoices: [],
       columnChoices: {},

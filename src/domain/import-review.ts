@@ -143,6 +143,11 @@ export function isFileRecorded({ phase }: { phase: FilePhase }): boolean {
   return phase !== "cancelled" && phase !== "failed";
 }
 
+/** Whether the file is still to import, or being imported now. */
+export function isFileToImport({ phase }: { phase: FilePhase }): boolean {
+  return phase === "reviewing" || phase === "importing";
+}
+
 /** What is wrong with a row as the user left it, or null; the server reads it again on import. */
 export function reviewRowProblem(
   draft: ImportDraft,

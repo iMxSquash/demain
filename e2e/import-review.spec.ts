@@ -6,9 +6,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { tokenColor } from "./colors";
 import {
   addAccount,
+  addCategory,
   addOutflow,
   addPlannedExpense,
   archiveAccount,
+  archiveCategory,
   chooseIn,
   csvFile,
   deletePlannedItem,
@@ -16,6 +18,7 @@ import {
   openFile,
   openImportReview,
   openSettled,
+  typeInto,
   undoRecentImports,
 } from "./forms";
 import {
@@ -49,6 +52,65 @@ const addOpenAccount = (page: Page, name: string, depositCeiling?: string) =>
     openingBalance: "0",
     ...(depositCeiling === undefined ? {} : { depositCeiling }),
   });
+
+const CSV_HEADER = "Date;Libellé;Débit;Crédit";
+const MINUS = "\u2212";
+// Day > 12 so date detection chooses day/month/year without ambiguity.
+const TRANSFER_DATE = "18/04/2026";
+const TRANSFER_DATE_SHOWN = "Apr 18, 2026";
+const TRANSFER_LABEL = "M. JEAN EXEMPLE";
+
+const rowsOf = (page: Page, name: string) =>
+  main(page).getByRole("list", { name: `Movements of ${name}` });
+
+const makeRef = (seed: string, workerIndex: number, group: number, index = 0) =>
+  `${group}${workerIndex % 10}${seed}${String(index).padStart(3, "0")}`;
+
+const sentTransferLine = (date: string, ref: string, debit: string) =>
+  `${date};000001 VIR EUROPEEN EMIS LOGITEL POUR: ${TRANSFER_LABEL} 01 02 SG 00000 CPT 00000000000 REF: ${ref} MOTIF: EPARGNE;${debit};`;
+
+const receivedTransferLine = (date: string, ref: string, credit: string) =>
+  `${date};VIR RECU ${ref} DE: ${TRANSFER_LABEL} MOTIF: EPARGNE;;${credit}`;
+
+// Trailing word stops trailing-reference stripping from removing the unique tag.
+const cardLine = (date: string, tag: string, debit = "17,40") =>
+  `${date};CARTE X1234 18/04 BOUTIQUE ${tag} PARIS;${debit};`;
+
+const frAmount = (cents: number) =>
+  `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
+
+const transferRow = (page: Page, account: string, label: string) =>
+  main(page)
+    .getByRole("table")
+    .getByRole("row")
+    .filter({ hasText: account })
+    .filter({ hasText: label });
+
+async function openTransferAccounts(
+  page: Page,
+  mainAccount: string,
+  savingsAccount: string,
+  category?: string,
+) {
+  await page.goto("/accounts");
+  await addOpenAccount(page, mainAccount);
+  await addOpenAccount(page, savingsAccount, "100000");
+  // "Classify by merchant" only lists rows when at least one category or other savings account exists.
+  if (category !== undefined) await addCategory(page, category);
+}
+
+async function cleanTransferAccounts(
+  page: Page,
+  mainAccount: string,
+  savingsAccount: string,
+  category?: string,
+) {
+  await undoRecentImports(page, savingsAccount);
+  await undoRecentImports(page, mainAccount);
+  await archiveAccount(page, savingsAccount);
+  await archiveAccount(page, mainAccount);
+  if (category !== undefined) await archiveCategory(page, category);
+}
 
 /** Presses Tab from the top bar until the element has the focus. */
 async function tabTo(page: Page, target: Locator) {
@@ -502,5 +564,359 @@ test("the import, the review and the result are accessible at every width, by ke
     await page.setViewportSize({ width: 1440, height: 900 });
     await undoRecentImports(page, account);
     await archiveAccount(page, account);
+  }
+});
+
+test("the two sides of a transfer are linked at the second import", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const now = Date.now();
+  const tag = `${testInfo.workerIndex}-${now}`;
+  const seed = String(now).slice(-8);
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Savings ${tag}`;
+  const category = `General ${tag}`;
+  const ref = makeRef(seed, testInfo.workerIndex, 1);
+  const mainFile = `main-${tag}.csv`;
+  const savingsFile = `savings-${tag}.csv`;
+  await openTransferAccounts(page, mainAccount, savingsAccount, category);
+
+  try {
+    await test.step("importing Main shows no transfer section", async () => {
+      await openImportReview(page, mainAccount, [
+        csvFile(mainFile, [
+          CSV_HEADER,
+          sentTransferLine(TRANSFER_DATE, ref, "200,00"),
+          cardLine(TRANSFER_DATE, tag),
+        ]),
+      ]);
+      await expect(region(page, "Transfers between your accounts")).toHaveCount(0);
+      await importButton(page).click();
+      await expect(region(page, "2 movements imported")).toBeVisible();
+    });
+
+    await test.step("reviewing Savings pre-selects the proven transfer and keeps it out of classification", async () => {
+      await openImportReview(page, savingsAccount, [
+        csvFile(savingsFile, [CSV_HEADER, receivedTransferLine(TRANSFER_DATE, ref, "200,00")]),
+      ]);
+      const transfers = region(page, "Transfers between your accounts");
+      await expect(transfers).toHaveCount(1);
+      await expect(transfers).toBeVisible();
+      await expect(
+        transfers.getByRole("checkbox", {
+          name: "Link the transfer found by the bank reference",
+        }),
+      ).toBeChecked();
+
+      const see = transfers.locator("summary").filter({ hasText: "See the transfers" });
+      const disclosure = see.locator("..");
+      await expect(disclosure).toHaveJSProperty("open", false);
+      await see.click();
+      await expect(disclosure).toHaveJSProperty("open", true);
+
+      const transferBox = transfers.getByRole("list").getByRole("checkbox");
+      await expect(transferBox).toHaveCount(1);
+      await expect(transferBox).toBeChecked();
+      await expect(transferBox).toHaveAccessibleName(
+        `${TRANSFER_LABEL}, ${TRANSFER_DATE_SHOWN}, +€200.00 From ${mainAccount} to ${savingsAccount}`,
+      );
+
+      await expect(region(page, "Classify by merchant").getByText(TRANSFER_LABEL)).toHaveCount(0);
+
+      await openFile(page, savingsFile);
+      const fileRow = rowsOf(page, savingsFile)
+        .getByRole("listitem")
+        .filter({ hasText: TRANSFER_LABEL });
+      await expect(fileRow).toContainText(`Transfer with ${mainAccount}`);
+      await expect(fileRow.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+    });
+
+    await test.step("importing Savings reports one linked transfer", async () => {
+      await importButton(page).click();
+      await expect(region(page, "1 movement imported")).toContainText(
+        "1 transfer linked with another account.",
+      );
+    });
+
+    await test.step("/transactions displays one transfer from Main to Savings and no €200.00 income", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openSettled(page, "/transactions");
+      const moved = transferRow(page, mainAccount, TRANSFER_LABEL);
+      await expect(moved).toHaveCount(1);
+      await expect(moved).toContainText(`${mainAccount} to ${savingsAccount}`);
+      await expect(moved).toContainText("Transfer");
+      await expect(moved.getByRole("img", { name: "Internal transfer" })).toBeVisible();
+      await expect(moved.locator("[data-amount]")).toHaveText("€200.00");
+      await expect(
+        main(page).getByRole("table").getByRole("row").filter({ hasText: savingsAccount }),
+      ).toHaveCount(1);
+      await expect(
+        main(page)
+          .getByRole("table")
+          .getByRole("row")
+          .filter({ hasText: savingsAccount })
+          .filter({ hasText: "Income" }),
+      ).toHaveCount(0);
+    });
+
+    await test.step("undoing Savings restores Main as a €200.00 expense", async () => {
+      await undoRecentImports(page, savingsAccount);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openSettled(page, "/transactions");
+      const restored = transferRow(page, mainAccount, TRANSFER_LABEL);
+      await expect(restored).toHaveCount(1);
+      await expect(restored).toContainText("Expense");
+      await expect(restored.locator("[data-amount]")).toHaveText(`${MINUS}€200.00`);
+    });
+  } finally {
+    await cleanTransferAccounts(page, mainAccount, savingsAccount, category);
+  }
+});
+
+test("an unlinked transfer stays two separate movements", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const now = Date.now();
+  const tag = `${testInfo.workerIndex}-${now}`;
+  const seed = String(now).slice(-8);
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Savings ${tag}`;
+  const category = `General ${tag}`;
+  const ref = makeRef(seed, testInfo.workerIndex, 2);
+  const mainFile = `main-${tag}.csv`;
+  const savingsFile = `savings-${tag}.csv`;
+  await openTransferAccounts(page, mainAccount, savingsAccount, category);
+
+  try {
+    await openImportReview(page, mainAccount, [
+      csvFile(mainFile, [
+        CSV_HEADER,
+        sentTransferLine(TRANSFER_DATE, ref, "200,00"),
+        cardLine(TRANSFER_DATE, tag),
+      ]),
+    ]);
+    await importButton(page).click();
+    await expect(region(page, "2 movements imported")).toBeVisible();
+
+    await openImportReview(page, savingsAccount, [
+      csvFile(savingsFile, [CSV_HEADER, receivedTransferLine(TRANSFER_DATE, ref, "200,00")]),
+    ]);
+    const transfers = region(page, "Transfers between your accounts");
+    const linkAllBox = transfers.getByRole("checkbox", {
+      name: "Link the transfer found by the bank reference",
+    });
+    const groups = region(page, "Classify by merchant");
+    await openFile(page, savingsFile);
+    const fileRow = rowsOf(page, savingsFile)
+      .getByRole("listitem")
+      .filter({ hasText: TRANSFER_LABEL });
+
+    await expect(linkAllBox).toBeChecked();
+    await linkAllBox.uncheck();
+    await expect(groups.getByRole("listitem").filter({ hasText: TRANSFER_LABEL })).toBeVisible();
+    await expect(fileRow.getByRole("button", { name: /^Edit / })).toBeVisible();
+    await expect(fileRow).not.toContainText(`Transfer with ${mainAccount}`);
+
+    await linkAllBox.check();
+    await expect(groups.getByText(TRANSFER_LABEL)).toHaveCount(0);
+    await expect(fileRow).toContainText(`Transfer with ${mainAccount}`);
+    await expect(fileRow.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+
+    await linkAllBox.uncheck();
+    await expect(linkAllBox).not.toBeChecked();
+    await importButton(page).click();
+    const result = region(page, "1 movement imported");
+    await expect(result).toBeVisible();
+    await expect(result).not.toContainText("transfer linked");
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openSettled(page, "/transactions");
+    const expense = transferRow(page, mainAccount, TRANSFER_LABEL);
+    await expect(expense).toHaveCount(1);
+    await expect(expense).toContainText("Expense");
+    await expect(expense.locator("[data-amount]")).toHaveText(`${MINUS}€200.00`);
+    await expect(expense.getByRole("img", { name: "Internal transfer" })).toHaveCount(0);
+
+    const income = transferRow(page, savingsAccount, TRANSFER_LABEL);
+    await expect(income).toHaveCount(1);
+    await expect(income).toContainText("Income");
+    await expect(income.locator("[data-amount]")).toHaveText("+€200.00");
+    await expect(income.getByRole("img", { name: "Internal transfer" })).toHaveCount(0);
+  } finally {
+    await cleanTransferAccounts(page, mainAccount, savingsAccount, category);
+  }
+});
+
+test("an amount being typed keeps its editor when it matches a transfer on the way", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const now = Date.now();
+  const tag = `${testInfo.workerIndex}-${now}`;
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Savings ${tag}`;
+  const ref = makeRef(String(now).slice(-8), testInfo.workerIndex, 4);
+  const savingsFile = `savings-${tag}.csv`;
+  await openTransferAccounts(page, mainAccount, savingsAccount);
+
+  try {
+    await openImportReview(page, mainAccount, [
+      csvFile(`main-${tag}.csv`, [CSV_HEADER, sentTransferLine(TRANSFER_DATE, ref, "30,00")]),
+    ]);
+    await importButton(page).click();
+    await expect(region(page, "1 movement imported")).toBeVisible();
+
+    await openImportReview(page, savingsAccount, [
+      csvFile(savingsFile, [CSV_HEADER, receivedTransferLine(TRANSFER_DATE, ref, "45,00")]),
+    ]);
+    const transfers = region(page, "Transfers between your accounts");
+    await expect(importButton(page)).toBeVisible();
+    await expect(transfers).toHaveCount(0);
+    await openFile(page, savingsFile);
+    const row = rowsOf(page, savingsFile).getByRole("listitem");
+    await row.getByRole("button", { name: /^Edit / }).click();
+    const amount = row.getByRole("textbox", { name: "Amount, row 2" });
+
+    await typeInto(amount, "30");
+    await expect(transfers.getByRole("checkbox").first()).toBeChecked();
+    await expect(amount).toBeFocused();
+    await page.keyboard.type("00");
+    await expect(amount).toHaveValue("3000");
+    await expect(transfers).toHaveCount(0);
+
+    await typeInto(amount, "30");
+    await row.getByRole("button", { name: "Done" }).click();
+    await expect(row).toContainText(`Transfer with ${mainAccount}`);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  } finally {
+    await cleanTransferAccounts(page, mainAccount, savingsAccount);
+  }
+});
+
+test("transfers to confirm wait for a choice, and the list holds at a hundred", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(300_000);
+  const now = Date.now();
+  const tag = `${testInfo.workerIndex}-${now}`;
+  const seed = String(now).slice(-8);
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Savings ${tag}`;
+  const mainFile = `main-${tag}.csv`;
+  const savingsFile = `savings-${tag}.csv`;
+  const unrefDate = "19/04/2026";
+  const unrefLabel = `VIR JEAN EXEMPLE ${tag}`;
+  const ambigDate = "20/04/2026";
+  const ambigDateShown = "Apr 20, 2026";
+  const ambigMainA = `VIR COMPTE A ${tag}`;
+  const ambigMainB = `VIR COMPTE B ${tag}`;
+  const ambigSavingsLabel = `VIR RETOUR ${tag}`;
+  const provenCount = 100;
+  const provenPairs = Array.from({ length: provenCount }, (_, index) => ({
+    ref: makeRef(seed, testInfo.workerIndex, 3, index),
+    amount: frAmount(1001 + index),
+  }));
+
+  await page.context().clearCookies({ name: "amounts" });
+  await openTransferAccounts(page, mainAccount, savingsAccount);
+
+  try {
+    await openImportReview(page, mainAccount, [
+      csvFile(mainFile, [
+        CSV_HEADER,
+        ...provenPairs.map(({ ref, amount }) => sentTransferLine(TRANSFER_DATE, ref, amount)),
+        `${unrefDate};${unrefLabel};75,00;`,
+        `${ambigDate};${ambigMainA};90,00;`,
+        `${ambigDate};${ambigMainB};90,00;`,
+        cardLine(TRANSFER_DATE, tag),
+      ]),
+    ]);
+    await importButton(page).click();
+    await expect(region(page, "104 movements imported")).toBeVisible();
+
+    await openImportReview(page, savingsAccount, [
+      csvFile(savingsFile, [
+        CSV_HEADER,
+        ...provenPairs.map(({ ref, amount }) => receivedTransferLine(TRANSFER_DATE, ref, amount)),
+        `${unrefDate};${unrefLabel};;75,00`,
+        `${ambigDate};${ambigSavingsLabel};;90,00`,
+      ]),
+    ]);
+
+    const transfers = region(page, "Transfers between your accounts");
+    const linkAllBox = transfers.getByRole("checkbox", {
+      name: "Link the 100 transfers found by the bank reference",
+    });
+    const see = transfers.locator("summary").filter({ hasText: "See the transfers" });
+    const listBoxes = transfers.getByRole("list").getByRole("checkbox");
+    const singleConfirm = transfers.getByRole("checkbox", { name: unrefLabel });
+    const ambiguousGroup = transfers.getByRole("group", {
+      name: `${ambigSavingsLabel}, ${ambigDateShown}, +€90.00`,
+    });
+    const doNotLink = ambiguousGroup.getByRole("radio", { name: "Do not link" });
+    const choiceB = ambiguousGroup.getByRole("radio", {
+      name: `${mainAccount}: ${ambigMainB}, ${ambigDateShown}`,
+    });
+
+    await test.step("unreferenced transfers wait under To confirm with Do not link selected", async () => {
+      await expect(transfers.getByRole("heading", { level: 3, name: "To confirm" })).toBeVisible();
+      await expect(singleConfirm).not.toBeChecked();
+      await expect(ambiguousGroup.getByRole("radio")).toHaveCount(3);
+      await expect(
+        ambiguousGroup.getByRole("radio", {
+          name: `${mainAccount}: ${ambigMainA}, ${ambigDateShown}`,
+        }),
+      ).not.toBeChecked();
+      await expect(choiceB).not.toBeChecked();
+      await expect(doNotLink).toBeChecked();
+    });
+
+    await test.step("the select-all checkbox reflects partial selection and restores all with Space", async () => {
+      await expect(linkAllBox).toBeChecked();
+      await see.click();
+      await expect(listBoxes).toHaveCount(provenCount);
+      await listBoxes.first().uncheck();
+      await expect(linkAllBox).toBeChecked({ indeterminate: true });
+      await expect(linkAllBox).toHaveJSProperty("indeterminate", true);
+      await linkAllBox.focus();
+      await page.keyboard.press("Space");
+      await expect(linkAllBox).toBeChecked();
+      await expect(linkAllBox).toHaveJSProperty("indeterminate", false);
+      await expect(linkAllBox).toBeFocused();
+      await expect(listBoxes.first()).toBeChecked();
+    });
+
+    await test.step("the transfers to confirm can be chosen by keyboard and checkbox", async () => {
+      await doNotLink.focus();
+      await page.keyboard.press("ArrowUp");
+      await expect(choiceB).toBeChecked();
+      await singleConfirm.check();
+      await expect(singleConfirm).toBeChecked();
+    });
+
+    await test.step("with all hundred transfers open the panel stays sound and hides amounts", async () => {
+      expect(await nestedCards(page), "the transfers").toEqual([]);
+      expect(await colouredAmounts(page), "the transfers").toEqual([]);
+      for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect.soft(await smallTargets(page), `the transfers ${width}: targets`).toEqual([]);
+      }
+      await expectSoundAtEveryWidth(page, "the transfers");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await hideButton(page).click();
+      await expectAllAmountsBlurred(page, "the transfers");
+      await showButton(page).click();
+      await expect(hideButton(page)).toBeVisible();
+    });
+
+    await test.step("importing Savings links all 102 transfers", async () => {
+      await importButton(page).click();
+      await expect(region(page, "102 movements imported")).toContainText(
+        "102 transfers linked with your other accounts.",
+      );
+    });
+  } finally {
+    await page.context().clearCookies({ name: "amounts" });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await cleanTransferAccounts(page, mainAccount, savingsAccount);
   }
 });

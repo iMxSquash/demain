@@ -48,8 +48,14 @@ async function ImportSection() {
   // The page reads the database: it must run per request, never at build time.
   await connection();
   const t = await getTranslations("imports");
-  const { view, assertionSnapshot, enteredPayments, emptyAccounts, recentImports } =
-    await readImportContext();
+  const {
+    view,
+    assertionSnapshot,
+    enteredPayments,
+    transferCandidates,
+    emptyAccounts,
+    recentImports,
+  } = await readImportContext();
 
   if (view.accounts.length === 0) {
     return (
@@ -63,6 +69,7 @@ async function ImportSection() {
       {...view}
       assertionSnapshot={assertionSnapshot}
       enteredPayments={enteredPayments}
+      transferCandidates={transferCandidates}
       emptyAccounts={emptyAccounts}
       defaultAccountId={defaultImportAccountId(view.accounts, recentImports[0]?.accountId)}
     />

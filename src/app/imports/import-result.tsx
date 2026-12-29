@@ -60,12 +60,15 @@ export function ImportResult({
   const [isAlignable, setIsAlignable] = useState(false);
   const recorded = files.filter(isRecordedFile);
   const count = recorded.reduce((sum, { outcome }) => sum + outcome.importedCount, 0);
-  const toClassify = recorded
-    .flatMap(({ rows }) => rows)
-    .filter(
-      ({ isDuplicate, details }) =>
-        !isDuplicate && details.type !== "savings" && details.categoryId === null,
-    ).length;
+  const rows = recorded.flatMap((file) => file.rows);
+  const linkedCount = rows.filter(({ linkedTo }) => linkedTo !== null).length;
+  const toClassify = rows.filter(
+    ({ isDuplicate, details, linkedTo }) =>
+      !isDuplicate &&
+      linkedTo === null &&
+      details.type !== "savings" &&
+      details.categoryId === null,
+  ).length;
   const warnings = files.flatMap(({ outcome }) => outcome?.warnings ?? []);
   const bank = lastStatement(recorded);
   const last = recorded.reduce<RecordedFile | null>(
@@ -81,6 +84,7 @@ export function ImportResult({
       headingRef={headingRef}
       card
     >
+      {linkedCount === 0 ? null : <p>{t("transfers.linked", { count: linkedCount })}</p>}
       {/* A file left to import would make the account look wrong. */}
       {bank === null || !isLast ? null : (
         <BankBalanceCheck

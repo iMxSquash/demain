@@ -112,6 +112,7 @@ const REVIEW: Review = {
   storedOverflowAccounts: [],
   assertionSnapshot: { accounts: [], assertions: [], transactions: [] },
   enteredPayments: [],
+  transferCandidates: [],
   emptyAccounts: [],
   overflowChoices: [],
   columnChoices: {},
@@ -142,6 +143,7 @@ function render(initialReview: Review | null): string {
     overflowAccounts: [],
     assertionSnapshot: REVIEW.assertionSnapshot,
     enteredPayments: initialReview?.enteredPayments ?? [],
+    transferCandidates: initialReview?.transferCandidates ?? [],
     emptyAccounts: initialReview?.emptyAccounts ?? [],
   });
   return renderWithIntl(createElement(SessionProvider, { initialReview }, review));
