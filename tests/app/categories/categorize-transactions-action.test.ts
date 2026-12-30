@@ -124,12 +124,16 @@ describe("categorizeTransactionsAction", () => {
     expect(refreshData).not.toHaveBeenCalled();
   });
 
-  it("saves nothing when the ids cannot be read", async () => {
+  it("saves nothing and logs nothing when the ids cannot be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const categoryId = String(createCategory(db, { name: "Food" }).id);
 
     expect(
       await categorizeTransactionsAction(null, formOf([...ids, "x"], { categoryId })),
     ).toMatchObject({ message: "nothingSaved" });
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+    expect(refreshData).not.toHaveBeenCalled();
     expect(savedCategories()).toEqual([null, null]);
   });
 

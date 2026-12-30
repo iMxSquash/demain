@@ -8,7 +8,8 @@
 .bar {
   position: sticky;
   inset-block-start: 0;
-  z-index: 10;
+  /* Under the tooltips of the rows (5 in globals.css), which open over the bar. */
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -49,8 +50,8 @@
 }
 
 .queue {
-  /* Sticky bar clearance on desktop: 44 px header + 8 px gap + 48 px select + 42 px two-line error + 13 px bottom + focus outline. */
-  --bar-clearance: 168px;
+  /* Sticky bar clearance on desktop: 44 px header + 8 px gap + 110 px rule label on four lines + 13 px bottom + focus outline. */
+  --bar-clearance: 188px;
 
   & > li {
     display: grid;
@@ -105,6 +106,7 @@
 
 .select {
   grid-area: select;
+  min-inline-size: 0;
 }
 
 .go {
