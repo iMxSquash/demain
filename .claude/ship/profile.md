@@ -31,6 +31,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
   - Feedback, dialogs and focus: `notice`, `skeleton`, `focus-keeper` (keeps the focus when a row leaves a list), `src/app/modal.tsx`, `src/app/add-dialog.tsx` (`AddDialog`, `useSavedAction`), `src/app/content-focus.ts` (`focusContentIfLost`), `src/app/form-loading.tsx` (`FormLoading`, the skeleton of a form), `src/app/feedback/toast-provider.tsx`.
 - Design system: `design-system-preview/identity/DESIGN.md` (Brume, sections 22 to 29, is built: new screens follow these sections and the kit of section 25). Build from the rendered `components.html`, not only the text.
 - Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.
+- Import: `src/app/imports/read-upload.ts` (the checks of an uploaded file and its translated errors, for every action that takes one), `use-staging.ts` (files read one after the other, with the progress), `use-open-review.ts` (opens, replaces or leaves a review), `file-groups.ts` (files grouped by account).
 - Constants and config: `src/cache-lifetime.ts`, `src/security-headers.ts`, `src/auth/owner.ts`, `src/storage/env.ts`, `next.config.ts`.
 - Text and i18n: `messages/en.json` and `messages/fr.json` (same keys; `npm test` checks keys, placeholders and formatting).
 - Shared types: `src/storage/schema.ts` (`$inferSelect`), `src/domain/message.ts` (`MessageRef`, `Translate`), `src/domain/money.ts`.
