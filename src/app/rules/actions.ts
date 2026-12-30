@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 
 import { messageRef, type FeedbackKey, type MessageRef } from "../../domain/message";
+import type { AppDatabase } from "../../storage/database";
+import { withDatabase } from "../../storage/with-database";
 import { AccountNotFoundError } from "../../ledger/accounts";
 import { CategoryNotFoundError } from "../../ledger/categories";
 import {
@@ -12,8 +14,6 @@ import {
   RuleNotFoundError,
   updateRule,
 } from "../../ledger/categorization-rules";
-import type { AppDatabase } from "../../storage/database";
-import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { flashError, flashSuccess, runWithNotice } from "../feedback/flash";

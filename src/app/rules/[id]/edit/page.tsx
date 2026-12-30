@@ -2,18 +2,17 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { BackLink } from "../../../../components/back-link";
-import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
-import { Page } from "../../../../components/page";
-import { INTRO_CLASS, PageHeader } from "../../../../components/page-header";
 import { listAccounts } from "../../../../ledger/accounts";
 import { listCategories } from "../../../../ledger/categories";
 import { getRule, RuleNotFoundError } from "../../../../ledger/categorization-rules";
 import { withDatabase } from "../../../../storage/with-database";
-import { requireSession } from "../../../auth/session";
+import { BackLink } from "../../../../components/back-link";
+import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
+import { Page } from "../../../../components/page";
+import { INTRO_CLASS, PageHeader } from "../../../../components/page-header";
+import { requireRecordId } from "../../../record-id";
 import { EditPageLoading } from "../../../edit-page-loading";
 import { categoryOptionsOf } from "../../../entity-options";
 import { updateRuleAction } from "../../actions";
@@ -41,13 +40,7 @@ function BackToRules() {
 }
 
 async function EditRule({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession();
-  // The id comes from the URL, which the shared App Shell cannot hold: it is read here.
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const [t, common] = await Promise.all([getTranslations("rules"), getTranslations("common")]);
 
   let data;
