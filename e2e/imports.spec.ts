@@ -11,6 +11,7 @@ import {
   chooseIn,
   chooseOption,
   csvFile,
+  deleteRuleIfPresent,
   openFile,
   openImportReview,
   openSettled,
@@ -40,15 +41,6 @@ const rowsOf = (page: Page, name: string) =>
 
 const addOpenAccount = (page: Page, name: string) =>
   addAccount(page, { name, openingDate: "2020-01-01", openingBalance: "0" });
-
-async function deleteRuleIfPresent(page: Page, label: string) {
-  await openSettled(page, "/rules");
-  const remove = page.getByRole("button", { name: `Delete Label equals "${label}"` });
-  if (!(await remove.isVisible())) return;
-  await remove.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete rule" }).click();
-  await expect(remove).toHaveCount(0);
-}
 
 test("the four statements give their movements once, imported by one button", async ({
   page,
