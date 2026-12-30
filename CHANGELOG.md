@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-30
+
+You can now drop the statements of all your accounts at once, and Demain says when a file belongs to another account than the one chosen.
+
+- **Several accounts at once**: the files are sorted by account, then you check and import one account after the other. Transfers between these accounts are linked.
+- **Wrong account**: when a statement does not match the chosen account, the review says so and holds the import until you switch, leave the file out or confirm.
+
+The database is migrated at startup. Upgrading from 0.2.1 needs no change to your `compose.yaml` or `.env`. Back up before each upgrade.
+
 ### Added
 
 - Statements of several accounts can be dropped together on `/imports`: Demain reads which account each file belongs to without recording anything, opens the review straight away when all readable files belong to one known account, or opens `/imports/sort` to group them by account number (with files without a number in one last group, unreadable files listed apart, and "Add an account" on the page). Confirmed groups are reviewed one account at a time from refreshed data so transfers between accounts dropped together link at the second one, with options to skip an account or cancel the remaining ones (#436).
