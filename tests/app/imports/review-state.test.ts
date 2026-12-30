@@ -49,6 +49,7 @@ function stagedFile(
     needsMapping: false,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     columns: null,
     rows,
     ...overrides,

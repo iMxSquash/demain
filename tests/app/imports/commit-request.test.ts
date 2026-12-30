@@ -68,6 +68,25 @@ describe("commitRequestSchema", () => {
     expect(parse(request({ replacements: [replacement] })).success).toBe(false);
   });
 
+  it("takes the fingerprint of an account number, null or none at all", () => {
+    const accountFingerprint = "0123456789abcdef".repeat(4);
+
+    expect(parse(request({ accountFingerprint })).data?.accountFingerprint).toBe(
+      accountFingerprint,
+    );
+    expect(parse(request({ accountFingerprint: null })).data?.accountFingerprint).toBeNull();
+    expect(parse(request()).data?.accountFingerprint).toBeNull();
+  });
+
+  it.each([
+    ["an account number", "00011122233"],
+    ["capital letters", "0123456789ABCDEF".repeat(4)],
+    ["one character too many", `${"0123456789abcdef".repeat(4)}0`],
+    ["a line break at its end", `${"0123456789abcdef".repeat(4)}\n`],
+  ])("refuses a fingerprint with %s", (_name, accountFingerprint) => {
+    expect(parse(request({ accountFingerprint })).success).toBe(false);
+  });
+
   it("takes an opening balance, null or none at all", () => {
     const opening = { amount: -50_000, date: "2025-02-10" };
 

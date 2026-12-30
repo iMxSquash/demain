@@ -1,3 +1,4 @@
+import type { StatementAccount } from "../../domain/account-match";
 import { NO_BALANCES, type StatementBalances } from "../../domain/bank-balance";
 import type { RoleColumn } from "../../domain/import-analysis";
 import type { ColumnChoices } from "../../domain/import-columns";
@@ -138,6 +139,8 @@ export interface StagedFile {
    * the file was read whole. Null when the file does not give both, or a row cannot be read.
    */
   statementGap: number | null;
+  /** The account the file is about; null when it gives no number. */
+  account: StatementAccount | null;
 }
 
 /** A file that gave nothing to review: its card says why. */
@@ -159,6 +162,7 @@ export function failedStagedFile(
     rows: [],
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
   };
 }
 

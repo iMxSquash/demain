@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, isNotNull, isNull, max, min, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
+import type { KnownStatementAccount } from "../domain/account-match";
 import { normalizeLabel } from "../domain/import-row";
 import { overflowChainHead } from "../domain/overflow";
 import type { AppDatabase } from "../storage/database";
@@ -66,6 +67,27 @@ export function listAccountsWithImports(db: AppDatabase): number[] {
     .orderBy(asc(importBatches.accountId))
     .all()
     .map(({ accountId }) => accountId);
+}
+
+/**
+ * The active account that last received the statements of each number. An import that is undone is
+ * forgotten: its number goes with its batch.
+ */
+export function listKnownStatementAccounts(db: AppDatabase): KnownStatementAccount[] {
+  const batches = db
+    .select({
+      fingerprint: importBatches.accountFingerprint,
+      accountId: importBatches.accountId,
+    })
+    .from(importBatches)
+    .innerJoin(accounts, eq(accounts.id, importBatches.accountId))
+    .where(and(isNotNull(importBatches.accountFingerprint), eq(accounts.archived, false)))
+    .orderBy(asc(importBatches.id))
+    .all();
+  const last = new Map(batches.map(({ fingerprint, accountId }) => [fingerprint, accountId]));
+  return [...last].flatMap(([fingerprint, accountId]) =>
+    fingerprint === null ? [] : [{ fingerprint, accountId }],
+  );
 }
 
 export interface RecentImport {

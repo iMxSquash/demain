@@ -44,6 +44,7 @@ function staged(fileName: string): StagedFile {
     needsMapping: false,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     columns: null,
     rows: [],
   };

@@ -8,6 +8,7 @@ import { detailsFromSign } from "../../src/domain/import-draft";
 import { archiveAccount, createAccount, updateAccount } from "../../src/ledger/accounts";
 import {
   listAccountsWithImports,
+  listKnownStatementAccounts,
   listRecentImports,
   listSavingsLabels,
 } from "../../src/ledger/import-history";
@@ -61,9 +62,14 @@ describe("the history of the imports", () => {
     };
   }
 
-  function record(fileName: string, rows: ImportRow[]): number {
+  function record(
+    fileName: string,
+    rows: ImportRow[],
+    { accountId = checking, accountFingerprint = null as string | null } = {},
+  ): number {
     const { batchId } = commitImport(db, {
-      accountId: checking,
+      accountId,
+      accountFingerprint,
       rows,
       format: "csv",
       fileName,
@@ -117,6 +123,38 @@ describe("the history of the imports", () => {
       `update accounts set kind = 'savings', overflow_account_id = ${other} where id = ${checking}`,
     );
     expect(back()).toEqual(new Map([["back", other]]));
+  });
+
+  it("knows each statement number by its last import on an active account, until it is undone", () => {
+    const [first, second] = ["a".repeat(64), "b".repeat(64)];
+    expect(listKnownStatementAccounts(db)).toEqual([]);
+
+    record("a.csv", [expense("ONE", "2026-02-01")], { accountFingerprint: first });
+    record("b.csv", [expense("TWO", "2026-02-02")], { accountFingerprint: second });
+    record("none.csv", [expense("THREE", "2026-02-03")]);
+    const corrected = record("c.csv", [expense("ONE", "2026-03-01")], {
+      accountId: other,
+      accountFingerprint: first,
+    });
+
+    expect(listKnownStatementAccounts(db)).toEqual([
+      { fingerprint: first, accountId: other },
+      { fingerprint: second, accountId: checking },
+    ]);
+
+    undoImportBatch(db, corrected);
+    expect(listKnownStatementAccounts(db)).toContainEqual({
+      fingerprint: first,
+      accountId: checking,
+    });
+  });
+
+  it("leaves out the statement number of an archived account", () => {
+    const accountFingerprint = "a".repeat(64);
+    record("a.csv", [expense("ONE", "2026-02-01")], { accountFingerprint });
+    db.$client.exec(`update accounts set archived = 1 where id = ${checking}`);
+
+    expect(listKnownStatementAccounts(db)).toEqual([]);
   });
 
   it("lists once each account that has imports, until they are undone", () => {

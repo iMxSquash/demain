@@ -51,6 +51,7 @@ function file(fileName: string, rows: Row[]): StagedFile {
     columns: null,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     rows: rows.map((row, index) => ({
       line: row.line ?? index + 2,
       rawDate: null,

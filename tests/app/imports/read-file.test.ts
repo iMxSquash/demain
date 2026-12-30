@@ -42,6 +42,15 @@ function blankPdf(pageCount: number): ArrayBuffer {
 }
 
 describe("readImportFile", () => {
+  it("gives what a PDF prints above its table, and nothing for another format", async () => {
+    const pdf = await readImportFile(fixture("statement.pdf"));
+    const csv = await readImportFile(bytesOf("Compte;00011122233\nDate;Label;Amount"));
+
+    expect(pdf.heading).toContain("n° 00000 00000 00000000000 00");
+    expect(pdf.heading.at(-1)).toBe("RELEVÉ DES OPÉRATIONS");
+    expect(csv.heading).toEqual([]);
+  });
+
   it("reads the movements of a PDF statement over its pages, and its two balances", async () => {
     const { format, text, balances } = await readImportFile(fixture("statement.pdf"));
 

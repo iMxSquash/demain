@@ -86,6 +86,11 @@ export const importBatches = sqliteTable("import_batches", {
   // SHA-256 of the transactions of the batch as recorded: the undo is allowed
   // only while they still hash to it. Null for a batch recorded before it existed.
   contentDigest: text("content_digest"),
+  // SHA-256 of the account number written in the file: the next statements with this number are
+  // expected on the same account. Null when the file gives none, and for a batch recorded before it
+  // existed. It keeps the number out of screens, logs and exports; it does not protect it from
+  // someone who holds the database, who can try every number of 11 digits.
+  accountFingerprint: text("account_fingerprint"),
 });
 
 export const transactions = sqliteTable(
