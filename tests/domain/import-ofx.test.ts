@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseOfx } from "../../src/domain/import-ofx";
+import { parseOfx, readOfxAccount } from "../../src/domain/import-ofx";
 import { ImportParseError } from "../../src/domain/import-row";
 
 const SGML_STATEMENT = `OFXHEADER:100
@@ -120,5 +120,31 @@ ${XML_STATEMENT.replace("BAKERY &amp; CO", "&xxe;")}`;
 
     expect(() => parseOfx(badAmount, "EUR")).toThrow(ImportParseError);
     expect(() => parseOfx(badDate, "EUR")).toThrow(ImportParseError);
+  });
+});
+
+describe("readOfxAccount", () => {
+  const withAccount = (account: string) =>
+    SGML_STATEMENT.replace(
+      "<BANKTRANLIST>",
+      `<BANKACCTFROM>\n<BANKID>12345\n<ACCTID>${account}\n<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n<BANKTRANLIST>`,
+    );
+
+  it.each([
+    ["the account part alone", "00011122233", "00011122233"],
+    ["a RIB", "12345 67890 00011122233 10", "00011122233"],
+    ["a French IBAN", "FR7612345678900001112223310", "00011122233"],
+    ["any other number, kept whole", "ab 12-34", "AB12-34"],
+  ])("reads %s", (_name, written, number) => {
+    expect(readOfxAccount(withAccount(written))).toEqual({ number, title: null });
+  });
+
+  it("leaves out the account of the other party, written in a transaction", () => {
+    const paid = "<ACCTID>00044455566\n<FITID>2026020100001";
+    const statement = SGML_STATEMENT.replace("<FITID>2026020100001", paid);
+
+    expect(statement).toContain("00044455566");
+    expect(readOfxAccount(statement)).toBeNull();
+    expect(readOfxAccount(XML_STATEMENT)).toBeNull();
   });
 });

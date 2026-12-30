@@ -39,6 +39,16 @@ function encodeRow(row: DigestRow): string {
     .join(",");
 }
 
+const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+/**
+ * SHA-256 (hexadecimal) of the canonical number of an account, which is never stored itself. It
+ * does not hide the number from someone who holds the database: 11 digits can all be tried.
+ */
+export function digestAccountNumber(number: string): string {
+  return sha256(number);
+}
+
 /**
  * SHA-256 (hexadecimal) of the transactions of a batch, in order of id. The
  * same content always gives the same digest, whatever the order of the rows.
@@ -48,5 +58,5 @@ export function digestBatchTransactions(rows: readonly DigestRow[]): string {
     .sort((a, b) => a.id - b.id)
     .map(encodeRow)
     .join("\n");
-  return createHash("sha256").update(text).digest("hex");
+  return sha256(text);
 }
