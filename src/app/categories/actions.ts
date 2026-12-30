@@ -12,7 +12,7 @@ import {
   reactivateCategory,
   updateCategory,
 } from "../../ledger/categories";
-import { setTransactionCategory } from "../../ledger/transactions";
+import { setTransactionCategory, setTransactionsCategory } from "../../ledger/transactions";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
@@ -21,8 +21,11 @@ import { getTranslator } from "../translator";
 import { parseRuleSuggestion } from "../rules/rule-form-data";
 import {
   parseCategoryChoice,
+  parseSelectedIds,
+  readBulkCategorizeValues,
   readCategorizeValues,
   readCategoryForm,
+  type BulkCategorizeState,
   type CategorizeState,
   type CategoryFormState,
 } from "./category-form-data";
@@ -135,6 +138,14 @@ function describeReactivateFailure(error: unknown): MessageRef {
   return messageRef("categoryNotReactivated");
 }
 
+function describeCategorizeFailure(error: unknown): MessageRef {
+  if (error instanceof CategoryNotFoundError) return messageRef("categoryGone");
+  if (error instanceof TransactionValidationError) return error.ref;
+  // Unexpected failures are logged with their detail, the user sees a generic message.
+  console.error("Categorize action failed", error);
+  return messageRef("nothingSaved");
+}
+
 /** Categorizes one transaction of the queue and says why when it is refused. */
 export async function categorizeTransactionAction(
   transactionId: number,
@@ -164,18 +175,43 @@ export async function categorizeTransactionAction(
       }),
     );
   } catch (error) {
-    if (error instanceof CategoryNotFoundError) {
-      return { field: "category", message: translate(messageRef("categoryGone")), values };
-    }
-    if (error instanceof TransactionValidationError) {
-      return { field: "category", message: translate(error.ref), values };
-    }
-    // Unexpected failures are logged with their detail, the user sees a generic message.
-    console.error("Categorize action failed", error);
-    return { field: "category", message: translate(messageRef("nothingSaved")), values };
+    return { field: "category", message: translate(describeCategorizeFailure(error)), values };
   }
 
   refreshData();
   await flashSuccess("categoryAssigned");
+  return null;
+}
+
+/** Gives one category to the selected transactions of the queue, with the rules when asked. */
+export async function categorizeTransactionsAction(
+  _previous: BulkCategorizeState | null,
+  formData: FormData,
+): Promise<BulkCategorizeState | null> {
+  await requireSession();
+  const translate = await getTranslator();
+  // Sent back with every error: the form is reset after each submit.
+  const values = readBulkCategorizeValues(formData);
+  const choice = parseCategoryChoice(formData, translate);
+  if (!choice.ok) return { message: choice.message, values };
+  const ids = parseSelectedIds(formData);
+  if (ids === null) return { message: translate(messageRef("nothingSaved")), values };
+
+  let count: number;
+  try {
+    count = withDatabase((db) =>
+      setTransactionsCategory(db, ids, choice.categoryId, { remember: values.createRules }),
+    );
+  } catch (error) {
+    return { message: translate(describeCategorizeFailure(error)), values };
+  }
+
+  refreshData();
+  if (count === 0) {
+    // In a toast: the bar disappears with the selection, and a message in it would too.
+    await flashError(messageRef("selectionAlreadyCategorized"));
+  } else {
+    await flashSuccess("transactionsCategorized", { count });
+  }
   return null;
 }

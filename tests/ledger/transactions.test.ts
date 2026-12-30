@@ -20,8 +20,15 @@ import {
   previewCeilingWarning,
   previewManualTransfer,
   recordManualTransfer,
+  setTransactionsCategory,
   updateTransaction,
 } from "../../src/ledger/transactions";
+import {
+  archiveCategory,
+  CategoryNotFoundError,
+  createCategory,
+} from "../../src/ledger/categories";
+import { createRule, listRules } from "../../src/ledger/categorization-rules";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 
 const CHECKING_INPUT = {
@@ -512,6 +519,132 @@ describe("transactions", () => {
         excess: 3_000,
       });
       expect(previewCeilingWarning(db, { ...entry, kind: "interest" })).toBeNull();
+    });
+  });
+
+  describe("setTransactionsCategory", () => {
+    let checking: number;
+    let savings: number;
+    let food: number;
+    let leisure: number;
+
+    beforeEach(() => {
+      checking = createAccount(db, CHECKING_INPUT).id;
+      savings = createAccount(db, { ...CHECKING_INPUT, name: "Savings", openingBalance: 100 }).id;
+      food = createCategory(db, { name: "Food" }).id;
+      leisure = createCategory(db, { name: "Leisure" }).id;
+    });
+
+    const enter = (accountId: number, label: string, amount = -100, categoryId?: number) =>
+      createTransaction(db, {
+        accountId,
+        date: "2026-02-10",
+        amount,
+        kind: amount < 0 ? "expense" : "income",
+        label,
+        ...(categoryId === undefined ? {} : { categoryId }),
+      }).id;
+    const categoryOf = (id: number) =>
+      listTransactions(db).find((transaction) => transaction.id === id)?.categoryId;
+
+    it("categorizes rows of several accounts, archived ones included, and moves no balance", () => {
+      const ids = [
+        enter(checking, "Bakery"),
+        enter(checking, "Refund", 250),
+        enter(savings, "Fee"),
+      ];
+      const waiting = enter(checking, "Later");
+      archiveAccount(db, savings, "2026-06-15");
+      const balances = [checking, savings].map((id) => getAccountBalance(db, id));
+
+      expect(setTransactionsCategory(db, ids, food)).toBe(3);
+
+      expect(ids.map(categoryOf)).toEqual([food, food, food]);
+      expect(categoryOf(waiting)).toBeNull();
+      expect([checking, savings].map((id) => getAccountBalance(db, id))).toEqual(balances);
+      expect(listRules(db)).toEqual([]);
+    });
+
+    it("skips a transfer, a deleted transaction and one already categorized", () => {
+      const waiting = enter(checking, "Bakery");
+      const done = enter(checking, "Cinema", -100, leisure);
+      const deleted = enter(checking, "Gone");
+      deleteTransaction(db, deleted);
+      const [outgoing] = createTransfer(db, {
+        sourceId: checking,
+        destinationId: savings,
+        amount: 100,
+        date: "2026-02-10",
+        label: "Move",
+      });
+
+      const ids = [waiting, done, deleted, outgoing.id];
+      expect(setTransactionsCategory(db, ids, food, { remember: true })).toBe(1);
+
+      expect([waiting, done, outgoing.id].map(categoryOf)).toEqual([food, leisure, null]);
+      expect(listRules(db)).toMatchObject([{ value: "bakery" }]);
+      expect(setTransactionsCategory(db, ids, food)).toBe(0);
+    });
+
+    it("refuses an archived or unknown category, even with no row left, and writes nothing", () => {
+      const id = enter(checking, "Bakery");
+      archiveCategory(db, leisure);
+
+      for (const ids of [[id], []]) {
+        expect(() => setTransactionsCategory(db, ids, leisure)).toThrow(TransactionValidationError);
+        expect(() => setTransactionsCategory(db, ids, 999)).toThrow(CategoryNotFoundError);
+      }
+      expect(categoryOf(id)).toBeNull();
+    });
+
+    it("remembers one equals rule per label and account", () => {
+      const ids = [
+        enter(checking, "Bakery"),
+        enter(checking, "BAKERY"),
+        enter(checking, "Market"),
+        enter(savings, "Bakery"),
+      ];
+
+      setTransactionsCategory(db, ids, food, { remember: true });
+
+      const rule = { operator: "equals", categoryId: food };
+      expect(listRules(db)).toMatchObject([
+        { ...rule, value: "bakery", accountId: checking },
+        { ...rule, value: "market", accountId: checking },
+        { ...rule, value: "bakery", accountId: savings },
+      ]);
+    });
+
+    it("updates the equals rule of the account and leaves other labels to the broader rule", () => {
+      const equals = createRule(db, {
+        operator: "equals",
+        value: "cinema",
+        accountId: checking,
+        categoryId: food,
+      });
+      const broader = createRule(db, { operator: "contains", value: "mark", categoryId: food });
+      const global = createRule(db, { operator: "equals", value: "museum", categoryId: food });
+      const ids = [enter(checking, "Cinema"), enter(checking, "Market"), enter(checking, "Museum")];
+
+      setTransactionsCategory(db, ids, leisure, { remember: true });
+
+      expect(listRules(db)).toEqual([{ ...equals, categoryId: leisure }, broader, global]);
+      expect(ids.map(categoryOf)).toEqual([leisure, leisure, leisure]);
+    });
+
+    it("writes no category when a rule cannot be written", () => {
+      const ids = [enter(checking, "Bakery"), enter(checking, "Cinema")];
+      // Fails on the second label, after the first rule was inserted.
+      db.$client.exec(
+        `CREATE TRIGGER fail_cinema_rule BEFORE INSERT ON categorization_rules
+         WHEN NEW.value = 'cinema' BEGIN SELECT RAISE(ABORT, 'insert refused'); END`,
+      );
+
+      expect(() => setTransactionsCategory(db, ids, food, { remember: true })).toThrow(
+        "insert refused",
+      );
+      expect(ids.map(categoryOf)).toEqual([null, null]);
+      expect(listRules(db)).toEqual([]);
     });
   });
 });

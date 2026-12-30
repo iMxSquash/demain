@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, max } from "drizzle-orm";
 
 import { validateRuleValue, type CategorizationRule } from "../domain/categorization-rule";
+import { proposeRules, type ProposalRow } from "../domain/import-rule-proposals";
 import type { AppDatabase } from "../storage/database";
 import { categories, categorizationRules } from "../storage/schema";
 import { getAccount } from "./accounts";
@@ -120,6 +121,43 @@ export function moveRule(db: AppDatabase, id: number, direction: "up" | "down"):
 export function setRuleCategory(db: AppDatabase, id: number, categoryId: number): void {
   getCategory(db, categoryId);
   db.update(categorizationRules).set({ categoryId }).where(eq(categorizationRules.id, id)).run();
+}
+
+/**
+ * Writes what the rows teach: an `equals` rule per label, for this account. An `equals` rule of the
+ * account on the same label takes the new category; a label a broader rule answers is left to it.
+ * Returns how many rules were written. The caller opens the transaction.
+ */
+export function rememberCategories(
+  db: AppDatabase,
+  {
+    rows,
+    accountId,
+    labels,
+  }: {
+    rows: readonly ProposalRow[];
+    accountId: number;
+    /** Only these labels, as `readRuleLabel` reads them; every label when it is left out. */
+    labels?: ReadonlySet<string>;
+  },
+): number {
+  const seen = new Set<string>();
+  let written = 0;
+  for (const proposal of proposeRules({ rows, rules: listApplicableRules(db), accountId })) {
+    const { label, categoryId, shadowedBy } = proposal;
+    // The first category of a label wins: a second rule for it would never apply.
+    if (seen.has(label) || labels?.has(label) === false) continue;
+    seen.add(label);
+    if (shadowedBy === null) {
+      createRule(db, { operator: "equals", value: label, accountId, categoryId });
+    } else if (shadowedBy.operator === "equals" && shadowedBy.accountId === accountId) {
+      setRuleCategory(db, shadowedBy.id, categoryId);
+    } else {
+      continue;
+    }
+    written += 1;
+  }
+  return written;
 }
 
 /** A rule carries no history, unlike a category: deleting it changes nothing already categorized. */
