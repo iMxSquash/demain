@@ -20,7 +20,7 @@ import type { AppDatabase } from "../storage/database";
 import { transactions } from "../storage/schema";
 import { getAccount, getAccountBalance, listOverflowAccounts, type Account } from "./accounts";
 import { getCategory } from "./categories";
-import { insertRule } from "./categorization-rules";
+import { insertRule, rememberCategories } from "./categorization-rules";
 
 export type Transaction = typeof transactions.$inferSelect;
 
@@ -321,6 +321,34 @@ export function setTransactionCategory(
       categoryId,
     });
     return updated;
+  });
+}
+
+/**
+ * Gives one category to several transactions of the to-categorize queue, all or none. What left the
+ * queue since the page was read is skipped. Returns how many were categorized.
+ */
+export function setTransactionsCategory(
+  db: AppDatabase,
+  ids: readonly number[],
+  categoryId: number,
+  { remember = false }: { remember?: boolean } = {},
+): number {
+  const wanted = new Set(ids);
+  // `db` is the one connection the transaction runs on, so every write below happens inside it.
+  return db.transaction(() => {
+    const category = getCategory(db, categoryId);
+    // Any entered kind takes the same categories, and the check must run with no row left too.
+    assertCategoryAssignable("expense", category);
+    const written = listUncategorizedTransactions(db)
+      .filter(({ id }) => wanted.has(id))
+      .map((row) => writeCategory(db, row, categoryId));
+    if (remember) {
+      for (const [accountId, rows] of Map.groupBy(written, (row) => row.accountId)) {
+        rememberCategories(db, { rows, accountId });
+      }
+    }
+    return written.length;
   });
 }
 

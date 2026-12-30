@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { messageRef, type Translate } from "../../domain/message";
 import type { CategoryInput } from "../../ledger/categories";
@@ -11,9 +13,13 @@ export interface CategoryFormState {
   color: string;
 }
 
-export function readCategoryName(formData: FormData): string {
-  const value = formData.get("name");
+function readText(formData: FormData, name: string): string {
+  const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+export function readCategoryName(formData: FormData): string {
+  return readText(formData, "name");
 }
 
 function readOptionalKey(formData: FormData, name: "icon" | "color"): string | undefined {
@@ -70,15 +76,11 @@ export interface CategorizeState {
 }
 
 export function readCategorizeValues(formData: FormData): CategorizeValues {
-  const text = (name: string) => {
-    const value = formData.get(name);
-    return typeof value === "string" ? value : "";
-  };
   return {
-    categoryId: text("categoryId"),
+    categoryId: readText(formData, "categoryId"),
     createRule: formData.get("createRule") !== null,
-    ruleOperator: text("ruleOperator"),
-    ruleValue: text("ruleValue"),
+    ruleOperator: readText(formData, "ruleOperator"),
+    ruleValue: readText(formData, "ruleValue"),
   };
 }
 
@@ -98,4 +100,32 @@ export function parseCategoryChoice(
     return { ok: false, message: translate(messageRef("categoryUnknown")) };
   }
   return { ok: true, categoryId };
+}
+
+/** What the bar of the queue posted, sent back after a refusal. */
+export interface BulkCategorizeValues {
+  categoryId: string;
+  createRules: boolean;
+}
+
+export interface BulkCategorizeState {
+  message: string;
+  values: BulkCategorizeValues;
+}
+
+export function readBulkCategorizeValues(formData: FormData): BulkCategorizeValues {
+  return {
+    categoryId: readText(formData, "categoryId"),
+    createRules: formData.get("createRules") !== null,
+  };
+}
+
+const selectedIdsSchema = z
+  .array(z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()))
+  .min(1);
+
+/** The ids posted by the bar; null when there is none or when one is not a positive whole number. */
+export function parseSelectedIds(formData: FormData): number[] | null {
+  const parsed = selectedIdsSchema.safeParse(formData.getAll("transactionId"));
+  return parsed.success ? [...new Set(parsed.data)] : null;
 }

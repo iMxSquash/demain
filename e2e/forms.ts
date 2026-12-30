@@ -276,6 +276,15 @@ export async function deleteScenarioIfPresent(page: Page, name: string) {
   await expect(button).toHaveCount(0);
 }
 
+export async function deleteRuleIfPresent(page: Page, label: string) {
+  await openSettled(page, "/rules");
+  const remove = page.getByRole("button", { name: `Delete Label equals "${label}"` });
+  if ((await remove.count()) === 0) return;
+  await remove.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete rule" }).click();
+  await expect(remove).toHaveCount(0);
+}
+
 /** An uploaded CSV file written by the spec itself. */
 export const csvFile = (name: string, lines: string[]) => ({
   name,

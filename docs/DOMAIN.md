@@ -107,6 +107,7 @@ An account that is no longer used is archived, not deleted, so that its history 
 - **Archiving keeps the history.** An archived category stays on the transactions that already carry it and in the views of their period, but it is never newly assigned and does not appear in pickers. It can be reactivated: it is then offered again in the pickers and the rules that point to it apply again.
 - **To-categorize queue.** An entered transaction without a category waits in the queue. A transfer has no category and is never in the queue.
 - **Categorizing moves no balance.** It is allowed on a transaction of an archived account, unlike editing or deleting it.
+- **Categorizing several transactions at once.** Giving one category to a selection from the queue writes only the transactions still in the queue, all or none, and skips the rest without ever replacing a category. When the rule box is checked, it learns the rules of those labels per account as in "Remembering categories" in [Importing files](#importing-files).
 
 | Rule field | Description |
 | --- | --- |

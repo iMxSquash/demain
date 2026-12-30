@@ -4,12 +4,11 @@ import type { EndedStatement } from "../domain/bank-balance";
 import { lastMovementDate } from "../domain/batch-balance";
 import { computeUnexplainedGap } from "../domain/balance-assertion";
 import { readRuleLabel } from "../domain/categorization-rule";
-import { proposeRules } from "../domain/import-rule-proposals";
 import type { AppDatabase } from "../storage/database";
 import { transactions } from "../storage/schema";
 import { getAccount, updateAccount, type Account } from "./accounts";
 import { getImportBatch } from "./import-batch-lookup";
-import { createRule, listApplicableRules, setRuleCategory } from "./categorization-rules";
+import { rememberCategories } from "./categorization-rules";
 import {
   listAccountMovements,
   listBalanceAssertions,
@@ -172,37 +171,19 @@ export function rememberLabels(
   labels: readonly string[],
 ): number {
   const { accountId } = getImportBatch(db, batchId);
-  const proposals = proposeRules({
-    rows: db
-      .select({
-        label: transactions.label,
-        kind: transactions.kind,
-        categoryId: transactions.categoryId,
-      })
-      .from(transactions)
-      .where(eq(transactions.importBatchId, batchId))
-      .orderBy(asc(transactions.date), asc(transactions.id))
-      .all(),
-    rules: listApplicableRules(db),
-    accountId,
-  });
-  const wanted = new Set(labels.map(readRuleLabel));
-  let written = 0;
-  // `db` is the one connection the transaction runs on, so createRule writes inside it (same as
+  const rows = db
+    .select({
+      label: transactions.label,
+      kind: transactions.kind,
+      categoryId: transactions.categoryId,
+    })
+    .from(transactions)
+    .where(eq(transactions.importBatchId, batchId))
+    .orderBy(asc(transactions.date), asc(transactions.id))
+    .all();
+  // `db` is the one connection the transaction runs on, so the rules are written inside it (same as
   // undoImportBatch).
-  db.transaction(() => {
-    for (const { label, categoryId, shadowedBy } of proposals) {
-      // The first category of a label wins: a second rule for it would never apply.
-      if (!wanted.delete(label)) continue;
-      if (shadowedBy === null) {
-        createRule(db, { operator: "equals", value: label, accountId, categoryId });
-      } else if (shadowedBy.operator === "equals" && shadowedBy.accountId === accountId) {
-        setRuleCategory(db, shadowedBy.id, categoryId);
-      } else {
-        continue;
-      }
-      written += 1;
-    }
-  });
-  return written;
+  return db.transaction(() =>
+    rememberCategories(db, { rows, accountId, labels: new Set(labels.map(readRuleLabel)) }),
+  );
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   parseCategoryChoice as parse,
+  parseSelectedIds,
   readCategoryColor,
   readCategoryIcon,
 } from "../../../src/app/categories/category-form-data";
@@ -65,4 +66,23 @@ describe("readCategoryColor", () => {
     blank.set("color", "");
     expect(readCategoryColor(blank)).toBeUndefined();
   });
+});
+
+describe("parseSelectedIds", () => {
+  const parseIds = (...ids: string[]) => {
+    const formData = new FormData();
+    for (const id of ids) formData.append("transactionId", id);
+    return parseSelectedIds(formData);
+  };
+
+  it("reads several ids once each", () => {
+    expect(parseIds("4", "12", "4")).toEqual([4, 12]);
+  });
+
+  it.each([[[]], [["4", "bakery"]], [["-4"]], [["1.5"]], [["0"]], [[""]]])(
+    "refuses %j",
+    (ids: string[]) => {
+      expect(parseIds(...ids)).toBeNull();
+    },
+  );
 });
