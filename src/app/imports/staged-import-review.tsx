@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { FocusKeeper } from "../../components/focus-keeper";
 import { PageSection } from "../../components/page-section";
 import { Select, type SelectHandle } from "../../components/select";
-import { findAccountMismatches, type KnownStatementAccount } from "../../domain/account-match";
+import type { KnownStatementAccount } from "../../domain/account-match";
 import { openingOfFirstStatement } from "../../domain/bank-balance";
 import {
   linkReviewAssertions,
@@ -62,6 +62,7 @@ import { PlannedMatchesPanel } from "./planned-matches-panel";
 import { rereadFile } from "./reread-file";
 import { FileDetails } from "./review-file";
 import {
+  accountMismatches,
   importBlockers,
   importOrder,
   initReview,
@@ -163,8 +164,9 @@ function ReviewBody({
   const [chosenLabels, setChosenLabels] = useState<ReadonlyMap<string, ChosenPlace>>(new Map());
   const [isRemembered, setIsRemembered] = useState(true);
   const [isOpeningTaken, setIsOpeningTaken] = useState(true);
-  // The files that belong to another account are imported into the chosen one all the same.
-  const [isAccountConfirmed, setIsAccountConfirmed] = useState(false);
+  // The files of another account to import into the chosen one all the same. By file: one taken
+  // back after the box was checked has not been confirmed.
+  const [confirmedFiles, setConfirmedFiles] = useState<readonly number[]>([]);
   // The opening balance an imported file wrote: it stays in the account when that file is undone.
   const [recordedOpening, setRecordedOpening] = useState<number | null>(null);
   if (seenBatch !== batch) {
@@ -172,7 +174,7 @@ function ReviewBody({
     setEnteredChoices(new Map());
     setTransferChoices(new Map());
     setIsOpeningTaken(true);
-    setIsAccountConfirmed(false);
+    setConfirmedFiles([]);
     setRecordedOpening(null);
     dispatch({
       type: "replaceAll",
@@ -267,15 +269,11 @@ function ReviewBody({
     [files, accountId, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
   );
   const mismatches = useMemo(
-    () =>
-      findAccountMismatches(
-        files.map((file) => ({ account: file.account, isToImport: isFileToImport(file) })),
-        accountId,
-        accounts,
-        knownAccounts,
-      ),
+    () => accountMismatches(files, accountId, accounts, knownAccounts),
     [files, accountId, accounts, knownAccounts],
   );
+  const mismatchedFiles = mismatches.flatMap((mismatch) => mismatch.files);
+  const isAccountConfirmed = mismatchedFiles.every((file) => confirmedFiles.includes(file));
   const done = files.filter(({ phase }) => phase === "done");
   const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
   const hasImported = done.length > 0;
@@ -501,7 +499,7 @@ function ReviewBody({
   });
   // The ledger would refuse a surplus that fits nowhere: the choice is asked before.
   const blockers = [
-    ...(mismatches.length > 0 && !isAccountConfirmed ? [t("blockers.wrongAccount")] : []),
+    ...(isAccountConfirmed ? [] : [t("blockers.wrongAccount")]),
     ...fileBlockers,
     ...demands.map(({ accountId: id }) =>
       t("blockers.overflowToChoose", {
@@ -591,7 +589,9 @@ function ReviewBody({
               isBusy={isBusy}
               onAccountChange={onAccountChange}
               onLeaveOut={leaveOut}
-              onConfirmedChange={setIsAccountConfirmed}
+              onConfirmedChange={(isConfirmed) =>
+                setConfirmedFiles(isConfirmed ? mismatchedFiles : [])
+              }
             />
             {opening === null || emptyAccount === undefined ? null : (
               <OpeningChoice

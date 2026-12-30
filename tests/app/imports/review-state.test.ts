@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedFile, StagedRowView } from "../../../src/app/imports/import-form-data";
 import {
+  accountMismatches,
   importBlockers,
   importOrder,
   initReview,
+  NOTHING_RECORDED,
   reviewReducer,
   reviewTotals,
   uncoveredSpans,
@@ -849,6 +851,32 @@ describe("reviewTotals", () => {
 
   it("has no dates without a movement to import", () => {
     expect(reviewTotals([])).toMatchObject({ count: 0, firstDate: null, lastDate: null });
+  });
+});
+
+describe("accountMismatches", () => {
+  const ACCOUNTS = [{ id: 1, name: "Main", kind: "checking" }];
+  const of = (digit: string) => ({ account: { fingerprint: digit.repeat(64), title: null } });
+  const recorded = (batchId: number | null) => ({ ...NOTHING_RECORDED, batchId });
+
+  it("knows the numbers the review recorded, until their import is undone", () => {
+    const before = start([
+      stagedFile("march.csv", [], of("a")),
+      stagedFile("other.csv", [], of("b")),
+    ]);
+    const setPhase = (state: ReviewState, phase: "done" | "cancelled", batchId: number | null) =>
+      reviewReducer(state, { type: "setPhase", file: 0, phase, outcome: recorded(batchId) });
+
+    const imported = setPhase(before, "done", 7);
+    expect(accountMismatches(imported.files, 1, ACCOUNTS, [])).toEqual([
+      { files: [1], accountId: null },
+    ]);
+
+    const undone = setPhase(imported, "cancelled", null);
+    expect(accountMismatches(undone.files, 1, ACCOUNTS, [])).toEqual([]);
+
+    // A file that held nothing new records no batch, and teaches nothing.
+    expect(accountMismatches(setPhase(before, "done", null).files, 1, ACCOUNTS, [])).toEqual([]);
   });
 });
 

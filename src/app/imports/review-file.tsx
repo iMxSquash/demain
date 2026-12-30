@@ -182,7 +182,7 @@ export function FileDetails({
             </p>
           </div>
         ) : null}
-        {canBeLeftOut && (isReviewing || (phase === "cancelled" && outcome === null)) ? (
+        {(canBeLeftOut && isReviewing) || (phase === "cancelled" && outcome === null) ? (
           <Button
             type="button"
             variant="secondary"

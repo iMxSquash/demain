@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 
 import { Button } from "../../components/button";
 import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
@@ -43,6 +44,7 @@ export function AccountMismatchNotices({
 }: AccountMismatchNoticesProps) {
   const t = useTranslations("imports.staged.accountMismatch");
   const tStaged = useTranslations("imports.staged");
+  const noticeId = useId();
   const filesToImportCount = files.filter(isFileToImport).length;
 
   return (
@@ -69,13 +71,15 @@ export function AccountMismatchNotices({
 
             return (
               <div key={accountId ?? "unknown"} className="flex flex-col gap-3">
-                <Notice>
+                <Notice id={`${noticeId}-${accountId}`}>
                   <span className="wrap-anywhere">{sentence}</span>
                 </Notice>
                 <Button
                   type="button"
                   variant="secondary"
                   disabled={isBusy}
+                  // Two groups can have the same button: the notice says whose files it is about.
+                  aria-describedby={`${noticeId}-${accountId}`}
                   className={`self-start ${WRAPPING_LABEL_CLASS}`}
                   onClick={
                     canSwitch ? () => onAccountChange(accountId) : () => onLeaveOut(mismatch.files)

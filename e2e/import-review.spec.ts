@@ -1143,6 +1143,14 @@ test("a statement of another account holds the import until switched or confirme
     closing: { date: "31/07/2026", amount: "137,50" },
     rows: [{ date: "15/07/2026", label: `BONUS ${upperTag}`, credit: "50,00" }],
   });
+  const otherFileName = `other-${tag}.pdf`;
+  const otherPdf = pdfFile(otherFileName, {
+    title: "RELEVE - en euros",
+    number: "12345 67890 00011122233 10",
+    opening: { date: "30/06/2026", amount: "0,00" },
+    closing: { date: "31/07/2026", amount: "20,00" },
+    rows: [{ date: "16/07/2026", label: `GIFT ${upperTag}`, credit: "20,00" }],
+  });
   const warningText = `${savingsFileName} is a statement of ${savingsAccount}, not of ${mainAccount}.`;
   const confirmBox = main(page).getByRole("checkbox", {
     name: `Import into ${mainAccount} anyway`,
@@ -1240,6 +1248,22 @@ test("a statement of another account holds the import until switched or confirme
       await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
       await expect(main(page).getByText(WRONG_ACCOUNT_REASON)).toBeVisible();
     });
+
+    await test.step("a lone file with another number can be left out, then taken back", async () => {
+      await openImportReview(page, mainAccount, otherPdf);
+      const unknownWarning = `${otherFileName} has an account number that is not the one of ${mainAccount}.`;
+      await expect(mismatchNotice(page, unknownWarning)).toBeVisible();
+      await main(page).getByRole("button", { name: "Leave this file out", exact: true }).click();
+      await expect(
+        main(page).getByRole("heading", { level: 2, name: "Nothing to import" }),
+      ).toBeFocused();
+      await expect(mismatchNotice(page, unknownWarning)).toHaveCount(0);
+
+      await openFile(page, otherFileName);
+      await main(page).getByRole("button", { name: "Import this file after all" }).click();
+      await expect(mismatchNotice(page, unknownWarning)).toBeVisible();
+      await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+    });
   } finally {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1293,5 +1317,56 @@ test("a mismatched statement beside another file is left out by keyboard and kee
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
   } finally {
     await cleanTransferAccounts(page, mainAccount, savingsAccount);
+  }
+});
+
+test("confirming the chosen account covers only the files it was asked for", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = letterTag(testInfo.workerIndex);
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Livret A ${tag}`;
+  const statement = (month: string) =>
+    pdfFile(`${month}-${tag}.pdf`, {
+      title: `LIVRET A ${tag.toUpperCase()} - en euros`,
+      number: "12345 67890 00044455566 27",
+      opening: { date: `01/${month}/2026`, amount: "0,00" },
+      closing: { date: `28/${month}/2026`, amount: "30,00" },
+      rows: [{ date: `14/${month}/2026`, label: `CREDIT ${month}`, credit: "30,00" }],
+    });
+  const [may, june] = [statement("05"), statement("06")];
+  const confirmBox = main(page).getByRole("checkbox", {
+    name: `Import into ${mainAccount} anyway`,
+    exact: true,
+  });
+
+  await page.goto("/accounts");
+  await addOpenAccount(page, mainAccount);
+  await addOpenAccount(page, savingsAccount, "100000");
+
+  try {
+    await openImportReview(page, mainAccount, [may, june]);
+    const bothWarning = `2 files are statements of ${savingsAccount}, not of ${mainAccount}.`;
+    await expect(mismatchNotice(page, bothWarning)).toBeVisible();
+
+    await openFile(page, june.name);
+    await main(page).getByRole("button", { name: "Leave this file out", exact: true }).click();
+    await expect(
+      mismatchNotice(
+        page,
+        `${may.name} is a statement of ${savingsAccount}, not of ${mainAccount}.`,
+      ),
+    ).toBeVisible();
+    await confirmBox.check();
+    await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
+
+    await main(page).getByRole("button", { name: "Import this file after all" }).click();
+    await expect(mismatchNotice(page, bothWarning)).toBeVisible();
+    await expect(confirmBox).not.toBeChecked();
+    await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+  } finally {
+    await archiveAccount(page, savingsAccount);
+    await archiveAccount(page, mainAccount);
   }
 });
