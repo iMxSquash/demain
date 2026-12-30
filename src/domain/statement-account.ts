@@ -16,7 +16,7 @@ const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
 const RIB = /^\d{10}[A-Z0-9]{11}\d{2}$/;
 /**
  * A number as banks print it: an IBAN in one word or in groups of four, a RIB with or without its
- * gaps. No other split is read: "du 14 février 2026" has the letters and digits of an IBAN, and one
+ * gaps. No other split is read: "DU 14 FEVRIER 2026" has the letters and digits of an IBAN, and one
  * text in 97 passes its check.
  */
 const PRINTED_NUMBER =
