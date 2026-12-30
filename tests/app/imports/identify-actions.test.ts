@@ -112,6 +112,20 @@ describe("identifyFileAction", () => {
     });
   });
 
+  it("answers an unexpected failure with a general message, and logs its detail", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("interrupted");
+    const file = new File(["x"], "march.csv");
+    file.arrayBuffer = () => Promise.reject(failure);
+
+    expect(await identifyFileAction(formOf(file))).toMatchObject({
+      status: "failed",
+      message: "importFailed",
+    });
+    expect(log).toHaveBeenCalledWith("Reading an uploaded statement failed", failure);
+    log.mockRestore();
+  });
+
   it("writes nothing", async () => {
     const dump = () => db.$client.serialize();
     const before = dump();
