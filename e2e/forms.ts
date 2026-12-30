@@ -1,4 +1,8 @@
+import path from "node:path";
+
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
+
+import { statementPdf } from "../tests/statement-pdf";
 
 /**
  * Opens a page and waits until its streamed sections have replaced their skeletons. A cleanup that
@@ -101,6 +105,15 @@ export async function addAccount(page: Page, account: NewAccount) {
   await expect(dialog).toBeHidden();
   await expect(page.getByText(account.name).first()).toBeVisible();
 }
+
+/** An account that statements of any date can fill, and that can be archived once they are undone. */
+export const addOpenAccount = (page: Page, name: string, depositCeiling?: string) =>
+  addAccount(page, {
+    name,
+    openingDate: "2020-01-01",
+    openingBalance: "0",
+    ...(depositCeiling === undefined ? {} : { depositCeiling }),
+  });
 
 export async function archiveAccount(page: Page, name: string) {
   await page.goto("/accounts");
@@ -285,11 +298,29 @@ export async function deleteRuleIfPresent(page: Page, label: string) {
   await expect(remove).toHaveCount(0);
 }
 
+/** A file of `tests/fixtures`. */
+export const fixture = (name: string) => path.join(process.cwd(), "tests/fixtures", name);
+
 /** An uploaded CSV file written by the spec itself. */
 export const csvFile = (name: string, lines: string[]) => ({
   name,
   mimeType: "text/csv",
   buffer: Buffer.from(lines.join("\n")),
+});
+
+export const TRANSFER_LABEL = "M. JEAN EXEMPLE";
+
+export const makeRef = (seed: string, workerIndex: number, group: number, index = 0) =>
+  `${group}${workerIndex % 10}${seed}${String(index).padStart(3, "0")}`;
+
+// Digits are mapped to letters because PDF titles with five or more digits are ignored.
+export const letterTag = (workerIndex: number) =>
+  `${workerIndex}${Date.now()}`.replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)));
+
+export const pdfFile = (name: string, statement: Parameters<typeof statementPdf>[0]) => ({
+  name,
+  mimeType: "application/pdf",
+  buffer: statementPdf(statement),
 });
 
 /** Chooses the account and the files on the import page, then waits for their review. */
@@ -305,6 +336,23 @@ export async function openImportReview(
   await form.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/imports\/review$/);
 }
+
+/** The primary button of a review. */
+export const importButton = (page: Page) =>
+  page.getByRole("main").getByRole("button", { name: /^Import .*movement/ });
+
+/** The movements of one file of a review. */
+export const rowsOf = (page: Page, name: string) =>
+  page.getByRole("main").getByRole("list", { name: `Movements of ${name}` });
+
+/** The rows of `/transactions` with an account and a label. */
+export const transactionRow = (page: Page, account: string, label: string) =>
+  page
+    .getByRole("main")
+    .getByRole("table")
+    .getByRole("row")
+    .filter({ hasText: account })
+    .filter({ hasText: label });
 
 /** Undoes every recent import of an account, so that it leaves no movement behind. */
 export async function undoRecentImports(page: Page, account: string) {

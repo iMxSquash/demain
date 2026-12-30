@@ -4,13 +4,11 @@ import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 
 import { readBankBalance, statementGap } from "../../domain/bank-balance";
 import { amountTextForType, readImportDraft, type DraftReading } from "../../domain/import-draft";
-import { ImportParseError } from "../../domain/import-row";
 import { firstMovementDate } from "../../domain/import-savings";
 import { withKnownLabels, type TypedStagedRow } from "../../domain/import-staging";
 import { messageRef } from "../../domain/message";
 import { formatAmount } from "../../domain/money";
 import { formatCalendarDate, todayIn } from "../../i18n/dates";
-import { BYTES_PER_MEGABYTE } from "../../i18n/file-size";
 import { AccountValidationError } from "../../domain/account";
 import { AccountNotFoundError, getAccount } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
@@ -25,22 +23,17 @@ import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { flashError } from "../feedback/flash";
 import { getTranslator } from "../translator";
-import {
-  commitRequestSchema,
-  MAX_FILE_NAME_LENGTH,
-  type CommitStagedRequest,
-} from "./commit-request";
+import { commitRequestSchema, type CommitStagedRequest } from "./commit-request";
 import { describeImportIssue } from "./describe-issues";
 import {
   failedStagedFile,
   readColumnChoices,
   readMappingFields,
-  MAX_IMPORT_FILE_BYTES,
   type CommitStagedState,
   type StagedFile,
 } from "./import-form-data";
-import { readImportFile } from "./read-file";
 import { readStatementAccount } from "./read-statement-account";
+import { readUpload } from "./read-upload";
 import { stageStatement } from "./stage-statement";
 
 const WARNING_COUNT = 20;
@@ -64,92 +57,73 @@ const NOTHING_RECORDED: Omit<CommitStagedState, "status" | "message"> = {
  */
 export async function stageFileAction(formData: FormData): Promise<StagedFile> {
   await requireSession();
-  const [t, translate] = await Promise.all([getTranslations("imports"), getTranslator()]);
-  const file = formData.get("file");
-  const fileName = file instanceof File ? file.name.slice(0, MAX_FILE_NAME_LENGTH) : "";
-  const failed = (message: string, options?: { needsMapping?: boolean }): StagedFile =>
-    failedStagedFile(fileName, message, options);
-
+  const t = await getTranslations("imports");
   const accountId = Number(formData.get("accountId"));
-  if (!Number.isInteger(accountId) || accountId < 1) {
-    return failed(t("accountRequired"));
-  }
-  if (!(file instanceof File) || file.size === 0) return failed(t("fileEmpty"));
-  if (file.size > MAX_IMPORT_FILE_BYTES) {
-    return failed(t("fileTooLarge", { max: MAX_IMPORT_FILE_BYTES / BYTES_PER_MEGABYTE }));
-  }
 
-  try {
-    const { currency, categories, vocabulary, known } = withDatabase((db) => ({
-      currency: getAccount(db, accountId).currency,
-      categories: listCategories(db),
-      vocabulary: getTypeVocabulary(db),
-      known: {
-        savingsAccounts: listSavingsLabels(db, accountId),
-        rules: listApplicableRules(db),
+  return readUpload(
+    formData,
+    (fileName, fileText): StagedFile => {
+      if (!Number.isInteger(accountId) || accountId < 1) {
+        return failedStagedFile(fileName, t("accountRequired"));
+      }
+      const { currency, categories, vocabulary, known } = withDatabase((db) => ({
+        currency: getAccount(db, accountId).currency,
+        categories: listCategories(db),
+        vocabulary: getTypeVocabulary(db),
+        known: {
+          savingsAccounts: listSavingsLabels(db, accountId),
+          rules: listApplicableRules(db),
+          accountId,
+        },
+      }));
+      const { balances } = fileText;
+
+      const statement = stageStatement(fileText.text, fileText.format, {
+        fileName,
         accountId,
-      },
-    }));
-    const fileText = await readImportFile(await file.arrayBuffer());
-    const { balances } = fileText;
+        currency,
+        categories,
+        vocabulary,
+        columns: readColumnChoices(formData),
+        mapping: readMappingFields(formData),
+      });
+      if (statement.status === "mappingNeeded") {
+        return failedStagedFile(fileName, t("staged.mappingNeeded"), { needsMapping: true });
+      }
+      if (statement.status === "yearMissing") {
+        return failedStagedFile(fileName, t("staged.yearMissing"));
+      }
 
-    const statement = stageStatement(fileText.text, fileText.format, {
-      fileName,
-      accountId,
-      currency,
-      categories,
-      vocabulary,
-      columns: readColumnChoices(formData),
-      mapping: readMappingFields(formData),
-    });
-    if (statement.status === "mappingNeeded") {
-      return failed(t("staged.mappingNeeded"), { needsMapping: true });
-    }
-    if (statement.status === "yearMissing") {
-      return failed(t("staged.yearMissing"));
-    }
-
-    const rows = withKnownLabels(statement.rows, known);
-    const readings = readRows(rows, currency);
-    const isDuplicate = duplicateFlags(accountId, rows, readings);
-    const bankBalances = {
-      opening: readBankBalance(balances?.opening ?? null, currency),
-      closing: readBankBalance(balances?.closing ?? null, currency) ?? statement.balance,
-    };
-    return {
-      fileName,
-      status: "ready",
-      message: "",
-      format: statement.format,
-      mapping: statement.mapping,
-      currency,
-      firstDate: firstMovementDate(rows.map((row) => row.draft.date)),
-      needsMapping: false,
-      columns: statement.columns,
-      rows: rows.map((row, index) => ({ ...row, isDuplicate: isDuplicate[index] ?? false })),
-      balances: bankBalances,
-      statementGap: readings.every((reading) => reading.ok)
-        ? statementGap(
-            bankBalances,
-            readings.map((reading) => reading.row.amount),
-          )
-        : null,
-      account: readStatementAccount(fileText),
-    };
-  } catch (error) {
-    if (error instanceof ImportParseError) {
-      const message = translate(error.ref);
-      return failed(
-        error.line === null ? message : t("problemAtLine", { line: error.line, message }),
-      );
-    }
-    if (error instanceof AccountNotFoundError) {
-      return failed(translate({ key: "accountGone" }));
-    }
-    // Unexpected failures are logged with their detail, the user sees a generic message.
-    console.error("Import staging failed", error);
-    return failed(translate(messageRef("importFailed")));
-  }
+      const rows = withKnownLabels(statement.rows, known);
+      const readings = readRows(rows, currency);
+      const isDuplicate = duplicateFlags(accountId, rows, readings);
+      const bankBalances = {
+        opening: readBankBalance(balances?.opening ?? null, currency),
+        closing: readBankBalance(balances?.closing ?? null, currency) ?? statement.balance,
+      };
+      return {
+        fileName,
+        status: "ready",
+        message: "",
+        format: statement.format,
+        mapping: statement.mapping,
+        currency,
+        firstDate: firstMovementDate(rows.map((row) => row.draft.date)),
+        needsMapping: false,
+        columns: statement.columns,
+        rows: rows.map((row, index) => ({ ...row, isDuplicate: isDuplicate[index] ?? false })),
+        balances: bankBalances,
+        statementGap: readings.every((reading) => reading.ok)
+          ? statementGap(
+              bankBalances,
+              readings.map((reading) => reading.row.amount),
+            )
+          : null,
+        account: readStatementAccount(fileText),
+      };
+    },
+    failedStagedFile,
+  );
 }
 
 // Read on the amount the review shows and the import records.

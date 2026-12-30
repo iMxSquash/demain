@@ -61,7 +61,7 @@ The calendar gives the balance at the end of each day. It counts real transactio
   <img src="docs/images/import-light.webp" alt="Import review page: ten movements to import, with a category chosen once for each merchant.">
 </picture>
 
-Drop your PDF, Excel (`.xls`), CSV or OFX files, several at once if you like. Demain skips the movements it already has, applies your category rules and links payments to what you had planned. Transfers between your own accounts are recognized when you import the statements of the second account. You pick a category once per merchant, and it can be remembered for the next import. Nothing is recorded until you confirm, and each file can be undone.
+Drop your PDF, Excel (`.xls`), CSV or OFX files, including statements from several accounts at once: they are sorted by account and reviewed one after the other. Demain skips the movements it already has, applies your category rules and links payments to what you had planned. Transfers between your own accounts are recognized when you import the statements of the second account. You pick a category once per merchant, and it can be remembered for the next import. Nothing is recorded until you confirm, and each file can be undone.
 
 ## Also included
 

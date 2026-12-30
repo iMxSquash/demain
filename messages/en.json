@@ -1620,6 +1620,9 @@
     "title": "Import a bank statement",
     "intro": "Drop the statements of your bank: the dates, the labels and the amounts are read for you. Nothing leaves this server, and importing the same file twice adds nothing.",
     "accountLabel": "Account",
+    "detectAccount": "Detect from the files",
+    "accountHint": "You can drop the statements of several accounts at once. Choose an account only if your bank does not write it in its files.",
+    "accountNotFound": "{count, plural, one {This file does} other {These files do}} not match any of your accounts. Choose the account to import into.",
     "chooseAccount": "Choose an account",
     "noAccount": "Add an account before importing a statement.",
     "fileLabel": "Files",
@@ -1695,6 +1698,12 @@
         "note": "Nothing is recorded before this click, and each imported file can be undone.",
         "noteUndecided": "{count, plural, one {# movement has no category: classify it below if you like, or later.} other {# movements have no category: classify them below if you like, or later.}}",
         "uncovered": "No file covers the time between {after} and {before}. If a statement is missing, you can import it later."
+      },
+      "queue": {
+        "progress": "Account {position} of {total}: {account}",
+        "next": "Continue with {account} ({position} of {total})",
+        "skipTo": "Go to {account} without importing",
+        "cancelNote": "Cancelling also drops the next accounts. What is already imported stays."
       },
       "tableCaption": "Movements of {name}",
       "stateDuplicate": "Duplicate",
@@ -1975,6 +1984,24 @@
     "recent": {
       "heading": "Last imports",
       "facts": "{account}, {count, plural, one {# movement} other {# movements}}, {from} to {to}"
+    },
+    "sort": {
+      "metaTitle": "Sort the files | Demain",
+      "title": "Sort the files",
+      "intro": "Your files come from several accounts. Check where each group goes, then import one account after the other.",
+      "caption": "Files grouped by account",
+      "columnFound": "In the files",
+      "columnAccount": "Account in Demain",
+      "noNumber": "No account number",
+      "unnamed": "Account without a name",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "accountFor": "Account for {group}",
+      "skip": "Do not import",
+      "unreadable": "{count, plural, one {# file cannot be read and is left out.} other {# files cannot be read and are left out.}}",
+      "start": "Check {account}",
+      "startOf": "Check {account} (1 of {total})",
+      "toChoose": "Choose an account or \"Do not import\" for each group.",
+      "nothing": "Every group is on \"Do not import\": there is nothing to check."
     },
     "preview": {
       "period": "Period",

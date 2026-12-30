@@ -16,18 +16,17 @@ import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import type { TransferCandidate } from "../../ledger/transfer-links";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
+import type { IdentifiedFile } from "./file-groups";
 import type { StagedFile } from "./import-form-data";
 import type { ColumnChoicesBySource, MappingsBySource } from "./stage-sources";
 
-export interface Review {
-  accountId: number;
-  /** The files as chosen, kept to read them again when the account changes. */
-  sources: File[];
-  files: StagedFile[];
-  /** The balances when the files were read: the page refreshes after each import, the plan must not. */
+/** What a page knows of the ledger, which a review keeps as it was when its files were read. */
+export interface LedgerSnapshot {
+  /**
+   * The balances of every account, archived ones included, when the files were read: the page
+   * refreshes after each import, the plan must not.
+   */
   overflowAccounts: OverflowAccount<AccountRef>[];
-  /** The same balances without the choices made so far: what a file needs is read from them. */
-  storedOverflowAccounts: OverflowAccount<AccountRef>[];
   /** The balance assertions and the movements when the files were read: the page refreshes after each import, the comparison must not. */
   assertionSnapshot: AssertionLinkSnapshot;
   /** The entries marked as paid when the files were read: what a bank row of a file may replace. */
@@ -40,6 +39,17 @@ export interface Review {
   accountsWithImports: number[];
   /** The account of each statement number recorded so far, when the files were read. */
   knownAccounts: KnownStatementAccount[];
+}
+
+export interface Review extends LedgerSnapshot {
+  accountId: number;
+  /** The account the user gave these files to on the sorting page: they are not told it is another one's. */
+  settledAccountId: number | null;
+  /** The files as chosen, kept to read them again when the account changes. */
+  sources: File[];
+  files: StagedFile[];
+  /** The same balances without the choices made so far: what a file needs is read from them. */
+  storedOverflowAccounts: OverflowAccount<AccountRef>[];
   /** The overflow accounts chosen so far: written with the first file imported, never before. */
   overflowChoices: PendingOverflow[];
   /** The columns chosen by hand, by position in `sources`: a file is read again with its own. */
@@ -52,9 +62,37 @@ export interface Review {
   batch: number;
 }
 
+/** The accounts of files dropped together, reviewed one after the other. */
+export interface ImportQueue {
+  steps: { accountId: number; sources: File[] }[];
+  /** The step under review. */
+  position: number;
+}
+
+/** The account that comes after the one under review, as the buttons that go to it say it. */
+export interface NextAccount {
+  name: string;
+  /** From 1. */
+  position: number;
+  total: number;
+  onOpen: () => void;
+}
+
+/** Files of several accounts, waiting for the user to say where each group goes. */
+export interface Sorting {
+  sources: File[];
+  /** What was read of each source, in the same order. */
+  files: IdentifiedFile[];
+}
+
 interface ReviewSession {
   review: Review | null;
   setReview: Dispatch<SetStateAction<Review | null>>;
+  /** Null for a review opened straight from the import page. */
+  queue: ImportQueue | null;
+  setQueue: (queue: ImportQueue | null) => void;
+  sorting: Sorting | null;
+  setSorting: (sorting: Sorting | null) => void;
   /** Counts the reviews imported to the end: the field of the import page starts empty after each. */
   finishedReviews: number;
   finishReview: () => void;
@@ -76,11 +114,24 @@ export function ReviewSessionProvider({
   initialReview?: Review | null;
 }) {
   const [review, setReview] = useState<Review | null>(initialReview);
+  const [queue, setQueue] = useState<ImportQueue | null>(null);
+  const [sorting, setSorting] = useState<Sorting | null>(null);
   const [finishedReviews, setFinishedReviews] = useState(0);
   const finishReview = () => setFinishedReviews((count) => count + 1);
 
   return (
-    <ReviewSessionContext value={{ review, setReview, finishedReviews, finishReview }}>
+    <ReviewSessionContext
+      value={{
+        review,
+        setReview,
+        queue,
+        setQueue,
+        sorting,
+        setSorting,
+        finishedReviews,
+        finishReview,
+      }}
+    >
       {children}
     </ReviewSessionContext>
   );

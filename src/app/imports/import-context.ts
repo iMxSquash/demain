@@ -24,13 +24,16 @@ export async function readImportContext() {
   "use cache";
   tagDataRead();
   return withDatabase((db) => ({
-    view: toImportView(listAccounts(db), listCategories(db), listOverflowAccounts(db)),
-    assertionSnapshot: readAssertionLinkSnapshot(db),
-    enteredPayments: listEnteredPayments(db),
-    transferCandidates: listTransferCandidates(db),
-    emptyAccounts: listEmptyAccounts(db),
-    accountsWithImports: listAccountsWithImports(db),
-    knownAccounts: listKnownStatementAccounts(db),
+    view: toImportView(listAccounts(db), listCategories(db)),
+    ledger: {
+      overflowAccounts: listOverflowAccounts(db),
+      assertionSnapshot: readAssertionLinkSnapshot(db),
+      enteredPayments: listEnteredPayments(db),
+      transferCandidates: listTransferCandidates(db),
+      emptyAccounts: listEmptyAccounts(db),
+      accountsWithImports: listAccountsWithImports(db),
+      knownAccounts: listKnownStatementAccounts(db),
+    },
     recentImports: listRecentImports(db, RECENT_IMPORT_COUNT),
   }));
 }

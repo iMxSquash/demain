@@ -12,6 +12,7 @@ import { PageSection } from "../../components/page-section";
 import { isFileToImport } from "../../domain/import-review";
 import { formatAmount, formatDisplayAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
+import type { NextAccount } from "./review-session";
 import { reviewTotals, uncoveredSpans, type ReviewFile } from "./review-state";
 
 interface ReviewSummaryProps {
@@ -29,6 +30,8 @@ interface ReviewSummaryProps {
   isBusy: boolean;
   isImporting: boolean;
   onImport: () => void;
+  /** The account to review after this one; null at the last one. */
+  next: NextAccount | null;
   onLeave: () => void;
   headingRef: Ref<HTMLHeadingElement>;
 }
@@ -44,6 +47,7 @@ export function ReviewSummary({
   isBusy,
   isImporting,
   onImport,
+  next,
   onLeave,
   headingRef,
 }: ReviewSummaryProps) {
@@ -52,6 +56,7 @@ export function ReviewSummary({
   const headingId = useId();
   const blockersId = useId();
   const noteId = useId();
+  const cancelNoteId = useId();
 
   const reviewed = files.filter(isFileToImport);
   const failed = files.filter(({ phase }) => phase === "failed");
@@ -173,8 +178,26 @@ export function ReviewSummary({
               {t("importAll", { count: totals.count })}
             </Button>
           )}
-          <Button type="button" variant="secondary" disabled={isImporting} onClick={onLeave}>
-            {totals.count === 0 ? t("backToImport") : t("cancel")}
+          {next === null ? null : (
+            <Button
+              type="button"
+              variant={totals.count === 0 && !isRowToFix ? "primary" : "secondary"}
+              disabled={isImporting}
+              pending={isBusy}
+              onClick={next.onOpen}
+              className={WRAPPING_LABEL_CLASS}
+            >
+              {t("queue.skipTo", { account: next.name })}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={isImporting}
+            onClick={onLeave}
+            aria-describedby={next === null ? undefined : cancelNoteId}
+          >
+            {totals.count === 0 && next === null ? t("backToImport") : t("cancel")}
           </Button>
         </div>
         <p id={noteId} className="text-caption text-text-muted empty:hidden">
@@ -184,6 +207,11 @@ export function ReviewSummary({
               ? t("summary.noteUndecided", { count: undecidedCount })
               : t("summary.note")}
         </p>
+        {next === null ? null : (
+          <p id={cancelNoteId} className="text-caption text-text-muted">
+            {t("queue.cancelNote")}
+          </p>
+        )}
       </div>
     </PageSection>
   );

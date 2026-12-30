@@ -13,7 +13,7 @@ import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { ImportAccountOption, StagedFile } from "../../../src/app/imports/import-form-data";
 import { ImportReview } from "../../../src/app/imports/import-review";
 import type { EnteredPaymentEntry } from "../../../src/ledger/planned-matching";
-import { ReviewHeading } from "../../../src/app/imports/review/review-heading";
+import { ReviewHeading } from "../../../src/app/imports/review-heading";
 import { ReviewSessionProvider, type Review } from "../../../src/app/imports/review-session";
 import { loadMessages } from "../../../src/i18n/message-files";
 import { flat } from "../page-text";
@@ -107,6 +107,7 @@ const ACCOUNTS: ImportAccountOption[] = [
 
 const REVIEW: Review = {
   accountId: 1,
+  settledAccountId: null,
   sources: [],
   files: [FILE],
   overflowAccounts: [],
@@ -238,6 +239,13 @@ describe("ImportReview", () => {
       expect(markup).toContain("Import into Synthetic current anyway");
       expect(markup).toContain(reason);
       expect(markup).toMatch(HELD);
+    });
+
+    it("is not told so in the account it was given to on the sorting page, only in another one", () => {
+      const settled = { ...REVIEW, files: [ofSavings], settledAccountId: 1 };
+
+      expect(render(settled, accounts)).not.toContain(reason);
+      expect(render({ ...settled, settledAccountId: SAVINGS.id }, accounts)).toMatch(HELD);
     });
 
     it("is recognized by its number once an import taught it", () => {
@@ -442,7 +450,11 @@ describe("ImportReview", () => {
 describe("ReviewHeading", () => {
   it("is the page heading and can take the focus", () => {
     const markup = renderWithIntl(
-      createElement(SessionProvider, { initialReview: null }, createElement(ReviewHeading)),
+      createElement(
+        SessionProvider,
+        { initialReview: null },
+        createElement(ReviewHeading, { title: "Check and import", back: "Back to the import" }),
+      ),
     );
 
     expect(markup.match(/<h1/g)).toHaveLength(1);

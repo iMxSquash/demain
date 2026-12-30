@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { statementPdf } from "../tests/statement-pdf";
 import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
 import {
   addAccount,
   addCategory,
+  addOpenAccount,
   addOutflow,
   addPlannedExpense,
   archiveAccount,
@@ -18,11 +17,19 @@ import {
   csvFile,
   deletePlannedItem,
   deleteTransaction,
+  fixture,
+  importButton,
+  letterTag,
+  makeRef,
   openAddDialog,
   openFile,
   openImportReview,
   openSettled,
+  pdfFile,
+  rowsOf,
   setDate,
+  transactionRow,
+  TRANSFER_LABEL,
   typeInto,
   undoRecentImports,
 } from "./forms";
@@ -40,42 +47,18 @@ import {
   smallTargets,
 } from "./layout";
 
-const fixture = (name: string) => path.join(process.cwd(), "tests/fixtures", name);
-
 const main = (page: Page) => page.getByRole("main");
 const region = (page: Page, name: string) => main(page).getByRole("region", { name });
-const importButton = (page: Page) => main(page).getByRole("button", { name: /^Import .*movement/ });
 const openingCheckbox = (page: Page) =>
   main(page).getByRole("checkbox", { name: /^Starting balance:/ });
 const dialogOf = (page: Page, file: string) =>
   page.getByRole("dialog", { name: `Undo the import of ${file}?` });
-
-const addOpenAccount = (page: Page, name: string, depositCeiling?: string) =>
-  addAccount(page, {
-    name,
-    openingDate: "2020-01-01",
-    openingBalance: "0",
-    ...(depositCeiling === undefined ? {} : { depositCeiling }),
-  });
 
 const CSV_HEADER = "Date;Libellé;Débit;Crédit";
 const MINUS = "\u2212";
 // Day > 12 so date detection chooses day/month/year without ambiguity.
 const TRANSFER_DATE = "18/04/2026";
 const TRANSFER_DATE_SHOWN = "Apr 18, 2026";
-const TRANSFER_LABEL = "M. JEAN EXEMPLE";
-
-const rowsOf = (page: Page, name: string) =>
-  main(page).getByRole("list", { name: `Movements of ${name}` });
-
-const makeRef = (seed: string, workerIndex: number, group: number, index = 0) =>
-  `${group}${workerIndex % 10}${seed}${String(index).padStart(3, "0")}`;
-
-const sentTransferLine = (date: string, ref: string, debit: string) =>
-  `${date};000001 VIR EUROPEEN EMIS LOGITEL POUR: ${TRANSFER_LABEL} 01 02 SG 00000 CPT 00000000000 REF: ${ref} MOTIF: EPARGNE;${debit};`;
-
-const receivedTransferLine = (date: string, ref: string, credit: string) =>
-  `${date};VIR RECU ${ref} DE: ${TRANSFER_LABEL} MOTIF: EPARGNE;;${credit}`;
 
 // Trailing word stops trailing-reference stripping from removing the unique tag.
 const cardLine = (date: string, tag: string, debit = "17,40") =>
@@ -84,12 +67,11 @@ const cardLine = (date: string, tag: string, debit = "17,40") =>
 const frAmount = (cents: number) =>
   `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
 
-const transferRow = (page: Page, account: string, label: string) =>
-  main(page)
-    .getByRole("table")
-    .getByRole("row")
-    .filter({ hasText: account })
-    .filter({ hasText: label });
+const sentTransferLine = (date: string, ref: string, debit: string) =>
+  `${date};000001 VIR EUROPEEN EMIS LOGITEL POUR: ${TRANSFER_LABEL} 01 02 SG 00000 CPT 00000000000 REF: ${ref} MOTIF: EPARGNE;${debit};`;
+
+const receivedTransferLine = (date: string, ref: string, credit: string) =>
+  `${date};VIR RECU ${ref} DE: ${TRANSFER_LABEL} MOTIF: EPARGNE;;${credit}`;
 
 async function openTransferAccounts(
   page: Page,
@@ -686,7 +668,7 @@ test("the two sides of a transfer are linked at the second import", async ({ pag
     await test.step("/transactions displays one transfer from Main to Savings and no €200.00 income", async () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await openSettled(page, "/transactions");
-      const moved = transferRow(page, mainAccount, TRANSFER_LABEL);
+      const moved = transactionRow(page, mainAccount, TRANSFER_LABEL);
       await expect(moved).toHaveCount(1);
       await expect(moved).toContainText(`${mainAccount} to ${savingsAccount}`);
       await expect(moved).toContainText("Transfer");
@@ -708,7 +690,7 @@ test("the two sides of a transfer are linked at the second import", async ({ pag
       await undoRecentImports(page, savingsAccount);
       await page.setViewportSize({ width: 1440, height: 900 });
       await openSettled(page, "/transactions");
-      const restored = transferRow(page, mainAccount, TRANSFER_LABEL);
+      const restored = transactionRow(page, mainAccount, TRANSFER_LABEL);
       await expect(restored).toHaveCount(1);
       await expect(restored).toContainText("Expense");
       await expect(restored.locator("[data-amount]")).toHaveText(`${MINUS}€200.00`);
@@ -775,13 +757,13 @@ test("an unlinked transfer stays two separate movements", async ({ page }, testI
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await openSettled(page, "/transactions");
-    const expense = transferRow(page, mainAccount, TRANSFER_LABEL);
+    const expense = transactionRow(page, mainAccount, TRANSFER_LABEL);
     await expect(expense).toHaveCount(1);
     await expect(expense).toContainText("Expense");
     await expect(expense.locator("[data-amount]")).toHaveText(`${MINUS}€200.00`);
     await expect(expense.getByRole("img", { name: "Internal transfer" })).toHaveCount(0);
 
-    const income = transferRow(page, savingsAccount, TRANSFER_LABEL);
+    const income = transactionRow(page, savingsAccount, TRANSFER_LABEL);
     await expect(income).toHaveCount(1);
     await expect(income).toContainText("Income");
     await expect(income.locator("[data-amount]")).toHaveText("+€200.00");
@@ -1029,13 +1011,13 @@ test("a savings withdrawal takes from the overflow account first and warns when 
         main(page).getByRole("table").getByRole("row").filter({ hasText: withdrawLabel }),
       ).toHaveCount(2);
 
-      const fromOverflow = transferRow(page, overflowAccount, withdrawLabel);
+      const fromOverflow = transactionRow(page, overflowAccount, withdrawLabel);
       await expect(fromOverflow).toHaveCount(1);
       await expect(fromOverflow).toContainText(`${overflowAccount} to ${mainAccount}`);
       await expect(fromOverflow).toContainText("Transfer");
       await expect(fromOverflow.locator("[data-amount]")).toHaveText("€300.00");
 
-      const fromSavings = transferRow(page, savingsAccount, withdrawLabel);
+      const fromSavings = transactionRow(page, savingsAccount, withdrawLabel);
       await expect(fromSavings).toHaveCount(1);
       await expect(fromSavings).toContainText(`${savingsAccount} to ${mainAccount}`);
       await expect(fromSavings).toContainText("Transfer");
@@ -1098,16 +1080,6 @@ test("a savings withdrawal takes from the overflow account first and warns when 
 
 const WRONG_ACCOUNT_REASON =
   "Some files belong to another account: choose what to do with them, just above.";
-
-// Digits are mapped to letters because PDF titles with five or more digits are ignored.
-const letterTag = (workerIndex: number) =>
-  `${workerIndex}${Date.now()}`.replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)));
-
-const pdfFile = (name: string, statement: Parameters<typeof statementPdf>[0]) => ({
-  name,
-  mimeType: "application/pdf",
-  buffer: statementPdf(statement),
-});
 
 const mismatchNotice = (page: Page, text: string) =>
   main(page).locator('[aria-live="polite"]').getByText(text, { exact: true });

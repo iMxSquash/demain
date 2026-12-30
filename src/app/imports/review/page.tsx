@@ -9,7 +9,8 @@ import { SkeletonFields, SkeletonRegion } from "../../../components/skeleton";
 import { requireSession } from "../../auth/session";
 import { readImportContext } from "../import-context";
 import { ImportReview } from "../import-review";
-import { ReviewHeading } from "./review-heading";
+import { QueueProgress } from "../queue-progress";
+import { ReviewHeading } from "../review-heading";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("imports.staged");
@@ -17,9 +18,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ImportReviewPage() {
+  const t = useTranslations("imports.staged");
+
   return (
     <Page>
-      <ReviewHeading />
+      <ReviewHeading title={t("title")} back={t("backToImport")}>
+        <Suspense fallback={null}>
+          <ProgressSection />
+        </Suspense>
+      </ReviewHeading>
       <Suspense fallback={<ReviewLoading />}>
         <ReviewSection />
       </Suspense>
@@ -37,29 +44,18 @@ function ReviewLoading() {
   );
 }
 
+async function ProgressSection() {
+  await requireSession();
+  await connection();
+  const { view } = await readImportContext();
+  return <QueueProgress accounts={view.accounts} />;
+}
+
 async function ReviewSection() {
   await requireSession();
   // The page reads the database: it must run per request, never at build time.
   await connection();
-  const {
-    view,
-    assertionSnapshot,
-    enteredPayments,
-    transferCandidates,
-    emptyAccounts,
-    accountsWithImports,
-    knownAccounts,
-  } = await readImportContext();
+  const { view, ledger } = await readImportContext();
 
-  return (
-    <ImportReview
-      {...view}
-      assertionSnapshot={assertionSnapshot}
-      enteredPayments={enteredPayments}
-      transferCandidates={transferCandidates}
-      emptyAccounts={emptyAccounts}
-      accountsWithImports={accountsWithImports}
-      knownAccounts={knownAccounts}
-    />
-  );
+  return <ImportReview {...view} {...ledger} />;
 }

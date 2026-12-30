@@ -8,7 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Statements of several accounts can be dropped together on `/imports`: Demain reads which account each file belongs to without recording anything, opens the review straight away when all readable files belong to one known account, or opens `/imports/sort` to group them by account number (with files without a number in one last group, unreadable files listed apart, and "Add an account" on the page). Confirmed groups are reviewed one account at a time from refreshed data so transfers between accounts dropped together link at the second one, with options to skip an account or cancel the remaining ones (#436).
 - Statement imports read the account number (and the account name in PDF headings) above the table of movements, and the review warns and holds the import button when a file belongs to another account. You can switch to the detected account, leave the mismatched files out, or confirm importing into the chosen account anyway. An automatic database migration adds `account_fingerprint` to `import_batches` so Demain remembers which account receives each statement number without storing the number in clear (#435).
+
+### Changed
+
+- On `/imports`, the Account field is no longer preselected from the last import or the only checking account when there are two or more active accounts: it starts on "Detect from the files", and preselects an account only when there is a single active account (#436).
 
 ## [0.2.1] - 2026-12-30
 

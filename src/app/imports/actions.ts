@@ -30,16 +30,17 @@ export async function readMappingAction(formData: FormData): Promise<ImportFormS
     rawRows: [],
   });
 
-  const accountId = Number(accountText);
-  if (!Number.isInteger(accountId) || accountId < 1) {
-    return fail(t("accountRequired"));
-  }
+  // The file first: the account can be read from it, the reverse is not true.
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     return fail(file instanceof File ? t("fileEmpty") : t("fileRequired"));
   }
   if (file.size > MAX_IMPORT_FILE_BYTES) {
     return fail(t("fileTooLarge", { max: MAX_IMPORT_FILE_BYTES / BYTES_PER_MEGABYTE }));
+  }
+  const accountId = Number(accountText);
+  if (!Number.isInteger(accountId) || accountId < 1) {
+    return fail(t("accountRequired"));
   }
 
   try {
