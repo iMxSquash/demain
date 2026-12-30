@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+Statements of several accounts now fit together when you import them, and Demain can be updated from its Settings.
+
+- **Statement import**: an empty account opens with the balance of its first statement, and the two sides of a transfer between your accounts become one transfer once you confirm it in the review. You can add files little by little, remove them and see what each one holds before the review.
+- **Savings**: when a savings account overflows into another one, an imported withdrawal is taken from the overflow account first.
+- **Updates**: Settings checks for a new version when you ask, or once a day if you turn it on. An optional updater, off by default, installs it and goes back to the previous version if the new one does not start.
+- **Installation without Docker**: an install script and services for Debian and Ubuntu with systemd.
+
+Movements imported with 0.1.0 stay as they are, so their transfers are not linked. If you have not changed or categorized them since, undo these imports and import the files again. Otherwise, erase all data in Settings and import everything again: this also removes what you entered by hand.
+
+This is a `0.x` version: anything may still change between minor versions. Back up before each upgrade. If you installed 0.1.0 with Docker, your `compose.yaml` has no `updater` service: copy it from the new file if you want to update from Settings.
+
 ### Added
 
 - An Updates section in Settings shows the installed version and the date of the last check, checks GitHub (`api.github.com`) for the latest published release on "Check now", and offers a daily check (off by default, run after a signed-in server render once the last check is over 24 hours old). No cookie or user data is sent; GitHub sees the IP address of the server. When a newer version exists, Settings shows its number, a link built to its release notes and the Docker upgrade command, and the Settings navigation entry carries a dot (with the accessible name "Settings, update available") until that version is installed (#401).

@@ -105,7 +105,7 @@ For daily use, Demain runs as one container (x86-64 or ARM64, a Raspberry-class 
 4. Run `docker compose up -d` and point the proxy at `demain:3000`.
 5. Open the app, create your account with the token, then remove the token from `.env`.
 
-The [installation guide](docs/INSTALLATION.md) has a ready-made Caddy configuration, the rules for other proxies, upgrades and password recovery. For Debian and Ubuntu there is also an [installation without Docker](docs/SYSTEMD.md), from the release after 0.1.0.
+The [installation guide](docs/INSTALLATION.md) has a ready-made Caddy configuration, the rules for other proxies, upgrades and password recovery. For Debian and Ubuntu there is also an [installation without Docker](docs/SYSTEMD.md), from 0.2.0.
 
 > [!IMPORTANT]
 > Demain is at version 0.x: anything may still change between minor versions. [Back up](docs/BACKUPS.md) before each upgrade.

@@ -8,7 +8,8 @@ Only the latest minor version receives security fixes. Upgrade to it to get them
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | Yes |
+| 0.2.x | Yes |
+| 0.1.x | No |
 
 ## Reporting a vulnerability
 
