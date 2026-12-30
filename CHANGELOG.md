@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Importing the statement of an account no longer records its side of a transfer that the import of another account already recorded: the row is shown as a duplicate, recognized by the bank reference (within 3 days) or, without one, by the same day and amount. Both sides of an imported transfer now keep the operation text of the bank (#421).
+- "Continue" without a file on the import page asks for a file, instead of saying that the file is empty.
 
 ## [0.1.0] - 2026-12-24
 
