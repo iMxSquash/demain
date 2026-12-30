@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { IdentifiedFile } from "../../../src/app/imports/identify-actions";
+import type { IdentifiedFile } from "../../../src/app/imports/file-groups";
 import { useStaging } from "../../../src/app/imports/use-staging";
 
 const server = vi.hoisted(() => ({ identify: vi.fn(), stage: vi.fn() }));

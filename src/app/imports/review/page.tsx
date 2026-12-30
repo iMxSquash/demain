@@ -10,7 +10,7 @@ import { requireSession } from "../../auth/session";
 import { readImportContext } from "../import-context";
 import { ImportReview } from "../import-review";
 import { QueueProgress } from "../queue-progress";
-import { ReviewHeading } from "./review-heading";
+import { ReviewHeading } from "../review-heading";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("imports.staged");

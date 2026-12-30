@@ -16,13 +16,16 @@ import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import type { TransferCandidate } from "../../ledger/transfer-links";
 import type { AccountRef, OverflowAccount } from "../../domain/overflow";
-import type { IdentifiedFile } from "./identify-actions";
+import type { IdentifiedFile } from "./file-groups";
 import type { StagedFile } from "./import-form-data";
 import type { ColumnChoicesBySource, MappingsBySource } from "./stage-sources";
 
 /** What a page knows of the ledger, which a review keeps as it was when its files were read. */
 export interface LedgerSnapshot {
-  /** The balances when the files were read: the page refreshes after each import, the plan must not. */
+  /**
+   * The balances of every account, archived ones included, when the files were read: the page
+   * refreshes after each import, the plan must not.
+   */
   overflowAccounts: OverflowAccount<AccountRef>[];
   /** The balance assertions and the movements when the files were read: the page refreshes after each import, the comparison must not. */
   assertionSnapshot: AssertionLinkSnapshot;

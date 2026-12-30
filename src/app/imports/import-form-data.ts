@@ -13,7 +13,6 @@ import {
 import type { RowProblem } from "../../domain/import-draft";
 import type { SavingsAccountChoice } from "../../domain/import-savings";
 import type { TypedStagedRow } from "../../domain/import-staging";
-import type { OverflowAccount } from "../../domain/overflow";
 import type { Account } from "../../ledger/accounts";
 import type { Category } from "../../ledger/categories";
 import type { ImportFormat } from "../../ledger/imports";
@@ -66,14 +65,11 @@ export interface ImportView {
   accounts: ImportAccountOption[];
   /** The active categories. */
   categories: ImportCategoryOption[];
-  /** The balances of every account, archived ones included: the snapshot the savings rows are planned from. */
-  overflowAccounts: OverflowAccount[];
 }
 
 export function toImportView(
   accounts: readonly Account[],
   categories: readonly Category[],
-  overflowAccounts: readonly OverflowAccount[],
 ): ImportView {
   return {
     accounts: accounts.map(({ id, name, kind, currency, archived, overflowAccountId }) => ({
@@ -85,7 +81,6 @@ export function toImportView(
       overflowAccountId,
     })),
     categories: categories.map(({ id, name }) => ({ id, name })),
-    overflowAccounts: overflowAccounts.map((account) => ({ ...account })),
   };
 }
 

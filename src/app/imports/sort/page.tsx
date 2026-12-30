@@ -11,7 +11,7 @@ import { requireSession } from "../../auth/session";
 import { FormLoading } from "../../form-loading";
 import { FileSorting } from "../file-sorting";
 import { readImportContext } from "../import-context";
-import { ReviewHeading } from "../review/review-heading";
+import { ReviewHeading } from "../review-heading";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("imports.sort");
@@ -40,5 +40,11 @@ async function SortSection() {
   await connection();
   const { view, ledger } = await readImportContext();
 
-  return <FileSorting {...view} {...ledger} addAccount={<AddAccount variant="secondary" />} />;
+  return (
+    <FileSorting
+      accounts={view.accounts}
+      {...ledger}
+      addAccount={<AddAccount variant="secondary" />}
+    />
+  );
 }

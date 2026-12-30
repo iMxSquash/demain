@@ -152,31 +152,10 @@ describe("toImportView", () => {
     depositCeiling: 100_000,
     overflowAccountId: 3,
   };
-  const BALANCES = [
-    {
-      id: 1,
-      currency: "EUR",
-      archived: false,
-      balance: 123_456,
-      ceiling: null,
-      overflowAccountId: null,
-    },
-    {
-      id: 2,
-      currency: "EUR",
-      archived: false,
-      balance: 90_000,
-      ceiling: 100_000,
-      overflowAccountId: 3,
-    },
-    { id: 3, currency: "EUR", archived: true, balance: 0, ceiling: null, overflowAccountId: null },
-  ];
-
   it("gives the browser what it needs to choose an account and a category, and no more", () => {
     const view = toImportView(
       [CHECKING, SAVINGS],
       [{ id: 7, name: "Groceries", icon: "tag", color: "neutral", archived: false }],
-      BALANCES,
     );
 
     expect(view.accounts).toEqual([
@@ -198,12 +177,6 @@ describe("toImportView", () => {
       },
     ]);
     expect(view.categories).toEqual([{ id: 7, name: "Groceries" }]);
-  });
-
-  it("keeps the balances of every account, archived ones included, to follow the overflow chains", () => {
-    const view = toImportView([CHECKING], [], BALANCES);
-
-    expect(view.overflowAccounts).toEqual(BALANCES);
   });
 });
 

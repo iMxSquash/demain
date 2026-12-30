@@ -1,29 +1,31 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
 
 import { seriousViolations } from "./axe";
 import {
-  addAccount,
+  addOpenAccount,
   archiveAccount,
   beforeScripts,
   chooseIn,
   chooseOption,
   csvFile,
+  fixture,
+  importButton,
   letterTag,
   makeRef,
   openAddDialog,
   openFile,
   openSettled,
   pdfFile,
+  rowsOf,
   setDate,
+  transactionRow,
   TRANSFER_LABEL,
   undoRecentImports,
 } from "./forms";
 import { expectNoHorizontalScroll, expectSoundAtEveryWidth, smallTargets } from "./layout";
 
-const fixture = (name: string) => path.join(process.cwd(), "tests/fixtures", name);
 const pdfFixture = (name: string) => ({
   name,
   mimeType: "application/pdf",
@@ -39,9 +41,6 @@ const CHECK_WIDTHS = [320, 375, 768, 1280, 1440] as const;
 
 const main = (page: Page) => page.getByRole("main").filter({ visible: true });
 const region = (page: Page, name: string) => main(page).getByRole("region", { name });
-const importButton = (page: Page) => main(page).getByRole("button", { name: /^Import .*movement/ });
-const rowsOf = (page: Page, name: string) =>
-  main(page).getByRole("list", { name: `Movements of ${name}` });
 const sortSelect = (page: Page, group: string) =>
   main(page)
     .getByRole("combobox", { name: `Account for ${group}`, exact: true })
@@ -53,21 +52,6 @@ const groupRow = (page: Page, group: string) =>
     .filter({ has: page.getByRole("rowheader").locator("p").getByText(group, { exact: true }) });
 const accountRow = (page: Page, name: string) =>
   region(page, "Active accounts").getByRole("row").filter({ hasText: name });
-const transferRow = (page: Page, account: string, label: string) =>
-  main(page)
-    .getByRole("table")
-    .getByRole("row")
-    .filter({ hasText: account })
-    .filter({ hasText: label });
-
-const addOpenAccount = (page: Page, name: string, depositCeiling?: string) =>
-  addAccount(page, {
-    name,
-    openingDate: "2020-01-01",
-    openingBalance: "0",
-    ...(depositCeiling === undefined ? {} : { depositCeiling }),
-  });
-
 async function archiveAccountIfActive(page: Page, name: string) {
   await openSettled(page, "/accounts");
   const button = page.getByRole("button", { name: `Archive ${name}`, exact: true });
@@ -117,54 +101,62 @@ async function tabUntilFocused(page: Page, target: Locator, step: string) {
   await expect(target).toBeFocused();
 }
 
-const mainStatement = (
-  name: string,
-  upperTag: string,
-  opening: { date: string; amount: string },
-  closing: { date: string; amount: string },
-  rows: readonly { date: string; label: string; debit?: string; credit?: string }[],
-) =>
-  pdfFile(name, {
-    title: `MAIN ${upperTag} - en euros`,
-    number: MAIN_NUMBER,
-    opening,
-    closing,
-    rows,
-  });
+type Balance = { date: string; amount: string };
+type Rows = Parameters<typeof pdfFile>[1]["rows"];
 
-const savingsStatement = (
+const statement = (
   name: string,
-  upperTag: string,
-  opening: { date: string; amount: string },
-  closing: { date: string; amount: string },
-  rows: readonly { date: string; label: string; debit?: string; credit?: string }[],
-) =>
-  pdfFile(name, {
-    title: `LIVRET A ${upperTag} - en euros`,
-    number: SAVINGS_NUMBER,
-    opening,
-    closing,
-    rows,
-  });
+  title: string,
+  number: string,
+  opening: Balance,
+  closing: Balance,
+  rows: Rows,
+) => pdfFile(name, { title: `${title} - en euros`, number, opening, closing, rows });
+
+const mainStatement = (name: string, upperTag: string, ...printed: [Balance, Balance, Rows]) =>
+  statement(name, `MAIN ${upperTag}`, MAIN_NUMBER, ...printed);
+
+const savingsStatement = (name: string, upperTag: string, ...printed: [Balance, Balance, Rows]) =>
+  statement(name, `LIVRET A ${upperTag}`, SAVINGS_NUMBER, ...printed);
+
+/** A statement whose title is the name of no account. */
+const unknownStatement = (title: string, tag: string) =>
+  statement(
+    `jeune-${tag}.pdf`,
+    title,
+    SAVINGS_NUMBER,
+    { date: "01/05/2026", amount: "0,00" },
+    { date: "31/05/2026", amount: "10,00" },
+    [{ date: "15/05/2026", label: `DEPOT ${tag}`, credit: "10,00" }],
+  );
+
+const tagsOf = ({ workerIndex }: TestInfo) => {
+  const tag = letterTag(workerIndex);
+  return { tag, upperTag: tag.toUpperCase() };
+};
+
+/** The two accounts of a test, under names of its own: the instance is shared. */
+async function openSortAccounts(page: Page, testInfo: TestInfo) {
+  const { tag, upperTag } = tagsOf(testInfo);
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Livret A ${tag}`;
+  await openSettled(page, "/accounts");
+  await addOpenAccount(page, mainAccount);
+  await addOpenAccount(page, savingsAccount, "100000");
+  return { tag, upperTag, mainAccount, savingsAccount };
+}
 
 test("mixed files of two accounts and an unreadable PDF are grouped with the right accounts", async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
-  const mainAccount = `Main ${tag}`;
-  const savingsAccount = `Livret A ${tag}`;
+  const { tag, upperTag, mainAccount, savingsAccount } = await openSortAccounts(page, testInfo);
   const mainGroup = `MAIN ${upperTag}`;
   const savingsGroup = `LIVRET A ${upperTag}`;
   const mainMay = `main-may-${tag}.pdf`;
   const mainJune = `main-june-${tag}.pdf`;
   const mainCsv = `main-extra-${tag}.csv`;
   const savingsPdf = `livret-${tag}.pdf`;
-
-  await openSettled(page, "/accounts");
-  await addOpenAccount(page, mainAccount);
-  await addOpenAccount(page, savingsAccount, "100000");
 
   try {
     await test.step("dropping PDFs, a numbered CSV and an unreadable PDF opens /imports/sort", async () => {
@@ -249,12 +241,8 @@ test("reviewing both accounts in sequence links the transfer and leaves the stat
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const now = Date.now();
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
-  const ref = makeRef(String(now).slice(-8), testInfo.workerIndex, 7);
-  const mainAccount = `Main ${tag}`;
-  const savingsAccount = `Livret A ${tag}`;
+  const { tag, upperTag, mainAccount, savingsAccount } = await openSortAccounts(page, testInfo);
+  const ref = makeRef(String(Date.now()).slice(-8), testInfo.workerIndex, 7);
   const mainFile = `main-${tag}.pdf`;
   const savingsFile = `livret-${tag}.pdf`;
 
@@ -285,10 +273,6 @@ test("reviewing both accounts in sequence links the transfer and leaves the stat
       },
     ],
   );
-
-  await openSettled(page, "/accounts");
-  await addOpenAccount(page, mainAccount);
-  await addOpenAccount(page, savingsAccount, "100000");
 
   try {
     await test.step("step 1 reviews and imports Main with progress and no transfer section", async () => {
@@ -364,7 +348,7 @@ test("reviewing both accounts in sequence links the transfer and leaves the stat
     await test.step("transactions show one linked transfer and accounts show both statement balances", async () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await openSettled(page, "/transactions");
-      const moved = transferRow(page, mainAccount, TRANSFER_LABEL);
+      const moved = transactionRow(page, mainAccount, TRANSFER_LABEL);
       await expect(moved).toHaveCount(1);
       await expect(moved).toContainText(`${mainAccount} to ${savingsAccount}`);
       await expect(moved).toContainText("Transfer");
@@ -395,10 +379,7 @@ test("re-dropping imported files reports already imported for both accounts and 
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
-  const mainAccount = `Main ${tag}`;
-  const savingsAccount = `Livret A ${tag}`;
+  const { tag, upperTag, mainAccount, savingsAccount } = await openSortAccounts(page, testInfo);
   const mainPdf = mainStatement(
     `main-${tag}.pdf`,
     upperTag,
@@ -413,10 +394,6 @@ test("re-dropping imported files reports already imported for both accounts and 
     { date: "31/05/2026", amount: "75,00" },
     [{ date: "15/05/2026", label: `CREDIT LIVRET ${upperTag}`, credit: "75,00" }],
   );
-
-  await openSettled(page, "/accounts");
-  await addOpenAccount(page, mainAccount);
-  await addOpenAccount(page, savingsAccount, "100000");
 
   try {
     await test.step("import both files once through /imports/sort", async () => {
@@ -471,10 +448,7 @@ test("skipping groups omits them, skipping all holds the action, and cancelling 
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
-  const mainAccount = `Main ${tag}`;
-  const savingsAccount = `Livret A ${tag}`;
+  const { tag, upperTag, mainAccount, savingsAccount } = await openSortAccounts(page, testInfo);
   const mainGroup = `MAIN ${upperTag}`;
   const savingsGroup = `LIVRET A ${upperTag}`;
   const mainLabel = `SALAIRE GARDE ${upperTag}`;
@@ -493,10 +467,6 @@ test("skipping groups omits them, skipping all holds the action, and cancelling 
     { date: "31/05/2026", amount: "40,00" },
     [{ date: "15/05/2026", label: savingsLabel, credit: "40,00" }],
   );
-
-  await openSettled(page, "/accounts");
-  await addOpenAccount(page, mainAccount);
-  await addOpenAccount(page, savingsAccount, "100000");
 
   try {
     await test.step("setting every group to Do not import holds the button with its reason", async () => {
@@ -566,8 +536,7 @@ test("an account added from /imports/sort is proposed immediately for the matchi
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
+  const { tag, upperTag } = tagsOf(testInfo);
   const mainAccount = `Main ${tag}`;
   const unknownTitle = `Livret Jeune ${tag}`;
   const mainPdf = mainStatement(
@@ -577,13 +546,7 @@ test("an account added from /imports/sort is proposed immediately for the matchi
     { date: "31/05/2026", amount: "20,00" },
     [{ date: "14/05/2026", label: `CREDIT ${upperTag}`, credit: "20,00" }],
   );
-  const unknownPdf = pdfFile(`jeune-${tag}.pdf`, {
-    title: `${unknownTitle} - en euros`,
-    number: SAVINGS_NUMBER,
-    opening: { date: "01/05/2026", amount: "0,00" },
-    closing: { date: "31/05/2026", amount: "10,00" },
-    rows: [{ date: "15/05/2026", label: `DEPOT ${upperTag}`, credit: "10,00" }],
-  });
+  const unknownPdf = unknownStatement(unknownTitle, tag);
 
   await openSettled(page, "/accounts");
   await addOpenAccount(page, mainAccount);
@@ -607,9 +570,9 @@ test("an account added from /imports/sort is proposed immediately for the matchi
     });
 
     await test.step("creating the matching account from the page selects it immediately", async () => {
+      // Not `addAccount`: it waits for the name in a list, and here it is in a select.
       const dialog = await openAddDialog(page, "Add an account");
       await dialog.getByLabel("Name", { exact: true }).fill(unknownTitle);
-      await chooseOption(dialog, "kind", "Savings");
       await setDate(dialog, "openingDate", "2020-01-01");
       await dialog.getByRole("button", { name: "Add account", exact: true }).click();
       await expect(dialog).toBeHidden();
@@ -630,10 +593,7 @@ test("single-group and failing submissions stay on /imports or open the review d
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
-  const mainAccount = `Main ${tag}`;
-  const savingsAccount = `Livret A ${tag}`;
+  const { tag, upperTag, mainAccount, savingsAccount } = await openSortAccounts(page, testInfo);
   const mainPdf = mainStatement(
     `main-${tag}.pdf`,
     upperTag,
@@ -645,10 +605,6 @@ test("single-group and failing submissions stay on /imports or open the review d
     CSV_HEADER,
     `16/05/2026;BOUTIQUE ${upperTag} PARIS;12,00;`,
   ]);
-
-  await openSettled(page, "/accounts");
-  await addOpenAccount(page, mainAccount);
-  await addOpenAccount(page, savingsAccount, "100000");
 
   try {
     await test.step("submitting without files reports that a file is required", async () => {
@@ -686,6 +642,41 @@ test("single-group and failing submissions stay on /imports or open the review d
       await expect(main(page).getByText(/^Account \d+ of \d+:/)).toHaveCount(0);
     });
 
+    await test.step("leaving while the files are read does not bring the user back", async () => {
+      await openSettled(page, "/imports");
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const isImports = (url: URL) => url.pathname === "/imports";
+      const holdPost = async (route: Route) => {
+        if (route.request().method() === "POST") await held;
+        await route.continue();
+      };
+      await page.route(isImports, holdPost);
+      const form = main(page).locator("form");
+      await form
+        .locator('input[type="file"]')
+        .setInputFiles([mainPdf, unknownStatement(`Livret Jeune ${tag}`, tag)]);
+      await form.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(form.getByRole("status")).toContainText("1");
+      await page.getByRole("link", { name: "Accounts", exact: true }).click();
+      await expect(page).toHaveURL(/\/accounts$/);
+
+      // Both files are read, one request after the other, while the page is hidden. An action posts
+      // to the page in view.
+      let reads = 0;
+      page.on("response", (response) => {
+        if (response.request().method() === "POST") reads++;
+      });
+      release();
+      await expect.poll(() => reads).toBe(2);
+      await page.goBack();
+      await expect(form.getByRole("button", { name: "Continue", exact: true })).not.toHaveAttribute(
+        "aria-busy",
+      );
+      await expect(page).toHaveURL(/\/imports$/);
+      await page.unroute(isImports, holdPost);
+    });
+
     await test.step("an account chosen before the scripts arrive stays chosen", async () => {
       await beforeScripts(page, "/imports", () =>
         chooseOption(main(page).locator("form"), "accountId", savingsAccount),
@@ -706,14 +697,25 @@ test("single-group and failing submissions stay on /imports or open the review d
   }
 });
 
-test("/imports/sort handles empty visits, accessibility, responsive widths, and keyboard navigation", async ({
+test("/imports/sort without a drop offers the way back to /imports", async ({ page }) => {
+  await openSettled(page, "/imports/sort");
+  const heading = main(page).getByRole("heading", { level: 1, name: "Sort the files" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAttribute("tabindex", "-1");
+  await expect(
+    main(page).getByText("No file to check. Choose the files on the import page."),
+  ).toBeVisible();
+  const backLink = main(page).getByRole("link", { name: "Back to the import", exact: true }).last();
+  await expect(backLink).toHaveAttribute("href", "/imports");
+  await backLink.click();
+  await expect(page).toHaveURL(/\/imports$/);
+});
+
+test("/imports/sort is accessible at every width and theme, and by keyboard alone", async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const tag = letterTag(testInfo.workerIndex);
-  const upperTag = tag.toUpperCase();
-  const mainAccount = `Main ${tag}`;
-  const savingsAccount = `Livret A ${tag}`;
+  const { tag, upperTag, mainAccount, savingsAccount } = await openSortAccounts(page, testInfo);
   const mainGroup = `MAIN ${upperTag}`;
   const unknownTitle = `Livret Jeune ${tag}`;
   const mainFileName = `main-${tag}.pdf`;
@@ -724,33 +726,7 @@ test("/imports/sort handles empty visits, accessibility, responsive widths, and 
     { date: "31/05/2026", amount: "20,00" },
     [{ date: "14/05/2026", label: `CREDIT ${upperTag}`, credit: "20,00" }],
   );
-  const unknownPdf = pdfFile(`jeune-${tag}.pdf`, {
-    title: `${unknownTitle} - en euros`,
-    number: SAVINGS_NUMBER,
-    opening: { date: "01/05/2026", amount: "0,00" },
-    closing: { date: "31/05/2026", amount: "10,00" },
-    rows: [{ date: "15/05/2026", label: `DEPOT ${upperTag}`, credit: "10,00" }],
-  });
-
-  await test.step("opening /imports/sort without a drop offers the way back to /imports", async () => {
-    await openSettled(page, "/imports/sort");
-    const heading = main(page).getByRole("heading", { level: 1, name: "Sort the files" });
-    await expect(heading).toBeFocused();
-    await expect(heading).toHaveAttribute("tabindex", "-1");
-    await expect(
-      main(page).getByText("No file to check. Choose the files on the import page."),
-    ).toBeVisible();
-    const backLink = main(page)
-      .getByRole("link", { name: "Back to the import", exact: true })
-      .last();
-    await expect(backLink).toHaveAttribute("href", "/imports");
-    await backLink.click();
-    await expect(page).toHaveURL(/\/imports$/);
-  });
-
-  await openSettled(page, "/accounts");
-  await addOpenAccount(page, mainAccount);
-  await addOpenAccount(page, savingsAccount, "100000");
+  const unknownPdf = unknownStatement(unknownTitle, tag);
 
   try {
     await test.step("the whole sorting flow works by keyboard without losing focus to body", async () => {

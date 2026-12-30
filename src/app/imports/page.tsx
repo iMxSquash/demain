@@ -58,7 +58,11 @@ async function ImportSection() {
     );
   }
   return (
-    <ImportForm {...view} {...ledger} defaultAccountId={defaultImportAccountId(view.accounts)} />
+    <ImportForm
+      accounts={view.accounts}
+      {...ledger}
+      defaultAccountId={defaultImportAccountId(view.accounts)}
+    />
   );
 }
 

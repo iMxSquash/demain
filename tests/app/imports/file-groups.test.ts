@@ -7,8 +7,8 @@ import {
   importSteps,
   NO_NUMBER,
   type GroupChoice,
+  type IdentifiedFile,
 } from "../../../src/app/imports/file-groups";
-import type { IdentifiedFile } from "../../../src/app/imports/identify-actions";
 import type { ImportAccountOption } from "../../../src/app/imports/import-form-data";
 
 const account = (
@@ -124,8 +124,19 @@ describe("choiceOf", () => {
   it("is null while nothing is proposed nor chosen", () => {
     const [group] = groupFiles([file(null)], ACCOUNTS, []);
 
-    expect(choiceOf(group!, new Map())).toBeNull();
-    expect(choiceOf(group!, choices([NO_NUMBER, "none"]))).toBe("none");
+    expect(choiceOf(group!, new Map(), ACCOUNTS)).toBeNull();
+    expect(choiceOf(group!, choices([NO_NUMBER, "none"]), ACCOUNTS)).toBe("none");
+  });
+
+  it("goes back to the proposal when the account chosen is no longer active", () => {
+    const groups = groupFiles([file("m", "COMPTE COURANT"), file(null)], [MAIN], []);
+    const chosen = choices(["m", SAVINGS.id], [NO_NUMBER, SAVINGS.id]);
+
+    expect(groups.map((group) => choiceOf(group, chosen, ACCOUNTS))).toEqual([
+      SAVINGS.id,
+      SAVINGS.id,
+    ]);
+    expect(groups.map((group) => choiceOf(group, chosen, [MAIN]))).toEqual([MAIN.id, null]);
   });
 });
 
@@ -134,6 +145,14 @@ describe("distinctNames", () => {
     expect(distinctNames(["LIVRET A", "COMPTE", "LIVRET A", "LIVRET A"])).toEqual([
       "LIVRET A",
       "COMPTE",
+      "LIVRET A (2)",
+      "LIVRET A (3)",
+    ]);
+  });
+
+  it("skips a number that a title already carries", () => {
+    expect(distinctNames(["LIVRET A", "LIVRET A (2)", "LIVRET A"])).toEqual([
+      "LIVRET A",
       "LIVRET A (2)",
       "LIVRET A (3)",
     ]);

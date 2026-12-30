@@ -20,13 +20,18 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("../../../src/app/imports/review-session", () => ({
   useReviewSession: () => ({
-    setReview: (update: (current: unknown) => unknown) => (page.review = update(page.review)),
+    setReview: (update: null | ((current: unknown) => unknown)) =>
+      (page.review = update === null ? null : update(page.review)),
     setQueue: (queue: unknown) => (page.queue = queue),
     setSorting: (sorting: unknown) => (page.sorting = sorting),
   }),
 }));
 vi.mock("../../../src/app/imports/use-staging", () => ({
-  useStaging: () => ({ staging: null, stageFiles: async () => page.staged }),
+  useStaging: () => ({
+    staging: null,
+    stageFiles: async () => page.staged,
+    identifyFiles: async (files: File[]) => files,
+  }),
 }));
 
 const LEDGER: LedgerSnapshot = {
@@ -106,5 +111,34 @@ describe("useOpenReview", () => {
     await opening;
 
     expect(page).toMatchObject({ review: null, queue: undefined, pushed: [] });
+  });
+
+  it("opens the latest of two readings only", async () => {
+    const { openReview } = openedPage();
+
+    await Promise.all([
+      openReview({ accountId: 1, sources: [FILE], queue: null }),
+      openReview({ accountId: 2, sources: [FILE], queue: null }),
+    ]);
+
+    expect(page.review).toMatchObject({ session: 1, accountId: 2 });
+    expect(page.pushed).toEqual(["/imports/review"]);
+  });
+
+  it("gives no account to files that were left while they were identified", async () => {
+    const { identifyFiles, dropReading } = openedPage();
+
+    expect(await identifyFiles([FILE])).toEqual([FILE]);
+    const reading = identifyFiles([FILE]);
+    dropReading();
+    expect(await reading).toBeNull();
+  });
+
+  it("drops the review, the queue and the sorting when the user cancels", () => {
+    page.review = { session: 4 };
+
+    openedPage().leaveReview();
+
+    expect(page).toMatchObject({ review: null, queue: null, sorting: null, pushed: ["/imports"] });
   });
 });

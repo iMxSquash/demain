@@ -1,20 +1,22 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
 import {
-  addAccount,
   addCategory,
+  addOpenAccount,
   archiveAccount,
   archiveCategory,
   chooseIn,
   chooseOption,
   csvFile,
   deleteRuleIfPresent,
+  fixture,
+  importButton,
   openFile,
   openImportReview,
   openSettled,
+  rowsOf,
   undoRecentImports,
 } from "./forms";
 import {
@@ -29,18 +31,10 @@ import {
   showButton,
 } from "./layout";
 
-const fixture = (name: string) => path.join(process.cwd(), "tests/fixtures", name);
-
 const main = (page: Page) => page.getByRole("main");
 const region = (page: Page, name: string | RegExp) => main(page).getByRole("region", { name });
-const importButton = (page: Page) => main(page).getByRole("button", { name: /^Import .*movement/ });
 const fileSummary = (page: Page, name: string) =>
   main(page).locator("summary").filter({ hasText: name });
-const rowsOf = (page: Page, name: string) =>
-  main(page).getByRole("list", { name: `Movements of ${name}` });
-
-const addOpenAccount = (page: Page, name: string) =>
-  addAccount(page, { name, openingDate: "2020-01-01", openingBalance: "0" });
 
 test("the four statements give their movements once, imported by one button", async ({
   page,

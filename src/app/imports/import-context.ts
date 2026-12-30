@@ -24,8 +24,9 @@ export async function readImportContext() {
   "use cache";
   tagDataRead();
   return withDatabase((db) => ({
-    view: toImportView(listAccounts(db), listCategories(db), listOverflowAccounts(db)),
+    view: toImportView(listAccounts(db), listCategories(db)),
     ledger: {
+      overflowAccounts: listOverflowAccounts(db),
       assertionSnapshot: readAssertionLinkSnapshot(db),
       enteredPayments: listEnteredPayments(db),
       transferCandidates: listTransferCandidates(db),

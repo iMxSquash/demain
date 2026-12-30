@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 
 import { Button } from "../../components/button";
@@ -33,11 +32,10 @@ export function FileSorting({
   const t = useTranslations("imports.sort");
   const imports = useTranslations("imports");
   const staged = useTranslations("imports.staged");
-  const router = useRouter();
   const headingId = useId();
   const blockerId = useId();
-  const { sorting, setQueue, setSorting } = useReviewSession();
-  const { staging, openReview, dropReading } = useOpenReview(ledger);
+  const { sorting } = useReviewSession();
+  const { staging, openReview, leaveReview } = useOpenReview(ledger);
 
   // Next.js keeps this page mounted while hidden: a new drop starts with no choice of its own.
   const [seenSorting, setSeenSorting] = useState(sorting);
@@ -57,7 +55,7 @@ export function FileSorting({
   const unreadable = sorting.files.filter(({ status }) => status === "failed");
   const isReading = staging !== null;
 
-  const hasUnchosen = groups.some((group) => choiceOf(group, choices) === null);
+  const hasUnchosen = groups.some((group) => choiceOf(group, choices, accounts) === null);
   const blocker = hasUnchosen ? t("toChoose") : steps.length === 0 ? t("nothing") : null;
   // With nothing to check the button is held, and still needs a name.
   const firstAccount = accounts.find(({ id }) => id === steps[0]?.accountId) ?? accounts[0];
@@ -83,13 +81,6 @@ export function FileSorting({
     void openReview({ ...first, queue: { steps: queueSteps, position: 0 } });
   }
 
-  function cancel() {
-    dropReading();
-    setQueue(null);
-    setSorting(null);
-    router.push("/imports");
-  }
-
   return (
     <PageSection id={headingId} heading={t("caption")} card>
       <DataTable stacks hideCaption caption={t("caption")}>
@@ -106,7 +97,7 @@ export function FileSorting({
         <tbody>
           {groups.map((group, index) => {
             const name = groupNames[index] ?? "";
-            const choice = choiceOf(group, choices);
+            const choice = choiceOf(group, choices, accounts);
 
             return (
               // No hover fill: the row does nothing by itself.
@@ -177,7 +168,7 @@ export function FileSorting({
             ? t("startOf", { account, total: steps.length })
             : t("start", { account })}
         </Button>
-        <Button type="button" variant="secondary" onClick={cancel}>
+        <Button type="button" variant="secondary" onClick={leaveReview}>
           {staged("cancel")}
         </Button>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import type { CsvMapping } from "../../domain/import-csv";
 import { useReviewSession, type ImportQueue, type LedgerSnapshot } from "./review-session";
@@ -34,35 +34,32 @@ export function useOpenReview(ledger: LedgerSnapshot) {
     latestLedger.current = ledger;
   }, [ledger]);
 
-  // Next.js hides a page it leaves: files still being read must not bring the user back.
-  const isHere = useRef(true);
-  useEffect(() => {
-    isHere.current = true;
-    return () => {
-      isHere.current = false;
-    };
+  // Counted, not a flag: a page that was left is shown again, and an old reading must stay dropped.
+  const readings = useRef(0);
+  const dropReading = useCallback(() => {
+    readings.current += 1;
   }, []);
-  const dropReading = () => {
-    isHere.current = false;
-  };
+  // Next.js hides a page it leaves: files still being read must not bring the user back.
+  useEffect(() => dropReading, [dropReading]);
+
+  /** Null when the user left, cancelled or started another reading meanwhile. */
+  async function unlessDropped<T>(reading: Promise<T>): Promise<T | null> {
+    const id = ++readings.current;
+    const files = await reading;
+    return id === readings.current ? files : null;
+  }
 
   /** Resolves to false when a lone CSV file needs the mapping form, which only the import page has. */
   async function openReview({ accountId, sources, mapping, queue }: ReviewRequest) {
     // A mapping set by hand belongs to the lone file of the mapping form.
     const mappings: MappingsBySource = mapping == null ? {} : { 0: mapping };
-    const files = await stageFiles(sources, String(accountId), { columns: {}, mappings });
-    if (!isHere.current) return true;
+    const files = await unlessDropped(
+      stageFiles(sources, String(accountId), { columns: {}, mappings }),
+    );
+    if (files === null) return true;
     if (queue === null && files.length === 1 && files[0]?.needsMapping === true) return false;
 
-    const {
-      overflowAccounts,
-      assertionSnapshot,
-      enteredPayments,
-      transferCandidates,
-      emptyAccounts,
-      accountsWithImports,
-      knownAccounts,
-    } = latestLedger.current;
+    const snapshot = latestLedger.current;
     setQueue(queue);
     if (queue === null) setSorting(null);
     setReview((current) => ({
@@ -71,14 +68,8 @@ export function useOpenReview(ledger: LedgerSnapshot) {
       settledAccountId: queue === null ? null : accountId,
       sources,
       files,
-      overflowAccounts,
-      storedOverflowAccounts: overflowAccounts,
-      assertionSnapshot,
-      enteredPayments,
-      transferCandidates,
-      emptyAccounts,
-      accountsWithImports,
-      knownAccounts,
+      ...snapshot,
+      storedOverflowAccounts: snapshot.overflowAccounts,
       overflowChoices: [],
       columnChoices: {},
       mappings,
@@ -88,5 +79,20 @@ export function useOpenReview(ledger: LedgerSnapshot) {
     return true;
   }
 
-  return { ...staging, openReview, dropReading };
+  /** Drops what was not imported: the review, the accounts after it and the sorting. */
+  function leaveReview() {
+    dropReading();
+    setReview(null);
+    setQueue(null);
+    setSorting(null);
+    router.push("/imports");
+  }
+
+  return {
+    ...staging,
+    identifyFiles: (files: File[]) => unlessDropped(staging.identifyFiles(files)),
+    openReview,
+    dropReading,
+    leaveReview,
+  };
 }

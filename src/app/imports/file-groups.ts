@@ -1,9 +1,22 @@
-import { findAccountOf, type KnownStatementAccount } from "../../domain/account-match";
-import type { IdentifiedFile } from "./identify-actions";
+import {
+  findAccountOf,
+  type KnownStatementAccount,
+  type StatementAccount,
+} from "../../domain/account-match";
 import type { ImportAccountOption } from "./import-form-data";
 
 /** The key of the files that give no number: never a fingerprint, which is hexadecimal. */
 export const NO_NUMBER = "none";
+
+/** What one file says of its account. */
+export interface IdentifiedFile {
+  fileName: string;
+  status: "ready" | "failed";
+  /** Translated; why the file cannot be read when `status` is "failed". */
+  message: string;
+  /** The account the file is about; null when it gives no number. */
+  account: StatementAccount | null;
+}
 
 export interface FileGroup {
   /** The fingerprint; `NO_NUMBER` for the files that give none. */
@@ -52,8 +65,12 @@ export function groupFiles(
 export function choiceOf(
   group: FileGroup,
   choices: ReadonlyMap<string, GroupChoice>,
+  accounts: readonly ImportAccountOption[],
 ): GroupChoice | null {
-  return choices.get(group.key) ?? group.proposedAccountId;
+  const chosen = choices.get(group.key);
+  // An account archived since it was chosen is to choose again.
+  const isKept = chosen === "none" || accounts.some(({ id }) => id === chosen);
+  return chosen !== undefined && isKept ? chosen : group.proposedAccountId;
 }
 
 export interface ImportStep {
@@ -70,7 +87,7 @@ export function importSteps(
 ): ImportStep[] {
   return accounts.flatMap(({ id }) => {
     const files = groups
-      .filter((group) => choiceOf(group, choices) === id)
+      .filter((group) => choiceOf(group, choices, accounts) === id)
       .flatMap((group) => group.files);
     return files.length === 0 ? [] : [{ accountId: id, files: files.toSorted((a, b) => a - b) }];
   });
@@ -78,8 +95,11 @@ export function importSteps(
 
 /** The names with a number after one that comes back: two accounts can print the same title. */
 export function distinctNames(names: readonly string[]): string[] {
-  return names.map((name, index) => {
-    const before = names.slice(0, index).filter((other) => other === name).length;
-    return before === 0 ? name : `${name} (${before + 1})`;
+  const given = new Set<string>();
+  return names.map((name) => {
+    let distinct = name;
+    for (let number = 2; given.has(distinct); number++) distinct = `${name} (${number})`;
+    given.add(distinct);
+    return distinct;
   });
 }

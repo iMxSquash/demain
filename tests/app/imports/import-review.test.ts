@@ -13,7 +13,7 @@ import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { ImportAccountOption, StagedFile } from "../../../src/app/imports/import-form-data";
 import { ImportReview } from "../../../src/app/imports/import-review";
 import type { EnteredPaymentEntry } from "../../../src/ledger/planned-matching";
-import { ReviewHeading } from "../../../src/app/imports/review/review-heading";
+import { ReviewHeading } from "../../../src/app/imports/review-heading";
 import { ReviewSessionProvider, type Review } from "../../../src/app/imports/review-session";
 import { loadMessages } from "../../../src/i18n/message-files";
 import { flat } from "../page-text";

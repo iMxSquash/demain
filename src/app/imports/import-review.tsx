@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 
 import { withOverflowChoice, type OverflowTarget } from "../../domain/import-overflow";
 import { failedStagedFile, type ColumnChoiceFields, type ImportView } from "./import-form-data";
@@ -10,25 +9,11 @@ import { useReviewSession, type LedgerSnapshot } from "./review-session";
 import { StagedImportReview } from "./staged-import-review";
 import { useOpenReview } from "./use-open-review";
 
-const IMPORT_PATH = "/imports";
-
 /** The review of the files chosen on the import, which `ReviewSessionProvider` keeps. */
-export function ImportReview(props: ImportView & LedgerSnapshot) {
-  const {
-    accounts,
-    categories,
-    overflowAccounts,
-    assertionSnapshot,
-    enteredPayments,
-    transferCandidates,
-    emptyAccounts,
-    accountsWithImports,
-    knownAccounts,
-  } = props;
+export function ImportReview({ accounts, categories, ...ledger }: ImportView & LedgerSnapshot) {
   const t = useTranslations("imports");
-  const router = useRouter();
-  const { review, setReview, queue, setQueue, setSorting, finishReview } = useReviewSession();
-  const { staging, stageOne, stageFiles, openReview, dropReading } = useOpenReview(props);
+  const { review, setReview, queue, finishReview } = useReviewSession();
+  const { staging, stageOne, stageFiles, openReview, leaveReview } = useOpenReview(ledger);
 
   if (review === null) return <NothingToReview />;
 
@@ -63,14 +48,8 @@ export function ImportReview(props: ImportView & LedgerSnapshot) {
         : {
             ...current,
             files,
-            overflowAccounts,
-            storedOverflowAccounts: overflowAccounts,
-            assertionSnapshot,
-            enteredPayments,
-            transferCandidates,
-            emptyAccounts,
-            accountsWithImports,
-            knownAccounts,
+            ...ledger,
+            storedOverflowAccounts: ledger.overflowAccounts,
             // The balances are back to the stored ones: the choices go with them.
             overflowChoices: [],
             batch: current.batch + 1,
@@ -113,14 +92,6 @@ export function ImportReview(props: ImportView & LedgerSnapshot) {
     return staged;
   }
 
-  function leave() {
-    dropReading();
-    setReview(null);
-    setQueue(null);
-    setSorting(null);
-    router.push(IMPORT_PATH);
-  }
-
   return (
     <StagedImportReview
       // The page stays mounted while hidden: without a key, new files would show the earlier review.
@@ -144,7 +115,7 @@ export function ImportReview(props: ImportView & LedgerSnapshot) {
       onAccountChange={changeReviewAccount}
       onOverflowChosen={chooseOverflow}
       onRestage={restageSource}
-      onLeave={leave}
+      onLeave={leaveReview}
       next={next}
       onFinished={() => {
         // The files of the next accounts are still in the field of the import page.

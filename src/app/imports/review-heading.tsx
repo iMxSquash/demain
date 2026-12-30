@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { BackLink } from "../../../components/back-link";
-import { PageHeader } from "../../../components/page-header";
-import { useReviewSession } from "../review-session";
+import { BackLink } from "../../components/back-link";
+import { PageHeader } from "../../components/page-header";
+import { useReviewSession } from "./review-session";
 
 /**
  * The heading of a page of the import. It takes the focus when the route opens, and again when the

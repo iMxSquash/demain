@@ -175,7 +175,7 @@ export function ImportForm({
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const { setQueue, setSorting, finishedReviews } = useReviewSession();
-  const { staging, identifyFiles, openReview } = useOpenReview(ledger);
+  const { staging, identifyFiles, openReview, dropReading } = useOpenReview(ledger);
   const closePreview = useCallback(() => setPreviewed(null), []);
 
   const keepEarlyAccount = useEffectEvent(() => {
@@ -201,6 +201,7 @@ export function ImportForm({
   // The files say which account they are about: one is reviewed at once, several are sorted first.
   async function openIdentified(files: File[], formData: FormData) {
     const identified = await identifyFiles(files);
+    if (identified === null) return;
     const [group, ...others] = groupFiles(identified, accounts, ledger.knownAccounts);
     if (group === undefined) {
       setProblems(
@@ -268,8 +269,9 @@ export function ImportForm({
     else showMappingForm(formData);
   }
 
-  // The mapping form and the messages are about these files and this account: any change makes them stale.
+  // The mapping form, the messages and a reading are about these files and this account: any change makes them stale.
   const discardMessages = () => {
+    dropReading();
     setState(null);
     setProblems([]);
   };
