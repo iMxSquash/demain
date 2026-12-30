@@ -121,25 +121,14 @@ describe("defaultImportAccountId", () => {
     overflowAccountId: null,
   });
 
-  it("takes the account of the last import while it is still offered", () => {
-    const accounts = [account(1, "checking"), account(2, "checking")];
-
-    expect(defaultImportAccountId(accounts, 2)).toBe(2);
-    expect(defaultImportAccountId(accounts, 9)).toBeNull();
+  it("takes the only account, whatever its kind", () => {
+    expect(defaultImportAccountId([account(1, "checking")])).toBe(1);
+    expect(defaultImportAccountId([account(2, "savings")])).toBe(2);
   });
 
-  it("takes the only checking account, else the only account", () => {
-    expect(defaultImportAccountId([account(1, "savings"), account(2, "checking")], undefined)).toBe(
-      2,
-    );
-    expect(defaultImportAccountId([account(1, "savings")], undefined)).toBe(1);
-  });
-
-  it("leaves the choice to the user when several accounts are possible", () => {
-    expect(
-      defaultImportAccountId([account(1, "savings"), account(2, "savings")], undefined),
-    ).toBeNull();
-    expect(defaultImportAccountId([], undefined)).toBeNull();
+  it("leaves the choice to the files as soon as there are two accounts, or none", () => {
+    expect(defaultImportAccountId([account(1, "savings"), account(2, "checking")])).toBeNull();
+    expect(defaultImportAccountId([])).toBeNull();
   });
 });
 

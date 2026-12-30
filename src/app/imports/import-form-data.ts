@@ -89,18 +89,10 @@ export function toImportView(
   };
 }
 
-/**
- * The account a statement most likely belongs to: that of the last import, else the only account
- * or the only checking one. Null when it is for the user to say.
- */
-export function defaultImportAccountId(
-  accounts: readonly ImportAccountOption[],
-  lastImportAccountId: number | undefined,
-): number | null {
-  if (accounts.some(({ id }) => id === lastImportAccountId)) return lastImportAccountId ?? null;
-  const checking = accounts.filter(({ kind }) => kind === "checking");
-  const candidates = checking.length > 0 ? checking : accounts;
-  return candidates.length === 1 ? (candidates[0]?.id ?? null) : null;
+/** The only account there is; null as soon as there are two: the files say which one it is. */
+export function defaultImportAccountId(accounts: readonly ImportAccountOption[]): number | null {
+  const [only, ...others] = accounts;
+  return only === undefined || others.length > 0 ? null : only.id;
 }
 
 export interface StagedRowView extends TypedStagedRow {
