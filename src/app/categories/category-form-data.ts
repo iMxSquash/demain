@@ -13,9 +13,13 @@ export interface CategoryFormState {
   color: string;
 }
 
-export function readCategoryName(formData: FormData): string {
-  const value = formData.get("name");
+function readText(formData: FormData, name: string): string {
+  const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+export function readCategoryName(formData: FormData): string {
+  return readText(formData, "name");
 }
 
 function readOptionalKey(formData: FormData, name: "icon" | "color"): string | undefined {
@@ -72,15 +76,11 @@ export interface CategorizeState {
 }
 
 export function readCategorizeValues(formData: FormData): CategorizeValues {
-  const text = (name: string) => {
-    const value = formData.get(name);
-    return typeof value === "string" ? value : "";
-  };
   return {
-    categoryId: text("categoryId"),
+    categoryId: readText(formData, "categoryId"),
     createRule: formData.get("createRule") !== null,
-    ruleOperator: text("ruleOperator"),
-    ruleValue: text("ruleValue"),
+    ruleOperator: readText(formData, "ruleOperator"),
+    ruleValue: readText(formData, "ruleValue"),
   };
 }
 
@@ -114,9 +114,8 @@ export interface BulkCategorizeState {
 }
 
 export function readBulkCategorizeValues(formData: FormData): BulkCategorizeValues {
-  const categoryId = formData.get("categoryId");
   return {
-    categoryId: typeof categoryId === "string" ? categoryId : "",
+    categoryId: readText(formData, "categoryId"),
     createRules: formData.get("createRules") !== null,
   };
 }

@@ -340,14 +340,12 @@ export function setTransactionsCategory(
     const category = getCategory(db, categoryId);
     // Any entered kind takes the same categories, and the check must run with no row left too.
     assertCategoryAssignable("expense", category);
-    const rows = listUncategorizedTransactions(db).filter(({ id }) => wanted.has(id));
-    const written = rows.map((row) => writeCategory(db, row, categoryId));
+    const written = listUncategorizedTransactions(db)
+      .filter(({ id }) => wanted.has(id))
+      .map((row) => writeCategory(db, row, categoryId));
     if (remember) {
-      for (const accountId of new Set(written.map((row) => row.accountId))) {
-        rememberCategories(db, {
-          rows: written.filter((row) => row.accountId === accountId),
-          accountId,
-        });
+      for (const [accountId, rows] of Map.groupBy(written, (row) => row.accountId)) {
+        rememberCategories(db, { rows, accountId });
       }
     }
     return written.length;
