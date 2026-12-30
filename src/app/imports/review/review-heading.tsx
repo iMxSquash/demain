@@ -1,25 +1,40 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { BackLink } from "../../../components/back-link";
 import { PageHeader } from "../../../components/page-header";
+import { useReviewSession } from "../review-session";
 
-/** The page heading takes the focus when the route opens, so a screen reader starts on it. */
-export function ReviewHeading() {
-  const t = useTranslations("imports.staged");
+/**
+ * The heading of a page of the import. It takes the focus when the route opens, and again when the
+ * review goes on to the next account, so a screen reader starts on it.
+ */
+export function ReviewHeading({
+  title,
+  back,
+  children,
+}: {
+  title: string;
+  back: string;
+  /** Under the title. */
+  children?: ReactNode;
+}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { queue } = useReviewSession();
+  const position = queue?.position ?? 0;
 
   useEffect(() => {
     headingRef.current?.focus();
-  }, []);
+  }, [position]);
 
   return (
     <PageHeader
-      title={t("title")}
+      title={title}
       titleRef={headingRef}
-      back={<BackLink href="/imports">{t("backToImport")}</BackLink>}
-    />
+      back={<BackLink href="/imports">{back}</BackLink>}
+    >
+      {children}
+    </PageHeader>
   );
 }

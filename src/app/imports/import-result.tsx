@@ -6,13 +6,14 @@ import { useId, useState, type Ref } from "react";
 
 import { TextWithAmounts } from "../../components/amount";
 import { Button } from "../../components/button";
-import { buttonClass } from "../../components/button-class";
+import { buttonClass, WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { Disclosure } from "../../components/disclosure";
 import { Notice } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
 import type { EndedStatement } from "../../domain/bank-balance";
 import { BalanceCheckPanel } from "./balance-check-panel";
 import { BankBalanceCheck } from "./bank-balance-check";
+import type { NextAccount } from "./review-session";
 import type { Outcome, ReviewFile } from "./review-state";
 
 interface RecordedFile extends ReviewFile {
@@ -44,6 +45,8 @@ export function ImportResult({
   files,
   currency,
   isLast,
+  isBusy,
+  next,
   onLeave,
   headingRef,
 }: {
@@ -52,6 +55,10 @@ export function ImportResult({
   currency: string;
   /** No file is left to import: the next step is offered. */
   isLast: boolean;
+  /** Files are being read, those of the next account included. */
+  isBusy: boolean;
+  /** The account to review after this one; null at the last one. */
+  next: NextAccount | null;
   onLeave: () => void;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -116,8 +123,22 @@ export function ImportResult({
         </Disclosure>
       )}
       {isLast ? (
-        <div className="flex flex-wrap gap-3">
-          <Link href="/transactions" className={buttonClass(isAlignable ? "secondary" : "primary")}>
+        <div className="@container flex flex-wrap gap-3">
+          {next === null ? null : (
+            <Button
+              type="button"
+              variant={isAlignable ? "secondary" : "primary"}
+              pending={isBusy}
+              onClick={next.onOpen}
+              className={WRAPPING_LABEL_CLASS}
+            >
+              {t("queue.next", { account: next.name, position: next.position, total: next.total })}
+            </Button>
+          )}
+          <Link
+            href="/transactions"
+            className={buttonClass(isAlignable || next !== null ? "secondary" : "primary")}
+          >
             {t("result.transactions")}
           </Link>
           {toClassify === 0 ? null : (
@@ -125,9 +146,11 @@ export function ImportResult({
               {t("result.classify", { count: toClassify })}
             </Link>
           )}
-          <Button type="button" variant="secondary" onClick={onLeave}>
-            {t("result.another")}
-          </Button>
+          {next === null ? (
+            <Button type="button" variant="secondary" onClick={onLeave}>
+              {t("result.another")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </PageSection>

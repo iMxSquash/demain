@@ -71,6 +71,7 @@ import {
   reviewReducer,
   type Outcome,
 } from "./review-state";
+import type { NextAccount } from "./review-session";
 import { ReviewSummary } from "./review-summary";
 import { commitStagedFileAction } from "./stage-actions";
 import type { RowLookups } from "./staged-row-editor";
@@ -87,6 +88,8 @@ interface ReviewBodyProps {
   /** Changes with every reading of all the files: the review then follows the new rows. */
   batch: number;
   accountId: number;
+  /** The account the files were given to on the sorting page: their own account is not checked again. */
+  settledAccountId: number | null;
   accounts: ImportAccountOption[];
   categories: ImportCategoryOption[];
   /** The balances as they were when the files were read: what the first file is planned from. */
@@ -116,6 +119,8 @@ interface ReviewBodyProps {
   onRestage: (sourceIndex: number, choices: ColumnChoiceFields) => Promise<StagedFile>;
   /** Leaves the review: what was not imported is dropped. */
   onLeave: () => void;
+  /** The account to review after this one; null at the last one. */
+  next: NextAccount | null;
   /** Every file of the review is imported. */
   onFinished: () => void;
 }
@@ -124,6 +129,7 @@ function ReviewBody({
   files: stagedFiles,
   batch,
   accountId,
+  settledAccountId,
   accounts,
   categories,
   overflowAccounts,
@@ -141,6 +147,7 @@ function ReviewBody({
   onOverflowChosen,
   onRestage,
   onLeave,
+  next,
   onFinished,
 }: ReviewBodyProps) {
   const t = useTranslations("imports.staged");
@@ -269,8 +276,11 @@ function ReviewBody({
     [files, accountId, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
   );
   const mismatches = useMemo(
-    () => accountMismatches(files, accountId, accounts, knownAccounts),
-    [files, accountId, accounts, knownAccounts],
+    () =>
+      accountId === settledAccountId
+        ? []
+        : accountMismatches(files, accountId, accounts, knownAccounts),
+    [files, accountId, settledAccountId, accounts, knownAccounts],
   );
   const mismatchedFiles = mismatches.flatMap((mismatch) => mismatch.files);
   const isAccountConfirmed = mismatchedFiles.every((file) => confirmedFiles.includes(file));
@@ -518,6 +528,8 @@ function ReviewBody({
           files={done}
           currency={currency}
           isLast={reviewed.length === 0}
+          isBusy={isBusy}
+          next={next}
           onLeave={onLeave}
           headingRef={resultHeadingRef}
         />
@@ -534,6 +546,7 @@ function ReviewBody({
           isBusy={isBusy}
           isImporting={importing !== null}
           onImport={importAll}
+          next={next}
           onLeave={onLeave}
           headingRef={summaryHeadingRef}
         >

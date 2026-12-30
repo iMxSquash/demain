@@ -1,66 +1,51 @@
 "use client";
 
-import { UploadSimple } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { buttonClass } from "../../components/button-class";
-import { SURFACE_CARD_CLASS } from "../../components/card-class";
-import { EmptyState } from "../../components/data-display";
-import type { KnownStatementAccount } from "../../domain/account-match";
 import { withOverflowChoice, type OverflowTarget } from "../../domain/import-overflow";
-import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
-import type { EmptyAccount } from "../../ledger/accounts";
-import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
-import type { TransferCandidate } from "../../ledger/transfer-links";
 import { failedStagedFile, type ColumnChoiceFields, type ImportView } from "./import-form-data";
-import { useReviewSession } from "./review-session";
+import { NothingToReview } from "./nothing-to-review";
+import { useReviewSession, type LedgerSnapshot } from "./review-session";
 import { StagedImportReview } from "./staged-import-review";
-import { useStaging } from "./use-staging";
+import { useOpenReview } from "./use-open-review";
 
 const IMPORT_PATH = "/imports";
 
 /** The review of the files chosen on the import, which `ReviewSessionProvider` keeps. */
-export function ImportReview({
-  accounts,
-  categories,
-  overflowAccounts,
-  assertionSnapshot,
-  enteredPayments,
-  transferCandidates,
-  emptyAccounts,
-  accountsWithImports,
-  knownAccounts,
-}: ImportView & {
-  assertionSnapshot: AssertionLinkSnapshot;
-  enteredPayments: EnteredPaymentEntry[];
-  transferCandidates: TransferCandidate[];
-  emptyAccounts: EmptyAccount[];
-  accountsWithImports: number[];
-  knownAccounts: KnownStatementAccount[];
-}) {
+export function ImportReview(props: ImportView & LedgerSnapshot) {
+  const {
+    accounts,
+    categories,
+    overflowAccounts,
+    assertionSnapshot,
+    enteredPayments,
+    transferCandidates,
+    emptyAccounts,
+    accountsWithImports,
+    knownAccounts,
+  } = props;
   const t = useTranslations("imports");
   const router = useRouter();
-  const { review, setReview, finishReview } = useReviewSession();
-  const { staging, stageOne, stageFiles } = useStaging();
+  const { review, setReview, queue, setQueue, setSorting, finishReview } = useReviewSession();
+  const { staging, stageOne, stageFiles, openReview, dropReading } = useOpenReview(props);
 
-  if (review === null) {
-    return (
-      <div className={SURFACE_CARD_CLASS}>
-        <EmptyState
-          icon={UploadSimple}
-          action={
-            <Link href={IMPORT_PATH} className={buttonClass("secondary")}>
-              {t("staged.backToImport")}
-            </Link>
-          }
-        >
-          {t("staged.nothingToReview")}
-        </EmptyState>
-      </div>
-    );
-  }
+  if (review === null) return <NothingToReview />;
+
+  const nextPosition = (queue?.position ?? 0) + 1;
+  const nextStep = queue?.steps[nextPosition];
+  const next =
+    queue === null || nextStep === undefined
+      ? null
+      : {
+          name:
+            accounts.find(({ id }) => id === nextStep.accountId)?.name ??
+            t("staged.unknownAccount"),
+          position: nextPosition + 1,
+          total: queue.steps.length,
+          onOpen: () =>
+            void openReview({ ...nextStep, queue: { ...queue, position: nextPosition } }),
+        };
 
   // The duplicates and the currency depend on the account: the files are read again for the new one.
   async function changeReviewAccount(accountId: number) {
@@ -129,7 +114,10 @@ export function ImportReview({
   }
 
   function leave() {
+    dropReading();
     setReview(null);
+    setQueue(null);
+    setSorting(null);
     router.push(IMPORT_PATH);
   }
 
@@ -140,6 +128,7 @@ export function ImportReview({
       batch={review.batch}
       files={review.files}
       accountId={review.accountId}
+      settledAccountId={review.settledAccountId}
       accounts={accounts}
       categories={categories}
       overflowAccounts={review.overflowAccounts}
@@ -156,7 +145,11 @@ export function ImportReview({
       onOverflowChosen={chooseOverflow}
       onRestage={restageSource}
       onLeave={leave}
-      onFinished={finishReview}
+      next={next}
+      onFinished={() => {
+        // The files of the next accounts are still in the field of the import page.
+        if (next === null) finishReview();
+      }}
     />
   );
 }

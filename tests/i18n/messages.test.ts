@@ -100,6 +100,8 @@ describe("translation files", () => {
 
       // An apostrophe before a brace would silently swallow a value.
       for (const name of valuesOf(text)) {
+        // A plural without "#" only chooses its words: its number is not in the text.
+        if (plurals.includes(name) && !text.includes("#")) continue;
         expect(output, key).toContain(String(sampleOf(name)));
       }
     }

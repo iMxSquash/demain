@@ -1620,6 +1620,9 @@
     "title": "Importer un relevé bancaire",
     "intro": "Déposez les relevés de votre banque : les dates, les libellés et les montants sont lus tout seuls. Rien ne quitte ce serveur, et importer deux fois le même fichier n'ajoute rien.",
     "accountLabel": "Compte",
+    "detectAccount": "Reconnaître dans les fichiers",
+    "accountHint": "Vous pouvez déposer les relevés de plusieurs comptes à la fois. Choisissez un compte seulement si votre banque ne l'écrit pas dans ses fichiers.",
+    "accountNotFound": "{count, plural, one {Ce fichier ne correspond} other {Ces fichiers ne correspondent}} à aucun de vos comptes. Choisissez le compte dans lequel importer.",
     "chooseAccount": "Choisir un compte",
     "noAccount": "Ajoutez un compte avant d'importer un relevé.",
     "fileLabel": "Fichiers",
@@ -1695,6 +1698,12 @@
         "note": "Rien n'est enregistré avant ce clic, et chaque fichier importé peut être annulé.",
         "noteUndecided": "{count, plural, one {# opération n'a pas de catégorie : classez-la ci-dessous si vous voulez, ou plus tard.} other {# opérations n'ont pas de catégorie : classez-les ci-dessous si vous voulez, ou plus tard.}}",
         "uncovered": "Aucun fichier ne couvre la période du {after} au {before}. S'il manque un relevé, vous pourrez l'importer plus tard."
+      },
+      "queue": {
+        "progress": "Compte {position} sur {total} : {account}",
+        "next": "Continuer avec {account} ({position} sur {total})",
+        "skipTo": "Passer à {account} sans importer",
+        "cancelNote": "Annuler abandonne aussi les comptes suivants. Ce qui est déjà importé reste."
       },
       "tableCaption": "Opérations de {name}",
       "stateDuplicate": "En double",
@@ -1975,6 +1984,24 @@
     "recent": {
       "heading": "Derniers imports",
       "facts": "{account}, {count, plural, one {# opération} other {# opérations}}, du {from} au {to}"
+    },
+    "sort": {
+      "metaTitle": "Trier les fichiers | Demain",
+      "title": "Trier les fichiers",
+      "intro": "Vos fichiers viennent de plusieurs comptes. Vérifiez où va chaque groupe, puis importez un compte après l'autre.",
+      "caption": "Fichiers regroupés par compte",
+      "columnFound": "Dans les fichiers",
+      "columnAccount": "Compte dans Demain",
+      "noNumber": "Aucun numéro de compte",
+      "unnamed": "Compte sans nom",
+      "files": "{count, plural, one {# fichier} other {# fichiers}}",
+      "accountFor": "Compte pour {group}",
+      "skip": "Ne pas importer",
+      "unreadable": "{count, plural, one {# fichier est illisible et ne sera pas importé.} other {# fichiers sont illisibles et ne seront pas importés.}}",
+      "start": "Vérifier {account}",
+      "startOf": "Vérifier {account} (1 sur {total})",
+      "toChoose": "Choisissez un compte ou « Ne pas importer » pour chaque groupe.",
+      "nothing": "Tous les groupes sont sur « Ne pas importer » : il n'y a rien à vérifier."
     },
     "preview": {
       "period": "Période",
