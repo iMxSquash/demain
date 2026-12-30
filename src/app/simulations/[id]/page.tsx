@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { TextWithAmounts } from "../../../components/amount";
@@ -13,7 +12,7 @@ import { PageHeader, PageHeaderSkeleton } from "../../../components/page-header"
 import { PageSection } from "../../../components/page-section";
 import { SkeletonRegion, SkeletonRows } from "../../../components/skeleton";
 import { formatCalendarDate, todayIn } from "../../../i18n/dates";
-import { requireSession } from "../../auth/session";
+import { requireRecordId } from "../../record-id";
 import { accountTextOf, scheduleText } from "../../planned/planned-item-view";
 import { readComparison, readScenarioPage, type ScenarioPageData } from "../data";
 import { ScenarioActions } from "../scenario-controls";
@@ -70,12 +69,7 @@ function ScenarioLoading() {
 
 async function Scenario({ params }: { params: Promise<{ id: string }> }) {
   // Inside the `Suspense`, so the page itself joins the prefetched App Shell (ADR-023).
-  await requireSession();
-  // The id comes from the URL, which the shared App Shell cannot hold: it is read here.
-  const id = Number((await params).id);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const today = todayIn(await getTimeZone(), new Date());
   const data = await readScenarioPage(id);
   if (data === null) notFound();

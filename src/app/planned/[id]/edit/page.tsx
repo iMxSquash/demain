@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { BackLink } from "../../../../components/back-link";
@@ -25,9 +24,10 @@ import {
   toPlannedSchedule,
 } from "../../../../ledger/planned-items";
 import { withDatabase } from "../../../../storage/with-database";
-import { requireSession } from "../../../auth/session";
+import { requireRecordId } from "../../../record-id";
 import { ConfirmActionButton } from "../../../confirm-action-button";
 import { EditPageLoading } from "../../../edit-page-loading";
+import { categoryOptionsOf } from "../../../entity-options";
 import {
   addPlannedItemVersionAction,
   cancelPlannedItemAction,
@@ -40,12 +40,7 @@ import { DEFAULT_REPETITION, TRANSFER_KIND } from "../../planned-item-form-data"
 import { PlannedItemDetailsForm } from "../../planned-item-details-form";
 import { PlannedItemEndDateForm } from "../../planned-item-end-date-form";
 import { PlannedItemVersionForm } from "../../planned-item-version-form";
-import {
-  accountTextOf,
-  categoryOptionsOf,
-  scheduleText,
-  versionScheduleText,
-} from "../../planned-item-view";
+import { accountTextOf, scheduleText, versionScheduleText } from "../../planned-item-view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("planned");
@@ -71,13 +66,7 @@ export default function EditPlannedItemPage({ params }: { params: Promise<{ id: 
 }
 
 async function EditPlannedItem({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession();
-  // The id comes from the URL, which the shared App Shell cannot hold: it is read here.
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const [t, locale, timeZone] = await Promise.all([
     getTranslations("planned"),
     getLocale(),

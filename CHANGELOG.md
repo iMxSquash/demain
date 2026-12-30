@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A categorization rule can be edited: its condition, text, account and category change, and it keeps its place in the order. The rules page is one click away from the categories page, and leads back to it (#438).
+
 ## [0.2.0] - 2026-12-30
 
 Statements of several accounts now fit together when you import them, and Demain can be updated from its Settings.

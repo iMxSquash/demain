@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { BackLink } from "../../../../components/back-link";
@@ -14,7 +13,7 @@ import { withDatabase } from "../../../../storage/with-database";
 import { updateCategoryAction } from "../../actions";
 import { CategoryForm } from "../../category-form";
 import { EditPageLoading } from "../../../edit-page-loading";
-import { requireSession } from "../../../auth/session";
+import { requireRecordId } from "../../../record-id";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("categories");
@@ -40,13 +39,7 @@ function BackToCategories() {
 }
 
 async function RenameCategory({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession();
-  // The id comes from the URL, which the shared App Shell cannot hold: it is read here.
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const [t, common] = await Promise.all([getTranslations("categories"), getTranslations("common")]);
 
   let category;

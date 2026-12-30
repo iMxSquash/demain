@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { SURFACE_CARD_CLASS } from "../../../../components/card-class";
@@ -16,7 +15,7 @@ import { AccountForm } from "../../account-form";
 import { updateAccountAction } from "../../actions";
 import { BackToAccounts } from "../../back-to-accounts";
 import { EditPageLoading } from "../../../edit-page-loading";
-import { requireSession } from "../../../auth/session";
+import { requireRecordId } from "../../../record-id";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("accounts");
@@ -36,13 +35,7 @@ export default function EditAccountPage({ params }: { params: Promise<{ id: stri
 }
 
 async function EditAccount({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession();
-  // The id comes from the URL, which the shared App Shell cannot hold: it is read here.
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const [t, common] = await Promise.all([getTranslations("accounts"), getTranslations("common")]);
 
   let account;

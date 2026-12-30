@@ -27,6 +27,13 @@ export function listRules(db: RuleReader): CategorizationRule[] {
   return db.select().from(categorizationRules).orderBy(asc(categorizationRules.priority)).all();
 }
 
+/** Throws `RuleNotFoundError`. */
+export function getRule(db: RuleReader, id: number): CategorizationRule {
+  const rule = db.select().from(categorizationRules).where(eq(categorizationRules.id, id)).get();
+  if (rule === undefined) throw new RuleNotFoundError(id);
+  return rule;
+}
+
 /**
  * The rules an import can apply. A rule pointing to an archived category is
  * kept but skipped: an archived category is never newly assigned.
@@ -59,18 +66,33 @@ export function insertRule(
     .get();
 }
 
-export function createRule(db: AppDatabase, input: NewRule): CategorizationRule {
+/** The checks of a new and of an edited rule. */
+function validateRule(
+  db: AppDatabase,
+  input: NewRule,
+): Omit<CategorizationRule, "id" | "priority"> {
   const value = validateRuleValue(input.value);
   const accountId = input.accountId ?? null;
   getCategory(db, input.categoryId);
   if (accountId !== null) getAccount(db, accountId);
 
-  return insertRule(db, {
-    operator: input.operator,
-    value,
-    accountId,
-    categoryId: input.categoryId,
-  });
+  return { operator: input.operator, value, accountId, categoryId: input.categoryId };
+}
+
+export function createRule(db: AppDatabase, input: NewRule): CategorizationRule {
+  return insertRule(db, validateRule(db, input));
+}
+
+/** Replaces the condition, the account and the category of a rule, which keeps its place in the order. */
+export function updateRule(db: AppDatabase, id: number, input: NewRule): CategorizationRule {
+  const updated = db
+    .update(categorizationRules)
+    .set(validateRule(db, input))
+    .where(eq(categorizationRules.id, id))
+    .returning()
+    .get();
+  if (updated === undefined) throw new RuleNotFoundError(id);
+  return updated;
 }
 
 /** Swaps the rule with its neighbour; the first rule cannot go up, nor the last go down. */
