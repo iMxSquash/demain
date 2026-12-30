@@ -44,11 +44,15 @@ function ribDigit(letter: string): string {
   return String((position < 18 ? position % 9 : position - 17) + 1);
 }
 
-function isRib(number: string): boolean {
-  if (!RIB.test(number)) return false;
-  const account = Number(number.slice(10, 21).replace(/[A-Z]/g, ribDigit));
-  const sum = 89 * Number(number.slice(0, 5)) + 15 * Number(number.slice(5, 10)) + 3 * account;
-  return Number(number.slice(21)) === 97 - (sum % 97);
+/** The account part of a French RIB; null when its key is wrong. */
+function accountOfRib(rib: string): string | null {
+  if (!RIB.test(rib)) return null;
+  const account = rib.slice(10, 21);
+  const sum =
+    89 * Number(rib.slice(0, 5)) +
+    15 * Number(rib.slice(5, 10)) +
+    3 * Number(account.replace(/[A-Z]/g, ribDigit));
+  return Number(rib.slice(21)) === 97 - (sum % 97) ? account : null;
 }
 
 /**
@@ -57,10 +61,9 @@ function isRib(number: string): boolean {
  */
 export function canonicalAccountNumber(text: string): string | null {
   const number = compactAccountNumber(text);
-  if (isRib(number)) return number.slice(10, 21);
-  if (!isIban(number)) return null;
+  if (!isIban(number)) return accountOfRib(number);
   // After its country and its check digits, a French IBAN is a RIB.
-  return number.startsWith("FR") ? canonicalAccountNumber(number.slice(4)) : number;
+  return number.startsWith("FR") ? accountOfRib(number.slice(4)) : number;
 }
 
 /** The numbers written in a text, whatever the groups of characters they are printed in. */

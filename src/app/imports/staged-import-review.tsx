@@ -279,6 +279,7 @@ function ReviewBody({
   const done = files.filter(({ phase }) => phase === "done");
   const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
   const hasImported = done.length > 0;
+  const receivingName = accountNames.get(accountId) ?? "";
   const opening = useMemo(
     () =>
       emptyAccount === undefined || hasImported
@@ -546,7 +547,7 @@ function ReviewBody({
                   ref={accountSelectRef}
                   value={accountId}
                   // The files already recorded stay in their account.
-                  disabled={isBusy || done.length > 0}
+                  disabled={isBusy || hasImported}
                   onChange={(event) => onAccountChange(Number(event.currentTarget.value))}
                 >
                   {accounts.map((account) => (
@@ -583,7 +584,7 @@ function ReviewBody({
               mismatches={mismatches}
               files={files}
               accountNames={accountNames}
-              receivingName={accountNames.get(accountId) ?? ""}
+              receivingName={receivingName}
               // The files already recorded stay in their account.
               canChangeAccount={!hasImported}
               isConfirmed={isAccountConfirmed}
@@ -610,7 +611,7 @@ function ReviewBody({
       <TransferLinksPanel
         files={files}
         transfers={transfers}
-        receivingName={accountNames.get(accountId) ?? ""}
+        receivingName={receivingName}
         currency={currency}
         isBusy={isBusy}
         onChoose={(choices) =>
