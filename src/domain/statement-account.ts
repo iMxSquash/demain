@@ -14,13 +14,21 @@ export interface WrittenAccount {
 const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
 /** Bank, branch, account and key. */
 const RIB = /^\d{10}[A-Z0-9]{11}\d{2}$/;
-const MAX_IBAN_LENGTH = 34;
+/**
+ * A number as banks print it: an IBAN in one word or in groups of four, a RIB with or without its
+ * gaps. No other split is read: "du 14 février 2026" has the letters and digits of an IBAN, and one
+ * text in 97 passes its check.
+ */
+const PRINTED_NUMBER =
+  /(?<![\p{L}\p{N}])(?:[A-Z]{2}\d{2}(?:[A-Z0-9]{11,30}|(?:\s+[A-Z0-9]{4}){2,7}(?:\s+[A-Z0-9]{1,4})?)|\d{5}[\s-]*\d{5}[\s-]*[A-Z0-9]{11}[\s-]*\d{2})(?![\p{L}\p{N}])/gu;
 /** The account part of a RIB, which exports often give alone. */
 const ACCOUNT_PART = /^\d{11}$/;
 
 const MAX_TITLE_LENGTH = 60;
-/** Digits in groups count as one run: a title goes to the browser, a number must not go with it. */
-const LONG_DIGIT_RUN = /\d(?:[\s.-]?\d){4}/;
+/** Digits in groups count as one run. */
+const LONG_DIGIT_RUN = /\d(?:[\s.-]*\d){4}/;
+/** A title goes to the browser: a number, however it is written, must not go with it. */
+const MAX_TITLE_DIGITS = 4;
 
 /** A number without its spaces, in upper case: how a number that is not French is kept. */
 export function compactAccountNumber(text: string): string {
@@ -66,28 +74,17 @@ export function canonicalAccountNumber(text: string): string | null {
   return number.startsWith("FR") ? accountOfRib(number.slice(4)) : number;
 }
 
-/** The numbers written in a text, whatever the groups of characters they are printed in. */
+/** The numbers printed in a text. */
 function numbersIn(text: string): string[] {
-  const words = text
-    .toUpperCase()
-    .split(/[^A-Z0-9]+/)
-    .filter((word) => word !== "");
-  const numbers: string[] = [];
-  for (let start = 0; start < words.length; start += 1) {
-    let joined = "";
-    let found: { number: string; end: number } | null = null;
-    for (let end = start; end < words.length; end += 1) {
-      joined += words[end];
-      if (joined.length > MAX_IBAN_LENGTH) break;
-      const number = canonicalAccountNumber(joined);
-      if (number !== null) found = { number, end };
+  return [...text.toUpperCase().matchAll(PRINTED_NUMBER)].flatMap(([printed]) => {
+    const groups = printed.split(/[\s-]+/);
+    // A short word after an IBAN looks like its last group.
+    for (let count = groups.length; count > 0; count -= 1) {
+      const number = canonicalAccountNumber(groups.slice(0, count).join(""));
+      if (number !== null) return [number];
     }
-    if (found === null) continue;
-    numbers.push(found.number);
-    // An IBAN also holds the number of its country: it is not a second one.
-    start = found.end;
-  }
-  return numbers;
+    return [];
+  });
 }
 
 /** Several different numbers give none: which one the file is about would be a guess. */
@@ -99,15 +96,12 @@ function onlyAccount(found: readonly WrittenAccount[]): WrittenAccount | null {
 
 /** The name of an account, as "LIVRET A - en euros"; null for a line that is something else. */
 function titleOf(line: string | undefined): string | null {
-  if (
-    line === undefined ||
-    line.length > MAX_TITLE_LENGTH ||
-    !/\p{L}/u.test(line) ||
-    LONG_DIGIT_RUN.test(line)
-  ) {
+  if (line === undefined || line.length > MAX_TITLE_LENGTH || LONG_DIGIT_RUN.test(line)) {
     return null;
   }
-  return line.split(" - ")[0]?.trim() ?? null;
+  const title = line.split(" - ")[0]?.trim() ?? "";
+  const digits = title.replace(/\D/g, "");
+  return /\p{L}/u.test(title) && digits.length <= MAX_TITLE_DIGITS ? title : null;
 }
 
 /** From the lines a PDF prints above its table: the name is on the line above the number. */

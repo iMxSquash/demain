@@ -14,6 +14,8 @@ const SECOND_RIB = "12345 67890 00044455566 27";
 const SECOND = "00044455566";
 // The example IBAN of the ISO 13616 registry.
 const GERMAN_IBAN = "DE89 3704 0044 0532 0130 00";
+// The example of the same registry for Belgium, whose last group is full.
+const BELGIAN_IBAN = "BE68 5390 0754 7034";
 
 describe("canonicalAccountNumber", () => {
   it.each([
@@ -56,6 +58,9 @@ describe("accountInHeading", () => {
     ["a RIB glued to its sign", `N°${FIRST_RIB}`, FIRST],
     ["a RIB with dashes", FIRST_RIB.replaceAll(" ", "-"), FIRST],
     ["a foreign IBAN", `IBAN ${GERMAN_IBAN}`, "DE89370400440532013000"],
+    ["a foreign IBAN in one word", GERMAN_IBAN.replaceAll(" ", ""), "DE89370400440532013000"],
+    ["an IBAN of full groups before another word", `${BELGIAN_IBAN} BIC`, "BE68539007547034"],
+    ["a RIB after a word with an accent", "Numéro 12345 67890 00011122263 17", "00011122263"],
   ])("finds %s in its line", (_name, line, number) => {
     expect(accountInHeading([line])).toEqual({ number, title: null });
   });
@@ -73,11 +78,28 @@ describe("accountInHeading", () => {
     expect(accountInHeading([])).toBeNull();
   });
 
+  // Their letters and digits happen to pass the check of an IBAN.
+  it.each(["Relevé du 05/01/2026 au 28/01/2026", "DU 14 FEVRIER 2026"])(
+    "does not take the period %s for a number",
+    (line) => {
+      expect(accountInHeading([line, "LIVRET A - en euros", FIRST_RIB])).toEqual({
+        number: FIRST,
+        title: "LIVRET A",
+      });
+    },
+  );
+
   it.each([
     ["a date", "30/06/2026"],
     ["an address", "75001 PARIS"],
     ["a long sentence", `Livret A${" et suite".repeat(7)}`],
     ["a number in groups", "Compte 1234 5678"],
+    ["a number in spaced groups", "Compte  0001  1122  233"],
+    ["a number cut by dashes", "Compte 0001 - 1122 - 233"],
+    ["a number cut by slashes", "Compte 0001/1122/233"],
+    ["a number cut by letters", "Compte 0001A1122B233"],
+    ["only what follows a name", " - en euros"],
+    ["digits before what follows a name", "1234 - en euros"],
   ])("gives no name when the line above is %s", (_name, line) => {
     expect(accountInHeading([line, FIRST_RIB])).toEqual({ number: FIRST, title: null });
   });
@@ -112,5 +134,13 @@ describe("accountAboveTable", () => {
 
   it("gives nothing for two different numbers", () => {
     expect(accountAboveTable([[FIRST], [SECOND]])).toBeNull();
+  });
+
+  // A hostile file is held to its size: the server reads it in one go.
+  it("stays quick on a very long line", () => {
+    const start = performance.now();
+
+    expect(accountAboveTable([["AB12 CD34 1 2 ".repeat(200_000)]])).toBeNull();
+    expect(performance.now() - start).toBeLessThan(250);
   });
 });

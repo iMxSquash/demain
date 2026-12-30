@@ -19,7 +19,7 @@ export interface KnownStatementAccount {
   accountId: number;
 }
 
-interface ActiveAccount {
+export interface ActiveAccount {
   id: number;
   name: string;
   kind: string;
