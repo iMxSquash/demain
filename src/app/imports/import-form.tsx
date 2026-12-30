@@ -19,6 +19,7 @@ import { fileKey } from "../../components/chosen-files";
 import { DataTable } from "../../components/data-display";
 import { FileInput } from "../../components/file-input";
 import { Notice } from "../../components/notice";
+import type { KnownStatementAccount } from "../../domain/account-match";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
@@ -164,6 +165,7 @@ export function ImportForm({
   transferCandidates,
   emptyAccounts,
   accountsWithImports,
+  knownAccounts,
   defaultAccountId,
 }: Pick<ImportView, "accounts" | "overflowAccounts"> & {
   assertionSnapshot: AssertionLinkSnapshot;
@@ -171,6 +173,7 @@ export function ImportForm({
   transferCandidates: TransferCandidate[];
   emptyAccounts: EmptyAccount[];
   accountsWithImports: number[];
+  knownAccounts: KnownStatementAccount[];
   /** The account chosen from the start; null when nothing tells which one it is. */
   defaultAccountId: number | null;
 }) {
@@ -221,6 +224,7 @@ export function ImportForm({
       transferCandidates,
       emptyAccounts,
       accountsWithImports,
+      knownAccounts,
       overflowChoices: [],
       columnChoices: {},
       mappings,

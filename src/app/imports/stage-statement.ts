@@ -1,6 +1,6 @@
 import { balanceAboveTable, type BankBalance } from "../../domain/bank-balance";
 import type { ColumnChoices } from "../../domain/import-columns";
-import { DEFAULT_DELIMITER, parseCsvFile, type CsvMapping } from "../../domain/import-csv";
+import type { CsvMapping } from "../../domain/import-csv";
 import { draftOfRow } from "../../domain/import-draft";
 import type { TypeVocabulary } from "../../domain/import-guess";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../../domain/import-staging";
 import type { ImportFormat } from "../../ledger/imports";
 import type { StagedColumns } from "./import-form-data";
+import { knownDelimiter, rowsAboveTable } from "./read-file";
 import { readCsv, readOfx } from "./read-statement";
 
 export type StagedStatement =
@@ -99,12 +100,10 @@ export function stageStatement(
 ): StagedStatement {
   if (format === "ofx") return stageOfx(text, context.currency);
 
-  // The table of a workbook or a PDF is written by us: a title full of commas must not hide it.
-  const delimiter = format === "csv" ? undefined : DEFAULT_DELIMITER;
   const staged = stageMovementFile(
     text,
     {
-      delimiter,
+      delimiter: knownDelimiter(format),
       currency: context.currency,
       source: context.fileName,
       columns: context.columns,
@@ -118,14 +117,10 @@ export function stageStatement(
   if (analysis.issues.some((issue) => issue.kind === "dateYearMissing")) {
     return { status: "yearMissing" };
   }
-  const file = parseCsvFile(text, delimiter);
   return {
     status: "ready",
     format,
-    balance:
-      "table" in file
-        ? balanceAboveTable(file.table.slice(0, analysis.headerIndex), context.currency)
-        : null,
+    balance: balanceAboveTable(rowsAboveTable(text, format), context.currency),
     // The columns of a PDF are ours, not the bank's: nothing to offer for the next file.
     mapping: format === "pdf" ? null : analysis.mapping,
     columns: {

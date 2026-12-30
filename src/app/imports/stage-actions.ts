@@ -40,6 +40,7 @@ import {
   type StagedFile,
 } from "./import-form-data";
 import { readImportFile } from "./read-file";
+import { readStatementAccount } from "./read-statement-account";
 import { stageStatement } from "./stage-statement";
 
 const WARNING_COUNT = 20;
@@ -89,9 +90,10 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
         accountId,
       },
     }));
-    const { format, text, balances } = await readImportFile(await file.arrayBuffer());
+    const fileText = await readImportFile(await file.arrayBuffer());
+    const { balances } = fileText;
 
-    const statement = stageStatement(text, format, {
+    const statement = stageStatement(fileText.text, fileText.format, {
       fileName,
       accountId,
       currency,
@@ -132,6 +134,7 @@ export async function stageFileAction(formData: FormData): Promise<StagedFile> {
             readings.map((reading) => reading.row.amount),
           )
         : null,
+      account: readStatementAccount(fileText),
     };
   } catch (error) {
     if (error instanceof ImportParseError) {

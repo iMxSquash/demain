@@ -21,6 +21,7 @@ function file(fileName: string, rows: Row[]): StagedFile {
     columns: null,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     rows: rows.map(([label, amount, overrides, isDuplicate = false], index) => ({
       line: index + 2,
       rawDate: null,

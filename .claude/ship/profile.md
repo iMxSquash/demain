@@ -50,6 +50,8 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 - E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on a free port (so several worktrees can run the suite at once) with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
 - Coverage: the gate wants 90% of the changed `.ts` lines of `src/` covered by Vitest. `.tsx` views are out of the report: cover them with a Playwright spec, and keep their logic in `.ts` files that unit tests reach.
 - Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.
+- A PDF statement with a chosen title, account number and rows: `statementPdf` (`tests/statement-pdf.ts`), for Vitest and for `setInputFiles`. A title with 5 digits or more is never read as an account name, so tag it with letters.
+- An import teaches the account number of its file to the account: undo it at the end of a spec, or the same number is a mismatch in the next one.
 - E2E projects (`playwright.config.ts`): `fresh` runs the specs that need an instance with no account (`setup`, `font`), then `owner.setup.ts` creates the owner once, and every other spec starts signed in with its session. A new spec that needs data signs in for free; never create the owner in a spec.
 - Counting streamed rows: open the page with `openSettled` (`e2e/forms.ts`). Before the sections replace their skeletons the count is 0.
 - Measuring positions: call `page.emulateMedia({ reducedMotion: "reduce" })` first. A box read while the page enters is off by a pixel or two.

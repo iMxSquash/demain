@@ -168,6 +168,8 @@ export interface CommitImportRequest extends ImportRequest {
   fileName: string;
   /** The mapping used, for a CSV file: offered again at the next import. */
   mapping: CsvMapping | null;
+  /** SHA-256 of the account number written in the file, which this import ties to the account. */
+  accountFingerprint?: string | null;
   now: Date;
   /** YYYY-MM-DD in the owner's time zone: it decides which occurrences are overdue when matching. */
   today: string;
@@ -911,6 +913,7 @@ export function commitImport(db: AppDatabase, request: CommitImportRequest): Imp
         importedAt: request.now.toISOString(),
         fileName: request.fileName,
         mapping: request.mapping === null ? null : JSON.stringify(request.mapping),
+        accountFingerprint: request.accountFingerprint,
       })
       .returning()
       .get();

@@ -10,7 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import { NO_BALANCES } from "../../../src/domain/bank-balance";
-import type { StagedFile } from "../../../src/app/imports/import-form-data";
+import type { ImportAccountOption, StagedFile } from "../../../src/app/imports/import-form-data";
 import { ImportReview } from "../../../src/app/imports/import-review";
 import type { EnteredPaymentEntry } from "../../../src/ledger/planned-matching";
 import { ReviewHeading } from "../../../src/app/imports/review/review-heading";
@@ -34,6 +34,7 @@ const FILE: StagedFile = {
   needsMapping: false,
   balances: NO_BALANCES,
   statementGap: null,
+  account: null,
   columns: null,
   rows: [
     {
@@ -93,11 +94,11 @@ const HAND_MAPPING = {
   amount: { kind: "single", column: 2 },
 } as const;
 
-const ACCOUNTS = [
+const ACCOUNTS: ImportAccountOption[] = [
   {
     id: 1,
     name: "Synthetic current",
-    kind: "checking" as const,
+    kind: "checking",
     archived: false,
     currency: "EUR",
     overflowAccountId: null,
@@ -115,6 +116,7 @@ const REVIEW: Review = {
   transferCandidates: [],
   emptyAccounts: [],
   accountsWithImports: [],
+  knownAccounts: [],
   overflowChoices: [],
   columnChoices: {},
   mappings: {},
@@ -137,9 +139,9 @@ function renderWithIntl(child: ReactElement): string {
   );
 }
 
-function render(initialReview: Review | null): string {
+function render(initialReview: Review | null, accounts = ACCOUNTS): string {
   const review = createElement(ImportReview, {
-    accounts: ACCOUNTS,
+    accounts,
     categories: [],
     overflowAccounts: [],
     assertionSnapshot: REVIEW.assertionSnapshot,
@@ -147,6 +149,7 @@ function render(initialReview: Review | null): string {
     transferCandidates: initialReview?.transferCandidates ?? [],
     emptyAccounts: initialReview?.emptyAccounts ?? [],
     accountsWithImports: initialReview?.accountsWithImports ?? [],
+    knownAccounts: initialReview?.knownAccounts ?? [],
   });
   return renderWithIntl(createElement(SessionProvider, { initialReview }, review));
 }
@@ -205,6 +208,64 @@ describe("ImportReview", () => {
 
     it("is not offered for an account with a movement", () => {
       expect(flat(render({ ...REVIEW, files: [statement] }))).not.toContain("Starting balance");
+    });
+  });
+
+  describe("a file of another account", () => {
+    const SAVINGS: ImportAccountOption = {
+      id: 2,
+      name: "Synthetic savings",
+      kind: "savings",
+      archived: false,
+      currency: "EUR",
+      overflowAccountId: null,
+    };
+    const accounts = [...ACCOUNTS, SAVINGS];
+    const HELD = /<button[^>]*aria-disabled="true"[^>]*>(?:(?!<\/button>).)*Import 2 movements/;
+    const reason = "Some files belong to another account";
+    const ofSavings = {
+      ...FILE,
+      account: { fingerprint: "a".repeat(64), title: "SYNTHETIC SAVINGS" },
+    };
+
+    it("holds the import, with the account it belongs to and a way to confirm", () => {
+      const markup = render({ ...REVIEW, files: [ofSavings] }, accounts);
+
+      expect(flat(markup)).toContain(
+        "march-synthetic.csv is a statement of Synthetic savings, not of Synthetic current.",
+      );
+      expect(markup).toContain(">Import into Synthetic savings</button>");
+      expect(markup).toContain("Import into Synthetic current anyway");
+      expect(markup).toContain(reason);
+      expect(markup).toMatch(HELD);
+    });
+
+    it("is recognized by its number once an import taught it", () => {
+      const file = { ...FILE, account: { fingerprint: "a".repeat(64), title: null } };
+      const knownAccounts = [{ fingerprint: "a".repeat(64), accountId: SAVINGS.id }];
+
+      expect(render({ ...REVIEW, files: [file], knownAccounts }, accounts)).toMatch(HELD);
+      expect(render({ ...REVIEW, files: [file] }, accounts)).not.toContain(reason);
+    });
+
+    it("can only be left out when another file of the review stays", () => {
+      const other = { ...FILE, fileName: "april-synthetic.csv", rows: [] };
+      const markup = render({ ...REVIEW, files: [ofSavings, other] }, accounts);
+
+      expect(markup).not.toContain("Import into Synthetic savings");
+      expect(markup).toContain(">Leave this file out</button>");
+    });
+
+    it("can only be left out when no account is known for its number", () => {
+      const knownAccounts = [{ fingerprint: "b".repeat(64), accountId: 1 }];
+      const files = [{ ...FILE, account: { fingerprint: "a".repeat(64), title: null } }];
+      const markup = render({ ...REVIEW, files, knownAccounts }, accounts);
+
+      expect(flat(markup)).toContain(
+        "march-synthetic.csv has an account number that is not the one of Synthetic current.",
+      );
+      expect(markup).toContain(">Leave this file out</button>");
+      expect(markup).toMatch(HELD);
     });
   });
 

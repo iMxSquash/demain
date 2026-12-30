@@ -61,6 +61,12 @@ export const commitRequestSchema = z.strictObject({
   fileName: z.string().max(MAX_FILE_NAME_LENGTH),
   format: z.enum(["csv", "ofx", "xls", "pdf"]),
   mapping: csvMappingSchema.nullable(),
+  /** SHA-256 of the account number written in the file: what the next statements are compared with. */
+  accountFingerprint: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullable()
+    .default(null),
   /** The savings account of the savings rows that name none. */
   savingsAccountId: id.nullable().optional(),
   drafts: z.array(draftSchema).max(MAX_ROWS),

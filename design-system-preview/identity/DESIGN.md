@@ -2539,7 +2539,8 @@ Before a file is imported, the screen asks one thing: press the import button. C
 - The duplicates, in `text-muted`.
 - Notices: a file that could not be read (error), a difference with the balances of a statement, a period no file covers (warnings).
 - "Account" and, only when a transfer needs it, "Savings account of the transfers", as fields. The account is disabled once a file is imported.
-- Under them, when the account has no movement and its first statement writes a starting balance, a checkbox checked in advance: "Starting balance: {amount} on {date}, read in {name}." When the opening balance of the account is not 0, a second sentence in 13 px `text-muted`, inside the label, says which one is replaced. The line leaves once a file is imported.
+- Under them, in a polite live region, one warning notice per mismatched account when files still to import belong to another account than the chosen one, each followed by a single secondary action ("Import into {account}" when that account is known, no file is recorded yet and every remaining file belongs to it; otherwise "Leave this file out" / "Leave these files out"), then one checkbox ("Import into {receiving} anyway") that releases the held import button.
+- Then, when the account has no movement and its first statement writes a starting balance, a checkbox checked in advance: "Starting balance: {amount} on {date}, read in {name}." When the opening balance of the account is not 0, a second sentence in 13 px `text-muted`, inside the label, says which one is replaced. The line leaves once a file is imported.
 - A file the ledger refused: its error notice and the list of reasons.
 - The blockers (below), the buttons "Import {count} movements" (primary) and "Cancel" (secondary; "Back to the import" when nothing is left), and a 13 px `text-muted` note that nothing is recorded before the click, with the number of movements left without a category.
 
@@ -2569,7 +2570,7 @@ The pencil opens the row in place; "Done" (secondary) closes it and returns the 
 
 ### Signalling a blocking choice
 
-- The import button is blocked while a file has a choice missing (a row to fix, an entered payment to decide or chosen twice, a reread that failed, a surplus that fits nowhere) or a reading is in progress. Above it, a polite live region lists each reason, naming its file, as the section 25 warning notice. Colour is never the only signal: the word and the sentence say it.
+- The import button is blocked while a file has a choice missing (a file of another account not confirmed, a row to fix, an entered payment to decide or chosen twice, a reread that failed, a surplus that fits nowhere) or a reading is in progress. Above it, a polite live region lists each reason, naming its file, as the section 25 warning notice. Colour is never the only signal: the word and the sentence say it.
 - The button stays focusable and announced: `aria-disabled="true"` with `aria-describedby` to the notices and the note. Pressing it does nothing while blocked.
 - **One primary per screen.** "Continue" on `/imports`, the import button on the review, then on the result the alignment or "See the transactions". Every other action is secondary.
 - Inside narrow cards long button labels wrap on two centred lines instead of overflowing.

@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { statementPdf } from "../tests/statement-pdf";
+import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
 import {
   addAccount,
@@ -1091,5 +1093,280 @@ test("a savings withdrawal takes from the overflow account first and warns when 
     ) {
       await archiveAccount(page, mainAccount);
     }
+  }
+});
+
+const WRONG_ACCOUNT_REASON =
+  "Some files belong to another account: choose what to do with them, just above.";
+
+// Digits are mapped to letters because PDF titles with five or more digits are ignored.
+const letterTag = (workerIndex: number) =>
+  `${workerIndex}${Date.now()}`.replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)));
+
+const pdfFile = (name: string, statement: Parameters<typeof statementPdf>[0]) => ({
+  name,
+  mimeType: "application/pdf",
+  buffer: statementPdf(statement),
+});
+
+const mismatchNotice = (page: Page, text: string) =>
+  main(page).locator('[aria-live="polite"]').getByText(text, { exact: true });
+
+test("a statement of another account holds the import until switched or confirmed, then remembers its number", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = letterTag(testInfo.workerIndex);
+  const upperTag = tag.toUpperCase();
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Livret A ${tag}`;
+  const statementNumber = "12345 67890 00044455566 27";
+  const savingsFileName = `livret-${tag}.pdf`;
+  const unnamedFileName = `unnamed-${tag}.pdf`;
+  const shopLabel = `SHOP ${upperTag}`;
+  const acmeLabel = `ACME ${upperTag}`;
+  const savingsPdf = pdfFile(savingsFileName, {
+    title: `LIVRET A ${upperTag} - en euros`,
+    number: statementNumber,
+    // Keep opening at 0,00 so undoing the imports leaves the accounts archivable.
+    opening: { date: "31/05/2026", amount: "0,00" },
+    closing: { date: "30/06/2026", amount: "87,50" },
+    rows: [
+      { date: "13/06/2026", label: shopLabel, debit: "12,50" },
+      { date: "14/06/2026", label: acmeLabel, credit: "100,00" },
+    ],
+  });
+  const unnamedPdf = pdfFile(unnamedFileName, {
+    title: "RELEVE - en euros",
+    number: statementNumber,
+    opening: { date: "30/06/2026", amount: "87,50" },
+    closing: { date: "31/07/2026", amount: "137,50" },
+    rows: [{ date: "15/07/2026", label: `BONUS ${upperTag}`, credit: "50,00" }],
+  });
+  const otherFileName = `other-${tag}.pdf`;
+  const otherPdf = pdfFile(otherFileName, {
+    title: "RELEVE - en euros",
+    number: "12345 67890 00011122233 10",
+    opening: { date: "30/06/2026", amount: "0,00" },
+    closing: { date: "31/07/2026", amount: "20,00" },
+    rows: [{ date: "16/07/2026", label: `GIFT ${upperTag}`, credit: "20,00" }],
+  });
+  const warningText = `${savingsFileName} is a statement of ${savingsAccount}, not of ${mainAccount}.`;
+  const confirmBox = main(page).getByRole("checkbox", {
+    name: `Import into ${mainAccount} anyway`,
+    exact: true,
+  });
+  const receiving = main(page).getByRole("combobox", { name: "Account", exact: true });
+
+  await page.goto("/accounts");
+  await addOpenAccount(page, mainAccount);
+  await addOpenAccount(page, savingsAccount, "100000");
+
+  try {
+    await test.step("the warning holds the import and ignores clicks on the blocked button", async () => {
+      await openImportReview(page, mainAccount, savingsPdf);
+      const warning = mismatchNotice(page, warningText);
+      await expect(warning).toBeVisible();
+      const button = importButton(page);
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(main(page).getByText(WRONG_ACCOUNT_REASON)).toBeVisible();
+      await expect(button).toHaveAccessibleDescription(
+        /Some files belong to another account: choose what to do with them, just above\./,
+      );
+
+      // Playwright treats aria-disabled as disabled, so force dispatches the real click event.
+      await button.click({ force: true });
+      await expect(button).not.toHaveAttribute("aria-busy");
+      await expect(page).toHaveURL(/\/imports\/review$/);
+      await expect(warning).toBeVisible();
+      await expect(region(page, "2 movements imported")).toHaveCount(0);
+    });
+
+    await test.step("with the warning visible, the review is sound across widths including 320 px", async () => {
+      await expectSoundAtEveryWidth(page, "account mismatch");
+      try {
+        for (const scheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+          await page.setViewportSize({ width: 320, height: 900 });
+          // Not the document: at 320 px the AppShell top bar overflows by under a pixel (home.spec.ts).
+          const mainFits = await main(page).evaluate(
+            (root) => root.scrollWidth <= root.clientWidth,
+          );
+          expect
+            .soft(mainFits, `account mismatch ${scheme} 320: main horizontal scroll`)
+            .toBe(true);
+          await expect(async () => {
+            expect(await seriousViolations(page), `account mismatch ${scheme} 320`).toEqual([]);
+          }).toPass({ timeout: 10_000 });
+        }
+      } finally {
+        await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+
+    await test.step("switching to the detected account clears the warning and imports the file", async () => {
+      await main(page)
+        .getByRole("button", { name: `Import into ${savingsAccount}`, exact: true })
+        .click();
+      await expect(receiving).toHaveText(savingsAccount);
+      await expect(receiving).toBeFocused();
+      await expect(mismatchNotice(page, warningText)).toHaveCount(0);
+      await expect(confirmBox).toHaveCount(0);
+      await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
+
+      await importButton(page).click();
+      await expect(region(page, "2 movements imported")).toBeVisible();
+    });
+
+    await test.step("after undoing, confirming imports the file into the chosen account", async () => {
+      await undoRecentImports(page, savingsAccount);
+      await openImportReview(page, mainAccount, savingsPdf);
+      await expect(mismatchNotice(page, warningText)).toBeVisible();
+      await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+
+      await confirmBox.check();
+      await expect(confirmBox).toBeChecked();
+      await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
+
+      await importButton(page).click();
+      await expect(region(page, "2 movements imported")).toBeVisible();
+
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openSettled(page, "/transactions");
+      for (const label of [shopLabel, acmeLabel]) {
+        const row = main(page).getByRole("table").getByRole("row").filter({ hasText: label });
+        await expect(row).toHaveCount(1);
+        await expect(row).toContainText(mainAccount);
+      }
+    });
+
+    await test.step("the statement number is remembered even without a recognizable PDF title", async () => {
+      await openImportReview(page, savingsAccount, unnamedPdf);
+      const rememberedWarning = `${unnamedFileName} is a statement of ${mainAccount}, not of ${savingsAccount}.`;
+      await expect(mismatchNotice(page, rememberedWarning)).toBeVisible();
+      await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+      await expect(main(page).getByText(WRONG_ACCOUNT_REASON)).toBeVisible();
+    });
+
+    await test.step("a lone file with another number can be left out, then taken back", async () => {
+      await openImportReview(page, mainAccount, otherPdf);
+      const unknownWarning = `${otherFileName} has an account number that is not the one of ${mainAccount}.`;
+      await expect(mismatchNotice(page, unknownWarning)).toBeVisible();
+      await main(page).getByRole("button", { name: "Leave this file out", exact: true }).click();
+      await expect(
+        main(page).getByRole("heading", { level: 2, name: "Nothing to import" }),
+      ).toBeFocused();
+      await expect(mismatchNotice(page, unknownWarning)).toHaveCount(0);
+
+      await openFile(page, otherFileName);
+      await main(page).getByRole("button", { name: "Import this file after all" }).click();
+      await expect(mismatchNotice(page, unknownWarning)).toBeVisible();
+      await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+    });
+  } finally {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await cleanTransferAccounts(page, mainAccount, savingsAccount);
+  }
+});
+
+test("a mismatched statement beside another file is left out by keyboard and keeps focus", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = letterTag(testInfo.workerIndex);
+  const upperTag = tag.toUpperCase();
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Livret A ${tag}`;
+  const savingsFileName = `livret-${tag}.pdf`;
+  const savingsPdf = pdfFile(savingsFileName, {
+    title: `LIVRET A ${upperTag} - en euros`,
+    number: "12345 67890 00011122233 10",
+    opening: { date: "31/05/2026", amount: "0,00" },
+    closing: { date: "30/06/2026", amount: "50,00" },
+    rows: [{ date: "13/06/2026", label: `CREDIT ${upperTag}`, credit: "50,00" }],
+  });
+  const unnumberedCsv = csvFile(`other-${tag}.csv`, [
+    CSV_HEADER,
+    `16/06/2026;BOUTIQUE ${upperTag} PARIS;15,00;`,
+  ]);
+  const warningText = `${savingsFileName} is a statement of ${savingsAccount}, not of ${mainAccount}.`;
+
+  await page.goto("/accounts");
+  await addOpenAccount(page, mainAccount);
+  await addOpenAccount(page, savingsAccount, "100000");
+
+  try {
+    await openImportReview(page, mainAccount, [savingsPdf, unnumberedCsv]);
+    await expect(mismatchNotice(page, warningText)).toBeVisible();
+    await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      main(page).getByRole("button", { name: `Import into ${savingsAccount}`, exact: true }),
+    ).toHaveCount(0);
+
+    const leaveOut = main(page).getByRole("button", { name: "Leave this file out", exact: true });
+    await leaveOut.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(mismatchNotice(page, warningText)).toHaveCount(0);
+    await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
+    await expect(
+      main(page).getByRole("heading", { level: 2, name: "1 movement to import" }),
+    ).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  } finally {
+    await cleanTransferAccounts(page, mainAccount, savingsAccount);
+  }
+});
+
+test("confirming the chosen account covers only the files it was asked for", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const tag = letterTag(testInfo.workerIndex);
+  const mainAccount = `Main ${tag}`;
+  const savingsAccount = `Livret A ${tag}`;
+  const statement = (month: string) =>
+    pdfFile(`${month}-${tag}.pdf`, {
+      title: `LIVRET A ${tag.toUpperCase()} - en euros`,
+      number: "12345 67890 00044455566 27",
+      opening: { date: `01/${month}/2026`, amount: "0,00" },
+      closing: { date: `28/${month}/2026`, amount: "30,00" },
+      rows: [{ date: `14/${month}/2026`, label: `CREDIT ${month}`, credit: "30,00" }],
+    });
+  const [may, june] = [statement("05"), statement("06")];
+  const confirmBox = main(page).getByRole("checkbox", {
+    name: `Import into ${mainAccount} anyway`,
+    exact: true,
+  });
+
+  await page.goto("/accounts");
+  await addOpenAccount(page, mainAccount);
+  await addOpenAccount(page, savingsAccount, "100000");
+
+  try {
+    await openImportReview(page, mainAccount, [may, june]);
+    const bothWarning = `2 files are statements of ${savingsAccount}, not of ${mainAccount}.`;
+    await expect(mismatchNotice(page, bothWarning)).toBeVisible();
+
+    await openFile(page, june.name);
+    await main(page).getByRole("button", { name: "Leave this file out", exact: true }).click();
+    await expect(
+      mismatchNotice(
+        page,
+        `${may.name} is a statement of ${savingsAccount}, not of ${mainAccount}.`,
+      ),
+    ).toBeVisible();
+    await confirmBox.check();
+    await expect(importButton(page)).not.toHaveAttribute("aria-disabled", "true");
+
+    await main(page).getByRole("button", { name: "Import this file after all" }).click();
+    await expect(mismatchNotice(page, bothWarning)).toBeVisible();
+    await expect(confirmBox).not.toBeChecked();
+    await expect(importButton(page)).toHaveAttribute("aria-disabled", "true");
+  } finally {
+    await archiveAccount(page, savingsAccount);
+    await archiveAccount(page, mainAccount);
   }
 });

@@ -5,10 +5,17 @@ import {
   type RowDetails,
   type RowProblem,
 } from "../../domain/import-draft";
+import {
+  findAccountMismatches,
+  type AccountMismatch,
+  type ActiveAccount,
+  type KnownStatementAccount,
+} from "../../domain/account-match";
 import { daysBetween } from "../../domain/calendar-date";
 import {
   confirmReasons,
   isFileRecorded,
+  isFileToImport,
   reviewRowProblem,
   rowConfirmReasons,
   typeAgainstSignReason,
@@ -343,6 +350,27 @@ export function uncoveredSpans(files: readonly ReviewFile[]): { after: string; b
     if (last === null || compareDates(to, last) > 0) last = to;
     return span;
   });
+}
+
+/** The files that belong to another account, once the numbers this review recorded are known too. */
+export function accountMismatches(
+  files: readonly ReviewFile[],
+  receivingAccountId: number,
+  accounts: readonly ActiveAccount[],
+  known: readonly KnownStatementAccount[],
+): AccountMismatch[] {
+  const recorded = files.flatMap(({ account, phase, outcome }) =>
+    account !== null && phase === "done" && outcome !== null && outcome.batchId !== null
+      ? [{ fingerprint: account.fingerprint, accountId: receivingAccountId }]
+      : [],
+  );
+  return findAccountMismatches(
+    files.map((file) => ({ account: file.account, isToImport: isFileToImport(file) })),
+    receivingAccountId,
+    accounts,
+    // The most recent import of a number wins.
+    [...recorded, ...known],
+  );
 }
 
 /** What the given files hold together, before anything is recorded. */

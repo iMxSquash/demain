@@ -7,11 +7,16 @@
 
 import { isCalendarDate } from "./account";
 import { importParseError, parseRowAmount, requireRowLabel, type ImportedRow } from "./import-row";
+import {
+  canonicalAccountNumber,
+  compactAccountNumber,
+  type WrittenAccount,
+} from "./statement-account";
 
 const OFX_ROOT = /<OFX[\s>]/i;
 // Built once: a statement of 100k movements would otherwise compile them 500k times.
 const TAG_PATTERNS = Object.fromEntries(
-  ["CURDEF", "DTPOSTED", "TRNAMT", "NAME", "MEMO", "FITID"].map((tag) => [
+  ["CURDEF", "DTPOSTED", "TRNAMT", "NAME", "MEMO", "FITID", "ACCTID"].map((tag) => [
     tag,
     new RegExp(`<${tag}>([^<\\r\\n]*)`, "i"),
   ]),
@@ -80,6 +85,17 @@ function readLabel(block: string, line: number): string {
     (part): part is string => part !== null,
   );
   return requireRowLabel([...new Set(parts)].join(" "), line);
+}
+
+/**
+ * The account of an OFX statement. Only what comes before the first transaction is read: a
+ * transaction may hold the account of the other party.
+ */
+export function readOfxAccount(text: string): WrittenAccount | null {
+  const [aboveTransactions = ""] = text.split(/<STMTTRN>/i, 1);
+  const number = readTag(aboveTransactions, "ACCTID");
+  if (number === null) return null;
+  return { number: canonicalAccountNumber(number) ?? compactAccountNumber(number), title: null };
 }
 
 /** Reads every transaction of an OFX statement; the first invalid one rejects the file. */

@@ -127,6 +127,13 @@
       "when": 1797162188703,
       "tag": "0017_category_color",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798643324580,
+      "tag": "0018_account_fingerprint",
+      "breakpoints": true
     }
   ]
 }

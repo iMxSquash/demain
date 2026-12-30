@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Statement imports read the account number (and the account name in PDF headings) above the table of movements, and the review warns and holds the import button when a file belongs to another account. You can switch to the detected account, leave the mismatched files out, or confirm importing into the chosen account anyway. An automatic database migration adds `account_fingerprint` to `import_batches` so Demain remembers which account receives each statement number without storing the number in clear (#435).
+
 ## [0.2.1] - 2026-12-30
 
 Categorizing imported transactions takes fewer clicks, and a categorization rule can be edited.
