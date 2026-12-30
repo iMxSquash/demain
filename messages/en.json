@@ -1729,7 +1729,7 @@
         "open": "Undo this import",
         "subject": "of the file {name}",
         "title": "Undo the import of {name}?",
-        "message": "Every movement recorded from this file will be removed, the other side of the transfers included, and the file can be imported again. This works only if nothing in it was changed since the import. The rules, the balance checks, the opening balance and the accounts created with it stay.",
+        "message": "Every movement recorded from this file will be removed, with both sides of the transfers it created, and the file can be imported again. When a transfer is linked with another file, the other side stays: it becomes an expense or an income again. This works only if nothing in it was changed since the import. The rules, the balance checks, the opening balance and the accounts created with it stay.",
         "confirm": "Remove the movements of this file",
         "done": "{count, plural, one {Import undone: # movement removed.} other {Import undone: # movements removed.}}",
         "failed": "Something went wrong, nothing was removed.",

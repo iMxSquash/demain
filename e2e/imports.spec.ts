@@ -619,6 +619,11 @@ test("Remove all empties the field and changing files discards the column mappin
       await expect(form.getByText("Choose files", { exact: true })).toBeVisible();
     });
 
+    await test.step("Continue without a file asks for one", async () => {
+      await form.getByRole("button", { name: "Continue" }).click();
+      await expect(form).toContainText("Choose a file to import.");
+    });
+
     await test.step("previewing the unknown CSV keeps the column mapping as it is", async () => {
       const name = `unknown-a-${tag}.csv`;
       await fileInput.setInputFiles(csvFile(name, unknownRows));

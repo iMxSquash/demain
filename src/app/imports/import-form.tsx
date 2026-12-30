@@ -25,6 +25,7 @@ import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import type { TransferCandidate } from "../../ledger/transfer-links";
 import { CSV_DATE_FORMATS, CSV_DELIMITERS, type CsvMapping } from "../../domain/import-csv";
 import { isAmountText } from "../../domain/money";
+import { withoutEmptyFilePlaceholders } from "../form-files";
 import { CONTROL_CLASS, FORM_CLASS, FormField, FormRow } from "../form-field";
 import { Modal } from "../modal";
 import { readMappingAction } from "./actions";
@@ -232,7 +233,7 @@ export function ImportForm({
   // would reset the form afterwards and the chosen file would be lost.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const formData = withoutEmptyFilePlaceholders(new FormData(event.currentTarget));
     const files = formData
       .getAll("file")
       .filter((file): file is File => file instanceof File && file.size > 0);
