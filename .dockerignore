@@ -22,6 +22,9 @@ bank-statements
 docs
 landing
 tests
+# The browser tests import from tests/, and the build type-checks every file it sees.
+e2e
+playwright.config.ts
 *.md
 .DS_Store
 .playwright-mcp
