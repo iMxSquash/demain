@@ -608,6 +608,23 @@ The link changes a row of another batch, whose digest guards its undo (ADR-017).
 
 **Consequences.** The two legs can have different dates: the savings of a month follow the leg on the savings account. A category given to the recorded row before the link is lost, and does not come back with the undo.
 
+### ADR-033: A statement says which account it belongs to
+
+**Context.** The import form preselects the account of the last import, or else the only checking account. When the user drops statements of another account (for example a savings account) without changing the picker, the whole history is recorded on the wrong account. Most bank statements print the account number above their table (and PDFs often print the account name right above it), which Demain previously ignored.
+
+**Decision.** When a file is staged on the server, `readStatementAccount` (`src/app/imports/read-statement-account.ts`) reads the account number above the table (IBAN, French RIB, 11-digit cell in CSV or XLS, or OFX `ACCTID` before the first transaction), reduces French IBANs and RIBs to their 11-character account part, hashes the canonical number with SHA-256 (`digestAccountNumber`), and returns only the hexadecimal fingerprint and any safe PDF title to the browser. The account number itself never leaves the server, is never logged and is never stored.
+
+The `import_batches` table gains a nullable `account_fingerprint` column (left out of the JSON export, like `content_digest`). `listKnownStatementAccounts` reads the most recent batch of each fingerprint on active accounts, and `findAccountMismatches` (`src/domain/account-match.ts`) runs in the review to compare the remaining files with the chosen account by number, then PDF title, then checking-account wording. Any mismatch shows a warning notice with a single action (switch account when all remaining files belong to one known account and nothing is recorded yet, otherwise leave those files out) and holds the import button until the user resolves it or checks the confirmation box.
+
+**Alternatives rejected.**
+
+- *Keeping the account number in clear.* Account numbers are sensitive banking identifiers that do not need to appear in screens, server responses, logs or exports.
+- *A separate table of account numbers beside the batches.* Undoing an import made on the wrong account would have to clean that table as well, and "Delete all data" would have another table to manage. Storing the fingerprint on `import_batches` means undo deletes it automatically.
+- *Refusing a mismatch on the server.* A bank can reissue or change an account number, and the user knows better than a heuristic. The check protects against a slip in the review and stays overridable.
+- *Reading the account number from the file name.* A file is read by its content, never by its name.
+
+**Consequences.** The SHA-256 digest does not protect an account number against someone who holds the database: an 11-digit account number can be recovered by trying all combinations. Its role is to keep the number out of screens, logs, server responses and exports. Batches recorded before this change have a null fingerprint, so the PDF title and checking-account kind cover them until the next import. A file whose rows are all duplicates records no batch and therefore teaches no number.
+
 ## Tooling
 
 Default choices for the implementation. They can be revisited when a milestone starts; none is exotic.
