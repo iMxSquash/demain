@@ -1,4 +1,11 @@
-import { ArrowDown, ArrowUp, ListChecks, Tag, Trash } from "@phosphor-icons/react/ssr";
+import {
+  ArrowDown,
+  ArrowUp,
+  ListChecks,
+  PencilSimple,
+  Tag,
+  Trash,
+} from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -12,7 +19,7 @@ import { IconButton, IconButtonSlot } from "../../components/icon-button";
 import { Page } from "../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
-import { RowActions } from "../../components/row-actions";
+import { RowActionLink, RowActions } from "../../components/row-actions";
 import { SkeletonBlock, SkeletonDataTable, SkeletonRegion } from "../../components/skeleton";
 import { listAccounts } from "../../ledger/accounts";
 import { listCategories } from "../../ledger/categories";
@@ -55,13 +62,16 @@ async function readRulesFromDatabase() {
 // The sections show their heading at once and hold only the data in a `Suspense`, so a slow read
 // never delays the rest of the page.
 export default async function RulesPage() {
-  const [t, common] = await Promise.all([getTranslations("rules"), getTranslations("common")]);
+  const [t, categories] = await Promise.all([
+    getTranslations("rules"),
+    getTranslations("categories"),
+  ]);
 
   return (
     <Page>
       <PageHeader
         title={t("title")}
-        back={<BackLink href="/">{common("backToHome")}</BackLink>}
+        back={<BackLink href="/categories">{categories("backToCategories")}</BackLink>}
         actions={
           <Suspense fallback={<SkeletonBlock className="h-11 w-40 rounded-pill" />}>
             <AddAction />
@@ -190,6 +200,12 @@ async function RuleList() {
                       />
                     </form>
                   )}
+                  <RowActionLink
+                    href={`/rules/${rule.id}/edit`}
+                    icon={PencilSimple}
+                    label={t("edit")}
+                    subject={subject}
+                  />
                   <ConfirmActionButton
                     action={deleteRuleAction.bind(null, rule.id)}
                     label={t("delete")}
@@ -229,6 +245,7 @@ async function AddRule({ variant }: { variant?: AddDialogVariant }) {
         action={createRuleAction}
         accounts={accounts.filter((account) => !account.archived)}
         categories={categories.filter((category) => !category.archived)}
+        submitLabel={t("addSubmit")}
       />
     </AddDialog>
   );

@@ -5,11 +5,21 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { at } from "../auth/at";
-import { createAccount } from "../../src/ledger/accounts";
-import { createCategory } from "../../src/ledger/categories";
-import { createRule, deleteRule, listRules, moveRule } from "../../src/ledger/categorization-rules";
+import { CategorizationRuleValidationError } from "../../src/domain/categorization-rule";
+import { AccountNotFoundError, createAccount } from "../../src/ledger/accounts";
+import { CategoryNotFoundError, createCategory } from "../../src/ledger/categories";
+import {
+  createRule,
+  deleteRule,
+  getRule,
+  listRules,
+  moveRule,
+  RuleNotFoundError,
+  updateRule,
+} from "../../src/ledger/categorization-rules";
 import {
   createTransaction,
+  getTransaction,
   listUncategorizedTransactions,
   setTransactionCategory,
 } from "../../src/ledger/transactions";
@@ -92,6 +102,87 @@ describe("categorization rules", () => {
     deleteRule(db, at(rules, 1).id);
 
     expect(listRules(db).map((rule) => rule.id)).toEqual([at(rules, 0).id, at(rules, 2).id]);
+  });
+
+  it("reads one rule, and refuses an unknown one", () => {
+    const category = createCategory(db, { name: "Groceries" });
+    const rule = createRule(db, { operator: "contains", value: "a", categoryId: category.id });
+
+    expect(getRule(db, rule.id)).toEqual(rule);
+    expect(() => getRule(db, rule.id + 1)).toThrow(RuleNotFoundError);
+  });
+
+  describe("editing a rule", () => {
+    function setup() {
+      const account = createAccount(db, {
+        name: "Checking",
+        kind: "checking",
+        currency: "EUR",
+        openingDate: "2026-01-01",
+        openingBalance: 0,
+      });
+      const groceries = createCategory(db, { name: "Groceries" });
+      const leisure = createCategory(db, { name: "Leisure" });
+      const rules = ["a", "b", "c"].map((value) =>
+        createRule(db, { operator: "contains", value, categoryId: groceries.id }),
+      );
+      return { account, groceries, leisure, rules, edited: at(rules, 1) };
+    }
+
+    it("changes the four fields, trims the text and keeps the id and the place", () => {
+      const { account, leisure, rules, edited } = setup();
+
+      const updated = updateRule(db, edited.id, {
+        operator: "equals",
+        value: "  Cinema ",
+        accountId: account.id,
+        categoryId: leisure.id,
+      });
+
+      const expected = {
+        id: edited.id,
+        operator: "equals",
+        value: "Cinema",
+        accountId: account.id,
+        categoryId: leisure.id,
+        priority: 2,
+      };
+      expect(updated).toEqual(expected);
+      expect(listRules(db)).toEqual([at(rules, 0), expected, at(rules, 2)]);
+    });
+
+    it("refuses a blank text, an unknown category, account or rule, and changes nothing", () => {
+      const { groceries, rules, edited } = setup();
+      const valid = { operator: "equals" as const, value: "Cinema", categoryId: groceries.id };
+
+      expect(() => updateRule(db, edited.id, { ...valid, value: "  " })).toThrow(
+        CategorizationRuleValidationError,
+      );
+      expect(() => updateRule(db, edited.id, { ...valid, categoryId: 999 })).toThrow(
+        CategoryNotFoundError,
+      );
+      expect(() => updateRule(db, edited.id, { ...valid, accountId: 999 })).toThrow(
+        AccountNotFoundError,
+      );
+      expect(() => updateRule(db, 999, valid)).toThrow(RuleNotFoundError);
+      expect(listRules(db)).toEqual(rules);
+    });
+
+    it("leaves the category of the transactions already recorded", () => {
+      const { account, groceries, leisure, edited } = setup();
+      const transaction = createTransaction(db, {
+        accountId: account.id,
+        date: "2026-02-10",
+        amount: -1_250,
+        kind: "expense",
+        label: "b",
+        categoryId: groceries.id,
+      });
+
+      updateRule(db, edited.id, { operator: "contains", value: "b", categoryId: leisure.id });
+
+      expect(getTransaction(db, transaction.id).categoryId).toBe(groceries.id);
+    });
   });
 
   describe("categorizing with a rule", () => {

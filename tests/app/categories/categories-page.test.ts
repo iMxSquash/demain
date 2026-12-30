@@ -113,6 +113,12 @@ describe("the categories pages", () => {
     expect(html).not.toContain("style=");
   });
 
+  it("links to the rules in the title row, before the add button", async () => {
+    expect(await render()).toMatch(
+      /<\/h1>.*<a[^>]*href="\/rules"[^>]*>Rules<\/a>.*?Add a category<\/button>/s,
+    );
+  });
+
   it("lists one row per uncategorized transaction, without the transfer", async () => {
     const rows = queueRows(await render());
 

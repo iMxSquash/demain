@@ -8,6 +8,7 @@ import { cache, Suspense, type ReactNode } from "react";
 import { PageSection } from "../../components/page-section";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
+import { PillLink } from "../../components/pill-link";
 import { RowActionLink, RowActions } from "../../components/row-actions";
 import {
   placeholders,
@@ -80,7 +81,15 @@ export default async function CategoriesPage() {
 
   return (
     <Page>
-      <PageHeader title={t("title")} actions={<AddCategory variant="primary" />} />
+      <PageHeader
+        title={t("title")}
+        actions={
+          <>
+            <PillLink href="/rules">{t("rulesLink")}</PillLink>
+            <AddCategory variant="primary" />
+          </>
+        }
+      />
 
       <PageSection
         id={QUEUE_HEADING_ID}

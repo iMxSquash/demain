@@ -28,6 +28,7 @@ import { withDatabase } from "../../../../storage/with-database";
 import { requireSession } from "../../../auth/session";
 import { ConfirmActionButton } from "../../../confirm-action-button";
 import { EditPageLoading } from "../../../edit-page-loading";
+import { categoryOptionsOf } from "../../../entity-options";
 import {
   addPlannedItemVersionAction,
   cancelPlannedItemAction,
@@ -40,12 +41,7 @@ import { DEFAULT_REPETITION, TRANSFER_KIND } from "../../planned-item-form-data"
 import { PlannedItemDetailsForm } from "../../planned-item-details-form";
 import { PlannedItemEndDateForm } from "../../planned-item-end-date-form";
 import { PlannedItemVersionForm } from "../../planned-item-version-form";
-import {
-  accountTextOf,
-  categoryOptionsOf,
-  scheduleText,
-  versionScheduleText,
-} from "../../planned-item-view";
+import { accountTextOf, scheduleText, versionScheduleText } from "../../planned-item-view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("planned");
