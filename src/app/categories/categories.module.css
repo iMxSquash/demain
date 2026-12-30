@@ -1,23 +1,83 @@
-/* A row of the to-categorize queue (DESIGN.md section 27, "/categories"): one line from a 720 px card,
-   the label and the amount over the select under it. The card keeps 28 px of padding on each side. */
-.queue {
+/* The to-categorize queue (DESIGN.md section 27, "/categories"): one line from a 760 px card
+   (704 px inside the 28 px card edges, leaving 664 px beside the 32 px checkbox column and 8 px
+   gap), stacked under it. */
+.queueArea {
   container-type: inline-size;
+}
+
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--color-divider);
+  background-color: var(--color-surface);
+}
+
+.barHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: 0;
+}
+
+/* Aligned at the top with a 2 px offset on the 44 px controls so they stay centred on the 48 px
+   select even when an error appears under it or the rule label wraps. */
+.bulkForm {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+}
+
+.bulkSelect {
+  min-inline-size: 0;
+}
+
+.bulkRule {
+  min-inline-size: 0;
+  margin-block-start: 2px;
+}
+
+.bulkSubmit {
+  margin-block-start: 2px;
+}
+
+.queue {
+  /* Sticky bar clearance on desktop: 44 px header + 8 px gap + 48 px select + 42 px two-line error + 13 px bottom + focus outline. */
+  --bar-clearance: 168px;
+
+  & > li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: var(--space-2);
+    align-items: start;
+    padding-block: var(--space-4);
+  }
 
   & > li + li {
     border-block-start: 1px solid var(--color-divider);
   }
 
-  & > li {
-    padding-block: var(--space-4);
-  }
-
-  & > li:first-child {
-    padding-block-start: 0;
-  }
-
   & > li:last-child {
     padding-block-end: 0;
   }
+
+  & :is(input, select, button) {
+    scroll-margin-block-start: var(--bar-clearance);
+  }
+}
+
+/* The 44 px checkbox target overhangs 12 px left so its 20 px box lines up with the card edge;
+   2 px down centres it on the 48 px one-line row. */
+.pick {
+  margin-inline-start: -12px;
+  margin-block-start: 2px;
 }
 
 .row {
@@ -75,7 +135,30 @@
   margin-block-start: var(--space-2);
 }
 
-@container (width < 664px) {
+@container (width < 704px) {
+  .bulkForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bulkRule {
+    margin-block-start: 0;
+  }
+
+  .bulkSubmit {
+    inline-size: 100%;
+    margin-block-start: 0;
+  }
+
+  .queue {
+    /* Narrow sticky bar clearance: 66 px header + 8 px + 90 px select with error + 8 px + 64 px rule + 8 px + 44 px button + 13 px bottom + focus outline. */
+    --bar-clearance: 312px;
+  }
+
+  /* Checkbox adds 12 px above its 20 px box; -10 px lines the box with the 22 px label line. */
+  .pick {
+    margin-block-start: -10px;
+  }
+
   .row {
     grid-template:
       "what amount amount" auto
@@ -94,5 +177,23 @@
 
   .fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (width < 280px) {
+  .queue {
+    /* Narrowest (320 px viewport, 248 px card): wrapped count (88 px), 3-line rule (86 px) and 2-line button (66 px). */
+    --bar-clearance: 380px;
+  }
+}
+
+/* On a phone held sideways, a sticky bar would hide the rows under it. */
+@media (height < 480px) {
+  .bar {
+    position: static;
+  }
+
+  .queue {
+    --bar-clearance: 0;
   }
 }

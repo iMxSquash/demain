@@ -9,6 +9,11 @@ import EditCategoryPage from "../../../src/app/categories/[id]/edit/page";
 import { CategorizeForm } from "../../../src/app/categories/categorize-form";
 import { CategoryForm } from "../../../src/app/categories/category-form";
 import CategoriesPage from "../../../src/app/categories/page";
+import {
+  QueueSelectionBar,
+  QueueSelectionProvider,
+  SelectTransaction,
+} from "../../../src/app/categories/queue-selection-bar";
 import { ConfirmActionButton } from "../../../src/app/confirm-action-button";
 import { FocusKeeper } from "../../../src/components/focus-keeper";
 import { loadMessages } from "../../../src/i18n/message-files";
@@ -41,7 +46,15 @@ vi.mock("next-intl", async (importOriginal) => {
 });
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
-const CLIENT = [CategorizeForm, CategoryForm, ConfirmActionButton, FocusKeeper];
+const CLIENT = [
+  CategorizeForm,
+  CategoryForm,
+  ConfirmActionButton,
+  FocusKeeper,
+  QueueSelectionBar,
+  QueueSelectionProvider,
+  SelectTransaction,
+];
 
 describe("the categories pages", () => {
   let dataDir: string;
@@ -163,6 +176,24 @@ describe("the categories pages", () => {
     expect(text).toMatch(/Groceries\|+Blue/);
   });
 
+  it("offers a selection bar and a named checkbox outside each row form", async () => {
+    const html = await render();
+    const rows = queueRows(html);
+
+    expect(html).toContain("Select all");
+    expect(html).toMatch(/<p role="status"[^>]*>No transaction selected<\/p>/);
+    expect(html).not.toContain("Category for the selected transactions");
+    expect(html).not.toContain('name="transactionId"');
+    expect(html).not.toContain('name="createRules"');
+
+    for (const [index, label] of ["Bakery", "Refund"].entries()) {
+      const [beforeForm, insideForm] = rows[index]!.split("<form");
+      expect(beforeForm).toContain(`aria-label="Select ${label}"`);
+      expect(beforeForm).toContain('type="checkbox"');
+      expect(insideForm).not.toContain(`aria-label="Select ${label}"`);
+    }
+  });
+
   it("shows the state of an empty queue", async () => {
     const db = openDatabase(dataDir);
     db.$client.exec("DELETE FROM transactions");
@@ -171,6 +202,9 @@ describe("the categories pages", () => {
     const html = await render();
     expect(html).toContain("Nothing to categorize: every transaction has a category.");
     expect(html).not.toContain("Transactions waiting for a category");
+    expect(html).not.toContain("Select all");
+    expect(html).not.toContain("No transaction selected");
+    expect(html).not.toContain('type="checkbox"');
   });
 
   it("edits a category under one h1, with the way back", async () => {
