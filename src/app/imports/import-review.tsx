@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { buttonClass } from "../../components/button-class";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { EmptyState } from "../../components/data-display";
+import type { KnownStatementAccount } from "../../domain/account-match";
 import { withOverflowChoice, type OverflowTarget } from "../../domain/import-overflow";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { EmptyAccount } from "../../ledger/accounts";
@@ -30,12 +31,14 @@ export function ImportReview({
   transferCandidates,
   emptyAccounts,
   accountsWithImports,
+  knownAccounts,
 }: ImportView & {
   assertionSnapshot: AssertionLinkSnapshot;
   enteredPayments: EnteredPaymentEntry[];
   transferCandidates: TransferCandidate[];
   emptyAccounts: EmptyAccount[];
   accountsWithImports: number[];
+  knownAccounts: KnownStatementAccount[];
 }) {
   const t = useTranslations("imports");
   const router = useRouter();
@@ -82,6 +85,7 @@ export function ImportReview({
             transferCandidates,
             emptyAccounts,
             accountsWithImports,
+            knownAccounts,
             // The balances are back to the stored ones: the choices go with them.
             overflowChoices: [],
             batch: current.batch + 1,
@@ -145,6 +149,7 @@ export function ImportReview({
       transferCandidates={review.transferCandidates}
       emptyAccounts={review.emptyAccounts}
       accountsWithImports={review.accountsWithImports}
+      knownAccounts={review.knownAccounts}
       overflowChoices={review.overflowChoices}
       readingText={staging === null ? null : t("staged.reading", { ...staging })}
       onAccountChange={changeReviewAccount}

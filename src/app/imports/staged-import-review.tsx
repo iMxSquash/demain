@@ -2,10 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 
 import { FocusKeeper } from "../../components/focus-keeper";
 import { PageSection } from "../../components/page-section";
 import { Select, type SelectHandle } from "../../components/select";
+import { findAccountMismatches, type KnownStatementAccount } from "../../domain/account-match";
 import { openingOfFirstStatement } from "../../domain/bank-balance";
 import {
   linkReviewAssertions,
@@ -34,6 +36,7 @@ import type { EmptyAccount } from "../../ledger/accounts";
 import type { EnteredPaymentEntry } from "../../ledger/planned-matching";
 import type { TransferCandidate } from "../../ledger/transfer-links";
 import { FORM_CLASS, FormField, FormRow } from "../form-field";
+import { AccountMismatchNotices } from "./account-mismatch";
 import {
   choiceKey,
   enteredMatchesOf,
@@ -99,6 +102,8 @@ interface ReviewBodyProps {
   emptyAccounts: readonly EmptyAccount[];
   /** The accounts that had imported statements when the files were read: savings rows may count them twice. */
   accountsWithImports: readonly number[];
+  /** The account of each statement number recorded when the files were read. */
+  knownAccounts: readonly KnownStatementAccount[];
   isReading: boolean;
   accountSelectRef: RefObject<SelectHandle | null>;
   onAccountChange: (accountId: number) => void;
@@ -127,6 +132,7 @@ function ReviewBody({
   transferCandidates,
   emptyAccounts,
   accountsWithImports,
+  knownAccounts,
   isReading,
   accountSelectRef,
   onAccountChange,
@@ -157,6 +163,8 @@ function ReviewBody({
   const [chosenLabels, setChosenLabels] = useState<ReadonlyMap<string, ChosenPlace>>(new Map());
   const [isRemembered, setIsRemembered] = useState(true);
   const [isOpeningTaken, setIsOpeningTaken] = useState(true);
+  // The files that belong to another account are imported into the chosen one all the same.
+  const [isAccountConfirmed, setIsAccountConfirmed] = useState(false);
   // The opening balance an imported file wrote: it stays in the account when that file is undone.
   const [recordedOpening, setRecordedOpening] = useState<number | null>(null);
   if (seenBatch !== batch) {
@@ -164,6 +172,7 @@ function ReviewBody({
     setEnteredChoices(new Map());
     setTransferChoices(new Map());
     setIsOpeningTaken(true);
+    setIsAccountConfirmed(false);
     setRecordedOpening(null);
     dispatch({
       type: "replaceAll",
@@ -256,6 +265,16 @@ function ReviewBody({
         replacedByEachFile,
       ),
     [files, accountId, currency, savingsAccountId, overflowAccounts, replacedByEachFile],
+  );
+  const mismatches = useMemo(
+    () =>
+      findAccountMismatches(
+        files.map((file) => ({ account: file.account, isToImport: isFileToImport(file) })),
+        accountId,
+        accounts,
+        knownAccounts,
+      ),
+    [files, accountId, accounts, knownAccounts],
   );
   const done = files.filter(({ phase }) => phase === "done");
   const emptyAccount = emptyAccounts.find(({ id }) => id === accountId);
@@ -365,6 +384,14 @@ function ReviewBody({
     (resultHeadingRef.current ?? summaryHeadingRef.current)?.focus();
   }, [importing]);
 
+  // The button leaves with its notice, and the summary with the last file to import.
+  function leaveOut(indexes: readonly number[]) {
+    flushSync(() => {
+      for (const file of indexes) dispatch({ type: "setPhase", file, phase: "cancelled" });
+    });
+    (summaryHeadingRef.current ?? resultHeadingRef.current)?.focus();
+  }
+
   /** Resolves to whether the file is recorded: the next ones are planned after it. */
   async function importFile(index: number): Promise<boolean> {
     const file = files[index];
@@ -400,6 +427,7 @@ function ReviewBody({
           fileName: file.fileName,
           format: file.format ?? "csv",
           mapping: file.mapping,
+          accountFingerprint: file.account?.fingerprint ?? null,
           savingsAccountId,
           drafts: file.rows.map((row) => ({ ...row.draft, details: row.details })),
           overflowChoices: choicesForShortfalls(
@@ -472,6 +500,7 @@ function ReviewBody({
   });
   // The ledger would refuse a surplus that fits nowhere: the choice is asked before.
   const blockers = [
+    ...(mismatches.length > 0 && !isAccountConfirmed ? [t("blockers.wrongAccount")] : []),
     ...fileBlockers,
     ...demands.map(({ accountId: id }) =>
       t("blockers.overflowToChoose", {
@@ -550,6 +579,19 @@ function ReviewBody({
                 </FormField>
               ) : null}
             </FormRow>
+            <AccountMismatchNotices
+              mismatches={mismatches}
+              files={files}
+              accountNames={accountNames}
+              receivingName={accountNames.get(accountId) ?? ""}
+              // The files already recorded stay in their account.
+              canChangeAccount={!hasImported}
+              isConfirmed={isAccountConfirmed}
+              isBusy={isBusy}
+              onAccountChange={onAccountChange}
+              onLeaveOut={leaveOut}
+              onConfirmedChange={setIsAccountConfirmed}
+            />
             {opening === null || emptyAccount === undefined ? null : (
               <OpeningChoice
                 balance={opening.balance}

@@ -1807,6 +1807,15 @@
         "label": "Solde de départ : {amount} au {date}, lu dans {name}.",
         "replaces": "Il remplace le solde d'ouverture du compte, {amount}."
       },
+      "accountMismatch": {
+        "otherOne": "{name} est un relevé du compte {account}, pas du compte {receiving}.",
+        "otherMany": "{count} fichiers sont des relevés du compte {account}, pas du compte {receiving}.",
+        "unknownOne": "{name} porte un numéro de compte qui n'est pas celui du compte {receiving}.",
+        "unknownMany": "{count} fichiers ne portent pas tous le numéro du compte {receiving}.",
+        "switch": "Importer dans {account}",
+        "leaveOutMany": "Ne pas importer ces fichiers",
+        "confirm": "Importer quand même dans {receiving}"
+      },
       "noSavingsAccount": "Aucun compte d'épargne",
       "columnType": "Type",
       "columnCategory": "Catégorie",
@@ -1933,6 +1942,7 @@
         "nothingNew": "Rien de nouveau"
       },
       "blockers": {
+        "wrongAccount": "Des fichiers viennent d'un autre compte : choisissez quoi en faire, juste au-dessus.",
         "overflowToChoose": "Choisissez où va le surplus de {account}, juste en dessous.",
         "rereadFailed": "{name} : les nouvelles colonnes n'ont pas pu être lues. Relisez le fichier ou laissez-le de côté.",
         "rowsToFix": "{name} : {count, plural, one {corrigez la ligne signalée} other {corrigez les # lignes signalées}} pour importer.",

@@ -1807,6 +1807,15 @@
         "label": "Starting balance: {amount} on {date}, read in {name}.",
         "replaces": "It replaces the opening balance of the account, {amount}."
       },
+      "accountMismatch": {
+        "otherOne": "{name} is a statement of {account}, not of {receiving}.",
+        "otherMany": "{count} files are statements of {account}, not of {receiving}.",
+        "unknownOne": "{name} has an account number that is not the one of {receiving}.",
+        "unknownMany": "{count} files do not all have the account number of {receiving}.",
+        "switch": "Import into {account}",
+        "leaveOutMany": "Leave these files out",
+        "confirm": "Import into {receiving} anyway"
+      },
       "noSavingsAccount": "No savings account",
       "columnType": "Type",
       "columnCategory": "Category",
@@ -1933,6 +1942,7 @@
         "nothingNew": "Nothing new"
       },
       "blockers": {
+        "wrongAccount": "Some files belong to another account: choose what to do with them, just above.",
         "overflowToChoose": "Choose where the surplus of {account} goes, just below.",
         "rereadFailed": "{name}: the new columns could not be read. Read the file again or leave it out.",
         "rowsToFix": "{name}: {count, plural, one {fix the flagged row} other {fix the # flagged rows}} to import.",

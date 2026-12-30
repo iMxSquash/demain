@@ -9,6 +9,7 @@ import {
   type SetStateAction,
 } from "react";
 
+import type { KnownStatementAccount } from "../../domain/account-match";
 import type { AssertionLinkSnapshot } from "../../domain/import-assertions";
 import type { PendingOverflow } from "../../domain/import-overflow";
 import type { EmptyAccount } from "../../ledger/accounts";
@@ -37,6 +38,8 @@ export interface Review {
   emptyAccounts: EmptyAccount[];
   /** The accounts that had imported statements when the files were read: savings rows may count them twice. */
   accountsWithImports: number[];
+  /** The account of each statement number recorded so far, when the files were read. */
+  knownAccounts: KnownStatementAccount[];
   /** The overflow accounts chosen so far: written with the first file imported, never before. */
   overflowChoices: PendingOverflow[];
   /** The columns chosen by hand, by position in `sources`: a file is read again with its own. */

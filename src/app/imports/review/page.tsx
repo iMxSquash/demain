@@ -48,6 +48,7 @@ async function ReviewSection() {
     transferCandidates,
     emptyAccounts,
     accountsWithImports,
+    knownAccounts,
   } = await readImportContext();
 
   return (
@@ -58,6 +59,7 @@ async function ReviewSection() {
       transferCandidates={transferCandidates}
       emptyAccounts={emptyAccounts}
       accountsWithImports={accountsWithImports}
+      knownAccounts={knownAccounts}
     />
   );
 }
