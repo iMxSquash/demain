@@ -109,7 +109,8 @@ export function FileSorting({
             const choice = choiceOf(group, choices);
 
             return (
-              <tr key={group.key} role="row">
+              // No hover fill: the row does nothing by itself.
+              <tr key={group.key} role="row" className="bg-transparent!">
                 <th
                   role="rowheader"
                   scope="row"

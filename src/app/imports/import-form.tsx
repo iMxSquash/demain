@@ -2,7 +2,16 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useLayoutEffect, useState, useTransition, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 
 import { EntitySelect } from "../entity-select";
 import { Amount } from "../../components/amount";
@@ -163,10 +172,18 @@ export function ImportForm({
   const accountText = chosenAccount ?? String(defaultAccountId ?? "");
   const [previewed, setPreviewed] = useState<{ file: File; accountText: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const { setQueue, setSorting, finishedReviews } = useReviewSession();
   const { staging, identifyFiles, openReview } = useOpenReview(ledger);
   const closePreview = useCallback(() => setPreviewed(null), []);
+
+  const keepEarlyAccount = useEffectEvent(() => {
+    const select = formRef.current?.querySelector<HTMLSelectElement>("select[name=accountId]");
+    if (select && select.value !== accountText) setChosenAccount(select.value);
+  });
+  // React keeps an account chosen before hydration, without a change event: it is read here.
+  useEffect(() => keepEarlyAccount(), []);
 
   // Next.js hides a page it leaves with its state: coming back must not open the dialog again.
   useLayoutEffect(() => closePreview, [closePreview]);
@@ -259,7 +276,12 @@ export function ImportForm({
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="@container flex flex-col gap-5" noValidate>
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="@container flex flex-col gap-5"
+        noValidate
+      >
         <div className={FORM_CLASS}>
           <FormField id="accountId" label={t("accountLabel")} hint={t("accountHint")}>
             <EntitySelect

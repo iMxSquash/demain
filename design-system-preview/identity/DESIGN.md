@@ -2521,7 +2521,7 @@ The owner approved the section on #305 with these retouches, all written above:
 
 The h1 block with "Back to the import" and one intro sentence, then one card headed "Files grouped by account":
 
-- A stacking table with one row per group: the group name (first title found among its files, or "No account number" for the last group), under it the number of files as the summary of a Disclosure listing their names; at the right, a 272 px select (the active accounts, then "Do not import"), which stacks under the group on a 560 px card or less.
+- A stacking table with one row per group: the group name (first title found among its files, or "No account number" for the last group), under it the number of files as the summary of a Disclosure listing their names; at the right, a 272 px select (the active accounts, then "Do not import"), which stacks under the group on a 560 px card or less. The rows have no hover fill: they do nothing by themselves.
 - The secondary "Add an account" button (opening the Add dialog; a new account whose name matches a group title is proposed at once).
 - Unreadable files listed apart as a warning notice and a Disclosure, left out of the sorting.
 - A polite live region holding the reason that blocks the primary button (while a group has no choice, or while every group is set to "Do not import").
