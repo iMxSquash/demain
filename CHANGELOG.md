@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-30
+
+Categorizing imported transactions takes fewer clicks, and a categorization rule can be edited.
+
+- **Rules**: change the condition, text, account or category of a rule without losing its place in the order. The categories page and the rules page link to each other.
+- **To categorize**: select several transactions, or all of them, and give them a category in one action, with the option to create one rule per label for the next imports.
+
+Upgrading from 0.2.0 needs no change to your `compose.yaml` or `.env`. Back up before each upgrade.
+
 ### Added
 
 - A categorization rule can be edited: its condition, text, account and category change, and it keeps its place in the order. The rules page is one click away from the categories page, and leads back to it (#438).
