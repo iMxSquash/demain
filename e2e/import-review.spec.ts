@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { statementPdf } from "../tests/statement-pdf";
 import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
 import {
@@ -18,11 +17,17 @@ import {
   csvFile,
   deletePlannedItem,
   deleteTransaction,
+  letterTag,
+  makeRef,
   openAddDialog,
   openFile,
   openImportReview,
   openSettled,
+  pdfFile,
+  receivedTransferLine,
+  sentTransferLine,
   setDate,
+  TRANSFER_LABEL,
   typeInto,
   undoRecentImports,
 } from "./forms";
@@ -63,19 +68,9 @@ const MINUS = "\u2212";
 // Day > 12 so date detection chooses day/month/year without ambiguity.
 const TRANSFER_DATE = "18/04/2026";
 const TRANSFER_DATE_SHOWN = "Apr 18, 2026";
-const TRANSFER_LABEL = "M. JEAN EXEMPLE";
 
 const rowsOf = (page: Page, name: string) =>
   main(page).getByRole("list", { name: `Movements of ${name}` });
-
-const makeRef = (seed: string, workerIndex: number, group: number, index = 0) =>
-  `${group}${workerIndex % 10}${seed}${String(index).padStart(3, "0")}`;
-
-const sentTransferLine = (date: string, ref: string, debit: string) =>
-  `${date};000001 VIR EUROPEEN EMIS LOGITEL POUR: ${TRANSFER_LABEL} 01 02 SG 00000 CPT 00000000000 REF: ${ref} MOTIF: EPARGNE;${debit};`;
-
-const receivedTransferLine = (date: string, ref: string, credit: string) =>
-  `${date};VIR RECU ${ref} DE: ${TRANSFER_LABEL} MOTIF: EPARGNE;;${credit}`;
 
 // Trailing word stops trailing-reference stripping from removing the unique tag.
 const cardLine = (date: string, tag: string, debit = "17,40") =>
@@ -1098,16 +1093,6 @@ test("a savings withdrawal takes from the overflow account first and warns when 
 
 const WRONG_ACCOUNT_REASON =
   "Some files belong to another account: choose what to do with them, just above.";
-
-// Digits are mapped to letters because PDF titles with five or more digits are ignored.
-const letterTag = (workerIndex: number) =>
-  `${workerIndex}${Date.now()}`.replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)));
-
-const pdfFile = (name: string, statement: Parameters<typeof statementPdf>[0]) => ({
-  name,
-  mimeType: "application/pdf",
-  buffer: statementPdf(statement),
-});
 
 const mismatchNotice = (page: Page, text: string) =>
   main(page).locator('[aria-live="polite"]').getByText(text, { exact: true });

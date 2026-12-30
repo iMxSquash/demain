@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
+import { statementPdf } from "../tests/statement-pdf";
+
 /**
  * Opens a page and waits until its streamed sections have replaced their skeletons. A cleanup that
  * counts what is left must start here: before that, the count is 0 and the rows stay.
@@ -290,6 +292,27 @@ export const csvFile = (name: string, lines: string[]) => ({
   name,
   mimeType: "text/csv",
   buffer: Buffer.from(lines.join("\n")),
+});
+
+export const TRANSFER_LABEL = "M. JEAN EXEMPLE";
+
+export const makeRef = (seed: string, workerIndex: number, group: number, index = 0) =>
+  `${group}${workerIndex % 10}${seed}${String(index).padStart(3, "0")}`;
+
+export const sentTransferLine = (date: string, ref: string, debit: string) =>
+  `${date};000001 VIR EUROPEEN EMIS LOGITEL POUR: ${TRANSFER_LABEL} 01 02 SG 00000 CPT 00000000000 REF: ${ref} MOTIF: EPARGNE;${debit};`;
+
+export const receivedTransferLine = (date: string, ref: string, credit: string) =>
+  `${date};VIR RECU ${ref} DE: ${TRANSFER_LABEL} MOTIF: EPARGNE;;${credit}`;
+
+// Digits are mapped to letters because PDF titles with five or more digits are ignored.
+export const letterTag = (workerIndex: number) =>
+  `${workerIndex}${Date.now()}`.replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)));
+
+export const pdfFile = (name: string, statement: Parameters<typeof statementPdf>[0]) => ({
+  name,
+  mimeType: "application/pdf",
+  buffer: statementPdf(statement),
 });
 
 /** Chooses the account and the files on the import page, then waits for their review. */
