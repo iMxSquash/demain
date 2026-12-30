@@ -68,7 +68,7 @@ export function AccountMismatchNotices({
               accountId !== null && canChangeAccount && count === filesToImportCount;
 
             return (
-              <div key={accountId ?? "unknown"} className="flex flex-col items-start gap-3">
+              <div key={accountId ?? "unknown"} className="flex flex-col gap-3">
                 <Notice>
                   <span className="wrap-anywhere">{sentence}</span>
                 </Notice>
@@ -76,7 +76,7 @@ export function AccountMismatchNotices({
                   type="button"
                   variant="secondary"
                   disabled={isBusy}
-                  className={WRAPPING_LABEL_CLASS}
+                  className={`self-start ${WRAPPING_LABEL_CLASS}`}
                   onClick={
                     canSwitch ? () => onAccountChange(accountId) : () => onLeaveOut(mismatch.files)
                   }
