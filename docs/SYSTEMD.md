@@ -18,7 +18,7 @@ This guide covers installing and running Demain on Debian or Ubuntu with systemd
 
 ## Steps
 
-1. Clone a release later than `0.1.0` (the first release that includes the systemd install script is the one after `0.1.0`):
+1. Clone release `0.2.0` or later (`0.1.0` does not include the systemd install script):
 
    ```sh
    git clone --depth 1 --branch v<version> https://github.com/iMxSquash/demain.git
