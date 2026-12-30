@@ -5,6 +5,7 @@ import { useActionState, useId } from "react";
 
 import { RULE_OPERATORS } from "../../domain/categorization-rule";
 import { useSavedAction } from "../add-dialog";
+import { EntitySelect } from "../entity-select";
 import { CONTROL_CLASS, FORM_CLASS, FormField, FormFooter, FormRow } from "../form-field";
 import { useFocusFirstError } from "../use-focus-first-error";
 import type { RuleFormField, RuleFormState, RuleFormValues } from "./rule-form-data";
@@ -70,36 +71,26 @@ export function RuleForm({
 
       <FormRow>
         <FormField id={`${id}accountId`} label={t("account")} error={errorOf("accountId")}>
-          <Select
+          <EntitySelect
             key={values?.accountId}
             id={`${id}accountId`}
             name="accountId"
             defaultValue={values?.accountId ?? ""}
-          >
-            <option value="">{t("allAccounts")}</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
+            options={accounts}
+            placeholder={t("allAccounts")}
+          />
         </FormField>
 
         <FormField id={`${id}categoryId`} label={t("category")} error={errorOf("categoryId")}>
-          <Select
+          <EntitySelect
             key={values?.categoryId}
             id={`${id}categoryId`}
             name="categoryId"
             defaultValue={values?.categoryId ?? ""}
             required
-          >
-            <option value="">{t("chooseCategory")}</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </Select>
+            options={categories}
+            placeholder={t("chooseCategory")}
+          />
         </FormField>
       </FormRow>
 
