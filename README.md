@@ -61,7 +61,7 @@ The calendar gives the balance at the end of each day. It counts real transactio
   <img src="docs/images/import-light.webp" alt="Import review page: ten movements to import, with a category chosen once for each merchant.">
 </picture>
 
-Drop your PDF, Excel (`.xls`), CSV or OFX files, several at once if you like. Demain skips the movements it already has, applies your category rules and links payments to what you had planned. You pick a category once per merchant, and it can be remembered for the next import. Nothing is recorded until you confirm, and each file can be undone.
+Drop your PDF, Excel (`.xls`), CSV or OFX files, including statements from several accounts at once: they are sorted by account and reviewed one after the other. Demain skips the movements it already has, applies your category rules and links payments to what you had planned. Transfers between your own accounts are recognized when you import the statements of the second account. You pick a category once per merchant, and it can be remembered for the next import. Nothing is recorded until you confirm, and each file can be undone.
 
 ## Also included
 
@@ -69,6 +69,7 @@ Drop your PDF, Excel (`.xls`), CSV or OFX files, several at once if you like. De
 - Accounts in several currencies, with a total in yours.
 - Planned amounts that follow the average of past payments, and provisions settled by several transactions (fuel, for example).
 - Balance checks that show the gap between Demain and your bank.
+- A search that forgives typos, with filters, on the transactions, the queue to categorize and the calendar.
 - French and English, light and dark themes, a phone layout, and a button that hides every amount.
 
 ## Your data stays with you
@@ -105,7 +106,7 @@ For daily use, Demain runs as one container (x86-64 or ARM64, a Raspberry-class 
 4. Run `docker compose up -d` and point the proxy at `demain:3000`.
 5. Open the app, create your account with the token, then remove the token from `.env`.
 
-The [installation guide](docs/INSTALLATION.md) has a ready-made Caddy configuration, the rules for other proxies, upgrades and password recovery. For Debian and Ubuntu there is also an [installation without Docker](docs/SYSTEMD.md), from the release after 0.1.0.
+The [installation guide](docs/INSTALLATION.md) has a ready-made Caddy configuration, the rules for other proxies, upgrades and password recovery. For Debian and Ubuntu there is also an [installation without Docker](docs/SYSTEMD.md), from 0.2.0.
 
 > [!IMPORTANT]
 > Demain is at version 0.x: anything may still change between minor versions. [Back up](docs/BACKUPS.md) before each upgrade.

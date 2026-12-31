@@ -9,8 +9,10 @@ import { WRAPPING_LABEL_CLASS } from "../../components/button-class";
 import { CheckLine } from "../../components/check-line";
 import { Notice } from "../../components/notice";
 import { PageSection } from "../../components/page-section";
+import { isFileToImport } from "../../domain/import-review";
 import { formatAmount, formatDisplayAmount } from "../../domain/money";
 import { formatCalendarDate } from "../../i18n/dates";
+import type { NextAccount } from "./review-session";
 import { reviewTotals, uncoveredSpans, type ReviewFile } from "./review-state";
 
 interface ReviewSummaryProps {
@@ -19,6 +21,8 @@ interface ReviewSummaryProps {
   currency: string;
   /** The account that receives the files, and the savings account when a row needs one. */
   children: ReactNode;
+  /** Savings accounts of the rows that have their own statements. */
+  accountsCountedTwice: readonly { id: number; name: string }[];
   /** What holds the import, one sentence each. */
   blockers: readonly string[];
   /** Movements a category could still be given to. */
@@ -26,6 +30,8 @@ interface ReviewSummaryProps {
   isBusy: boolean;
   isImporting: boolean;
   onImport: () => void;
+  /** The account to review after this one; null at the last one. */
+  next: NextAccount | null;
   onLeave: () => void;
   headingRef: Ref<HTMLHeadingElement>;
 }
@@ -35,11 +41,13 @@ export function ReviewSummary({
   files,
   currency,
   children,
+  accountsCountedTwice,
   blockers,
   undecidedCount,
   isBusy,
   isImporting,
   onImport,
+  next,
   onLeave,
   headingRef,
 }: ReviewSummaryProps) {
@@ -48,8 +56,9 @@ export function ReviewSummary({
   const headingId = useId();
   const blockersId = useId();
   const noteId = useId();
+  const cancelNoteId = useId();
 
-  const reviewed = files.filter(({ phase }) => phase === "reviewing" || phase === "importing");
+  const reviewed = files.filter(isFileToImport);
   const failed = files.filter(({ phase }) => phase === "failed");
   const refused = reviewed.filter(({ outcome }) => outcome !== null);
   const totals = reviewTotals(reviewed);
@@ -128,6 +137,11 @@ export function ReviewSummary({
         </Notice>
       ))}
       {reviewed.length === 0 ? null : children}
+      <div aria-live="polite" className="flex flex-col gap-3 empty:-mb-5">
+        {accountsCountedTwice.map(({ id, name }) => (
+          <Notice key={id}>{t("savingsHasStatements", { account: name })}</Notice>
+        ))}
+      </div>
       {refused.map(({ fileName, outcome, sourceIndex }) => (
         <div key={sourceIndex} className="flex flex-col gap-3">
           <Notice tone="error">
@@ -164,8 +178,26 @@ export function ReviewSummary({
               {t("importAll", { count: totals.count })}
             </Button>
           )}
-          <Button type="button" variant="secondary" disabled={isImporting} onClick={onLeave}>
-            {totals.count === 0 ? t("backToImport") : t("cancel")}
+          {next === null ? null : (
+            <Button
+              type="button"
+              variant={totals.count === 0 && !isRowToFix ? "primary" : "secondary"}
+              disabled={isImporting}
+              pending={isBusy}
+              onClick={next.onOpen}
+              className={WRAPPING_LABEL_CLASS}
+            >
+              {t("queue.skipTo", { account: next.name })}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={isImporting}
+            onClick={onLeave}
+            aria-describedby={next === null ? undefined : cancelNoteId}
+          >
+            {totals.count === 0 && next === null ? t("backToImport") : t("cancel")}
           </Button>
         </div>
         <p id={noteId} className="text-caption text-text-muted empty:hidden">
@@ -175,6 +207,11 @@ export function ReviewSummary({
               ? t("summary.noteUndecided", { count: undecidedCount })
               : t("summary.note")}
         </p>
+        {next === null ? null : (
+          <p id={cancelNoteId} className="text-caption text-text-muted">
+            {t("queue.cancelNote")}
+          </p>
+        )}
       </div>
     </PageSection>
   );

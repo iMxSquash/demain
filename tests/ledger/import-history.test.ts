@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { detailsFromSign } from "../../src/domain/import-draft";
 import { archiveAccount, createAccount, updateAccount } from "../../src/ledger/accounts";
-import { listRecentImports, listSavingsLabels } from "../../src/ledger/import-history";
+import {
+  listAccountsWithImports,
+  listKnownStatementAccounts,
+  listRecentImports,
+  listSavingsLabels,
+} from "../../src/ledger/import-history";
+import { undoImportBatch } from "../../src/ledger/import-undo";
 import { commitImport, type ImportRow } from "../../src/ledger/imports";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 
@@ -56,9 +62,14 @@ describe("the history of the imports", () => {
     };
   }
 
-  function record(fileName: string, rows: ImportRow[]): number {
+  function record(
+    fileName: string,
+    rows: ImportRow[],
+    { accountId = checking, accountFingerprint = null as string | null } = {},
+  ): number {
     const { batchId } = commitImport(db, {
-      accountId: checking,
+      accountId,
+      accountFingerprint,
       rows,
       format: "csv",
       fileName,
@@ -72,14 +83,15 @@ describe("the history of the imports", () => {
   it("remembers the savings account a label was last sent to, not where its surplus went", () => {
     record("a.csv", [
       savings("VIR Livret", "2026-02-01", -5_000, capped),
-      savings("BACK", "2026-02-02", 100, other),
+      savings("BACK", "2026-02-02", 100, capped),
       expense("SHOP", "2026-02-03"),
     ]);
 
     expect(listSavingsLabels(db, checking)).toEqual(
       new Map([
         ["vir livret", capped],
-        ["back", other],
+        // Taken from the overflow account, which holds the surplus.
+        ["back", capped],
       ]),
     );
     expect(listSavingsLabels(db, other)).toEqual(new Map());
@@ -87,14 +99,74 @@ describe("the history of the imports", () => {
 
   it("forgets a label recorded as something else since, and an archived account", () => {
     record("a.csv", [
-      savings("JANE", "2026-02-01", -100, other),
       savings("LIVRET", "2026-02-01", -100, capped),
+      // Before the overflow account holds anything: a withdrawal would be taken from it.
+      savings("EMPTIED", "2026-02-02", 100, capped),
+      savings("JANE", "2026-02-03", -100, other),
     ]);
-    record("b.csv", [expense("jane", "2026-03-01"), savings("EMPTIED", "2026-03-02", 100, capped)]);
+    record("b.csv", [expense("jane", "2026-03-01")]);
     updateAccount(db, capped, { ...ACCOUNT, name: "A", kind: "savings", openingBalance: 0 });
     archiveAccount(db, capped, TODAY);
 
     expect(listSavingsLabels(db, checking)).toEqual(new Map());
+  });
+
+  it("never proposes the account of the file, nor one that is not savings, for a withdrawal", () => {
+    const back = () => listSavingsLabels(db, checking);
+    record("a.csv", [savings("BACK", "2026-02-02", 100, other)]);
+
+    expect(back()).toEqual(new Map([["back", capped]]));
+    db.$client.exec(`update accounts set kind = 'other' where id = ${capped}`);
+    expect(back()).toEqual(new Map([["back", other]]));
+    db.$client.exec(`update accounts set overflow_account_id = null where id = ${capped}`);
+    db.$client.exec(
+      `update accounts set kind = 'savings', overflow_account_id = ${other} where id = ${checking}`,
+    );
+    expect(back()).toEqual(new Map([["back", other]]));
+  });
+
+  it("knows each statement number by its last import on an active account, until it is undone", () => {
+    const [first, second] = ["a".repeat(64), "b".repeat(64)];
+    expect(listKnownStatementAccounts(db)).toEqual([]);
+
+    record("a.csv", [expense("ONE", "2026-02-01")], { accountFingerprint: first });
+    record("b.csv", [expense("TWO", "2026-02-02")], { accountFingerprint: second });
+    record("none.csv", [expense("THREE", "2026-02-03")]);
+    const corrected = record("c.csv", [expense("ONE", "2026-03-01")], {
+      accountId: other,
+      accountFingerprint: first,
+    });
+
+    expect(listKnownStatementAccounts(db)).toEqual([
+      { fingerprint: first, accountId: other },
+      { fingerprint: second, accountId: checking },
+    ]);
+
+    undoImportBatch(db, corrected);
+    expect(listKnownStatementAccounts(db)).toContainEqual({
+      fingerprint: first,
+      accountId: checking,
+    });
+  });
+
+  it("leaves out the statement number of an archived account", () => {
+    const accountFingerprint = "a".repeat(64);
+    record("a.csv", [expense("ONE", "2026-02-01")], { accountFingerprint });
+    db.$client.exec(`update accounts set archived = 1 where id = ${checking}`);
+
+    expect(listKnownStatementAccounts(db)).toEqual([]);
+  });
+
+  it("lists once each account that has imports, until they are undone", () => {
+    expect(listAccountsWithImports(db)).toEqual([]);
+    const first = record("a.csv", [savings("LIVRET", "2026-02-01", -5_000, capped)]);
+    const second = record("b.csv", [expense("SHOP", "2026-02-03")]);
+
+    // The savings accounts only hold the other side of the transfers.
+    expect(listAccountsWithImports(db)).toEqual([checking]);
+    undoImportBatch(db, second);
+    undoImportBatch(db, first);
+    expect(listAccountsWithImports(db)).toEqual([]);
   });
 
   it("lists the files recorded last, with their movements counted once and their dates", () => {

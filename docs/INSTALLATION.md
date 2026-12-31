@@ -48,8 +48,9 @@ To upgrade, run `docker compose pull && docker compose up -d`: pending database 
 
 To turn it on:
 
-1. Add `COMPOSE_PROFILES=updater` to `.env`.
-2. Run `docker compose up -d`.
+1. If you installed 0.1.0, copy the `updater` service of the current [`compose.yaml`](../compose.yaml) into yours: that version did not have it.
+2. Add `COMPOSE_PROFILES=updater` to `.env`.
+3. Run `docker compose up -d`.
 
 The `updater` service publishes no port and runs with `network_mode: none` (the Docker daemon downloads the image).
 

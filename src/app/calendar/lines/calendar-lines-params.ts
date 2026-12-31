@@ -1,12 +1,46 @@
 import { MAX_YEAR, MIN_YEAR, MONTHS_IN_YEAR } from "../../../domain/calendar-date";
 import type { AccountKind } from "../../../domain/account";
+import {
+  hrefWith,
+  parseChoice,
+  parseIdParam,
+  parseSearchText,
+  type SearchParam,
+} from "../../search/search-params";
 
 export const CHECKING_KEY = "checking";
 
-type SearchParam = string | string[] | undefined;
+export type CalendarView = "grid" | "lines";
+
+const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
+
+export const ENTRY_KINDS = ["real", "planned"] as const;
+
+/** The search of the entries of a month; an empty text is a filter that is not set. */
+export type EntrySearch = {
+  q: string;
+  kind: (typeof ENTRY_KINDS)[number] | "";
+  category: string;
+};
+
+/** What the address of the calendar holds. */
+export type CalendarQuery = EntrySearch & {
+  view: CalendarView;
+  /** Empty for the current month, whenever the address is opened. */
+  month: string;
+  account: string;
+};
+
+export const viewHref = ({ view, month, account, ...search }: CalendarQuery): string =>
+  hrefWith(ROUTES[view], { month, account, ...search });
+
+export const parseEntrySearch = (params: Record<string, SearchParam>): EntrySearch => ({
+  q: parseSearchText(params.q),
+  kind: parseChoice(params.kind, ENTRY_KINDS),
+  category: parseIdParam(params.category),
+});
 
 const MONTH_PATTERN = /^(\d{4})-(\d{2})$/;
-const ACCOUNT_ID_PATTERN = /^[1-9]\d{0,14}$/;
 
 /** A strict `YYYY-MM`, the current month for anything else (a missing, repeated or invalid value). */
 export function parseMonthParam(value: SearchParam, currentMonth: string): string {
@@ -21,7 +55,7 @@ export function parseMonthParam(value: SearchParam, currentMonth: string): strin
 
 /** "checking" or the digits of an account id; a value that is neither is "checking". */
 export function parseAccountParam(value: SearchParam): string {
-  return typeof value === "string" && ACCOUNT_ID_PATTERN.test(value) ? value : CHECKING_KEY;
+  return parseIdParam(value) || CHECKING_KEY;
 }
 
 export interface SelectableAccount {

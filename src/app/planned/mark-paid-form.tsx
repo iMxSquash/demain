@@ -175,6 +175,7 @@ export function MarkPaidCardForm({
           name="date"
           aria-label={`${dateLabel} ${fieldSubject}`}
           defaultValue={values.date}
+          required
         />
       </FormField>
       <FormField id={`${baseId}-amount`} label={amountLabel} error={errorOf("amount")}>

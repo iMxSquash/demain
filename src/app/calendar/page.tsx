@@ -3,14 +3,14 @@ import { useTranslations } from "next-intl";
 
 import { SkeletonBlock, SkeletonRegion } from "../../components/skeleton";
 import { formatMonth } from "../../i18n/dates";
+import type { SearchParams } from "../search/search-params";
 import {
   CalendarFrame,
   calendarMetadata,
-  viewHref,
   type CalendarMonthData,
   type CalendarPageData,
-  type SearchParams,
 } from "./calendar-page";
+import { viewHref } from "./lines/calendar-lines-params";
 import { linesTextOf } from "./lines/calendar-lines-text";
 import { MonthGrid, type MonthGridText } from "./month-grid";
 
@@ -42,7 +42,8 @@ function CalendarLoading() {
 
 function CalendarGrid({ calendar, data }: { calendar: CalendarMonthData; data: CalendarPageData }) {
   const t = useTranslations("calendar");
-  const { accountNames, categoryColors, locale, today, month, selectedKey } = data;
+  const { accountNames, categoryColors, locale, today, month, query } = data;
+  const isSearched = data.found !== null;
 
   const text: MonthGridText = {
     label: formatMonth(month, locale),
@@ -54,7 +55,7 @@ function CalendarGrid({ calendar, data }: { calendar: CalendarMonthData; data: C
     name: {
       today: t("grid.name.today"),
       balance: t("grid.name.balance"),
-      noEntries: t("grid.name.noEntries"),
+      noEntries: t(isSearched ? "grid.name.noMatch" : "grid.name.noEntries"),
       belowZero: t("grid.name.belowZero"),
       unplacedSurplus: t("grid.name.unplacedSurplus"),
     },
@@ -66,14 +67,18 @@ function CalendarGrid({ calendar, data }: { calendar: CalendarMonthData; data: C
       month={calendar}
       locale={locale}
       today={today}
-      linesHref={() => viewHref("lines", month, selectedKey)}
+      linesHref={() => viewHref({ ...query, view: "lines" })}
       categoryColors={categoryColors}
       amountsHidden={data.amountsHidden}
+      isSearched={isSearched}
       text={text}
       details={{
         accounts: accountNames,
         lines: linesTextOf(t),
-        text: { balance: t("grid.details.balance"), noEntries: t("grid.details.noEntries") },
+        text: {
+          balance: t("grid.details.balance"),
+          noEntries: t(isSearched ? "grid.details.noMatch" : "grid.details.noEntries"),
+        },
       }}
     />
   );

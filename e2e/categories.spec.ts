@@ -6,8 +6,14 @@ import {
   addCategory,
   addTransaction,
   archiveCategory,
+  csvFile,
+  deleteRuleIfPresent,
   deleteTransaction,
   openAddDialog,
+  openImportReview,
+  openSettled,
+  settleScroll,
+  undoRecentImports,
 } from "./forms";
 import {
   atLeast,
@@ -23,10 +29,43 @@ const WIDTHS = [375, 768, 1024, 1440];
 const SCHEMES = ["light", "dark"] as const;
 const PRESSED = "matrix(0.97, 0, 0, 0.97, 0, 0)";
 
+const queueRegion = (page: Page) => page.getByRole("region", { name: "To categorize" });
+const queueList = (page: Page) =>
+  queueRegion(page).getByRole("list", { name: "Transactions waiting for a category" });
 const queueRow = (page: Page, label: string) =>
   page.getByRole("listitem").filter({ hasText: label });
+const rowCheckbox = (page: Page, label: string) =>
+  queueRegion(page).getByRole("checkbox", { name: `Select ${label}`, exact: true });
+const selectAllCheckbox = (page: Page) =>
+  queueRegion(page).getByRole("checkbox", { name: "Select all", exact: true });
+const selectionBar = (page: Page) => queueList(page).locator("xpath=preceding-sibling::div[1]");
+const selectionCount = (page: Page) => selectionBar(page).getByRole("status");
+const bulkRuleCheckbox = (page: Page) =>
+  queueRegion(page).getByRole("checkbox", {
+    name: "Create one rule per label for the next imports",
+    exact: true,
+  });
+const bulkForm = (page: Page) =>
+  queueRegion(page)
+    .locator("form")
+    .filter({
+      has: page.getByRole("checkbox", {
+        name: "Create one rule per label for the next imports",
+        exact: true,
+      }),
+    });
+const bulkSelect = (page: Page) =>
+  queueRegion(page)
+    .getByRole("combobox", { name: "Category for the selected transactions" })
+    .and(page.locator("button"));
+const bulkSubmit = (page: Page, count: number) =>
+  queueRegion(page).getByRole("button", {
+    name: `Categorize ${count} ${count === 1 ? "transaction" : "transactions"}`,
+  });
+// The button only: the native select of the server is hidden while the page hydrates, and a box
+// read at that moment is null.
 const categorySelect = (page: Page, label: string) =>
-  page.getByRole("combobox", { name: `Category for ${label}` });
+  page.getByRole("combobox", { name: `Category for ${label}` }).and(page.locator("button"));
 const toast = (page: Page, text: string) => page.getByRole("status").getByText(text);
 
 /** Picks an option of the select that has the focus, with the keyboard only. */
@@ -112,6 +151,293 @@ test("the queue is categorized by keyboard, with its errors, its rule fields and
   } finally {
     for (const label of left) await deleteTransaction(page, label);
     await archiveCategory(page, category);
+  }
+});
+
+test("several queue rows are categorized together by keyboard with rules", async ({ page }) => {
+  test.setTimeout(180_000);
+  const tag = Date.now().toString(36).slice(-5);
+  const account = `B${tag}`;
+  const category = `Bulk ${tag}`;
+  const [first, second, third] = [`FirstB ${tag}`, `SecondB ${tag}`, `ThirdB ${tag}`] as const;
+  const left = [first, second, third];
+
+  await page.goto("/accounts");
+  await addAccount(page, { name: account, openingDate: OPENING_DATE, openingBalance: "100" });
+  await addCategory(page, category);
+  // Same date and creation order: the queue is oldest first, so third sits right after the first two.
+  await addTransaction(page, { account, label: first, amount: "4", date: "2020-01-02" });
+  await addTransaction(page, { account, label: second, amount: "6", date: "2020-01-02" });
+  await addTransaction(page, { account, label: third, amount: "8", date: "2020-01-02" });
+
+  try {
+    await openSettled(page, "/categories");
+
+    await test.step("Space checks two rows and Tab goes from a row checkbox to its select", async () => {
+      await rowCheckbox(page, first).focus();
+      await page.keyboard.press("Space");
+      await expect(rowCheckbox(page, first)).toBeChecked();
+      await page.keyboard.press("Tab");
+      await expect(categorySelect(page, first)).toBeFocused();
+
+      await rowCheckbox(page, second).focus();
+      await page.keyboard.press("Space");
+      await expect(rowCheckbox(page, second)).toBeChecked();
+      await expect(rowCheckbox(page, third)).not.toBeChecked();
+      await expect(selectionCount(page)).toHaveText("2 transactions selected");
+    });
+
+    await test.step("submitting without a category shows the error, focuses the bar select and keeps both rows checked", async () => {
+      await bulkSubmit(page, 2).focus();
+      await page.keyboard.press("Enter");
+      await expect(bulkForm(page).getByRole("alert")).toHaveText("Error: Choose a category");
+      await expect(bulkSelect(page)).toBeFocused();
+      await expect(rowCheckbox(page, first)).toBeChecked();
+      await expect(rowCheckbox(page, second)).toBeChecked();
+      await expect(selectionCount(page)).toHaveText("2 transactions selected");
+    });
+
+    await test.step("checking rules, picking a category and submitting removes both rows and focuses the next row", async () => {
+      await page.keyboard.press("Tab");
+      await expect(bulkRuleCheckbox(page)).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(bulkRuleCheckbox(page)).toBeChecked();
+
+      await page.keyboard.press("Shift+Tab");
+      await expect(bulkSelect(page)).toBeFocused();
+      await chooseByKeyboard(page, category);
+
+      await page.keyboard.press("Tab");
+      await expect(bulkRuleCheckbox(page)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(bulkSubmit(page, 2)).toBeFocused();
+      await page.keyboard.press("Enter");
+
+      const notices = page.getByRole("region", { name: "Notifications" }).getByRole("status");
+      await expect(toast(page, "2 transactions categorized.")).toHaveCount(1);
+      await expect(notices.getByRole("button", { name: "Dismiss the notification" })).toHaveCount(
+        1,
+      );
+      await expect(queueRow(page, first)).toHaveCount(0);
+      await expect(queueRow(page, second)).toHaveCount(0);
+      await expect(bulkForm(page)).toHaveCount(0);
+      await expect(selectionCount(page)).toHaveText("No transaction selected");
+      await expect(categorySelect(page, third)).toBeFocused();
+    });
+
+    await test.step("the remaining row's own form still categorizes it", async () => {
+      await chooseByKeyboard(page, category);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(toast(page, "Transaction categorized.")).toBeVisible();
+      await expect(queueRow(page, third)).toHaveCount(0);
+      await expect(bulkForm(page)).toHaveCount(0);
+    });
+
+    await test.step("the created equals rules appear on /rules for the selected labels only", async () => {
+      await openSettled(page, "/rules");
+      const table = page.getByRole("table", { name: "Categorization rules, in order" });
+      for (const label of [first, second]) {
+        const row = table.getByRole("row").filter({
+          has: page.getByRole("rowheader", { name: `Label equals "${label}"` }),
+        });
+        await expect(row).toHaveCount(1);
+        await expect(row).toContainText(account);
+        await expect(row).toContainText(category);
+      }
+      await expect(table.getByRole("rowheader", { name: `Label equals "${third}"` })).toHaveCount(
+        0,
+      );
+    });
+  } finally {
+    for (const label of [first, second]) await deleteRuleIfPresent(page, label);
+    for (const label of left) await deleteTransaction(page, label);
+    await archiveCategory(page, category);
+  }
+});
+
+test("Select all checks, unchecks, and handles partial selection without submitting", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const tag = Date.now().toString(36).slice(-5);
+  const account = `A${tag}`;
+  const [first, second] = [`AllA ${tag}`, `AllB ${tag}`] as const;
+  const left = [first, second];
+
+  await page.goto("/accounts");
+  await addAccount(page, { name: account, openingDate: OPENING_DATE, openingBalance: "100" });
+  await addTransaction(page, { account, label: first, amount: "4", date: "2020-01-02" });
+  await addTransaction(page, { account, label: second, amount: "6", date: "2020-01-02" });
+
+  try {
+    await openSettled(page, "/categories");
+    const selectAll = selectAllCheckbox(page);
+    const rowBoxes = queueList(page).getByRole("checkbox", { name: /^Select / });
+    const total = await queueList(page).getByRole("listitem").count();
+    expect(total).toBeGreaterThanOrEqual(2);
+    await expect(rowBoxes).toHaveCount(total);
+
+    await test.step("with nothing selected, Select all is unchecked and the bar form is absent", async () => {
+      await expect(selectAll).not.toBeChecked();
+      await expect(selectAll).toHaveJSProperty("indeterminate", false);
+      await expect(selectionCount(page)).toHaveText("No transaction selected");
+      await expect(bulkForm(page)).toHaveCount(0);
+    });
+
+    await test.step("Select all checks every row, then unchecks every row", async () => {
+      await selectAll.click();
+      await expect(selectAll).toBeChecked();
+      await expect(selectAll).toHaveJSProperty("indeterminate", false);
+      await expect(selectionCount(page)).toHaveText(`${total} transactions selected`);
+      await expect(bulkSubmit(page, total)).toBeVisible();
+      for (let index = 0; index < total; index++) {
+        await expect(rowBoxes.nth(index)).toBeChecked();
+      }
+
+      await selectAll.click();
+      await expect(selectAll).not.toBeChecked();
+      await expect(selectAll).toHaveJSProperty("indeterminate", false);
+      await expect(selectionCount(page)).toHaveText("No transaction selected");
+      await expect(bulkForm(page)).toHaveCount(0);
+      for (let index = 0; index < total; index++) {
+        await expect(rowBoxes.nth(index)).not.toBeChecked();
+      }
+    });
+
+    await test.step("one checked row makes Select all indeterminate, and clicking it selects everything", async () => {
+      await rowCheckbox(page, first).check();
+      await expect(selectAll).toBeChecked({ indeterminate: true });
+      await expect(selectAll).toHaveJSProperty("indeterminate", true);
+      await expect(selectionCount(page)).toHaveText("1 transaction selected");
+      await expect(bulkSubmit(page, 1)).toBeVisible();
+
+      await selectAll.click();
+      await expect(selectAll).toBeChecked();
+      await expect(selectAll).toHaveJSProperty("indeterminate", false);
+      await expect(selectionCount(page)).toHaveText(`${total} transactions selected`);
+      for (let index = 0; index < total; index++) {
+        await expect(rowBoxes.nth(index)).toBeChecked();
+      }
+
+      // Leave the shared queue unchecked without submitting.
+      await selectAll.click();
+      await expect(selectAll).not.toBeChecked();
+      await expect(selectAll).toHaveJSProperty("indeterminate", false);
+      await expect(bulkForm(page)).toHaveCount(0);
+    });
+  } finally {
+    for (const label of left) await deleteTransaction(page, label);
+  }
+});
+
+test("the selection bar sticks when scrolled, turns static under 480 px, and leaves focused controls clear", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const tag = Date.now().toString(36).slice(-5);
+  const account = `S${tag}`;
+  const labels = Array.from({ length: 12 }, (_, index) => {
+    const number = String(index + 1).padStart(2, "0");
+    return `Sticky ${number} ${tag}`;
+  });
+  const statement = csvFile(`sticky-${tag}.csv`, [
+    "Date de l'opération;Libellé;Débit;Crédit",
+    ...labels.map(
+      (label, index) => `${String(index + 1).padStart(2, "0")}/02/2020;${label};10,00;`,
+    ),
+  ]);
+
+  await page.goto("/accounts");
+  await addAccount(page, { name: account, openingDate: OPENING_DATE, openingBalance: "1000" });
+  await openImportReview(page, account, statement);
+  await page.getByRole("button", { name: "Import 12 movements" }).click();
+  await expect(page.getByRole("region", { name: "12 movements imported" })).toBeVisible();
+
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openSettled(page, "/categories");
+    const firstLabel = labels[0]!;
+    await rowCheckbox(page, firstLabel).check();
+    await expect(bulkForm(page)).toBeVisible();
+    const bar = selectionBar(page);
+
+    await test.step("with a row checked and the page scrolled down, the bar sits at the top of the viewport", async () => {
+      for (const size of [
+        { width: 1440, height: 900 },
+        { width: 375, height: 812 },
+      ]) {
+        await page.setViewportSize(size);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settleScroll(page);
+        await expect(bar).toHaveCSS("position", "sticky");
+        const barDocTop = await bar.evaluate(
+          (node) => node.getBoundingClientRect().top + window.scrollY,
+        );
+        await page.evaluate((top) => window.scrollTo(0, top + 300), barDocTop);
+        await settleScroll(page);
+        const scrollY = await page.evaluate(() => window.scrollY);
+        expect(scrollY, `${size.width}x${size.height}: scrolled past the bar`).toBeGreaterThan(
+          barDocTop + 100,
+        );
+        near((await requireBox(bar)).y, 0, `${size.width}x${size.height}: bar top`);
+      }
+    });
+
+    await test.step("a row control reached by keyboard focus is not covered by the sticky bar", async () => {
+      // Show the error so the bar is at its tallest height when checking clearance.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await settleScroll(page);
+      await bulkSubmit(page, 1).click();
+      await expect(bulkForm(page).getByRole("alert")).toHaveText("Error: Choose a category");
+
+      for (const size of [
+        { width: 1440, height: 900 },
+        { width: 375, height: 812 },
+      ]) {
+        await page.setViewportSize(size);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settleScroll(page);
+        const barDocTop = await bar.evaluate(
+          (node) => node.getBoundingClientRect().top + window.scrollY,
+        );
+        await page.evaluate((top) => window.scrollTo(0, top + 300), barDocTop);
+        await settleScroll(page);
+        await bulkSubmit(page, 1).focus();
+        await page.keyboard.press("Tab");
+        await expect(rowCheckbox(page, firstLabel)).toBeFocused();
+        await settleScroll(page);
+        const barBox = await requireBox(bar);
+        const checkboxBox = await requireBox(rowCheckbox(page, firstLabel));
+        atLeast(
+          checkboxBox.y,
+          barBox.y + barBox.height,
+          `${size.width}x${size.height}: focused checkbox below bar`,
+        );
+
+        await page.keyboard.press("Tab");
+        await expect(categorySelect(page, firstLabel)).toBeFocused();
+        await settleScroll(page);
+        const afterBarBox = await requireBox(bar);
+        const selectBox = await requireBox(categorySelect(page, firstLabel));
+        atLeast(
+          selectBox.y,
+          afterBarBox.y + afterBarBox.height,
+          `${size.width}x${size.height}: focused select below bar`,
+        );
+      }
+    });
+
+    await test.step("under 480 px viewport height the bar position is static", async () => {
+      for (const width of [844, 1440]) {
+        await page.setViewportSize({ width, height: 479 });
+        await expect(bar, `${width}x479`).toHaveCSS("position", "static");
+      }
+    });
+  } finally {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await undoRecentImports(page, account);
   }
 });
 
@@ -207,17 +533,17 @@ test("the queue row, the pages and their cards hold at every width, in both them
     // The page rises as it comes in: boxes read one after the other would be of two positions.
     await page.emulateMedia({ reducedMotion: "reduce" });
 
-    await test.step("from a 720 px card the label, amount, select and button share one line", async () => {
-      // 784 px of viewport leave the card 720 px wide: the narrowest one-line row.
-      for (const width of [784, 1440]) {
+    await test.step("from a 760 px card the label, amount, select and button share one line", async () => {
+      // 824 px of viewport leave the card 760 px wide: the narrowest one-line row.
+      for (const width of [824, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/categories");
         const row = queueRow(page, label);
         await expect(categorySelect(page, label)).toBeVisible();
-        if (width === 784) {
+        if (width === 824) {
           near(
             (await requireBox(page.getByRole("region", { name: "To categorize" }))).width,
-            720,
+            760,
             "card",
           );
         }
@@ -241,7 +567,7 @@ test("the queue row, the pages and their cards hold at every width, in both them
       }
     });
 
-    await test.step("under 720 px the select and the button share a line under the label and the amount", async () => {
+    await test.step("under 760 px the select and the button share a line under the label and the amount", async () => {
       for (const width of [375, 768]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/categories");
@@ -299,6 +625,40 @@ test("the queue row, the pages and their cards hold at every width, in both them
           }
         }
       }
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    });
+
+    await test.step("with a row checked, the bar has no horizontal scroll at 320 px and no serious axe violation", async () => {
+      await openSettled(page, "/categories");
+      await rowCheckbox(page, label).check();
+      await expect(bulkForm(page)).toBeVisible();
+      for (const scheme of SCHEMES) {
+        // No page fade: axe blends the colours of a page that is still fading in.
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        await page.setViewportSize({ width: 320, height: 900 });
+        // At 320 px the AppShell top bar (outside main) overflows by under a pixel, as noted in
+        // home.spec.ts; assert that main and the selection bar themselves fit without overflow.
+        const mainFits = await page
+          .getByRole("main")
+          .evaluate((root) => root.scrollWidth <= root.clientWidth);
+        expect.soft(mainFits, `${scheme} /categories 320: main horizontal scroll`).toBe(true);
+        const barFits = await selectionBar(page).evaluate(
+          (node) => node.scrollWidth <= node.clientWidth,
+        );
+        expect
+          .soft(barFits, `${scheme} /categories 320: selection bar horizontal scroll`)
+          .toBe(true);
+        for (const width of [375, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expectNoHorizontalScroll(page, width);
+          expect(
+            await seriousViolations(page),
+            `${scheme} /categories selection bar ${width}`,
+          ).toEqual([]);
+        }
+      }
+      await rowCheckbox(page, label).uncheck();
+      await expect(bulkForm(page)).toHaveCount(0);
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     });
 

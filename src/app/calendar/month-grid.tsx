@@ -11,6 +11,7 @@ import { formatFullCalendarDate, formatMonthName, formatWeekday } from "../../i1
 import type { CalendarDay, CalendarMonth } from "../../ledger/calendar";
 import type { CategoryColors } from "./calendar-entry";
 import { DayDetails } from "./day-details";
+import { dayShownIn } from "./day-shown";
 import type { CalendarLinesTableText } from "./lines/calendar-lines-table";
 import { MonthGridClient } from "./month-grid-client";
 
@@ -52,6 +53,8 @@ export interface MonthGridProps {
   categoryColors?: CategoryColors;
   /** Hide amounts is on: the name of a cell, which cannot be blurred, drops its balance. */
   amountsHidden?: boolean;
+  /** The month holds the entries a search found: a day without any steps back. */
+  isSearched?: boolean;
   text: MonthGridText;
   /** Without it, a day only links to the line view. */
   details?: MonthGridDetails;
@@ -67,7 +70,7 @@ const LEGEND_ID = "month-grid-legend";
 const ON_SELECTED = "group-data-[selected=true]:text-on-primary";
 const FILL_ON_SELECTED = "group-data-[selected=true]:bg-on-primary";
 const CELL_CLASS = [
-  `relative block h-full min-h-14 rounded-[12px] px-1 pt-2 text-center text-caption text-text ${ON_SELECTED}`,
+  `relative block h-full min-h-14 rounded-[12px] px-1 pt-2 text-center text-caption ${ON_SELECTED}`,
   // The fade runs on the hover only: a theme switch never fades a colour.
   "hover-fine:bg-control hover-fine:[transition:background-color_var(--motion-duration-fade)_var(--motion-ease-enter)]",
   "group-data-[selected=true]:bg-primary group-data-[selected=true]:hover-fine:bg-primary",
@@ -222,25 +225,29 @@ function DayCell({
   props: MonthGridProps;
 }) {
   const { day, isToday } = view;
+  // Drawn here, so that the page already shows it before the browser code runs.
+  const isSelected = day.date === dayShownIn(props.month.month, props.today, null);
+  const isMuted = props.isSearched === true && day.entries.length === 0;
 
   return (
     <div
       role="gridcell"
       aria-label={cellNameOf(view, monthName, props)}
       aria-current={isToday ? "date" : undefined}
+      aria-selected={isSelected || undefined}
+      data-selected={isSelected || undefined}
       className="group min-w-0"
     >
-      <a href={props.linesHref(day.date)} data-date={day.date} className={CELL_CLASS}>
+      <a
+        href={props.linesHref(day.date)}
+        data-date={day.date}
+        className={`${isMuted ? "text-text-muted" : "text-text"} ${CELL_CLASS}`}
+      >
         <WideContent view={view} text={props.text} />
         <CompactContent view={view} />
       </a>
     </div>
   );
-}
-
-// The day the grid is entered on: today if it is in the month, else the first of the month.
-function entryDateOf({ month, today }: MonthGridProps): string {
-  return today.startsWith(`${month.month}-`) ? today : `${month.month}-01`;
 }
 
 function WeekdayRow({ weekStart, locale }: { weekStart: number; locale: string }) {
@@ -293,7 +300,6 @@ function WeekRow({ week, views, monthName, props }: WeekRowProps) {
 export function MonthGrid(props: MonthGridProps): ReactNode {
   const { month, locale, text, details, categoryColors = {} } = props;
   const weekStart = weekStartOf(locale);
-  const entryDate = entryDateOf(props);
   const monthName = formatMonthName(month.month, locale);
   const views = new Map(month.days.map((day) => [day.date, dayViewOf(day, props)]));
   const detailsByDate = Object.fromEntries(
@@ -321,7 +327,7 @@ export function MonthGrid(props: MonthGridProps): ReactNode {
       key={month.month}
       month={month.month}
       weekStart={weekStart}
-      entryDate={entryDate}
+      today={props.today}
       details={detailsByDate}
       dayNames={Object.fromEntries(
         month.days.map(({ date }) => [date, formatFullCalendarDate(date, locale)]),

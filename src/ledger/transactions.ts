@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { assertCategoryAssignable } from "../domain/category";
@@ -20,7 +34,7 @@ import type { AppDatabase } from "../storage/database";
 import { transactions } from "../storage/schema";
 import { getAccount, getAccountBalance, listOverflowAccounts, type Account } from "./accounts";
 import { getCategory } from "./categories";
-import { insertRule } from "./categorization-rules";
+import { insertRule, rememberCategories } from "./categorization-rules";
 
 export type Transaction = typeof transactions.$inferSelect;
 
@@ -324,6 +338,34 @@ export function setTransactionCategory(
   });
 }
 
+/**
+ * Gives one category to several transactions of the to-categorize queue, all or none. What left the
+ * queue since the page was read is skipped. Returns how many were categorized.
+ */
+export function setTransactionsCategory(
+  db: AppDatabase,
+  ids: readonly number[],
+  categoryId: number,
+  { remember = false }: { remember?: boolean } = {},
+): number {
+  const wanted = new Set(ids);
+  // `db` is the one connection the transaction runs on, so every write below happens inside it.
+  return db.transaction(() => {
+    const category = getCategory(db, categoryId);
+    // Any entered kind takes the same categories, and the check must run with no row left too.
+    assertCategoryAssignable("expense", category);
+    const written = listUncategorizedTransactions(db)
+      .filter(({ id }) => wanted.has(id))
+      .map((row) => writeCategory(db, row, categoryId));
+    if (remember) {
+      for (const [accountId, rows] of Map.groupBy(written, (row) => row.accountId)) {
+        rememberCategories(db, { rows, accountId });
+      }
+    }
+    return written.length;
+  });
+}
+
 // Only a category changed by hand stops coming from the planned item: forms
 // resubmit the stored category on every edit, which must not clear the flag.
 function keepsInheritedFlag(current: Transaction, categoryId: number | null): boolean {
@@ -393,38 +435,83 @@ export interface ListedTransaction extends Transaction {
   counterpartAccountId: number | null;
 }
 
+const counterpart = alias(transactions, "counterpart");
+
+// The transactions as the list shows them, the latest first. A transfer is one row, its outgoing leg.
+const selectListed = (db: Pick<AppDatabase, "select">, condition: SQL | undefined) =>
+  db
+    .select({ transaction: transactions, counterpartAccountId: counterpart.accountId })
+    .from(transactions)
+    .leftJoin(counterpart, eq(counterpart.id, transactions.transferCounterpartId))
+    .where(
+      and(or(isNull(transactions.transferCounterpartId), lt(transactions.amount, 0)), condition),
+    )
+    .orderBy(desc(transactions.date), desc(transactions.id));
+
+const toListed = ({
+  transaction,
+  counterpartAccountId,
+}: {
+  transaction: Transaction;
+  counterpartAccountId: number | null;
+}): ListedTransaction => ({ ...transaction, counterpartAccountId });
+
 /**
- * The transactions as the list shows them, the latest first. A transfer is one row, its outgoing
- * leg. A cursor, not an offset: a transaction added or deleted meanwhile never shifts a page.
+ * One page of the list. A cursor, not an offset: a transaction added or deleted meanwhile never
+ * shifts a page.
  */
 export function listTransactionPage(
   db: Pick<AppDatabase, "select">,
   { after, limit }: { after: TransactionCursor | null; limit: number },
 ): { transactions: ListedTransaction[]; hasMore: boolean } {
-  const counterpart = alias(transactions, "counterpart");
-  const rows = db
-    .select({ transaction: transactions, counterpartAccountId: counterpart.accountId })
-    .from(transactions)
-    .leftJoin(counterpart, eq(counterpart.id, transactions.transferCounterpartId))
-    .where(
-      and(
-        or(isNull(transactions.transferCounterpartId), lt(transactions.amount, 0)),
-        after === null
-          ? undefined
-          : or(
-              lt(transactions.date, after.date),
-              and(eq(transactions.date, after.date), lt(transactions.id, after.id)),
-            ),
-      ),
-    )
-    .orderBy(desc(transactions.date), desc(transactions.id))
+  const rows = selectListed(
+    db,
+    after === null
+      ? undefined
+      : or(
+          lt(transactions.date, after.date),
+          and(eq(transactions.date, after.date), lt(transactions.id, after.id)),
+        ),
+  )
     // One more than asked, to know whether something follows.
     .limit(limit + 1)
     .all();
-  return {
-    transactions: rows
-      .slice(0, limit)
-      .map(({ transaction, counterpartAccountId }) => ({ ...transaction, counterpartAccountId })),
-    hasMore: rows.length > limit,
-  };
+  return { transactions: rows.slice(0, limit).map(toListed), hasMore: rows.length > limit };
+}
+
+export interface TransactionFilters {
+  kind?: Transaction["kind"];
+  /** Either side of a transfer. */
+  accountId?: number;
+  /** Null for the transactions still to categorize. */
+  categoryId?: number | null;
+  /** YYYY-MM-DD, included. */
+  from?: string;
+  /** YYYY-MM-DD, included. */
+  to?: string;
+}
+
+/** Every transaction of the list that passes the filters. */
+export function listFilteredTransactions(
+  db: Pick<AppDatabase, "select">,
+  { kind, accountId, categoryId, from, to }: TransactionFilters,
+): ListedTransaction[] {
+  return selectListed(
+    db,
+    and(
+      kind === undefined ? undefined : eq(transactions.kind, kind),
+      accountId === undefined
+        ? undefined
+        : or(eq(transactions.accountId, accountId), eq(counterpart.accountId, accountId)),
+      categoryId === undefined
+        ? undefined
+        : categoryId === null
+          ? IS_UNCATEGORIZED
+          : eq(transactions.categoryId, categoryId),
+      from === undefined ? undefined : gte(transactions.date, from),
+      to === undefined ? undefined : lte(transactions.date, to),
+    ),
+  )
+    .all()
+    .map(toListed);
 }

@@ -23,12 +23,13 @@
     "choiceError": "le choix n'a pas été enregistré. Le précédent est rétabli. Réessayez.",
     "chooseFile": "Choisir un fichier",
     "noFileChosen": "Aucun fichier choisi",
-    "filesChosen": "{count} fichiers",
+    "filesChosen": "{count, plural, one {# fichier} other {# fichiers}}",
     "toastDismiss": "Fermer la notification",
     "datePicker": {
       "dialog": "Choisir une date",
       "previousMonth": "Mois précédent",
       "nextMonth": "Mois suivant",
+      "clear": "Effacer",
       "today": "Aujourd'hui"
     },
     "balanceSide": {
@@ -38,6 +39,13 @@
     },
     "close": "Fermer",
     "dropFiles": "ou glissez-les ici",
+    "addFiles": "Ajouter des fichiers",
+    "chosenFiles": "Fichiers choisis",
+    "previewFile": "Voir {name}",
+    "previewFileTip": "Voir",
+    "removeFile": "Retirer {name}",
+    "removeFileTip": "Retirer",
+    "removeAllFiles": "Tout retirer",
     "chooseFiles": "Choisir des fichiers",
     "accountPassword": "Votre mot de passe Demain actuel"
   },
@@ -57,6 +65,19 @@
     "notFoundKind": "404",
     "notFoundTitle": "Page introuvable",
     "notFoundBody": "Cette page n'existe pas, ou l'élément qu'elle affichait n'existe plus."
+  },
+  "search": {
+    "filters": "Filtres",
+    "activeFilters": "Filtres, {count, plural, one {# actif} other {# actifs}}",
+    "clear": "Tout effacer",
+    "found": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+    "near": "Aucun résultat exact. {count, plural, one {# résultat proche} other {# résultats proches}}",
+    "allTypes": "Tous les types",
+    "allAccounts": "Tous les comptes",
+    "allCategories": "Toutes les catégories",
+    "allKinds": "Réel et prévu",
+    "from": "Du",
+    "to": "Au"
   },
   "locale": {
     "label": "Langue"
@@ -317,6 +338,7 @@
       "currencyHint": "Code ISO 4217, par exemple EUR.",
       "openingDate": "Date d'ouverture",
       "openingBalance": "Solde d'ouverture",
+      "openingBalanceHint": "Laissez 0 si vous importez vos relevés : le premier donne le solde de départ.",
       "depositCeiling": "Plafond de dépôt",
       "depositCeilingHint": "Laissez vide s'il n'y en a pas.",
       "overflowAccount": "Compte de débordement"
@@ -1031,9 +1053,9 @@
     "nextMonth": "Mois suivant, {month}",
     "accountLabel": "Solde quotidien",
     "accountHint": "Uniquement les transactions réelles et les éléments planifiés datés.",
+    "searchLabel": "Rechercher dans le mois",
     "checkingOption": "Comptes courants, {currency}",
     "accountOption": "{name}, {currency}",
-    "show": "Afficher",
     "noChecking": "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien.",
     "grid": {
       "loadingLabel": "Chargement du calendrier",
@@ -1048,11 +1070,13 @@
         "balance": "solde de fin de journée",
         "noEntries": "aucune écriture",
         "belowZero": "sous zéro",
-        "unplacedSurplus": "excédent non placé"
+        "unplacedSurplus": "excédent non placé",
+        "noMatch": "aucune écriture trouvée"
       },
       "details": {
         "balance": "Solde de fin de journée",
-        "noEntries": "Aucune écriture ce jour-là."
+        "noEntries": "Aucune écriture ce jour-là.",
+        "noMatch": "Aucune écriture trouvée ce jour-là."
       }
     },
     "lines": {
@@ -1084,7 +1108,8 @@
       "routingInvalid": "La chaîne de débordement de ce virement est invalide.",
       "transferTo": "{from} vers {to}",
       "empty": "Aucune ligne ce mois-ci.",
-      "unconverted": "Pas de taux de change pour {currencies} : ces comptes sont exclus du solde."
+      "unconverted": "Pas de taux de change pour {currencies} : ces comptes sont exclus du solde.",
+      "noMatch": "Aucune ligne trouvée ce mois-ci."
     },
     "occurrenceForm": {
       "change": "Modifier",
@@ -1267,6 +1292,7 @@
     "newMetaTitle": "Nouvelle transaction | Demain",
     "title": "Transactions",
     "listHeading": "Toutes les transactions",
+    "searchLabel": "Rechercher une transaction",
     "empty": "Aucune transaction pour l'instant.",
     "addHeading": "Nouvelle transaction",
     "needAccountBefore": "Ajoutez un compte avant de saisir des transactions.",
@@ -1399,6 +1425,7 @@
   "categories": {
     "metaTitle": "Catégories | Demain",
     "title": "Catégories",
+    "rulesLink": "Règles",
     "queueHeading": "À catégoriser",
     "queueEmpty": "Rien à catégoriser : chaque transaction a une catégorie.",
     "listHeading": "Catégories actives",
@@ -1422,6 +1449,12 @@
     "categorizePending": "Catégorisation…",
     "ruleCreate": "Créer une règle pour les prochains imports",
     "queueCaption": "Transactions en attente d'une catégorie",
+    "selectOne": "Sélectionner {transaction}",
+    "selectAll": "Tout sélectionner",
+    "selectedCount": "{count, plural, =0 {Aucune transaction sélectionnée} one {# transaction sélectionnée} other {# transactions sélectionnées}}",
+    "categoryForSelection": "Catégorie pour les transactions sélectionnées",
+    "ruleCreateMany": "Créer une règle par libellé pour les prochains imports",
+    "categorizeSelection": "{count, plural, one {Catégoriser # transaction} other {Catégoriser # transactions}}",
     "icon": "Icône",
     "icons": {
       "tag": "Étiquette",
@@ -1486,6 +1519,11 @@
     },
     "moveUp": "Monter",
     "moveDown": "Descendre",
+    "edit": "Modifier",
+    "editMetaTitle": "Modifier une règle | Demain",
+    "editTitle": "Modifier la règle",
+    "editIntro": "La règle garde sa place dans l'ordre et s'applique dès le prochain import. Les transactions déjà enregistrées ne changent pas.",
+    "backToRules": "Retour aux règles",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer cette règle ?",
     "deleteMessage": "La règle est supprimée. Les transactions déjà catégorisées gardent leur catégorie.",
@@ -1600,6 +1638,9 @@
     "title": "Importer un relevé bancaire",
     "intro": "Déposez les relevés de votre banque : les dates, les libellés et les montants sont lus tout seuls. Rien ne quitte ce serveur, et importer deux fois le même fichier n'ajoute rien.",
     "accountLabel": "Compte",
+    "detectAccount": "Reconnaître dans les fichiers",
+    "accountHint": "Vous pouvez déposer les relevés de plusieurs comptes à la fois. Choisissez un compte seulement si votre banque ne l'écrit pas dans ses fichiers.",
+    "accountNotFound": "{count, plural, one {Ce fichier ne correspond} other {Ces fichiers ne correspondent}} à aucun de vos comptes. Choisissez le compte dans lequel importer.",
     "chooseAccount": "Choisir un compte",
     "noAccount": "Ajoutez un compte avant d'importer un relevé.",
     "fileLabel": "Fichiers",
@@ -1676,6 +1717,12 @@
         "noteUndecided": "{count, plural, one {# opération n'a pas de catégorie : classez-la ci-dessous si vous voulez, ou plus tard.} other {# opérations n'ont pas de catégorie : classez-les ci-dessous si vous voulez, ou plus tard.}}",
         "uncovered": "Aucun fichier ne couvre la période du {after} au {before}. S'il manque un relevé, vous pourrez l'importer plus tard."
       },
+      "queue": {
+        "progress": "Compte {position} sur {total} : {account}",
+        "next": "Continuer avec {account} ({position} sur {total})",
+        "skipTo": "Passer à {account} sans importer",
+        "cancelNote": "Annuler abandonne aussi les comptes suivants. Ce qui est déjà importé reste."
+      },
       "tableCaption": "Opérations de {name}",
       "stateDuplicate": "En double",
       "cellLabel": "{column}, ligne {line}",
@@ -1721,7 +1768,7 @@
         "open": "Annuler cet import",
         "subject": "du fichier {name}",
         "title": "Annuler l'import de {name} ?",
-        "message": "Toutes les opérations enregistrées depuis ce fichier seront supprimées, y compris de l'autre côté des virements, et le fichier pourra être importé de nouveau. Cela ne fonctionne que si rien n'a été modifié dedans depuis l'import. Les règles, les contrôles de solde, le solde de départ et les comptes créés avec lui restent.",
+        "message": "Toutes les opérations enregistrées depuis ce fichier seront supprimées, avec les deux côtés des virements qu'il a créés, et le fichier pourra être importé de nouveau. Quand un virement est relié à un autre fichier, l'autre côté reste : il redevient une dépense ou un revenu. Cela ne fonctionne que si rien n'a été modifié dedans depuis l'import. Les règles, les contrôles de solde, le solde de départ et les comptes créés avec lui restent.",
         "confirm": "Supprimer les opérations de ce fichier",
         "done": "{count, plural, one {Import annulé : # opération supprimée.} other {Import annulé : # opérations supprimées.}}",
         "failed": "Une erreur est survenue, rien n'a été supprimé.",
@@ -1758,7 +1805,9 @@
         "rowProblem": {
           "savingsAccountRequired": "Choisissez le compte d'épargne."
         },
-        "replacementRefused": "L'entrée choisie pour être remplacée par cette ligne n'est plus une entrée qu'elle peut remplacer. Relisez le fichier et choisissez de nouveau."
+        "replacementRefused": "L'entrée choisie pour être remplacée par cette ligne n'est plus une entrée qu'elle peut remplacer. Relisez le fichier et choisissez de nouveau.",
+        "openingRefused": "Ce compte a maintenant des opérations, son solde d'ouverture n'est donc pas modifié. Revenez à l'import et relisez les fichiers.",
+        "transferLinkRefused": "Cette opération ne peut plus être reliée à l'autre compte. Relisez les fichiers et choisissez à nouveau."
       },
       "problems": {
         "dateInvalid": "Saisissez une date valide.",
@@ -1781,6 +1830,19 @@
       "importFailed": "Une erreur est survenue, rien n'a été importé de ce fichier.",
       "receivingAccount": "Compte",
       "savingsAccount": "Compte d'épargne des virements",
+      "opening": {
+        "label": "Solde de départ : {amount} au {date}, lu dans {name}.",
+        "replaces": "Il remplace le solde d'ouverture du compte, {amount}."
+      },
+      "accountMismatch": {
+        "otherOne": "{name} est un relevé du compte {account}, pas du compte {receiving}.",
+        "otherMany": "{count} fichiers sont des relevés du compte {account}, pas du compte {receiving}.",
+        "unknownOne": "{name} porte un numéro de compte qui n'est pas celui du compte {receiving}.",
+        "unknownMany": "{count} fichiers ne portent pas tous le numéro du compte {receiving}.",
+        "switch": "Importer dans {account}",
+        "leaveOutMany": "Ne pas importer ces fichiers",
+        "confirm": "Importer quand même dans {receiving}"
+      },
       "noSavingsAccount": "Aucun compte d'épargne",
       "columnType": "Type",
       "columnCategory": "Catégorie",
@@ -1848,6 +1910,7 @@
         "create": "Créer et utiliser comme compte de débordement",
         "chosen": "{overflow} sera le compte de débordement de {account} à l'import d'un fichier."
       },
+      "savingsHasStatements": "{account} a ses propres relevés dans Demain. Les opérations classées en épargne vers ce compte risquent d'être comptées deux fois : choisissez « Plus tard », puis reliez-les en important ses relevés.",
       "unplacedNote": "Une partie d'une ligne d'épargne ne tient nulle part dans la chaîne de débordement : ce fichier sera refusé tel quel.",
       "entered": {
         "heading": "Entrées déjà marquées comme payées",
@@ -1866,6 +1929,20 @@
         "takes": "La ligne bancaire reprend l'occurrence de l'entrée, sa catégorie si la ligne n'en a pas, et sa description si la ligne n'en a pas.",
         "takesTransfer": "Remplacer un virement supprime toutes les jambes que vous avez saisies pour lui, sur chaque compte de la chaîne de débordement. La ligne bancaire règle l'occurrence, selon le découpage de l'import.",
         "undoNote": "Si vous annulez ce fichier plus tard, une entrée remplacée ne revient pas : son occurrence redevient non réglée, et vous pourrez la marquer de nouveau."
+      },
+      "transfers": {
+        "heading": "Virements entre vos comptes",
+        "intro": "Ces opérations sont l'autre côté d'opérations déjà importées sur un autre compte. Un virement relié ne compte ni comme revenu ni comme dépense.",
+        "linkAll": "{count, plural, one {Relier le virement trouvé par la référence bancaire} other {Relier les # virements trouvés par la référence bancaire}}",
+        "see": "Voir les virements",
+        "row": "{label}, {date}, {amount}",
+        "route": "De {from} vers {to}",
+        "toConfirm": "À confirmer",
+        "toConfirmIntro": "Même jour et même montant, mais aucune référence ne le prouve.",
+        "other": "{account} : {label}, {date}",
+        "doNotLink": "Ne pas relier",
+        "linkedTo": "Virement avec {account}",
+        "linked": "{count, plural, one {# virement relié à un autre compte.} other {# virements reliés à vos autres comptes.}}"
       },
       "rowName": "Ligne {line}",
       "edit": "Modifier",
@@ -1892,6 +1969,7 @@
         "nothingNew": "Rien de nouveau"
       },
       "blockers": {
+        "wrongAccount": "Des fichiers viennent d'un autre compte : choisissez quoi en faire, juste au-dessus.",
         "overflowToChoose": "Choisissez où va le surplus de {account}, juste en dessous.",
         "rereadFailed": "{name} : les nouvelles colonnes n'ont pas pu être lues. Relisez le fichier ou laissez-le de côté.",
         "rowsToFix": "{name} : {count, plural, one {corrigez la ligne signalée} other {corrigez les # lignes signalées}} pour importer.",
@@ -1900,7 +1978,7 @@
       },
       "groups": {
         "heading": "Classer par marchand",
-        "intro": "Un choix vaut pour toutes les opérations du même libellé. Facultatif : ce qui reste sans catégorie attend dans Catégories.",
+        "intro": "Un choix vaut pour toutes les opérations du même libellé. Facultatif : ce qui reste sans catégorie attend dans Catégories. Laissez les virements entre vos comptes sur « Plus tard » si vous importez aussi les relevés de l'autre compte : ils seront alors reliés.",
         "noCategory": "Ajoutez une catégorie, par exemple Courses ou Logement, pour classer ces opérations maintenant. Vous pouvez aussi importer et le faire plus tard.",
         "allKnown": "Toutes les opérations sont classées.",
         "count": "{count, plural, one {# opération} other {# opérations}}",
@@ -1924,6 +2002,37 @@
     "recent": {
       "heading": "Derniers imports",
       "facts": "{account}, {count, plural, one {# opération} other {# opérations}}, du {from} au {to}"
+    },
+    "sort": {
+      "metaTitle": "Trier les fichiers | Demain",
+      "title": "Trier les fichiers",
+      "intro": "Vos fichiers viennent de plusieurs comptes. Vérifiez où va chaque groupe, puis importez un compte après l'autre.",
+      "caption": "Fichiers regroupés par compte",
+      "columnFound": "Dans les fichiers",
+      "columnAccount": "Compte dans Demain",
+      "noNumber": "Aucun numéro de compte",
+      "unnamed": "Compte sans nom",
+      "files": "{count, plural, one {# fichier} other {# fichiers}}",
+      "accountFor": "Compte pour {group}",
+      "skip": "Ne pas importer",
+      "unreadable": "{count, plural, one {# fichier est illisible et ne sera pas importé.} other {# fichiers sont illisibles et ne seront pas importés.}}",
+      "start": "Vérifier {account}",
+      "startOf": "Vérifier {account} (1 sur {total})",
+      "toChoose": "Choisissez un compte ou « Ne pas importer » pour chaque groupe.",
+      "nothing": "Tous les groupes sont sur « Ne pas importer » : il n'y a rien à vérifier."
+    },
+    "preview": {
+      "period": "Période",
+      "movements": "Opérations",
+      "opening": "Solde de départ au {date}",
+      "closing": "Solde de fin au {date}",
+      "complete": "Les opérations expliquent le solde de fin au centime près.",
+      "gap": "{amount} d'écart entre les opérations lues et les soldes du relevé.",
+      "caption": "Opérations lues dans le fichier",
+      "date": "Date",
+      "label": "Libellé",
+      "amount": "Montant",
+      "more": "{count, plural, one {# autre opération n'est pas affichée.} other {# autres opérations ne sont pas affichées.}}"
     }
   },
   "backup": {
@@ -2108,6 +2217,8 @@
     "categoryCreated": "Catégorie créée.",
     "categoryRenamed": "Catégorie enregistrée.",
     "categoryAssigned": "Transaction catégorisée.",
+    "transactionsCategorized": "{count, plural, one {# transaction catégorisée.} other {# transactions catégorisées.}}",
+    "selectionAlreadyCategorized": "Ces transactions n'attendent plus de catégorie.",
     "accountNotEmpty": "Le compte a encore un solde : videz-le d'abord, puis archivez-le.",
     "accountInUse": "Le compte est le compte de débordement d'un autre compte : modifiez d'abord cet autre compte.",
     "plannedItemNameRequired": "Le nom est obligatoire",
@@ -2171,6 +2282,7 @@
     "transactionDeleted": "Transaction supprimée.",
     "transactionNotDeleted": "Une erreur est survenue, la transaction n'a pas été supprimée.",
     "ruleCreated": "Règle créée.",
+    "ruleSaved": "Règle enregistrée.",
     "ruleDeleted": "Règle supprimée.",
     "ruleGone": "Cette règle n'existe plus.",
     "ruleNotChanged": "Une erreur est survenue, la règle n'a pas été modifiée.",

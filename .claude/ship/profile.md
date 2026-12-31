@@ -19,7 +19,7 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 
 ## Shared homes (single source)
 
-- Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`, and for views `formatDisplayAmount`, `splitAmount`, `splitAmountsInText`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/i18n/dates.ts`, `src/app/form-files.ts`, `src/app/use-focus-first-error.ts`, `src/components/use-form-reset.ts`.
+- Generic helpers: `src/domain/money.ts` (`parseAmount`, `formatAmount`, and for views `formatDisplayAmount`, `splitAmount`, `splitAmountsInText`), `src/domain/amount-syntax.ts`, `src/domain/fold-accents.ts`, `src/domain/fuzzy-search.ts` (`fuzzySearch`: a list searched by words, near words only when nothing matches exactly), `src/i18n/dates.ts`, `src/i18n/file-size.ts` (`formatFileSize` and the bytes of a KB and an MB), `src/app/form-files.ts`, `src/app/record-id.ts` (`requireRecordId`: session, id of the URL or 404, for a page of one record), `src/app/entity-options.ts` (`categoryOptionsOf`: active categories or accounts plus the archived one already chosen), `src/app/use-focus-first-error.ts`, `src/app/use-early-change.ts` (a choice made before the page is interactive), `src/components/use-form-reset.ts`.
 - UI components, in `src/components/` unless a path is given:
   - Pages and layout: `page`, `page-header`, `back-link`, `page-section`, `link-row` (a 64 px row that opens another page), `split-columns` (a rail beside the main column), `card-class`, `src/app/edit-page-loading.tsx`, `src/app/auth/sign-in-page.tsx` (the logo and one card, for a page outside the shell).
   - Buttons and links: `button` (`Button blocked` for an action refused with its reasons in view), `IconSubmit` for a submit button with only an icon and its tooltip, `icon-button` (the plain round icon button of a row, and its empty slot), `row-actions`, `src/app/confirm-action-button.tsx`. `data-tip` on an icon button draws its tooltip, styled in `globals.css`.
@@ -29,8 +29,10 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
   - Amounts in text: `TextWithAmounts` for the amounts inside a sentence, `src/app/transactions/transaction-amount.tsx` (sign and colour of a transaction amount).
   - Data display: `data-display`, `meter`, `icon`, `estimate-block` (the dashed frame of an estimated result, the only estimate signal).
   - Feedback, dialogs and focus: `notice`, `skeleton`, `focus-keeper` (keeps the focus when a row leaves a list), `src/app/modal.tsx`, `src/app/add-dialog.tsx` (`AddDialog`, `useSavedAction`), `src/app/content-focus.ts` (`focusContentIfLost`), `src/app/form-loading.tsx` (`FormLoading`, the skeleton of a form), `src/app/feedback/toast-provider.tsx`.
+- Search and filters of a page, in `src/app/search/`: `search-filters.tsx` (the field, the filters behind their button, the result count), `use-page-query.ts` (the controls of a page that change its address), `search-params.ts` (reads and writes the values of an address).
 - Design system: `design-system-preview/identity/DESIGN.md` (Brume, sections 22 to 29, is built: new screens follow these sections and the kit of section 25). Build from the rendered `components.html`, not only the text.
 - Tokens: `src/app/tokens.css` (primitives then semantic, dark through `prefers-color-scheme` or `data-theme`), `src/app/globals.css`, motion durations in `src/app/motion.ts`.
+- Import: `src/app/imports/read-upload.ts` (the checks of an uploaded file and its translated errors, for every action that takes one), `use-staging.ts` (files read one after the other, with the progress), `use-open-review.ts` (opens, replaces or leaves a review), `file-groups.ts` (files grouped by account).
 - Constants and config: `src/cache-lifetime.ts`, `src/security-headers.ts`, `src/auth/owner.ts`, `src/storage/env.ts`, `next.config.ts`.
 - Text and i18n: `messages/en.json` and `messages/fr.json` (same keys; `npm test` checks keys, placeholders and formatting).
 - Shared types: `src/storage/schema.ts` (`$inferSelect`), `src/domain/message.ts` (`MessageRef`, `Translate`), `src/domain/money.ts`.
@@ -50,9 +52,12 @@ Dependencies point down, table "Module boundaries" of `docs/ARCHITECTURE.md`:
 - E2E: Playwright specs in `e2e/*.spec.ts`. `playwright.config.ts` builds and starts the app on a free port (so several worktrees can run the suite at once) with a fresh temporary data directory and a fake setup token; a spec starts from an instance with no account (first page: `/setup`, token `e2e-setup-token-not-a-secret-0123456789`, password of 12 characters or more).
 - Coverage: the gate wants 90% of the changed `.ts` lines of `src/` covered by Vitest. `.tsx` views are out of the report: cover them with a Playwright spec, and keep their logic in `.ts` files that unit tests reach.
 - Fixtures are synthetic and live in `tests/fixtures/`. Never real financial data.
+- A PDF statement with a chosen title, account number and rows: `statementPdf` (`tests/statement-pdf.ts`), for Vitest and for `setInputFiles`. A title with 5 digits or more is never read as an account name, so tag it with letters.
+- An import teaches the account number of its file to the account: undo it at the end of a spec, or the same number is a mismatch in the next one.
 - E2E projects (`playwright.config.ts`): `fresh` runs the specs that need an instance with no account (`setup`, `font`), then `owner.setup.ts` creates the owner once, and every other spec starts signed in with its session. A new spec that needs data signs in for free; never create the owner in a spec.
 - Counting streamed rows: open the page with `openSettled` (`e2e/forms.ts`). Before the sections replace their skeletons the count is 0.
 - Measuring positions: call `page.emulateMedia({ reducedMotion: "reduce" })` first. A box read while the page enters is off by a pixel or two.
+- Measuring a `Select`: aim at its button (`.and(page.locator("button"))`). The native select sent by the server has the same role and name, and is hidden once the page hydrates: its box is then null.
 - Visual checks: `next start` on a free port (3100, or the next free one when another worktree uses it) with synthetic data, never the owner's `next dev` on :3000 (it holds real data).
 
 ## Pitfalls

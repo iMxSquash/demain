@@ -68,6 +68,10 @@ export function describeImportIssue(issue: ImportIssue, say: ImportSay): Reporte
       return ofRow(say, issue.index, say.translate(issue.ref));
     case "replacementRefused":
       return ofRow(say, issue.index, t("replacementRefused"));
+    case "openingRefused":
+      return { message: t("openingRefused") };
+    case "transferLinkRefused":
+      return ofRow(say, issue.index, t("transferLinkRefused"));
     default:
       return assertNever(issue);
   }

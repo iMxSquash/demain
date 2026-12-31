@@ -9,12 +9,14 @@ import {
   orderFilesByDate,
   planFilesInDateOrder,
   planSavingsTransfers,
+  savingsAccountsWithStatements,
   type SavingsAccountChoice,
   type SavingsAccountCandidate,
   type SavingsMovement,
 } from "../../src/domain/import-savings";
 import type { OverflowAccount } from "../../src/domain/overflow";
 
+const CHECKING_ID = 1;
 const A_ID = 2;
 const B_ID = 3;
 
@@ -43,6 +45,7 @@ function movement(overrides: Partial<SavingsMovement> = {}): SavingsMovement {
     date: "2026-03-10",
     amount: -30_000,
     savingsAccountId: A_ID,
+    receivingAccountId: CHECKING_ID,
     ...overrides,
   };
 }
@@ -81,7 +84,12 @@ describe("planSavingsTransfers", () => {
     );
 
     expect(plan.transfers).toEqual([
-      { kind: "withdrawal", index: 0, date: "2026-03-05", accountId: A_ID, amount: 5_000 },
+      {
+        kind: "withdrawal",
+        index: 0,
+        date: "2026-03-05",
+        placements: [{ accountId: A_ID, amount: 5_000 }],
+      },
       {
         kind: "deposit",
         index: 1,
@@ -108,6 +116,41 @@ describe("planSavingsTransfers", () => {
 
     expect(plan.issues).toEqual([]);
     expect(balancesOf(plan.accounts)[A_ID]).toBe(-410_000);
+  });
+
+  it("takes a withdrawal from the overflow account first, so the next deposit overflows again", () => {
+    const plan = planSavingsTransfers(
+      [
+        movement({ index: 0, date: "2026-03-01", amount: -30_000 }),
+        movement({ index: 1, date: "2026-03-02", amount: 5_000 }),
+        movement({ index: 2, date: "2026-03-03", amount: -1_000 }),
+      ],
+      chain(),
+    );
+
+    expect(plan.transfers.map((transfer) => transfer.placements)).toEqual([
+      [
+        { accountId: A_ID, amount: 10_000 },
+        { accountId: B_ID, amount: 20_000 },
+      ],
+      [{ accountId: B_ID, amount: 5_000 }],
+      [{ accountId: B_ID, amount: 1_000 }],
+    ]);
+    expect(balancesOf(plan.accounts)).toEqual({ [A_ID]: 100_000, [B_ID]: 16_000 });
+  });
+
+  it("never takes a withdrawal from the account of the file, even when it is in the chain", () => {
+    const accounts = [
+      account({ id: A_ID, balance: 90_000, overflowAccountId: B_ID }),
+      account({ id: B_ID, balance: 30_000 }),
+    ];
+
+    const plan = planSavingsTransfers(
+      [movement({ amount: 5_000, receivingAccountId: B_ID })],
+      accounts,
+    );
+
+    expect(plan.transfers).toMatchObject([{ placements: [{ accountId: A_ID, amount: 5_000 }] }]);
   });
 
   it("refuses a zero amount and still places the other movements", () => {
@@ -462,5 +505,32 @@ describe("lastMovementDate", () => {
     expect(lastMovementDate(["", "2026-02-30", "2026-03-01"])).toBe("2026-03-01");
     expect(lastMovementDate([""])).toBeNull();
     expect(lastMovementDate([])).toBeNull();
+  });
+});
+
+describe("savingsAccountsWithStatements", () => {
+  const plan = (...accountIds: (number | string | null)[]) => ({
+    splits: new Map([
+      [
+        0,
+        accountIds.map((accountId) => ({
+          direction: accountId === null ? ("unplaced" as const) : ("to" as const),
+          accountId,
+          amount: 100,
+        })),
+      ],
+    ]),
+  });
+
+  it("names the account chosen or its overflow account when it has its own statements, once", () => {
+    expect(savingsAccountsWithStatements([plan(A_ID, B_ID)], [CHECKING_ID, A_ID])).toEqual([A_ID]);
+    expect(savingsAccountsWithStatements([plan(A_ID, B_ID), plan(B_ID)], [B_ID])).toEqual([B_ID]);
+  });
+
+  it("names none when no planned part touches an account with statements", () => {
+    expect(savingsAccountsWithStatements([plan(A_ID, null, "new:2:Spare")], [CHECKING_ID])).toEqual(
+      [],
+    );
+    expect(savingsAccountsWithStatements([], [A_ID])).toEqual([]);
   });
 });

@@ -33,11 +33,11 @@ export function choiceKey(line: number, { candidates }: Pick<EnteredMatch, "cand
  * The rows of a file under review that may be an entry marked as paid, read as the import
  * records them (the shown amount follows the type), and the savings rows that may be a planned
  * transfer marked as transferred, compared as a whole row. Duplicates and rows with a problem are
- * not imported, so they are left out, as are the entries that a file imported earlier in the
- * review already replaced.
+ * not imported, so they are left out, as are the rows linked with a movement of another account and
+ * the entries that a file imported earlier in the review already replaced.
  */
 export function enteredMatchesOf(
-  rows: readonly (ReviewedRow & { problem: RowProblem | null })[],
+  rows: readonly (ReviewedRow & { problem: RowProblem | null; linkedTo: string | null })[],
   {
     accountId,
     currency,
@@ -50,14 +50,22 @@ export function enteredMatchesOf(
   if (available.length === 0) return [];
   const candidates = rows.flatMap((row, index): MatchTransaction[] => {
     const { type } = row.details;
-    if (row.isDuplicate || row.problem !== null) return [];
+    if (row.isDuplicate || row.problem !== null || row.linkedTo !== null) return [];
     const reading = readImportDraft(row.draft, currency);
     if (!reading.ok) return [];
     const { date, label, amount } = reading.row;
     if (type === "savings") {
       const { savingsAccountId } = withDefaultSavingsAccount(row.details, defaultSavingsAccountId);
       if (savingsAccountId === null) return [];
-      return [savingsRowTransaction({ index, date, amount, savingsAccountId }, accountId)];
+      return [
+        savingsRowTransaction({
+          index,
+          date,
+          amount,
+          savingsAccountId,
+          receivingAccountId: accountId,
+        }),
+      ];
     }
     const signed = signedAmountForType(type, amount);
     return [

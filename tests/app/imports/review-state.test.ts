@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { NO_BALANCES } from "../../../src/domain/bank-balance";
 import type { StagedFile, StagedRowView } from "../../../src/app/imports/import-form-data";
 import {
+  accountMismatches,
   importBlockers,
+  importOrder,
   initReview,
+  NOTHING_RECORDED,
   reviewReducer,
   reviewTotals,
   uncoveredSpans,
@@ -48,6 +51,7 @@ function stagedFile(
     needsMapping: false,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     columns: null,
     rows,
     ...overrides,
@@ -317,6 +321,7 @@ describe("reviewReducer", () => {
       endDate: null,
       importedCount: 0,
       replacedCount: 0,
+      transfers: [],
     };
     const blocked = reviewReducer(start(), {
       type: "setPhase",
@@ -520,6 +525,7 @@ describe("reviewReducer when a file is read again", () => {
           endDate: null,
           importedCount: 0,
           replacedCount: 0,
+          transfers: [],
         },
       },
     );
@@ -755,6 +761,32 @@ describe("reviewReducer when a file cannot be read again", () => {
   });
 });
 
+describe("importOrder", () => {
+  it("follows a date corrected in the review, and leaves out what is not to import", () => {
+    const dated = (date: string) => stagedRow({ draft: { ...stagedRow().draft, date } });
+    const state = start([
+      stagedFile("march.csv", [dated("2026-03-05")], { firstDate: "2026-03-05" }),
+      stagedFile("april.csv", [dated("2026-04-05")], { firstDate: "2026-04-05" }),
+      stagedFile("unread.csv", [dated("?")], { firstDate: null }),
+    ]);
+    expect(importOrder(state.files)).toEqual([0, 1, 2]);
+
+    const corrected = reviewReducer(state, {
+      type: "edit",
+      file: 2,
+      row: 0,
+      field: "date",
+      value: "2026-01-15",
+    });
+
+    expect(corrected.files[2]?.firstDate).toBe("2026-01-15");
+    expect(importOrder(corrected.files)).toEqual([2, 0, 1]);
+
+    const leftOut = reviewReducer(corrected, { type: "setPhase", file: 0, phase: "cancelled" });
+    expect(importOrder(leftOut.files)).toEqual([2, 1]);
+  });
+});
+
 describe("importBlockers", () => {
   const SETTLED = { unsettledCount: 0, isEntryChosenTwice: false };
   const fileOf = (state: ReviewState) => state.files[0]!;
@@ -819,6 +851,32 @@ describe("reviewTotals", () => {
 
   it("has no dates without a movement to import", () => {
     expect(reviewTotals([])).toMatchObject({ count: 0, firstDate: null, lastDate: null });
+  });
+});
+
+describe("accountMismatches", () => {
+  const ACCOUNTS = [{ id: 1, name: "Main", kind: "checking" }];
+  const of = (digit: string) => ({ account: { fingerprint: digit.repeat(64), title: null } });
+  const recorded = (batchId: number | null) => ({ ...NOTHING_RECORDED, batchId });
+
+  it("knows the numbers the review recorded, until their import is undone", () => {
+    const before = start([
+      stagedFile("march.csv", [], of("a")),
+      stagedFile("other.csv", [], of("b")),
+    ]);
+    const setPhase = (state: ReviewState, phase: "done" | "cancelled", batchId: number | null) =>
+      reviewReducer(state, { type: "setPhase", file: 0, phase, outcome: recorded(batchId) });
+
+    const imported = setPhase(before, "done", 7);
+    expect(accountMismatches(imported.files, 1, ACCOUNTS, [])).toEqual([
+      { files: [1], accountId: null },
+    ]);
+
+    const undone = setPhase(imported, "cancelled", null);
+    expect(accountMismatches(undone.files, 1, ACCOUNTS, [])).toEqual([]);
+
+    // A file that held nothing new records no batch, and teaches nothing.
+    expect(accountMismatches(setPhase(before, "done", null).files, 1, ACCOUNTS, [])).toEqual([]);
   });
 });
 

@@ -722,16 +722,14 @@ describe("findEnteredPayments", () => {
     const SAVINGS_ID = 5;
 
     function savingsRow(overrides: Partial<SavingsMovement> = {}): MatchTransaction {
-      return savingsRowTransaction(
-        {
-          index: 0,
-          date: DEFAULT_DATE,
-          amount: -30000,
-          savingsAccountId: SAVINGS_ID,
-          ...overrides,
-        },
-        ACCOUNT_ID,
-      );
+      return savingsRowTransaction({
+        index: 0,
+        date: DEFAULT_DATE,
+        amount: -30000,
+        savingsAccountId: SAVINGS_ID,
+        receivingAccountId: ACCOUNT_ID,
+        ...overrides,
+      });
     }
 
     // The sum of the outgoing legs entered by hand, whatever their split along the chain.

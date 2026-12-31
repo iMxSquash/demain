@@ -139,8 +139,8 @@ function exportAccounts(db: AppDatabase, moneyOf: MoneyOf): DemainExport["accoun
     }));
 }
 
-// The content digest only guards the undo of a batch: like the fingerprints it
-// is an internal key, and it is left out.
+// The content digest only guards the undo of a batch, and the account fingerprint only recognizes
+// the next statements: like the fingerprints of the movements, they are internal keys, left out.
 function exportImportBatches(db: AppDatabase): DemainExport["importBatches"] {
   return db
     .select()

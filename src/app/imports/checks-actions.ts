@@ -3,7 +3,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 
-import { AccountValidationError, isCalendarDate } from "../../domain/account";
+import { AccountValidationError } from "../../domain/account";
 import { readBalanceSide } from "../../domain/amount-syntax";
 import { BalanceAssertionValidationError } from "../../domain/balance-assertion";
 import type { EndedStatement } from "../../domain/bank-balance";
@@ -33,6 +33,7 @@ import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { getTranslator } from "../translator";
+import { bankBalanceSchema } from "./commit-request";
 import type { BalanceCheckState, BankBalanceState, UndoImportState } from "./import-form-data";
 
 const MAX_BALANCE_TEXT_LENGTH = 100;
@@ -172,11 +173,6 @@ export async function recordBatchBalanceAssertionAction(
     return fail("balanceAssertionNotSaved");
   }
 }
-
-const bankBalanceSchema = z.strictObject({
-  date: z.string().refine(isCalendarDate),
-  amount: z.number().int(),
-});
 
 const statementSchema = z.strictObject({
   opening: bankBalanceSchema.nullable(),

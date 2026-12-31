@@ -3,9 +3,12 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { failedIdentifiedFile, type IdentifiedFile } from "./file-groups";
+import { identifyFileAction } from "./identify-actions";
 import { failedStagedFile, type StagedFile } from "./import-form-data";
 import { stageFileAction } from "./stage-actions";
 import {
+  readInTurn,
   stageSources,
   stagingForm,
   type ChoicesBySource,
@@ -37,16 +40,37 @@ export function useStaging() {
     }
   }
 
+  const showProgress = (total: number) => (current: number, file: File) =>
+    setStaging({ current, total, name: file.name });
+
   async function stageFiles(files: File[], accountText: string, choices: ChoicesBySource) {
     const staged = await stageSources(
       files,
       choices,
       (file, chosen) => stageOne(file, accountText, chosen),
-      (current, file) => setStaging({ current, total: files.length, name: file.name }),
+      showProgress(files.length),
     );
     setStaging(null);
     return staged;
   }
 
-  return { staging, stageOne, stageFiles };
+  async function identifyOne(file: File): Promise<IdentifiedFile> {
+    try {
+      const formData = new FormData();
+      formData.set("file", file);
+      return await identifyFileAction(formData);
+    } catch (error) {
+      console.error("Import identification failed", error);
+      return failedIdentifiedFile(file.name, t("staged.readFailed"));
+    }
+  }
+
+  /** Finds which account each file is about, before one is chosen to read them for. */
+  async function identifyFiles(files: File[]) {
+    const identified = await readInTurn(files, identifyOne, showProgress(files.length));
+    setStaging(null);
+    return identified;
+  }
+
+  return { staging, stageOne, stageFiles, identifyFiles };
 }

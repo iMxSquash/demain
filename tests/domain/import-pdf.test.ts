@@ -117,6 +117,32 @@ describe("readStatementPages", () => {
     expect(closing).toEqual({ date: "30/06/2026", amount: "3.300,00" });
   });
 
+  it("gives the lines printed above the table, and nothing from it or the pages after", () => {
+    const { heading, rows } = readStatementPages([
+      [at(40, 800, "Example Bank"), at(40, 780, "Summary of the year")],
+      [
+        at(425, 800, "LIVRET A - en euros"),
+        at(418, 765, "n° 12345 67890"),
+        at(500, 765, "00011122233 10"),
+        ...HEADER,
+        at(262, 428, "SOLDE PRÉCÉDENT AU 11/06/2026"),
+        endingAt(559, 428, "12,00"),
+        at(31, 416, "13/06/2026"),
+        at(124, 416, "ACME CORP"),
+        endingAt(559, 416, "1.300,00"),
+      ],
+      [at(425, 800, "LIVRET B"), ...HEADER],
+    ]);
+
+    expect(heading).toEqual([
+      "Example Bank",
+      "Summary of the year",
+      "LIVRET A - en euros",
+      "n° 12345 67890 00011122233 10",
+    ]);
+    expect(rows).toHaveLength(1);
+  });
+
   it("leaves out a dated footer, and keeps a movement whose amount cannot be read", () => {
     const { rows } = readStatementPages([
       [

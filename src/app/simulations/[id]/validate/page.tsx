@@ -3,7 +3,6 @@ import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { TextWithAmounts } from "../../../../components/amount";
@@ -20,7 +19,7 @@ import { PageHeader, PageHeaderSkeleton } from "../../../../components/page-head
 import { CARD_INTRO_CLASS, PageSection } from "../../../../components/page-section";
 import { SkeletonLine, SkeletonRegion, SkeletonRows } from "../../../../components/skeleton";
 import { todayIn } from "../../../../i18n/dates";
-import { requireSession } from "../../../auth/session";
+import { requireRecordId } from "../../../record-id";
 import { validateScenarioAction } from "../../actions";
 import { readScenarioPage, readValidationPreview } from "../../data";
 import { scenarioPath } from "../../scenario-name";
@@ -78,11 +77,7 @@ function ValidateLoading() {
 
 async function Validation({ params, searchParams }: PageProps) {
   // Inside the `Suspense`, so the page itself joins the prefetched App Shell (ADR-023).
-  await requireSession();
-  const id = Number((await params).id);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const today = todayIn(await getTimeZone(), new Date());
   const [data, plan] = await Promise.all([readScenarioPage(id), readValidationPreview(id, today)]);
   if (data === null) notFound();

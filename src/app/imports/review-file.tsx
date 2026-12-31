@@ -11,7 +11,7 @@ import { Notice } from "../../components/notice";
 import { TwoLines } from "../../components/two-lines";
 import type { AssertionLinks } from "../../domain/import-assertions";
 import { isPendingAccount, pendingAccountName } from "../../domain/import-overflow";
-import type { FilePlan } from "../../domain/import-review";
+import { isFileToImport, type FilePlan } from "../../domain/import-review";
 import type { AccountRef } from "../../domain/overflow";
 import { formatCalendarDate } from "../../i18n/dates";
 import { AssertionLinkPanel } from "./assertion-link-panel";
@@ -61,7 +61,7 @@ export function FileDetails({
   const t = useTranslations("imports.staged");
   const locale = useLocale();
   const { phase, outcome, columns, statementGap } = file;
-  const isReviewing = phase === "reviewing" || phase === "importing";
+  const isReviewing = isFileToImport(file);
   const needsLook = phase === "reviewing" && (hasRowToCheck(file) || file.rereadError !== null);
   // Opened when something is to check, never closed under the user once it is settled.
   const [isOpened, setIsOpened] = useState(needsLook);
@@ -182,7 +182,7 @@ export function FileDetails({
             </p>
           </div>
         ) : null}
-        {canBeLeftOut && (isReviewing || (phase === "cancelled" && outcome === null)) ? (
+        {(canBeLeftOut && isReviewing) || (phase === "cancelled" && outcome === null) ? (
           <Button
             type="button"
             variant="secondary"

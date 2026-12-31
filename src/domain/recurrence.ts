@@ -27,6 +27,12 @@ export interface DateRange {
   to: string;
 }
 
+/** The first and last dates of the rows, of which there is at least one. */
+export function dateRangeOf(rows: readonly { date: string }[]): DateRange {
+  const dates = rows.map((row) => row.date).toSorted();
+  return { from: dates[0]!, to: dates.at(-1)! };
+}
+
 const MIN_DAY_OF_MONTH = 1;
 const MAX_DAY_OF_MONTH = 31;
 const MONTHS_IN_QUARTER = 3;

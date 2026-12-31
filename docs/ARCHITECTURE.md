@@ -262,6 +262,8 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Consequences.** The account screen must validate a graph, not just a field. The routing logic is a pure function shared by manual entry, planned items, simulations and the import of files, and it needs thorough tests for cycles and partial fits. The import of files uses the same pure routing, fed with running balances (ADR-016).
 
+**Note (#424).** An imported savings withdrawal also follows the chain, from its end up to the account chosen (`withdrawAlongOverflowChain`). It is a guess for savings accounts without statements: linked transfers (ADR-032) come first, and the review warns when a part touches an account that has its own imports. Planned, simulated and hand-entered transfers still leave the account they name.
+
 ### ADR-014: Language from a cookie, translation files discovered on disk, domain messages as keys
 
 **Context.** The interface must exist in French and English from the first milestone, and a contributor must be able to add a language without touching the code. The domain is pure and must stay free of any language, yet its validation errors are shown to the user.
@@ -304,7 +306,9 @@ Each record follows the same structure: context, decision, alternatives rejected
 - *Refusing a non-empty account in the import.* It would make the monthly import impossible, which is its main use.
 - *Migrating file by file with the one-time migration.* It set the opening balances and the assertions on the whole history, and a resumed run would have recorded the history twice. The deduplication of the import removes that risk.
 
-**Consequences.** The order of the imports matters for the ceilings: the same file imported earlier or later may be split differently. A file blocked for a part that fits nowhere stays blocked until the user chooses an overflow account for the account at the end of the chain, in the review. That choice is kept in the browser, on the review page, and saved for good together with the file, in the same transaction, through the same save as the account screen, so the rules of ADR-013 apply to it unchanged and a file that is not recorded leaves no link and no account behind. The movements a file would record, for the comparison with the balance assertions of its period, are derived from the plan of the review (`planReview`) by a pure function and never recomputed another way, so that the figures shown agree with what the import records. The page reads the assertions and the transactions of the accounts that hold an assertion once, hands them to the browser with the other balances, and the review keeps them as it keeps the balances (the page refreshes after each import, the comparison must not), then compares each file in the browser with the same pure functions; no extra request is made while the user edits rows. The review is a page of its own, `/imports/review` (owner, 12 Nov 2026, DESIGN.md section 8), reached from the import once the files are read, with a Cancel action that drops what was not imported. The files chosen are `File` objects and cannot travel in a URL, and nothing may be stored on the server before an import, so the review state lives in a client provider in the layout of `/imports`, which stays mounted while the user moves between the two pages. Reloading the review page loses it, as closing the dialog did; the page then offers the way back to the import.
+**Consequences.** The order of the imports matters for the ceilings: the same file imported earlier or later may be split differently. A file blocked for a part that fits nowhere stays blocked until the user chooses an overflow account for the account at the end of the chain, in the review. That choice is kept in the browser, on the review page, and saved for good together with the file, in the same transaction, through the same save as the account screen, so the rules of ADR-013 apply to it unchanged and a file that is not recorded leaves no link and no account behind. The movements a file would record, for the comparison with the balance assertions of its period, are derived from the plan of the review (`planReview`) by a pure function and never recomputed another way, so that the figures shown agree with what the import records. The page reads the assertions and the transactions of the accounts that hold an assertion once, hands them to the browser with the other balances, and the review keeps them as it keeps the balances (the page refreshes after each import, the comparison must not), then compares each file in the browser with the same pure functions; no extra request is made while the user edits rows. The review is a page of its own, `/imports/review` (owner, 12 Nov 2026, DESIGN.md section 8), reached from the import once the files are read, with a Cancel action that drops what was not imported. The files chosen are `File` objects and cannot travel in a URL, and nothing may be stored on the server before an import, so the review state lives in a client provider in the layout of `/imports`, which stays mounted while the user moves between the import pages. Reloading the review page loses it, as closing the dialog did; the page then offers the way back to the import.
+
+**Note (#436).** Statements of several accounts can be dropped together on `/imports`, grouped by account in the browser (`src/app/imports/file-groups.ts`, `/imports/sort`), and then reviewed one account at a time from fresh data in the order of the account list. One review keeps one account because deduplication, currency, the opening balance of an empty account, the overflow plan and transfer links between accounts all depend on one receiving account and on what was recorded before it. Three alternatives were rejected: reviewing several accounts in one review (for the same reason); sorting without showing the grouping (a wrong title or guess would record movements into the wrong account); and showing one row per file without an account number (twelve files without a number would require twelve choices instead of one group). Reading the files twice (once to identify their account, once to stage them for the review) is accepted because reading is fast and staging a file depends on the receiving account.
 
 ### ADR-017: An imported file is undone by deleting its rows, guarded by a digest recorded at import
 
@@ -325,7 +329,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 
 **Context.** M1 first shipped a one-time migration (`/migration`) that read the monthly tabs and the Summary tab together and recorded everything in one transaction: opening balances, history, split transfers, balance assertions and rules. It refused any account that already had transactions. Since then, the file import (ADR-016) reads the same monthly tabs, splits savings rows along the overflow chain, deduplicates against the account and compares each file with the balance assertions of its period, and `/balances/summary` records the real account balances of the Summary tab as assertions. The migration had become a second, stricter path to the same result.
 
-**Decision.** `/migration` and its code are removed. The monthly tabs go through the import, file by file. The Summary tab goes through `/balances/summary`, which also compares its figures with the stored history. Opening balances are set only when an account is created. The first-run rule (refuse a non-empty account) is replaced by the deduplication of the import, which makes a repeated or resumed run harmless. The chain validation of ADR-013 is unchanged: it applies to every save and every load, whatever the entry point.
+**Decision.** `/migration` and its code are removed. The monthly tabs go through the import, file by file. The Summary tab goes through `/balances/summary`, which also compares its figures with the stored history. Opening balances are set only when an account is created (since then, a first statement may also open an empty account, see ADR-031). The first-run rule (refuse a non-empty account) is replaced by the deduplication of the import, which makes a repeated or resumed run harmless. The chain validation of ADR-013 is unchanged: it applies to every save and every load, whatever the entry point.
 
 **Alternatives rejected.**
 
@@ -576,6 +580,54 @@ The app learns how it was installed from `DEMAIN_INSTALL` (`docker` by default, 
 - A build needs a few minutes, about 2 GB of memory and the disk space of one more release. It is the first process the kernel stops when memory runs out.
 - The update service does not update its own code or the units: `install.sh` does.
 - The CI cannot run systemd. The logic has unit tests with injected commands, and `deploy/systemd/trial.sh` tries the real thing by hand on Debian machines.
+
+### ADR-031: The first statement opens an empty account
+
+**Context.** An account created with an opening balance of 0 and then filled with all its statements showed a wrong balance, although every movement was read. The missing figure is the balance the first statement starts from, which the import already reads to check that the file is complete.
+
+**Decision.** When the account holds no transaction, the review offers the starting balance of its earliest statement, checked in advance, and says which opening balance it replaces when that one is not 0. The balance and its date are written with that file, in one transaction. The server checks again that the account is active and empty, and refuses the whole file otherwise. Only the earliest file can give the balance: when it writes none, nothing is offered.
+
+**Alternatives rejected.**
+
+- *Asking for the balance when the account is created.* The user would have to look for a figure the app has already read.
+- *Correcting the account only after the import ("Start from the balance of the bank").* A wrong balance is recorded first, and the correction is easy to miss. It stays for the accounts that already have movements and for the files that write no starting balance.
+
+**Consequences.** Undoing the file leaves the opening balance, as for any other setting saved with a file (ADR-017). The review works on the list of empty accounts read with the files, so an account that receives a transaction in between is only refused at the import.
+
+### ADR-032: Transfers between two imported accounts are linked at import
+
+**Context.** Importing the statements of every account records each internal transfer twice, as an expense on one account and an income on the other. The balances are right, but the income and expenses of the month are inflated and the savings show nothing. Both rows must stay: each one holds the fingerprint that recognizes its movement when the file is read again.
+
+**Decision.** A commit request can link a new row with a row that the import of another account recorded (`transferLinks`). The server computes the matches again, as it does for `replacements`, and one link that no longer holds blocks the whole file. Both rows become the legs of one transfer and keep their amount, date, label, file and fingerprint. The overflow chain (ADR-013) is not used.
+
+The link changes a row of another batch, whose digest guards its undo (ADR-017). `keepBatchDigests` (`src/ledger/batch-digest.ts`) takes that digest again when it matched before the write, and leaves a batch the user had changed as it was. Undoing one file releases the leg of the other one before the deletion, with the same care.
+
+**Alternatives rejected.**
+
+- *Reviewing several accounts at once.* A review covers one account (ADR-016).
+- *Deleting the recorded row and creating a new pair.* The fingerprint would be lost, and the same file could be imported twice.
+- *Guessing with the amount and the date alone.* Two unrelated movements of one day can have the same amount, so without a bank reference the match is only possible, and the user decides.
+
+**Consequences.** The two legs can have different dates: the savings of a month follow the leg on the savings account. A category given to the recorded row before the link is lost, and does not come back with the undo.
+
+### ADR-033: A statement says which account it belongs to
+
+**Context.** At the time of this decision, the import form preselected the account of the last import, or else the only checking account (changed in #436, see ADR-016). When the user drops statements of another account on a chosen account (for example a savings account on checking), the whole history is recorded on the wrong account. Most bank statements print the account number above their table (and PDFs often print the account name right above it), which Demain previously ignored.
+
+**Decision.** When a file is staged on the server, `readStatementAccount` (`src/app/imports/read-statement-account.ts`) reads the account number above the table (IBAN, French RIB, 11-digit cell in CSV or XLS, or OFX `ACCTID` before the first transaction), reduces French IBANs and RIBs to their 11-character account part, hashes the canonical number with SHA-256 (`digestAccountNumber`), and returns only the hexadecimal fingerprint and any safe PDF title to the browser. The account number itself never leaves the server, is never logged and is never stored.
+
+The `import_batches` table gains a nullable `account_fingerprint` column (left out of the JSON export, like `content_digest`). `listKnownStatementAccounts` reads the most recent batch of each fingerprint on active accounts, and `findAccountMismatches` (`src/domain/account-match.ts`) runs in the review to compare the remaining files with the chosen account by number, then PDF title, then checking-account wording. Any mismatch shows a warning notice with a single action (switch account when all remaining files belong to one known account and nothing is recorded yet, otherwise leave those files out) and holds the import button until the user resolves it or checks the confirmation box.
+
+**Alternatives rejected.**
+
+- *Keeping the account number in clear.* Account numbers are sensitive banking identifiers that do not need to appear in screens, server responses, logs or exports.
+- *A separate table of account numbers beside the batches.* Undoing an import made on the wrong account would have to clean that table as well, and "Delete all data" would have another table to manage. Storing the fingerprint on `import_batches` means undo deletes it automatically.
+- *Refusing a mismatch on the server.* A bank can reissue or change an account number, and the user knows better than a heuristic. The check protects against a slip in the review and stays overridable.
+- *Reading the account number from the file name.* A file is read by its content, never by its name.
+
+**Consequences.** The SHA-256 digest does not protect an account number against someone who holds the database: an 11-digit account number can be recovered by trying all combinations. Its role is to keep the number out of screens, logs, server responses and exports. Batches recorded before this change have a null fingerprint, so the PDF title and checking-account kind cover them until the next import. A file whose rows are all duplicates records no batch and therefore teaches no number.
+
+**Note (#436).** `readStatementAccount` is also used before staging (`identifyFileAction`) when `/imports` runs on "Detect from the files", so statements of several accounts can be grouped on `/imports/sort` (ADR-016). A review opened from `/imports/sort` skips `findAccountMismatches` for the account settled there, and runs it again if the user changes the account in the review.
 
 ## Tooling
 

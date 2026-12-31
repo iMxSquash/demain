@@ -116,7 +116,7 @@ export function Modal({ isOpen, onClose, title, isForm = false, children }: Moda
             {isForm ? (
               <>
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-surface py-4 pr-4 pl-7 max-[761px]:pl-4">
-                  <h2 id={titleId} className="text-title">
+                  <h2 id={titleId} className="min-w-0 text-title wrap-anywhere">
                     {title}
                   </h2>
                   <DialogCloseButton onClick={onClose} />

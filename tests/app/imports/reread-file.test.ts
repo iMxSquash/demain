@@ -33,6 +33,7 @@ function stagedFile(status: "ready" | "failed", message = ""): StagedFile {
     needsMapping: false,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     columns: COLUMNS,
     rows: [
       {

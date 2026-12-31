@@ -5,12 +5,15 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createAccount } from "../../src/ledger/accounts";
+import { createCategory } from "../../src/ledger/categories";
 import {
   createTransaction,
   createTransfer,
   deleteTransaction,
+  listFilteredTransactions,
   listTransactionPage,
   type TransactionCursor,
+  type TransactionFilters,
 } from "../../src/ledger/transactions";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 
@@ -89,5 +92,62 @@ describe("listTransactionPage", () => {
     expect(transactions).toMatchObject([
       { accountId: checkingId, counterpartAccountId: savingsId, amount: -2_000, kind: "transfer" },
     ]);
+  });
+
+  describe("listFilteredTransactions", () => {
+    let foodId: number;
+    const found = (filters: TransactionFilters) =>
+      listFilteredTransactions(db, filters).map(({ label }) => label);
+
+    beforeEach(() => {
+      foodId = createCategory(db, { name: "Food" }).id;
+      createTransaction(db, {
+        accountId: checkingId,
+        categoryId: foodId,
+        date: "2026-02-01",
+        amount: -100,
+        kind: "expense",
+        label: "Bakery",
+      });
+      createTransaction(db, {
+        accountId: savingsId,
+        date: "2026-02-02",
+        amount: 100,
+        kind: "interest",
+        label: "Interest",
+      });
+      createTransfer(db, {
+        sourceId: checkingId,
+        destinationId: savingsId,
+        amount: 2_000,
+        date: "2026-02-03",
+        label: "Set aside",
+      });
+    });
+
+    it("gives the whole list, in its order, without a filter", () => {
+      expect(found({})).toEqual(["Set aside", "Interest", "Bakery"]);
+    });
+
+    it("filters on the type", () => {
+      expect(found({ kind: "interest" })).toEqual(["Interest"]);
+      expect(found({ kind: "transfer" })).toEqual(["Set aside"]);
+    });
+
+    it("finds a transfer from either of its accounts, once", () => {
+      expect(found({ accountId: checkingId })).toEqual(["Set aside", "Bakery"]);
+      expect(found({ accountId: savingsId })).toEqual(["Set aside", "Interest"]);
+    });
+
+    it("filters on a category, or on what still needs one, which a transfer never does", () => {
+      expect(found({ categoryId: foodId })).toEqual(["Bakery"]);
+      expect(found({ categoryId: null })).toEqual(["Interest"]);
+    });
+
+    it("includes both ends of the dates, and combines the filters", () => {
+      expect(found({ from: "2026-02-02", to: "2026-02-02" })).toEqual(["Interest"]);
+      expect(found({ from: "2026-02-02" })).toEqual(["Set aside", "Interest"]);
+      expect(found({ to: "2026-02-02", accountId: checkingId })).toEqual(["Bakery"]);
+    });
   });
 });

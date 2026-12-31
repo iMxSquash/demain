@@ -60,14 +60,44 @@ async function expectScrollingRegion(page: Page, name: string) {
 }
 
 /** Chooses in a combobox with the keyboard alone, by typing the start of the option. */
-async function typeChoice(scope: Page | Locator, id: string, text: string) {
-  const page = "page" in scope ? scope.page() : scope;
-  const combobox = scope.locator(`#${id}`);
+async function typeChoice(combobox: Locator, text: string) {
+  const page = combobox.page();
   await expect(combobox).toHaveRole("combobox");
   await combobox.focus();
+  await settleScroll(page);
   await page.keyboard.type(text);
   await page.keyboard.press("Enter");
   await expect(combobox).toContainText(text);
+}
+
+// Hidden previous pages can keep a form with the same labels in the document.
+const visibleMain = (page: Page) => page.locator("main").filter({ visible: true });
+
+const fieldByLabel = (scope: Locator, label: string) =>
+  scope.getByLabel(label, { exact: true }).filter({ visible: true });
+
+// Aim at the hydrated combobox button instead of the hidden native select with the same name.
+const selectByLabel = (scope: Locator, label: string) =>
+  fieldByLabel(scope, label).and(scope.page().locator("button"));
+
+async function followLinkByKeyboard(scope: Locator, name: string) {
+  const link = scope.getByRole("link", { name, exact: true });
+  await expect(link).toBeVisible();
+  await link.focus();
+  await scope.page().keyboard.press("Enter");
+}
+
+async function expectFitsAt320(page: Page, label: string) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 900 });
+  try {
+    // Not the document: at 320 px the top bar of the shell overflows by under a pixel (home.spec.ts).
+    const fits = await visibleMain(page).evaluate((root) => root.scrollWidth <= root.clientWidth);
+    expect.soft(fits, `${label} at 320 px`).toBe(true);
+  } finally {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
 }
 
 async function press(scope: Page | Locator, name: string) {
@@ -93,9 +123,9 @@ async function expectDialogAxe(page: Page, dialogName: string, label: string) {
 
 async function addRuleByKeyboard(page: Page, value: string, category: string) {
   const dialog = await openAddDialog(page, "Add a rule", { byKeyboard: true });
-  await dialog.locator("#value").focus();
+  await fieldByLabel(dialog, "Text to match").focus();
   await page.keyboard.type(value);
-  await typeChoice(dialog, "categoryId", category);
+  await typeChoice(selectByLabel(dialog, "Category"), category);
   await press(dialog, "Add rule");
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("rowheader", { name: `Label contains "${value}"` })).toBeVisible();
@@ -115,12 +145,15 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
   test.setTimeout(120_000);
   const tag = Date.now();
   const category = `Zq ${tag}`;
+  const otherCategory = `Zy ${tag}`;
   const first = `first-${tag}`;
   const second = `second-${tag}`;
+  const edited = `edited-${tag}`;
   const word = `zqword${tag}`;
   await addCategory(page, category);
 
   try {
+    await addCategory(page, otherCategory);
     await openSettled(page, "/rules");
     const conditions = page
       .getByRole("table", { name: RULES_CAPTION })
@@ -136,14 +169,14 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
       ]);
     });
 
-    await test.step("one h1, sections in cards, no nested card, ids kept", async () => {
+    await test.step("one h1, sections in cards, no nested card, rule fields labelled and vocabulary ids kept", async () => {
       await expectPageFrame(page, ["list-heading", "vocabulary-heading"], []);
       await expect(page.getByRole("table", { name: RULES_CAPTION })).toBeVisible();
       await expect(page.getByRole("table", { name: VOCABULARY_CAPTION })).toBeVisible();
 
       const ruleDialog = await openAddDialog(page, "Add a rule");
-      for (const id of ["operator", "value", "accountId", "categoryId"]) {
-        await expect(ruleDialog.locator(`[id="${id}"]`), id).toHaveCount(1);
+      for (const label of ["Condition", "Text to match", "Account", "Category"]) {
+        await expect(ruleDialog.getByLabel(label, { exact: true }), label).toHaveCount(1);
       }
       await page.keyboard.press("Escape");
       await expect(ruleDialog).toBeHidden();
@@ -156,14 +189,108 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
       await expect(vocabularyDialog).toBeHidden();
     });
 
+    let editPath = "";
+    await test.step("the second rule is edited from its page with the keyboard", async () => {
+      await openSettled(page, "/categories");
+      await followLinkByKeyboard(visibleMain(page), "Rules");
+      await expect(page).toHaveURL(/\/rules$/);
+      const rulesMain = visibleMain(page);
+      await expect(
+        rulesMain.getByRole("heading", { level: 1, name: "Categorization rules" }),
+      ).toBeVisible();
+      await expect(rulesMain.locator('[aria-busy="true"]')).toHaveCount(0);
+
+      await followLinkByKeyboard(rulesMain, `Edit Label contains "${second}"`);
+      await expect(page).toHaveURL(/\/rules\/\d+\/edit$/);
+      editPath = new URL(page.url()).pathname;
+
+      const editMain = visibleMain(page);
+      await expect(
+        editMain.getByRole("heading", { level: 1, name: "Edit the rule" }),
+      ).toBeVisible();
+      await expect(editMain.locator('[aria-busy="true"]')).toHaveCount(0);
+
+      const conditionSelect = selectByLabel(editMain, "Condition");
+      const valueInput = fieldByLabel(editMain, "Text to match");
+      const accountSelect = selectByLabel(editMain, "Account");
+      const categorySelect = selectByLabel(editMain, "Category");
+      await expect(conditionSelect).toHaveText("Label contains");
+      await expect(valueInput).toHaveValue(second);
+      await expect(accountSelect).toHaveText("Every account");
+      await expect(categorySelect).toHaveText(category);
+
+      await valueInput.focus();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.press("Backspace");
+      await expect(valueInput).toHaveValue("");
+      await press(editMain, "Save changes");
+
+      await expect(valueInput).toHaveAttribute("aria-invalid", "true");
+      await expect(valueInput).toBeFocused();
+      await expect(valueInput).toHaveAccessibleDescription(/The text to look for is required/);
+      await expect(categorySelect).toHaveText(category);
+
+      await page.keyboard.type(edited);
+      await expect(valueInput).toHaveValue(edited);
+      await typeChoice(categorySelect, otherCategory);
+      await press(editMain, "Save changes");
+
+      await expect(page).toHaveURL(/\/rules$/);
+      await expect(page.getByRole("status").getByText("Rule saved.")).toBeVisible();
+      const savedMain = visibleMain(page);
+      await expect(
+        savedMain.getByRole("heading", { level: 1, name: "Categorization rules" }),
+      ).toBeVisible();
+      await expect(savedMain.locator('[aria-busy="true"]')).toHaveCount(0);
+
+      await expect(conditions).toHaveText([
+        `Label contains "${first}"`,
+        `Label contains "${edited}"`,
+      ]);
+      const editedRow = savedMain
+        .getByRole("table", { name: RULES_CAPTION })
+        .getByRole("row")
+        .filter({ has: page.getByRole("rowheader", { name: `Label contains "${edited}"` }) });
+      // Cell 0 is order, cell 1 is account, cell 2 is category (condition is the rowheader).
+      await expect(editedRow.getByRole("cell").nth(2)).toHaveText(otherCategory);
+    });
+
+    await test.step("the edit page is sound at every width and fits at 320 px", async () => {
+      await openSettled(page, editPath);
+      await expectSoundAtEveryWidth(page, "/rules/[id]/edit");
+      await expectFitsAt320(page, "/rules/[id]/edit");
+    });
+
+    await test.step("back links lead to rules and categories, and both fit at 320 px", async () => {
+      await followLinkByKeyboard(visibleMain(page), "Back to rules");
+      await expect(page).toHaveURL(/\/rules$/);
+      const rulesMain = visibleMain(page);
+      await expect(
+        rulesMain.getByRole("heading", { level: 1, name: "Categorization rules" }),
+      ).toBeVisible();
+      await expect(rulesMain.locator('[aria-busy="true"]')).toHaveCount(0);
+      await expectFitsAt320(page, "/rules");
+
+      await followLinkByKeyboard(rulesMain, "Back to categories");
+      await expect(page).toHaveURL(/\/categories$/);
+      const categoriesMain = visibleMain(page);
+      await expect(
+        categoriesMain.getByRole("heading", { level: 1, name: "Categories" }),
+      ).toBeVisible();
+      await expect(categoriesMain.locator('[aria-busy="true"]')).toHaveCount(0);
+      await expectFitsAt320(page, "/categories");
+
+      await openSettled(page, "/rules");
+    });
+
     await test.step("the server HTML has no inline style", async () => {
-      await expectNoInlineStyle(page, "/rules", second);
+      await expectNoInlineStyle(page, "/rules", edited);
     });
 
     await test.step("a rule moves up with the keyboard", async () => {
-      await press(page, `Move up Label contains "${second}"`);
+      await press(page, `Move up Label contains "${edited}"`);
       await expect(conditions).toHaveText([
-        `Label contains "${second}"`,
+        `Label contains "${edited}"`,
         `Label contains "${first}"`,
       ]);
     });
@@ -177,7 +304,7 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
 
     await test.step("both rules are deleted through the dialog with the keyboard", async () => {
       await deleteRuleByKeyboard(page, first);
-      await deleteRuleByKeyboard(page, second);
+      await deleteRuleByKeyboard(page, edited);
     });
 
     const row = page
@@ -210,20 +337,39 @@ test("the rules page is made of cards and works with the keyboard", async ({ pag
       await press(page, `Remove ${word}`);
       await expect(row).toHaveCount(0);
     });
+
+    await test.step("invalid and unknown rule edit URLs show the 404 page", async () => {
+      for (const path of ["/rules/abc/edit", "/rules/999999/edit"]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+        await expect(
+          page.getByText("This page does not exist, or the item it showed is gone."),
+        ).toBeVisible();
+        await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
+      }
+    });
   } finally {
     await openSettled(page, "/rules");
-    for (const value of [first, second]) {
-      const name = `Delete Label contains "${value}"`;
-      if (await page.getByRole("button", { name, exact: true }).count()) {
-        await deleteRuleByKeyboard(page, value);
-      }
+    const leftoverRules = page
+      .getByRole("table", { name: RULES_CAPTION })
+      .getByRole("button", { name: /^Delete / })
+      .filter({ hasText: String(tag) });
+    for (let left = await leftoverRules.count(); left > 0; left--) {
+      await leftoverRules.first().click();
+      await page.getByRole("dialog").getByRole("button", { name: "Delete rule" }).click();
+      await expect(leftoverRules).toHaveCount(left - 1);
     }
     const remove = page.getByRole("button", { name: `Remove ${word}`, exact: true });
     if (await remove.count()) {
       await remove.click();
       await expect(remove).toHaveCount(0);
     }
-    await archiveCategory(page, category);
+    await openSettled(page, "/categories");
+    for (const name of [otherCategory, category]) {
+      if (await page.getByRole("link", { name: `Edit ${name}`, exact: true }).count()) {
+        await archiveCategory(page, name);
+      }
+    }
   }
 });
 

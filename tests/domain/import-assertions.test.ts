@@ -11,6 +11,7 @@ import {
   filePeriod,
   linkAssertions,
   linkReviewAssertions,
+  withOpeningBalance,
   type FileContext,
 } from "../../src/domain/import-assertions";
 import { planReview, type ReviewedFile, type ReviewedRow } from "../../src/domain/import-review";
@@ -86,6 +87,7 @@ const assertion = (
 
 function movementsOf(reviewed: ReviewedFile): AssertionMovement[] {
   const [plan] = planReview([reviewed], {
+    accountId: CONTEXT.accountId,
     currency: CONTEXT.currency,
     defaultSavingsAccountId: DEFAULT_SAVINGS_ACCOUNT_ID,
     accounts: OVERFLOW_ACCOUNTS,
@@ -113,8 +115,10 @@ describe("fileMovements", () => {
     ]);
   });
 
-  it("takes a savings withdrawal from the savings account", () => {
-    expect(movementsOf(file([row("2026-03-10", "40,00", SAVINGS)]))).toEqual([
+  it("takes a savings withdrawal from the overflow account, then from the account chosen", () => {
+    expect(movementsOf(file([row("2026-03-10", "240,00", SAVINGS)]))).toEqual([
+      { accountId: CHECKING_ID, date: "2026-03-10", amount: 20_000 },
+      { accountId: B_ID, date: "2026-03-10", amount: -20_000 },
       { accountId: CHECKING_ID, date: "2026-03-10", amount: 4_000 },
       { accountId: A_ID, date: "2026-03-10", amount: -4_000 },
     ]);
@@ -140,6 +144,7 @@ describe("fileMovements", () => {
 
   it("records nothing of the part of a deposit that fits nowhere", () => {
     const [plan] = planReview([file([row("2026-03-10", "-150,00", SAVINGS)])], {
+      accountId: CONTEXT.accountId,
       currency: "EUR",
       defaultSavingsAccountId: A_ID,
       accounts: [
@@ -386,6 +391,7 @@ describe("linkReviewAssertions", () => {
     linkReviewAssertions(
       files,
       planReview(files, {
+        accountId: CONTEXT.accountId,
         currency: CONTEXT.currency,
         defaultSavingsAccountId: DEFAULT_SAVINGS_ACCOUNT_ID,
         accounts: OVERFLOW_ACCOUNTS,
@@ -435,6 +441,7 @@ describe("linkReviewAssertions", () => {
       linkReviewAssertions(
         files,
         planReview(files, {
+          accountId: CONTEXT.accountId,
           currency: CONTEXT.currency,
           defaultSavingsAccountId: DEFAULT_SAVINGS_ACCOUNT_ID,
           accounts: OVERFLOW_ACCOUNTS,
@@ -459,6 +466,19 @@ describe("linkReviewAssertions", () => {
       const [, second] = linkReplacing([{ ...march, phase: "cancelled" }, april], [[entry], []]);
 
       expect(second?.accounts[0]?.links[0]).toMatchObject({ computedBalance: 97_000, gap: 0 });
+    });
+  });
+
+  it("reads the balance a statement opens the account with, for that account only", () => {
+    const snapshot = { accounts: ASSERTED_ACCOUNTS, transactions: [], assertions: [] };
+
+    expect(withOpeningBalance(snapshot, CHECKING_ID, 50_000)).toEqual({
+      ...snapshot,
+      accounts: [
+        { id: CHECKING_ID, openingBalance: 50_000 },
+        { id: A_ID, openingBalance: 90_000 },
+        { id: B_ID, openingBalance: 20_000 },
+      ],
     });
   });
 

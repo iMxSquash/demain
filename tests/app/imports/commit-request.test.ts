@@ -68,6 +68,41 @@ describe("commitRequestSchema", () => {
     expect(parse(request({ replacements: [replacement] })).success).toBe(false);
   });
 
+  it("takes the fingerprint of an account number, null or none at all", () => {
+    const accountFingerprint = "0123456789abcdef".repeat(4);
+
+    expect(parse(request({ accountFingerprint })).data?.accountFingerprint).toBe(
+      accountFingerprint,
+    );
+    expect(parse(request({ accountFingerprint: null })).data?.accountFingerprint).toBeNull();
+    expect(parse(request()).data?.accountFingerprint).toBeNull();
+  });
+
+  it.each([
+    ["an account number", "00011122233"],
+    ["capital letters", "0123456789ABCDEF".repeat(4)],
+    ["one character too many", `${"0123456789abcdef".repeat(4)}0`],
+    ["a line break at its end", `${"0123456789abcdef".repeat(4)}\n`],
+  ])("refuses a fingerprint with %s", (_name, accountFingerprint) => {
+    expect(parse(request({ accountFingerprint })).success).toBe(false);
+  });
+
+  it("takes an opening balance, null or none at all", () => {
+    const opening = { amount: -50_000, date: "2025-02-10" };
+
+    expect(parse(request({ opening })).data?.opening).toEqual(opening);
+    expect(parse(request({ opening: null })).data?.opening).toBeNull();
+    expect(parse(request()).data?.opening).toBeNull();
+  });
+
+  it.each([
+    ["a decimal amount", { amount: 500.5, date: "2025-02-10" }],
+    ["an impossible date", { amount: 50_000, date: "2025-02-30" }],
+    ["a field it does not have", { amount: 50_000, date: "2025-02-10", note: "x" }],
+  ])("refuses an opening balance with %s", (_name, opening) => {
+    expect(parse(request({ opening })).success).toBe(false);
+  });
+
   it("refuses more replacements than a file may have rows", () => {
     const replacements = Array.from({ length: MAX_ROWS + 1 }, (_, index) => ({
       index: 0,
@@ -75,6 +110,21 @@ describe("commitRequestSchema", () => {
     }));
 
     expect(parse(request({ replacements })).success).toBe(false);
+  });
+
+  it("defaults the transfer links to an empty list and keeps those given", () => {
+    expect(parse(request()).data?.transferLinks).toEqual([]);
+    expect(
+      parse(request({ transferLinks: [{ index: 0, counterpartId: 9 }] })).data?.transferLinks,
+    ).toEqual([{ index: 0, counterpartId: 9 }]);
+  });
+
+  it.each([
+    ["a row index beyond the rows a file may have", { index: MAX_ROWS, counterpartId: 9 }],
+    ["a counterpart id of zero", { index: 0, counterpartId: 0 }],
+    ["a field a link does not have", { index: 0, counterpartId: 9, amount: 1 }],
+  ])("refuses a transfer link with %s", (_name, link) => {
+    expect(parse(request({ transferLinks: [link] })).success).toBe(false);
   });
 
   it("accepts drafts with no details, and no savings account", () => {

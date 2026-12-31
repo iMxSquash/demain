@@ -152,6 +152,58 @@ export function routeAlongOverflowChain<Id extends AccountRef = number>(
   return { status: "ok", placements, unplaced: remaining, stoppedAt };
 }
 
+/**
+ * Where a withdrawal is taken from: the end of the chain first, the rest from the account chosen,
+ * even below zero, since the movement already happened. A broken chain is not followed.
+ */
+export function withdrawAlongOverflowChain<Id extends AccountRef = number>(
+  amount: number,
+  accountId: Id,
+  accounts: readonly OverflowAccount<Id>[],
+): Placement<Id>[] {
+  if (!Number.isSafeInteger(amount) || amount < 0) {
+    throw new RangeError("The amount to withdraw must be a non-negative integer");
+  }
+  const byId = new Map(accounts.map((account) => [account.id, account]));
+  if (!byId.has(accountId)) throw new Error(`Unknown account ${accountId}`);
+  const overflows =
+    overflowChainProblem(accountId, accounts) === null
+      ? walkOverflowChain(accountId, byId).accounts.slice(1)
+      : [];
+
+  const placements: Placement<Id>[] = [];
+  let remaining = amount;
+  for (const { id, balance } of overflows.reverse()) {
+    const taken = Math.min(remaining, balance);
+    if (taken <= 0) continue;
+    placements.push({ accountId: id, amount: taken });
+    remaining -= taken;
+  }
+  if (remaining > 0) placements.push({ accountId, amount: remaining });
+  return placements;
+}
+
+/**
+ * The account whose chain leads to `accountId`, itself when none does. The walk up stops where two
+ * accounts share an overflow account, since nothing tells which one is meant, and on a loop.
+ */
+export function overflowChainHead(
+  accountId: number,
+  accounts: readonly Pick<OverflowAccount, "id" | "overflowAccountId">[],
+): number {
+  const visited = new Set<number>();
+  let head = accountId;
+  while (!visited.has(head)) {
+    visited.add(head);
+    const [referrer, ...others] = accounts.filter(
+      ({ overflowAccountId }) => overflowAccountId === head,
+    );
+    if (referrer === undefined || others.length > 0) return head;
+    head = referrer.id;
+  }
+  return accountId;
+}
+
 export type OverflowChainProblem = "cycle" | "currency" | "archived";
 
 /**

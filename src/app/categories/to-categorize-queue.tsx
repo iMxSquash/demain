@@ -12,9 +12,17 @@ import { categorizeTransactionAction } from "./actions";
 import styles from "./categories.module.css";
 import { CategorizeForm } from "./categorize-form";
 import { categorySelectId } from "./queue-row";
+import {
+  QueueSelectionBar,
+  QueueSelectionProvider,
+  SelectTransaction,
+} from "./queue-selection-bar";
 
 interface ToCategorizeQueueProps {
-  queue: Transaction[];
+  /** The rows a search left, or all of them. */
+  queue: readonly Transaction[];
+  /** Nothing is left to categorize, whatever the search. */
+  isDone: boolean;
   /** Every account, archived ones included: the queue holds their history too. */
   accounts: Account[];
   /** Active categories the user may pick. */
@@ -26,6 +34,7 @@ const rowPrefix = (id: number) => `queue-${id}`;
 
 export async function ToCategorizeQueue({
   queue,
+  isDone,
   accounts,
   categories,
   headingId,
@@ -45,44 +54,52 @@ export async function ToCategorizeQueue({
       headingId={headingId}
       toNextRow
     >
-      {queue.length === 0 ? (
+      {isDone ? (
         <EmptyState icon={Check}>{t("queueEmpty")}</EmptyState>
-      ) : (
-        // `role`: Safari drops the list role of a list without bullets.
-        <ul role="list" aria-label={t("queueCaption")} className={styles.queue}>
-          {queue.map((row) => {
-            const account = accountById.get(row.accountId);
-            if (account === undefined) {
-              throw new Error(`Transaction ${row.id} points to unknown account ${row.accountId}`);
-            }
-            return (
-              <li key={row.id}>
-                <CategorizeForm
-                  action={categorizeTransactionAction.bind(null, row.id)}
-                  transactionLabel={row.label}
-                  idPrefix={rowPrefix(row.id)}
-                  categories={options}
-                >
-                  <div className={styles.what}>
-                    <p className="wrap-anywhere">{row.label}</p>
-                    <p className="text-caption text-text-muted">
-                      <time dateTime={row.date}>{formatRowDate(row.date, today, locale)}</time> ·{" "}
-                      {account.name}
-                    </p>
-                  </div>
-                  <p className={styles.amount}>
-                    <TransactionAmount
-                      kind={row.kind}
-                      amount={row.amount}
-                      currency={account.currency}
-                      locale={locale}
-                    />
-                  </p>
-                </CategorizeForm>
-              </li>
-            );
-          })}
-        </ul>
+      ) : queue.length === 0 ? null : (
+        <QueueSelectionProvider ids={queue.map((row) => row.id)}>
+          <div className={styles.queueArea}>
+            <QueueSelectionBar categories={options} />
+            {/* `role`: Safari drops the list role of a list without bullets. */}
+            <ul role="list" aria-label={t("queueCaption")} className={styles.queue}>
+              {queue.map((row) => {
+                const account = accountById.get(row.accountId);
+                if (account === undefined) {
+                  throw new Error(
+                    `Transaction ${row.id} points to unknown account ${row.accountId}`,
+                  );
+                }
+                return (
+                  <li key={row.id}>
+                    <SelectTransaction id={row.id} label={row.label} />
+                    <CategorizeForm
+                      action={categorizeTransactionAction.bind(null, row.id)}
+                      transactionLabel={row.label}
+                      idPrefix={rowPrefix(row.id)}
+                      categories={options}
+                    >
+                      <div className={styles.what}>
+                        <p className="wrap-anywhere">{row.label}</p>
+                        <p className="text-caption text-text-muted">
+                          <time dateTime={row.date}>{formatRowDate(row.date, today, locale)}</time>{" "}
+                          · {account.name}
+                        </p>
+                      </div>
+                      <p className={styles.amount}>
+                        <TransactionAmount
+                          kind={row.kind}
+                          amount={row.amount}
+                          currency={account.currency}
+                          locale={locale}
+                        />
+                      </p>
+                    </CategorizeForm>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </QueueSelectionProvider>
       )}
     </FocusKeeper>
   );

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commitStagedFileAction, stageFileAction } from "../../../src/app/imports/stage-actions";
 import { stageStatement } from "../../../src/app/imports/stage-statement";
 import { formatCsv } from "../../../src/domain/import-csv";
+import { digestAccountNumber } from "../../../src/domain/import-digest";
 import { DEFAULT_TYPE_VOCABULARY } from "../../../src/domain/import-guess";
 import type { CommitStagedRequest } from "../../../src/app/imports/commit-request";
 import {
@@ -18,12 +19,14 @@ import {
 } from "../../../src/ledger/accounts";
 import { createCategory } from "../../../src/ledger/categories";
 import { createRule, listRules } from "../../../src/ledger/categorization-rules";
+import { listKnownStatementAccounts } from "../../../src/ledger/import-history";
 import { commitImport, listImportBatches } from "../../../src/ledger/imports";
 import { createPlannedItem } from "../../../src/ledger/planned-items";
 import { markOccurrencePaid } from "../../../src/ledger/planned-matching";
 import { listTransactions } from "../../../src/ledger/transactions";
 import { removeVocabularyWord, setVocabularyWord } from "../../../src/ledger/type-vocabulary";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../../src/storage/database";
+import { statementPdf } from "../../statement-pdf";
 import { translateKey } from "../translate-key";
 
 const holder = vi.hoisted(() => ({ db: null as unknown }));
@@ -121,6 +124,20 @@ describe("commitStagedFileAction", () => {
       ...extra,
     } as CommitStagedRequest);
   }
+
+  it("opens an empty account with the balance given, and refuses it once it has a movement", async () => {
+    const opening = { amount: 50_000, date: "2026-02-10" };
+
+    expect((await commit([draft()], { opening })).status).toBe("done");
+    expect(getAccount(db, CHECKING_ID)).toMatchObject({
+      openingBalance: 50_000,
+      openingDate: "2026-02-10",
+    });
+
+    const second = await commit([draft({ label: "OTHER" })], { opening });
+    expect(second.status).toBe("blocked");
+    expect(second.issues).toHaveLength(1);
+  });
 
   it("records the type, category, payment mode and description the user chose", async () => {
     const groceries = createCategory(db, { name: "Groceries" });
@@ -285,6 +302,47 @@ describe("commitStagedFileAction", () => {
       expect(state.status).toBe("blocked");
       expect(state.issues[0]?.message).toContain("replacementRefused");
       expect(listTransactions(db)).toEqual([expect.objectContaining({ id: entryId })]);
+    });
+  });
+
+  describe("a row linked to the other side of its transfer", () => {
+    /** The other side, recorded by the import of the account B. */
+    function recordOtherSide(): number {
+      commitImport(db, {
+        accountId: B_ID,
+        rows: [{ date: "2026-03-02", label: "FROM CHECKING", amount: 1_250, externalId: null }],
+        format: "csv",
+        fileName: "b.csv",
+        mapping: null,
+        now: new Date("2026-03-03T10:00:00Z"),
+        today: "2026-03-03",
+      });
+      return listTransactions(db)[0]!.id;
+    }
+
+    it("becomes one transfer with it, and the state counts it", async () => {
+      const counterpartId = recordOtherSide();
+
+      const state = await commit([draft({ details: EXPENSE_DETAILS })], {
+        transferLinks: [{ index: 0, counterpartId }],
+      });
+
+      expect(state).toMatchObject({ status: "done", importedCount: 1, linkedCount: 1 });
+      expect(listTransactions(db).map(({ kind }) => kind)).toEqual(["transfer", "transfer"]);
+    });
+
+    it("blocks the file when the link no longer holds", async () => {
+      const counterpartId = recordOtherSide();
+
+      const state = await commit([draft({ amount: "-99,00", details: EXPENSE_DETAILS })], {
+        transferLinks: [{ index: 0, counterpartId }],
+      });
+
+      expect(state).toMatchObject({ status: "blocked", linkedCount: 0 });
+      expect(state.issues[0]?.message).toContain("transferLinkRefused");
+      expect(listTransactions(db)).toEqual([
+        expect.objectContaining({ id: counterpartId, kind: "income" }),
+      ]);
     });
   });
 
@@ -826,6 +884,80 @@ VERSION:102
     expect(file).toMatchObject({ status: "ready", format: "pdf", statementGap: 0 });
     expect(file.balances.closing).toEqual({ date: "2026-07-10", amount: 157_285 });
     expect(file.rows).toHaveLength(6);
+  });
+
+  describe("the account of a statement", () => {
+    // Invented, with a right key.
+    const NUMBER = "00011122233";
+    const RIB = `12345 67890 ${NUMBER} 10`;
+    const PDF = new Uint8Array(
+      statementPdf({
+        title: "LIVRET A - en euros",
+        number: RIB,
+        opening: { date: "31/05/2026", amount: "100,00" },
+        closing: { date: "30/06/2026", amount: "1.387,50" },
+        rows: [
+          { date: "13/06/2026", label: "GREEN GROCER", debit: "12,50" },
+          { date: "14/06/2026", label: "ACME CORP", credit: "1.300,00" },
+        ],
+      }),
+    );
+
+    it("is given by its fingerprint and its title, never by its number", async () => {
+      const file = await stage(PDF, "june.pdf");
+
+      expect(file).toMatchObject({ status: "ready", statementGap: 0 });
+      expect(file.rows).toHaveLength(2);
+      expect(file.account).toEqual({ fingerprint: digestAccountNumber(NUMBER), title: "LIVRET A" });
+      const sent = JSON.stringify(file);
+      expect(sent).not.toContain(NUMBER);
+      expect(sent).not.toContain(RIB);
+    });
+
+    it("is the same in a CSV, an Excel and an OFX file, which give no title", async () => {
+      const account = { fingerprint: digestAccountNumber(NUMBER), title: null };
+      const csv = `Compte;${NUMBER}\nDate;Label;Amount\n02/03/2026;SHOP;-12,50`;
+      const ofx = OFX.replace("<BANKTRANLIST>", `<ACCTID>${NUMBER}\n<BANKTRANLIST>`);
+
+      expect((await stage(csv)).account).toEqual(account);
+      expect((await stage(ofx, "a.ofx")).account).toEqual(account);
+      // The synthetic workbook holds a number made of zeros in its first cell.
+      expect((await stage(fixture("statement.xls"), "statement.xls")).account).toEqual({
+        fingerprint: digestAccountNumber("00000000000"),
+        title: null,
+      });
+    });
+
+    it("is null when the file gives no number, or cannot be read", async () => {
+      expect((await stage(TYPED_CSV)).account).toBeNull();
+      expect((await stage(OFX, "a.ofx")).account).toBeNull();
+      expect((await stage(fixture("statement.pdf"), "statement.pdf")).account).toBeNull();
+      expect((await stage("")).account).toBeNull();
+    });
+
+    it("is not read in the rows of a file without a header", async () => {
+      const file = await stage(`${NUMBER};SHOP;-12,50\n${NUMBER};SHOP;-3,00`);
+
+      expect(file.account).toBeNull();
+    });
+
+    it("is learned when the file is recorded, by its fingerprint only", async () => {
+      const file = await stage(PDF, "june.pdf");
+      const fingerprint = digestAccountNumber(NUMBER);
+
+      const { status } = await commitStagedFileAction({
+        accountId: CHECKING_ID,
+        fileName: "june.pdf",
+        format: "pdf",
+        mapping: null,
+        accountFingerprint: file.account?.fingerprint ?? null,
+        drafts: file.rows.map(({ draft, details }) => ({ ...draft, details })),
+      });
+
+      expect(status).toBe("done");
+      expect(listKnownStatementAccounts(db)).toEqual([{ fingerprint, accountId: CHECKING_ID }]);
+      expect(JSON.stringify(listImportBatches(db, CHECKING_ID))).not.toContain(NUMBER);
+    });
   });
 
   it("reads an Excel 97 workbook", async () => {

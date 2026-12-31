@@ -9,6 +9,12 @@ import EditCategoryPage from "../../../src/app/categories/[id]/edit/page";
 import { CategorizeForm } from "../../../src/app/categories/categorize-form";
 import { CategoryForm } from "../../../src/app/categories/category-form";
 import CategoriesPage from "../../../src/app/categories/page";
+import { QueueSearch } from "../../../src/app/categories/queue-search";
+import {
+  QueueSelectionBar,
+  QueueSelectionProvider,
+  SelectTransaction,
+} from "../../../src/app/categories/queue-selection-bar";
 import { ConfirmActionButton } from "../../../src/app/confirm-action-button";
 import { FocusKeeper } from "../../../src/components/focus-keeper";
 import { loadMessages } from "../../../src/i18n/message-files";
@@ -23,6 +29,7 @@ vi.mock("next/cache", () => ({
   cacheLife: () => undefined,
   updateTag: () => undefined,
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
@@ -41,7 +48,16 @@ vi.mock("next-intl", async (importOriginal) => {
 });
 vi.mock("../../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
-const CLIENT = [CategorizeForm, CategoryForm, ConfirmActionButton, FocusKeeper];
+const CLIENT = [
+  CategorizeForm,
+  CategoryForm,
+  ConfirmActionButton,
+  FocusKeeper,
+  QueueSearch,
+  QueueSelectionBar,
+  QueueSelectionProvider,
+  SelectTransaction,
+];
 
 describe("the categories pages", () => {
   let dataDir: string;
@@ -93,7 +109,8 @@ describe("the categories pages", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
-  const render = async () => renderPage(await CategoriesPage(), CLIENT);
+  const render = async (search: Record<string, string> = {}) =>
+    renderPage(await CategoriesPage({ searchParams: Promise.resolve(search) }), CLIENT);
   const queueRows = (html: string) => {
     const list = /<ul[^>]*aria-label="Transactions waiting for a category"[^>]*>(.*?)<\/ul>/s.exec(
       html,
@@ -111,6 +128,12 @@ describe("the categories pages", () => {
     expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?Add a category<\/button>/);
     expect(html.match(/<main/g)).toHaveLength(1);
     expect(html).not.toContain("style=");
+  });
+
+  it("links to the rules in the title row, before the add button", async () => {
+    expect(await render()).toMatch(
+      /<\/h1>.*<a[^>]*href="\/rules"[^>]*>Rules<\/a>.*?Add a category<\/button>/s,
+    );
   });
 
   it("lists one row per uncategorized transaction, without the transfer", async () => {
@@ -157,6 +180,24 @@ describe("the categories pages", () => {
     expect(text).toMatch(/Groceries\|+Blue/);
   });
 
+  it("offers a selection bar and a named checkbox outside each row form", async () => {
+    const html = await render();
+    const rows = queueRows(html);
+
+    expect(html).toContain("Select all");
+    expect(html).toMatch(/<p role="status"[^>]*>No transaction selected<\/p>/);
+    expect(html).not.toContain("Category for the selected transactions");
+    expect(html).not.toContain('name="transactionId"');
+    expect(html).not.toContain('name="createRules"');
+
+    for (const [index, label] of ["Bakery", "Refund"].entries()) {
+      const [beforeForm, insideForm] = rows[index]!.split("<form");
+      expect(beforeForm).toContain(`aria-label="Select ${label}"`);
+      expect(beforeForm).toContain('type="checkbox"');
+      expect(insideForm).not.toContain(`aria-label="Select ${label}"`);
+    }
+  });
+
   it("shows the state of an empty queue", async () => {
     const db = openDatabase(dataDir);
     db.$client.exec("DELETE FROM transactions");
@@ -165,6 +206,26 @@ describe("the categories pages", () => {
     const html = await render();
     expect(html).toContain("Nothing to categorize: every transaction has a category.");
     expect(html).not.toContain("Transactions waiting for a category");
+    expect(html).not.toContain("Select all");
+    expect(html).not.toContain("No transaction selected");
+    expect(html).not.toContain('type="checkbox"');
+  });
+
+  it("lists the rows a search finds, a typo included, and keeps the count of the whole queue", async () => {
+    const html = await render({ q: "bakrey" });
+
+    expect(queueRows(html)).toHaveLength(1);
+    expect(queueRows(html)[0]).toContain("Bakery");
+    expect(html).toContain("No exact result. 1 close result");
+    expect(html).toMatch(/To categorize<\/h2><span aria-hidden="true"[^>]*>2<\/span>/);
+  });
+
+  it("does not say the queue is done when a search finds nothing", async () => {
+    const html = await render({ q: "Bakery", type: "income" });
+
+    expect(html).toContain("No results");
+    expect(html).not.toContain("Nothing to categorize");
+    expect(html).not.toContain("Select all");
   });
 
   it("edits a category under one h1, with the way back", async () => {

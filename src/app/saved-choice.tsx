@@ -2,18 +2,11 @@
 
 import { Check } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "next-intl";
-import {
-  startTransition,
-  useEffect,
-  useEffectEvent,
-  useOptimistic,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { startTransition, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "../components/icon";
 import { Notice } from "../components/notice";
+import { useEarlyChange } from "./use-early-change";
 
 /** How long "Saved" stays (DESIGN section 29, "Saving on change"). */
 export const SAVED_STATUS_MS = 4000;
@@ -72,20 +65,18 @@ export function SavedChoice({ stored, save, savedText, errorText, children }: Sa
     });
   }
 
-  const saveEarlyChoice = useEffectEvent(() => {
-    // Unchecked, a checkbox has no `:checked` element to read.
-    const checkbox = controlRef.current?.querySelector<HTMLInputElement>("input[type=checkbox]");
-    if (checkbox) {
-      if (String(checkbox.checked) !== stored) choose(String(checkbox.checked));
-      return;
-    }
-    const checked = controlRef.current?.querySelector<HTMLInputElement | HTMLOptionElement>(
-      "input:checked, option:checked",
-    );
-    if (checked && checked.value !== stored) choose(checked.value);
-  });
-  // React keeps a choice made before hydration, without a change event: that choice is saved here.
-  useEffect(() => saveEarlyChoice(), []);
+  useEarlyChange(
+    () => {
+      // Unchecked, a checkbox has no `:checked` element to read.
+      const checkbox = controlRef.current?.querySelector<HTMLInputElement>("input[type=checkbox]");
+      if (checkbox) return String(checkbox.checked);
+      return controlRef.current?.querySelector<HTMLInputElement | HTMLOptionElement>(
+        "input:checked, option:checked",
+      )?.value;
+    },
+    stored,
+    choose,
+  );
 
   return (
     <div>

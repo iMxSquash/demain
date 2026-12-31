@@ -6,6 +6,72 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+You can now search your transactions, even with a typo, and the calendar opens on today.
+
+- **Search and filters**: the transactions, the ones left to categorize and the calendar have a search bar with filters. When nothing holds what you typed, Demain shows the closest results and says so.
+- **Calendar**: a "Today" button leads back to the current month. The calendar keeps the month and the day you selected when you go to another page, and choosing an account updates the view at once.
+
+Upgrading from 0.2.2 needs no change to your `compose.yaml` or `.env`. Back up before each upgrade.
+
+### Added
+
+- The calendar has a "Today" button, on the grid and on the lines: it leads back to the current month with today selected.
+- Search on the transactions, on the queue of transactions to categorize and on the calendar (grid and lines). It ignores case and accents and forgives typos: when nothing holds what you typed, it shows the closest results and says so.
+- Filters beside each search: type, account, category and dates for the transactions, type and account for the queue, real or planned and category for the calendar. The search and its filters are in the address of the page, so a reload keeps them.
+- An optional date, such as the end of a planned item, can be emptied: its picker has a "Clear" link beside "Today".
+
+### Changed
+
+- The calendar opens on today, with its details shown. It keeps the month and the day you selected when you go to another page and come back.
+- On the calendar, grid and lines, choosing an account under "Daily balance" updates the view at once: the magnifier button is gone.
+
+## [0.2.2] - 2026-12-30
+
+You can now drop the statements of all your accounts at once, and Demain says when a file belongs to another account than the one chosen.
+
+- **Several accounts at once**: the files are sorted by account, then you check and import one account after the other. Transfers between these accounts are linked.
+- **Wrong account**: when a statement does not match the chosen account, the review says so and holds the import until you switch, leave the file out or confirm.
+
+The database is migrated at startup. Upgrading from 0.2.1 needs no change to your `compose.yaml` or `.env`. Back up before each upgrade.
+
+### Added
+
+- Statements of several accounts can be dropped together on `/imports`: Demain reads which account each file belongs to without recording anything, opens the review straight away when all readable files belong to one known account, or opens `/imports/sort` to group them by account number (with files without a number in one last group, unreadable files listed apart, and "Add an account" on the page). Confirmed groups are reviewed one account at a time from refreshed data so transfers between accounts dropped together link at the second one, with options to skip an account or cancel the remaining ones (#436).
+- Statement imports read the account number (and the account name in PDF headings) above the table of movements, and the review warns and holds the import button when a file belongs to another account. You can switch to the detected account, leave the mismatched files out, or confirm importing into the chosen account anyway. An automatic database migration adds `account_fingerprint` to `import_batches` so Demain remembers which account receives each statement number without storing the number in clear (#435).
+
+### Changed
+
+- On `/imports`, the Account field is no longer preselected from the last import or the only checking account when there are two or more active accounts: it starts on "Detect from the files", and preselects an account only when there is a single active account (#436).
+
+## [0.2.1] - 2026-12-30
+
+Categorizing imported transactions takes fewer clicks, and a categorization rule can be edited.
+
+- **Rules**: change the condition, text, account or category of a rule without losing its place in the order. The categories page and the rules page link to each other.
+- **To categorize**: select several transactions, or all of them, and give them a category in one action, with the option to create one rule per label for the next imports.
+
+Upgrading from 0.2.0 needs no change to your `compose.yaml` or `.env`. Back up before each upgrade.
+
+### Added
+
+- A categorization rule can be edited: its condition, text, account and category change, and it keeps its place in the order. The rules page is one click away from the categories page, and leads back to it (#438).
+- The "To categorize" queue on `/categories` lets you select several transactions (or all of them) and categorize them in one action, with a sticky selection bar and an option to create one rule per label for the next imports (#437).
+
+## [0.2.0] - 2026-12-30
+
+Statements of several accounts now fit together when you import them, and Demain can be updated from its Settings.
+
+- **Statement import**: an empty account opens with the balance of its first statement, and the two sides of a transfer between your accounts become one transfer once you confirm it in the review. You can add files little by little, remove them and see what each one holds before the review.
+- **Savings**: when a savings account overflows into another one, an imported withdrawal is taken from the overflow account first.
+- **Updates**: Settings checks for a new version when you ask, or once a day if you turn it on. An optional updater, off by default, installs it and goes back to the previous version if the new one does not start.
+- **Installation without Docker**: an install script and services for Debian and Ubuntu with systemd.
+
+Movements imported with 0.1.0 stay as they are, so their transfers are not linked. If you have not changed or categorized them since, undo these imports and import the files again. Otherwise, erase all data in Settings and import everything again: this also removes what you entered by hand.
+
+This is a `0.x` version: anything may still change between minor versions. Back up before each upgrade. If you installed 0.1.0 with Docker, your `compose.yaml` has no `updater` service: copy it from the new file if you want to update from Settings.
+
 ### Added
 
 - An Updates section in Settings shows the installed version and the date of the last check, checks GitHub (`api.github.com`) for the latest published release on "Check now", and offers a daily check (off by default, run after a signed-in server render once the last check is over 24 hours old). No cookie or user data is sent; GitHub sees the IP address of the server. When a newer version exists, Settings shows its number, a link built to its release notes and the Docker upgrade command, and the Settings navigation entry carries a dot (with the accessible name "Settings, update available") until that version is installed (#401).
@@ -16,10 +82,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional systemd update service (`demain-updater.service`, off by default, `updater/systemd.ts` and `updater/systemd-main.ts`) reusing the file protocol and rollback journal of the Docker updater: builds each release in sandboxed `systemd-run` units as `demain-build` without install scripts, checks that the tag's `package.json` matches the version, verifies `http://127.0.0.1:<PORT>/health`, keeps only the previous release, and rolls back both the release link and any migrated database on failure, exercised across six scenarios by `deploy/systemd/trial.sh` (#403).
 - `DEMAIN_INSTALL` environment variable (`docker` by default, `systemd` set by `demain.service`, `source` for manual checkouts) so Settings shows the matching update and log commands and the "About and privacy" page lists `github.com` and `registry.npmjs.org` under outbound calls for non-Docker installations (#403).
 - A presentation page in French in `landing/`: a static site without build step or dependency, deployed on its own and left out of the Docker build by `.dockerignore`. Visitors fill in their figures to see their month-end balance and compare a decision, computed in the browser. The curves follow what they type, and every motion stops with `prefers-reduced-motion`.
+- The import opens an empty account with the starting balance of its first statement. The review shows this balance, its date and the file it comes from, checked in advance, and says which opening balance it replaces. It is recorded with the file, or not at all (#420).
+- The "Files" field of the import takes files little by little: choosing or dropping files adds them to the ones already there, each is listed with its name and size and can be removed, and "Remove all" empties the field (#418).
+- The import can record the two sides of a transfer, found in the files of two accounts, as one linked transfer: no amount, date or balance changes, and both files can still be undone (#422).
+- The import review shows a "Transfers between your accounts" card when rows match recorded movements of another account. Transfers proven by the bank reference are linked in advance, under one checkbox; movements of the same day and the same amount wait under "To confirm". A linked row asks for no category, and unlinking it restores its type and category (#423).
+- Each chosen file on the import page has an eye button that opens a dialog showing the period, movement count, starting and ending balances, balance check and up to 200 movements read in the file (or why it cannot be read), without recording anything (#419).
 
 ### Changed
 
+- In an import, a savings withdrawal is taken from the last account of the overflow chain first, then goes up to the savings account chosen. The review also warns, without blocking, when rows classified as savings touch an account that has its own imported statements, since they may be counted twice (#424).
+- The form of an account says that the opening balance can stay at 0 when statements will be imported (#420).
 - The README presents the app with screenshots of the overview, the comparison, the calendar and the import review (light and dark, synthetic data), and gives a one-command trial with Docker. The installation details, the reverse proxy rules, the update and reset procedures and the GDPR section are now in `docs/INSTALLATION.md`.
+
+### Fixed
+
+- Importing the statement of an account no longer records its side of a transfer that the import of another account already recorded: the row is shown as a duplicate, recognized by the bank reference (within 3 days) or, without one, by the same day and amount. Both sides of an imported transfer now keep the operation text of the bank (#421).
+- "Continue" without a file on the import page asks for a file, instead of saying that the file is empty.
 
 ## [0.1.0] - 2026-12-24
 

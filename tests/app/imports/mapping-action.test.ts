@@ -71,6 +71,14 @@ describe("readMappingAction", () => {
     expect(state.mapping).toMatchObject({ delimiter: ";" });
   });
 
+  it("asks for the file before the account, which can be read from it", async () => {
+    const messageOf = async (form: FormData) => (await readMappingAction(form)).message;
+    const withoutAccount = mappingForm({ accountId: "" });
+
+    expect(await messageOf(new FormData())).toBe("fileRequired");
+    expect(await messageOf(withoutAccount)).toBe("accountRequired");
+  });
+
   it("keeps the mapping the user set when it reads no row, and says so", async () => {
     const state = await readMappingAction(
       mappingForm({

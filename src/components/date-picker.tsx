@@ -277,7 +277,10 @@ export function DatePicker({
 
   function choose(date: string) {
     // A click or Enter on a day outside the bounds does nothing: the dialog stays open on it.
-    if (!isWithinBounds(date, bounds)) return;
+    if (isWithinBounds(date, bounds)) change(date);
+  }
+
+  function change(date: string) {
     const native = nativeRef.current;
     closeDialog();
     triggerRef.current?.focus();
@@ -320,6 +323,9 @@ export function DatePicker({
     (event.shiftKey ? last : first).focus();
   }
 
+  // As the native field: a required date is changed, never emptied. A chip has its other choices.
+  const canClear = !required && !chip && chosenDate !== "";
+  const canChooseToday = isWithinBounds(today, bounds);
   const shownDate = chosenDate === "" ? " " : formatCalendarDate(chosenDate, locale);
 
   return (
@@ -490,15 +496,26 @@ export function DatePicker({
                     </div>
                   ))}
                 </div>
-                {isWithinBounds(today, bounds) ? (
-                  <div className="mt-1 flex justify-center border-t border-divider pt-1">
-                    <button
-                      type="button"
-                      onClick={() => choose(today)}
-                      className={buttonClass("link")}
-                    >
-                      {t("today")}
-                    </button>
+                {canClear || canChooseToday ? (
+                  <div className="mt-1 flex justify-evenly border-t border-divider pt-1">
+                    {canClear ? (
+                      <button
+                        type="button"
+                        onClick={() => change("")}
+                        className={buttonClass("link")}
+                      >
+                        {t("clear")}
+                      </button>
+                    ) : null}
+                    {canChooseToday ? (
+                      <button
+                        type="button"
+                        onClick={() => choose(today)}
+                        className={buttonClass("link")}
+                      >
+                        {t("today")}
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </m.div>

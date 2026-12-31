@@ -21,6 +21,7 @@ function file(fileName: string, rows: Row[]): StagedFile {
     columns: null,
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
     rows: rows.map(([label, amount, overrides, isDuplicate = false], index) => ({
       line: index + 2,
       rawDate: null,
@@ -80,6 +81,21 @@ describe("groupByLabel", () => {
     );
 
     expect(groupByLabel(files, null)).toEqual([]);
+  });
+
+  it("leaves out a row linked as a transfer", () => {
+    const { files } = review(
+      file("a.csv", [
+        ["VIR EPARGNE", "-200,00"],
+        ["SHOP", "-1,00"],
+      ]),
+    );
+    const linked = files.map((entry) => ({
+      ...entry,
+      rows: entry.rows.map((row, index) => (index === 0 ? { ...row, linkedTo: "Savings" } : row)),
+    }));
+
+    expect(groupByLabel(linked, null).map(({ label }) => label)).toEqual(["SHOP"]);
   });
 
   it("tells the choice of the rows, or that they do not agree", () => {

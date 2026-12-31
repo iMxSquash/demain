@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
 import { BackLink } from "../../../../components/back-link";
@@ -33,7 +32,7 @@ import { PlannedLinkForm, UnlinkForm } from "../../planned-link-form";
 import { TransactionForm } from "../../transaction-form";
 import { DeleteTransactionButton } from "../../delete-transaction-button";
 import { EditPageLoading } from "../../../edit-page-loading";
-import { requireSession } from "../../../auth/session";
+import { requireRecordId } from "../../../record-id";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("transactions");
@@ -59,13 +58,7 @@ function BackToTransactions() {
 }
 
 async function EditTransaction({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession();
-  // The id comes from the URL, which the shared App Shell cannot hold: it is read here.
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database: it must run per request, never at build time.
-  await connection();
+  const id = await requireRecordId(params);
   const [t, common] = await Promise.all([
     getTranslations("transactions"),
     getTranslations("common"),

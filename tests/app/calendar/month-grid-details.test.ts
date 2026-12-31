@@ -1,6 +1,6 @@
-// The details of a day and the notes above the grid (DESIGN section 18, "Day details"). The details
-// only mount in the browser, once a day is opened: the grid hands them to its client wrapper as a
-// prop, so they are rendered here from that prop.
+// The details of a day and the notes above the grid (DESIGN section 18, "Day details"). The grid hands
+// the details of every day to its client wrapper as a prop: they are rendered here from that prop, or
+// from the grid for the day it opens on.
 import { isValidElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -155,6 +155,15 @@ describe("day details without a balance", () => {
 
   it("keeps the end-of-day balance label on a day that has one", () => {
     expect(detailsMarkup(monthWith([]), "2026-11-16")).toContain("End-of-day balance");
+  });
+});
+
+describe("the day the grid opens on", () => {
+  it("shows the details of today without a click", () => {
+    const html = gridMarkup(monthWith([]));
+
+    expect(html).toMatch(/<h3[^>]*>Saturday, November 21, 2026/);
+    expect(html.match(/<h3/g)).toHaveLength(1);
   });
 });
 

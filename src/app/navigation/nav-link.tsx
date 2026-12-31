@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { isCurrentPath } from "./is-current-path";
+import { SectionLink } from "./section-link";
 
 type NavLinkProps = {
   href: string;
@@ -19,13 +19,13 @@ export function NavLink({ href, className, children, "aria-label": label }: NavL
   const isCurrent = isCurrentPath(usePathname(), href);
 
   return (
-    <Link
+    <SectionLink
       href={href}
       className={className}
       aria-label={label}
       aria-current={isCurrent ? "page" : undefined}
     >
       {children}
-    </Link>
+    </SectionLink>
   );
 }

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ImportParseError } from "../../domain/import-row";
 import { messageRef } from "../../domain/message";
+import { BYTES_PER_MEGABYTE } from "../../i18n/file-size";
 import { AccountNotFoundError, getAccount } from "../../ledger/accounts";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
@@ -12,8 +13,6 @@ import { getTranslator } from "../translator";
 import { MAX_IMPORT_FILE_BYTES, readMappingFields, type ImportFormState } from "./import-form-data";
 import { readImportFile } from "./read-file";
 import { readCsv } from "./read-statement";
-
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 /**
  * Reads a lone CSV file whose columns were not found, for the mapping form:
@@ -31,16 +30,17 @@ export async function readMappingAction(formData: FormData): Promise<ImportFormS
     rawRows: [],
   });
 
-  const accountId = Number(accountText);
-  if (!Number.isInteger(accountId) || accountId < 1) {
-    return fail(t("accountRequired"));
-  }
+  // The file first: the account can be read from it, the reverse is not true.
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     return fail(file instanceof File ? t("fileEmpty") : t("fileRequired"));
   }
   if (file.size > MAX_IMPORT_FILE_BYTES) {
     return fail(t("fileTooLarge", { max: MAX_IMPORT_FILE_BYTES / BYTES_PER_MEGABYTE }));
+  }
+  const accountId = Number(accountText);
+  if (!Number.isInteger(accountId) || accountId < 1) {
+    return fail(t("accountRequired"));
   }
 
   try {

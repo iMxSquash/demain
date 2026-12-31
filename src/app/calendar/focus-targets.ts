@@ -6,6 +6,9 @@ import { renderedElement } from "../../components/focus-after-removal";
  */
 export const DAY_HEADING_SELECTOR = "[data-day-heading]";
 
+/** The heading of the month, drawn by the controls and naming the section around them. */
+export const MONTH_HEADING_ID = "calendar-month";
+
 /** Where the focus goes when the row of a changed occurrence leaves the page (DESIGN section 6). */
 const FOCUS_FALLBACK_SELECTORS = [DAY_HEADING_SELECTOR, "[data-focus-fallback]"];
 

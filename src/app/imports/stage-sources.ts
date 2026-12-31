@@ -33,21 +33,34 @@ export function stagingForm(
   return formData;
 }
 
+/** Reads the files one after the other: each request stays under the upload limit. */
+export async function readInTurn<T>(
+  sources: readonly File[],
+  readOne: (file: File, index: number) => Promise<T>,
+  onProgress?: (current: number, file: File) => void,
+): Promise<T[]> {
+  const results: T[] = [];
+  for (const [index, file] of sources.entries()) {
+    onProgress?.(index + 1, file);
+    results.push(await readOne(file, index));
+  }
+  return results;
+}
+
 /**
- * Reads the files one after the other, each with its own column choices and
- * mapping (the detection for a file the user chose nothing for), so that
- * reading them again for another account does not undo what was chosen on any of them.
+ * Reads the files in turn, each with its own column choices and mapping (the detection for a file
+ * the user chose nothing for), so that reading them again for another account does not undo what
+ * was chosen on any of them.
  */
-export async function stageSources(
+export function stageSources(
   sources: readonly File[],
   { columns, mappings }: ChoicesBySource,
   stageOne: (file: File, choices: SourceChoices) => Promise<StagedFile>,
   onProgress?: (current: number, file: File) => void,
 ): Promise<StagedFile[]> {
-  const staged: StagedFile[] = [];
-  for (const [index, file] of sources.entries()) {
-    onProgress?.(index + 1, file);
-    staged.push(await stageOne(file, { columns: columns[index], mapping: mappings[index] }));
-  }
-  return staged;
+  return readInTurn(
+    sources,
+    (file, index) => stageOne(file, { columns: columns[index], mapping: mappings[index] }),
+    onProgress,
+  );
 }

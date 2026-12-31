@@ -2,6 +2,7 @@ import { categoryColorOf, type CategoryColor } from "../../domain/category";
 import type { Account } from "../../ledger/accounts";
 import type { Category } from "../../ledger/categories";
 import type { ListedTransaction, TransactionCursor } from "../../ledger/transactions";
+import type { Found } from "../search/found";
 
 /** What one load adds to the list (DESIGN.md section 27, "Loading more transactions"). */
 export const TRANSACTION_BATCH = 50;
@@ -23,6 +24,8 @@ export interface TransactionRow extends Pick<
 export interface TransactionPage {
   rows: TransactionRow[];
   hasMore: boolean;
+  /** Of the whole list, not of this stretch. */
+  found: Found | null;
 }
 
 /** The `?count=` of the address: whole batches, the first one for anything else. */
@@ -78,6 +81,16 @@ export function groupByDay(
   }
   return days;
 }
+
+/** What a search reads: the words the row shows. */
+export const searchedTextOf = ({ label, category, accountName, targetName }: TransactionRow) =>
+  [label, category?.name, accountName, targetName].filter(Boolean).join(" ");
+
+/** The rows that follow a cursor, in the order of the list. */
+export const rowsAfter = (
+  rows: readonly TransactionRow[],
+  { date, id }: TransactionCursor,
+): TransactionRow[] => rows.filter((row) => row.date < date || (row.date === date && row.id < id));
 
 /** Where the next batch starts. */
 export function cursorOf(rows: readonly TransactionRow[]): TransactionCursor | null {

@@ -23,12 +23,13 @@
     "choiceError": "the choice was not saved. The previous one is back. Try again.",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
-    "filesChosen": "{count} files",
+    "filesChosen": "{count, plural, one {# file} other {# files}}",
     "toastDismiss": "Dismiss the notification",
     "datePicker": {
       "dialog": "Choose a date",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
+      "clear": "Clear",
       "today": "Today"
     },
     "balanceSide": {
@@ -38,6 +39,13 @@
     },
     "close": "Close",
     "dropFiles": "or drop them here",
+    "addFiles": "Add files",
+    "chosenFiles": "Chosen files",
+    "previewFile": "See {name}",
+    "previewFileTip": "See",
+    "removeFile": "Remove {name}",
+    "removeFileTip": "Remove",
+    "removeAllFiles": "Remove all",
     "chooseFiles": "Choose files",
     "accountPassword": "Your current Demain password"
   },
@@ -57,6 +65,19 @@
     "notFoundKind": "404",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This page does not exist, or the item it showed is gone."
+  },
+  "search": {
+    "filters": "Filters",
+    "activeFilters": "Filters, {count} active",
+    "clear": "Clear all",
+    "found": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "near": "No exact result. {count, plural, one {# close result} other {# close results}}",
+    "allTypes": "All types",
+    "allAccounts": "All accounts",
+    "allCategories": "All categories",
+    "allKinds": "Real and planned",
+    "from": "From",
+    "to": "To"
   },
   "locale": {
     "label": "Language"
@@ -317,6 +338,7 @@
       "currencyHint": "ISO 4217 code, for example EUR.",
       "openingDate": "Opening date",
       "openingBalance": "Opening balance",
+      "openingBalanceHint": "Leave 0 if you import your statements: the first one gives the starting balance.",
       "depositCeiling": "Deposit ceiling",
       "depositCeilingHint": "Leave empty for none.",
       "overflowAccount": "Overflow account"
@@ -1031,9 +1053,9 @@
     "nextMonth": "Next month, {month}",
     "accountLabel": "Daily balance",
     "accountHint": "Real transactions and dated planned items only.",
+    "searchLabel": "Search this month",
     "checkingOption": "Checking accounts, {currency}",
     "accountOption": "{name}, {currency}",
-    "show": "Show",
     "noChecking": "No active checking account. Add one to see its daily balance.",
     "grid": {
       "loadingLabel": "Loading the calendar",
@@ -1048,11 +1070,13 @@
         "balance": "end-of-day balance",
         "noEntries": "no entries",
         "belowZero": "below zero",
-        "unplacedSurplus": "unplaced surplus"
+        "unplacedSurplus": "unplaced surplus",
+        "noMatch": "no entry found"
       },
       "details": {
         "balance": "End-of-day balance",
-        "noEntries": "No entries on this day."
+        "noEntries": "No entries on this day.",
+        "noMatch": "No entry found on this day."
       }
     },
     "lines": {
@@ -1084,7 +1108,8 @@
       "routingInvalid": "The overflow chain of this transfer is invalid.",
       "transferTo": "{from} to {to}",
       "empty": "No entry this month.",
-      "unconverted": "No exchange rate for {currencies}: these accounts are left out of the balance."
+      "unconverted": "No exchange rate for {currencies}: these accounts are left out of the balance.",
+      "noMatch": "No line found this month."
     },
     "occurrenceForm": {
       "change": "Change",
@@ -1267,6 +1292,7 @@
     "newMetaTitle": "New transaction | Demain",
     "title": "Transactions",
     "listHeading": "All transactions",
+    "searchLabel": "Search transactions",
     "empty": "No transactions yet.",
     "addHeading": "New transaction",
     "needAccountBefore": "Add an account before entering transactions.",
@@ -1399,6 +1425,7 @@
   "categories": {
     "metaTitle": "Categories | Demain",
     "title": "Categories",
+    "rulesLink": "Rules",
     "queueHeading": "To categorize",
     "queueEmpty": "Nothing to categorize: every transaction has a category.",
     "listHeading": "Active categories",
@@ -1422,6 +1449,12 @@
     "categorizePending": "Categorizing…",
     "ruleCreate": "Create a rule for the next imports",
     "queueCaption": "Transactions waiting for a category",
+    "selectOne": "Select {transaction}",
+    "selectAll": "Select all",
+    "selectedCount": "{count, plural, =0 {No transaction selected} one {# transaction selected} other {# transactions selected}}",
+    "categoryForSelection": "Category for the selected transactions",
+    "ruleCreateMany": "Create one rule per label for the next imports",
+    "categorizeSelection": "{count, plural, one {Categorize # transaction} other {Categorize # transactions}}",
     "icon": "Icon",
     "icons": {
       "tag": "Tag",
@@ -1486,6 +1519,11 @@
     },
     "moveUp": "Move up",
     "moveDown": "Move down",
+    "edit": "Edit",
+    "editMetaTitle": "Edit a rule | Demain",
+    "editTitle": "Edit the rule",
+    "editIntro": "The rule keeps its place in the order and applies from the next import. Transactions already recorded do not change.",
+    "backToRules": "Back to rules",
     "delete": "Delete",
     "deleteTitle": "Delete this rule?",
     "deleteMessage": "The rule is removed. Transactions that already have a category keep it.",
@@ -1600,6 +1638,9 @@
     "title": "Import a bank statement",
     "intro": "Drop the statements of your bank: the dates, the labels and the amounts are read for you. Nothing leaves this server, and importing the same file twice adds nothing.",
     "accountLabel": "Account",
+    "detectAccount": "Detect from the files",
+    "accountHint": "You can drop the statements of several accounts at once. Choose an account only if your bank does not write it in its files.",
+    "accountNotFound": "{count, plural, one {This file does} other {These files do}} not match any of your accounts. Choose the account to import into.",
     "chooseAccount": "Choose an account",
     "noAccount": "Add an account before importing a statement.",
     "fileLabel": "Files",
@@ -1676,6 +1717,12 @@
         "noteUndecided": "{count, plural, one {# movement has no category: classify it below if you like, or later.} other {# movements have no category: classify them below if you like, or later.}}",
         "uncovered": "No file covers the time between {after} and {before}. If a statement is missing, you can import it later."
       },
+      "queue": {
+        "progress": "Account {position} of {total}: {account}",
+        "next": "Continue with {account} ({position} of {total})",
+        "skipTo": "Go to {account} without importing",
+        "cancelNote": "Cancelling also drops the next accounts. What is already imported stays."
+      },
       "tableCaption": "Movements of {name}",
       "stateDuplicate": "Duplicate",
       "cellLabel": "{column}, row {line}",
@@ -1721,7 +1768,7 @@
         "open": "Undo this import",
         "subject": "of the file {name}",
         "title": "Undo the import of {name}?",
-        "message": "Every movement recorded from this file will be removed, the other side of the transfers included, and the file can be imported again. This works only if nothing in it was changed since the import. The rules, the balance checks, the opening balance and the accounts created with it stay.",
+        "message": "Every movement recorded from this file will be removed, with both sides of the transfers it created, and the file can be imported again. When a transfer is linked with another file, the other side stays: it becomes an expense or an income again. This works only if nothing in it was changed since the import. The rules, the balance checks, the opening balance and the accounts created with it stay.",
         "confirm": "Remove the movements of this file",
         "done": "{count, plural, one {Import undone: # movement removed.} other {Import undone: # movements removed.}}",
         "failed": "Something went wrong, nothing was removed.",
@@ -1758,7 +1805,9 @@
         "rowProblem": {
           "savingsAccountRequired": "Choose the savings account."
         },
-        "replacementRefused": "The entry chosen to be replaced by this row is not one it can replace any more. Read the file again and choose again."
+        "replacementRefused": "The entry chosen to be replaced by this row is not one it can replace any more. Read the file again and choose again.",
+        "openingRefused": "This account has movements now, so its opening balance is not changed. Go back to the import and read the files again.",
+        "transferLinkRefused": "This movement can no longer be linked to the other account. Read the files again and choose again."
       },
       "problems": {
         "dateInvalid": "Enter a valid date.",
@@ -1781,6 +1830,19 @@
       "importFailed": "Something went wrong, nothing was imported from this file.",
       "receivingAccount": "Account",
       "savingsAccount": "Savings account of the transfers",
+      "opening": {
+        "label": "Starting balance: {amount} on {date}, read in {name}.",
+        "replaces": "It replaces the opening balance of the account, {amount}."
+      },
+      "accountMismatch": {
+        "otherOne": "{name} is a statement of {account}, not of {receiving}.",
+        "otherMany": "{count} files are statements of {account}, not of {receiving}.",
+        "unknownOne": "{name} has an account number that is not the one of {receiving}.",
+        "unknownMany": "{count} files do not all have the account number of {receiving}.",
+        "switch": "Import into {account}",
+        "leaveOutMany": "Leave these files out",
+        "confirm": "Import into {receiving} anyway"
+      },
       "noSavingsAccount": "No savings account",
       "columnType": "Type",
       "columnCategory": "Category",
@@ -1848,6 +1910,7 @@
         "create": "Create and use as overflow account",
         "chosen": "{overflow} will be the overflow account of {account} when a file is imported."
       },
+      "savingsHasStatements": "{account} has its own statements in Demain. Movements classified as savings towards it may be counted twice: choose \"Later\" for them, and link them when you import its statements.",
       "unplacedNote": "Part of a savings row fits nowhere along the overflow chain: this file will be refused as it is.",
       "entered": {
         "heading": "Entries already marked as paid",
@@ -1866,6 +1929,20 @@
         "takes": "The bank row takes the occurrence of the entry, its category if the row has none, and its description if the row has none.",
         "takesTransfer": "Replacing a transfer deletes every leg you entered for it, on each account of the overflow chain. The bank row settles the occurrence, split as the import splits it.",
         "undoNote": "If you undo this file later, a replaced entry does not come back: its occurrence becomes unsettled again, and you can mark it again."
+      },
+      "transfers": {
+        "heading": "Transfers between your accounts",
+        "intro": "These movements are the other side of movements already imported on another account. A linked transfer counts neither as income nor as an expense.",
+        "linkAll": "{count, plural, one {Link the transfer found by the bank reference} other {Link the # transfers found by the bank reference}}",
+        "see": "See the transfers",
+        "row": "{label}, {date}, {amount}",
+        "route": "From {from} to {to}",
+        "toConfirm": "To confirm",
+        "toConfirmIntro": "Same day and same amount, but no reference proves it.",
+        "other": "{account}: {label}, {date}",
+        "doNotLink": "Do not link",
+        "linkedTo": "Transfer with {account}",
+        "linked": "{count, plural, one {# transfer linked with another account.} other {# transfers linked with your other accounts.}}"
       },
       "rowName": "Row {line}",
       "edit": "Edit",
@@ -1892,6 +1969,7 @@
         "nothingNew": "Nothing new"
       },
       "blockers": {
+        "wrongAccount": "Some files belong to another account: choose what to do with them, just above.",
         "overflowToChoose": "Choose where the surplus of {account} goes, just below.",
         "rereadFailed": "{name}: the new columns could not be read. Read the file again or leave it out.",
         "rowsToFix": "{name}: {count, plural, one {fix the flagged row} other {fix the # flagged rows}} to import.",
@@ -1900,7 +1978,7 @@
       },
       "groups": {
         "heading": "Classify by merchant",
-        "intro": "One choice covers every movement with the same label. Optional: what has no category waits in Categories.",
+        "intro": "One choice covers every movement with the same label. Optional: what has no category waits in Categories. Leave the transfers between your accounts on \"Later\" if you also import the statements of the other account: they are linked then.",
         "noCategory": "Add a category, for example Groceries or Housing, to classify these movements now. You can also import and do it later.",
         "allKnown": "Every movement is classified.",
         "count": "{count, plural, one {# movement} other {# movements}}",
@@ -1924,6 +2002,37 @@
     "recent": {
       "heading": "Last imports",
       "facts": "{account}, {count, plural, one {# movement} other {# movements}}, {from} to {to}"
+    },
+    "sort": {
+      "metaTitle": "Sort the files | Demain",
+      "title": "Sort the files",
+      "intro": "Your files come from several accounts. Check where each group goes, then import one account after the other.",
+      "caption": "Files grouped by account",
+      "columnFound": "In the files",
+      "columnAccount": "Account in Demain",
+      "noNumber": "No account number",
+      "unnamed": "Account without a name",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "accountFor": "Account for {group}",
+      "skip": "Do not import",
+      "unreadable": "{count, plural, one {# file cannot be read and is left out.} other {# files cannot be read and are left out.}}",
+      "start": "Check {account}",
+      "startOf": "Check {account} (1 of {total})",
+      "toChoose": "Choose an account or \"Do not import\" for each group.",
+      "nothing": "Every group is on \"Do not import\": there is nothing to check."
+    },
+    "preview": {
+      "period": "Period",
+      "movements": "Movements",
+      "opening": "Starting balance on {date}",
+      "closing": "Ending balance on {date}",
+      "complete": "The movements explain the ending balance to the cent.",
+      "gap": "{amount} of difference between the movements read and the balances of the statement.",
+      "caption": "Movements read in the file",
+      "date": "Date",
+      "label": "Label",
+      "amount": "Amount",
+      "more": "{count, plural, one {# more movement is not shown.} other {# more movements are not shown.}}"
     }
   },
   "backup": {
@@ -2108,6 +2217,8 @@
     "categoryCreated": "Category created.",
     "categoryRenamed": "Category saved.",
     "categoryAssigned": "Transaction categorized.",
+    "transactionsCategorized": "{count, plural, one {# transaction categorized.} other {# transactions categorized.}}",
+    "selectionAlreadyCategorized": "These transactions are no longer waiting for a category.",
     "accountNotEmpty": "The account still has a balance: empty it first, then archive it.",
     "accountInUse": "The account is the overflow account of another account: change that account first.",
     "plannedItemNameRequired": "The name is required",
@@ -2171,6 +2282,7 @@
     "transactionDeleted": "Transaction deleted.",
     "transactionNotDeleted": "Something went wrong, the transaction was not deleted.",
     "ruleCreated": "Rule created.",
+    "ruleSaved": "Rule saved.",
     "ruleDeleted": "Rule deleted.",
     "ruleGone": "This rule no longer exists.",
     "ruleNotChanged": "Something went wrong, the rule was not changed.",

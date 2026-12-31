@@ -551,7 +551,7 @@ describe("JSON export", () => {
     expect(transactions.find((t) => t.label === "Market")?.importContentKey).toBeNull();
   });
 
-  it("exports an import batch without its content digest", async () => {
+  it("exports an import batch without its content digest nor its account fingerprint", async () => {
     const account = createAccount(db, {
       name: "Checking",
       kind: "checking",
@@ -565,6 +565,7 @@ describe("JSON export", () => {
       format: "csv",
       fileName: "march.csv",
       mapping: null,
+      accountFingerprint: "f".repeat(64),
       now: NOW,
       today: TODAY,
     });
@@ -573,6 +574,8 @@ describe("JSON export", () => {
 
     expect(exportSchema.safeParse(JSON.parse(text)).success).toBe(true);
     expect(text).not.toContain("contentDigest");
+    expect(text).not.toContain("ingerprint");
+    expect(text).not.toContain("f".repeat(64));
   });
 
   it("is plain readable JSON when no password is given", async () => {

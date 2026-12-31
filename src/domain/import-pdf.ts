@@ -32,6 +32,8 @@ export interface StatementBalance {
 }
 
 export interface PdfStatement {
+  /** The lines printed above the table, on its page and the ones before. */
+  heading: string[];
   rows: StatementRow[];
   /** What the statement starts from and ends on; null when it does not say. */
   opening: StatementBalance | null;
@@ -130,7 +132,7 @@ function readRow(line: Line, columns: Columns): { row: StatementRow; labelX: num
 
 /** Reads every page of a statement. A movement without a readable amount is kept, for the user to fix. */
 export function readStatementPages(pages: readonly (readonly PdfText[])[]): PdfStatement {
-  const statement: PdfStatement = { rows: [], opening: null, closing: null };
+  const statement: PdfStatement = { heading: [], rows: [], opening: null, closing: null };
   let columns: Columns | null = null;
   let labelX: number | null = null;
   for (const page of pages) {
@@ -140,6 +142,7 @@ export function readStatementPages(pages: readonly (readonly PdfText[])[]): PdfS
       const [first] = line;
       const header = findColumns(line);
       if (header !== null) columns = header;
+      else if (columns === null) statement.heading.push(joinTexts(line));
       if (header !== null || columns === null || first === undefined) continue;
 
       const started = readRow(line, columns);

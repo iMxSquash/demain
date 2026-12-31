@@ -1,9 +1,8 @@
 import { isCalendarDate } from "../../domain/account";
 import { parseWholeNumber } from "../../domain/amount-syntax";
 import type { LinkFilters, OccurrenceRef } from "../../ledger/planned-matching";
+import type { SearchParam } from "../search/search-params";
 import { LINK_ROUTE } from "./routes";
-
-type SearchParam = string | string[] | undefined;
 
 /** The calendar view a "Link a transaction" page goes back to. */
 export type CalendarBackView = "grid" | "lines";

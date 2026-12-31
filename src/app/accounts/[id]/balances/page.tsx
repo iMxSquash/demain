@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
 import { EmptyState } from "../../../../components/data-display";
@@ -14,7 +13,7 @@ import { SkeletonRegion, SkeletonTable } from "../../../../components/skeleton";
 import { AccountNotFoundError, getAccount } from "../../../../ledger/accounts";
 import { listBalanceAssertions } from "../../../../ledger/balance-assertions";
 import { withDatabase } from "../../../../storage/with-database";
-import { requireSession } from "../../../auth/session";
+import { requireRecordId } from "../../../record-id";
 import { AddBalance } from "../../../balances/add-balance";
 import { BalanceAssertionsTable } from "../../../balances/balance-assertions-table";
 import { BackToAccounts } from "../../back-to-accounts";
@@ -31,12 +30,7 @@ type AccountParams = Promise<{ id: string }>;
 const readAccountBalances = cache(async (params: AccountParams) => {
   // Inside the `Suspense` of each part, so the page itself joins the prefetched App Shell (ADR-023),
   // which cannot hold the id of the URL either.
-  await requireSession();
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id)) notFound();
-  // The page reads the database and the clock: it must run per request.
-  await connection();
+  const id = await requireRecordId(params);
   try {
     return withDatabase((db) => {
       const account = getAccount(db, id);

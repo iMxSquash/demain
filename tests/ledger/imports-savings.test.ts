@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { detailsFromSign, type RowDetails } from "../../src/domain/import-draft";
 import type { ImportedRow } from "../../src/domain/import-row";
 import { createAccount, getAccountBalance, updateAccount } from "../../src/ledger/accounts";
+import { undoImportBatch } from "../../src/ledger/import-undo";
 import { createCategory } from "../../src/ledger/categories";
 import {
   commitImport,
@@ -180,6 +181,56 @@ describe("importing savings rows", () => {
     ]);
     expect([getAccountBalance(db, A_ID), getAccountBalance(db, CHECKING_ID)]).toEqual([
       85_000, 105_000,
+    ]);
+  });
+
+  it("records a withdrawal as one pair per account, from the end of the chain, and undoes them", () => {
+    db.$client.exec("update accounts set opening_balance = 100000 where id = 2");
+    db.$client.exec("update accounts set opening_balance = 30000 where id = 3");
+
+    const { batchId } = importRows([savingsRow({ amount: 50_000 })]);
+
+    expect(legs()).toEqual([
+      [B_ID, -30_000, "transfer"],
+      [CHECKING_ID, 30_000, "transfer"],
+      [A_ID, -20_000, "transfer"],
+      [CHECKING_ID, 20_000, "transfer"],
+    ]);
+    expect(listTransactions(db).map((t) => t.importFingerprint !== null)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+    const balances = () => [CHECKING_ID, A_ID, B_ID].map((id) => getAccountBalance(db, id));
+    expect(balances()).toEqual([150_000, 80_000, 0]);
+    expect(importRows([savingsRow({ amount: 50_000 })], "again.csv")).toMatchObject({
+      newCount: 0,
+      duplicateCount: 1,
+    });
+
+    undoImportBatch(db, batchId!);
+
+    expect(listTransactions(db)).toEqual([]);
+    expect(balances()).toEqual([100_000, 100_000, 30_000]);
+  });
+
+  it("records a withdrawal on the statement of the overflow account itself", () => {
+    db.$client.exec("update accounts set opening_balance = 30000 where id = 3");
+
+    commitImport(db, {
+      accountId: B_ID,
+      format: "csv",
+      fileName: "overflow.csv",
+      mapping: null,
+      rows: [savingsRow({ amount: 5_000 })],
+      now: NOW,
+      today: TODAY,
+    });
+
+    expect(legs()).toEqual([
+      [A_ID, -5_000, "transfer"],
+      [B_ID, 5_000, "transfer"],
     ]);
   });
 
@@ -420,6 +471,94 @@ describe("importing savings rows", () => {
       );
 
       expect(preview.ceilingWarnings).toEqual([]);
+    });
+  });
+
+  describe("a transfer the import of the other account already recorded", () => {
+    const SENT = "000001 VIR EUROPEEN EMIS POUR: M. JEAN EXEMPLE REF: 1234567890123";
+    const RECEIVED = "VIR RECU 1234567890123 DE: M. JEAN EXEMPLE";
+
+    const sentRow = (description: string | null) =>
+      savingsRow({ amount: -20_000 }, { savingsAccountId: B_ID, description });
+    const receivedRow = (overrides: Partial<ImportRow> = {}, description: string | null = null) =>
+      expenseRow({
+        date: "2026-03-10",
+        amount: 20_000,
+        label: "M. JEAN EXEMPLE",
+        details: { ...detailsFromSign(1), description },
+        ...overrides,
+      });
+    const importOn = (accountId: number, rows: ImportRow[]) =>
+      commitImport(db, {
+        accountId,
+        format: "csv",
+        fileName: "other.csv",
+        mapping: null,
+        rows,
+        now: NOW,
+        today: TODAY,
+      });
+
+    it("keeps the operation text on both legs", () => {
+      importRows([sentRow(SENT)]);
+
+      expect(listTransactions(db).map((t) => t.description)).toEqual([SENT, SENT]);
+    });
+
+    it("is a duplicate with the same reference, some days later", () => {
+      importRows([sentRow(SENT)]);
+
+      const result = importOn(B_ID, [receivedRow({ date: "2026-03-12" }, RECEIVED)]);
+
+      expect(result).toMatchObject({ newCount: 0, duplicateCount: 1 });
+      expect(getAccountBalance(db, B_ID)).toBe(20_000);
+    });
+
+    it("reads the reference in the label of a row without a description", () => {
+      importRows([sentRow(SENT)]);
+
+      importOn(B_ID, [{ date: "2026-03-12", amount: 20_000, label: RECEIVED, externalId: null }]);
+
+      expect(getAccountBalance(db, B_ID)).toBe(20_000);
+    });
+
+    it("is a duplicate without a reference, on the same day", () => {
+      importRows([sentRow(null)]);
+
+      const result = importOn(B_ID, [receivedRow()]);
+
+      expect(result).toMatchObject({ newCount: 0, duplicateCount: 1 });
+      expect(getAccountBalance(db, B_ID)).toBe(20_000);
+    });
+
+    it("is recognized for a withdrawal too", () => {
+      importRows([savingsRow({ amount: 5_000 })]);
+
+      importOn(A_ID, [receivedRow({ amount: -5_000, details: detailsFromSign(-1) })]);
+
+      expect(getAccountBalance(db, A_ID)).toBe(85_000);
+    });
+
+    it("is recorded when the amount differs", () => {
+      importRows([sentRow(SENT)]);
+
+      const result = importOn(B_ID, [receivedRow({ amount: 20_100 }, RECEIVED)]);
+
+      expect(result).toMatchObject({ newCount: 1, duplicateCount: 0 });
+      expect(getAccountBalance(db, B_ID)).toBe(40_100);
+    });
+
+    it("does not hide a movement of the account whose own savings row was split", () => {
+      db.$client.exec("update accounts set deposit_ceiling = 96000 where id = 2");
+      importRows([savingsRow({ amount: -10_000 })]);
+      expect(legs().map(([, amount]) => amount)).toEqual([-6_000, 6_000, -4_000, 4_000]);
+
+      const result = importRows(
+        [expenseRow({ date: "2026-03-10", amount: -4_000, details: detailsFromSign(-1) })],
+        "next.csv",
+      );
+
+      expect(result).toMatchObject({ newCount: 1, duplicateCount: 0 });
     });
   });
 

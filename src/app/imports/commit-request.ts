@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isCalendarDate } from "../../domain/account";
 import { MOVEMENT_TYPES } from "../../domain/import-columns";
 import type { RowDetails } from "../../domain/import-draft";
 import { PAYMENT_MODES } from "../../domain/transaction";
@@ -39,14 +40,20 @@ const overflowChoiceSchema = z.strictObject({
   ]),
 });
 
-const replacementSchema = z.strictObject({
-  /** Position of the row in `drafts`. */
-  index: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_ROWS - 1),
-  entryId: id,
+/** Position of a row in `drafts`. */
+const rowIndex = z
+  .number()
+  .int()
+  .min(0)
+  .max(MAX_ROWS - 1);
+
+const replacementSchema = z.strictObject({ index: rowIndex, entryId: id });
+
+const transferLinkSchema = z.strictObject({ index: rowIndex, counterpartId: id });
+
+export const bankBalanceSchema = z.strictObject({
+  date: z.string().refine(isCalendarDate),
+  amount: z.number().int(),
 });
 
 export const commitRequestSchema = z.strictObject({
@@ -54,13 +61,23 @@ export const commitRequestSchema = z.strictObject({
   fileName: z.string().max(MAX_FILE_NAME_LENGTH),
   format: z.enum(["csv", "ofx", "xls", "pdf"]),
   mapping: csvMappingSchema.nullable(),
+  /** SHA-256 of the account number written in the file: what the next statements are compared with. */
+  accountFingerprint: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullable()
+    .default(null),
   /** The savings account of the savings rows that name none. */
   savingsAccountId: id.nullable().optional(),
   drafts: z.array(draftSchema).max(MAX_ROWS),
   /** The overflow accounts chosen in the review: saved with the file, or not at all. */
   overflowChoices: z.array(overflowChoiceSchema).max(MAX_OVERFLOW_CHOICES).default([]),
+  /** The balance the first statement starts from, when it opens the account. */
+  opening: bankBalanceSchema.nullable().default(null),
   /** The entries marked as paid that rows replace; the ledger checks each one again. */
   replacements: z.array(replacementSchema).max(MAX_ROWS).default([]),
+  /** The rows that are the other side of a movement of another account; checked again too. */
+  transferLinks: z.array(transferLinkSchema).max(MAX_ROWS).default([]),
   /** The labels whose category the next imports take: one rule each. */
   rememberedLabels: z.array(z.string().max(MAX_CELL_LENGTH)).max(MAX_ROWS).default([]),
 });

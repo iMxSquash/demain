@@ -1,3 +1,4 @@
+import type { StatementAccount } from "../../domain/account-match";
 import { NO_BALANCES, type StatementBalances } from "../../domain/bank-balance";
 import type { RoleColumn } from "../../domain/import-analysis";
 import type { ColumnChoices } from "../../domain/import-columns";
@@ -12,7 +13,6 @@ import {
 import type { RowProblem } from "../../domain/import-draft";
 import type { SavingsAccountChoice } from "../../domain/import-savings";
 import type { TypedStagedRow } from "../../domain/import-staging";
-import type { OverflowAccount } from "../../domain/overflow";
 import type { Account } from "../../ledger/accounts";
 import type { Category } from "../../ledger/categories";
 import type { ImportFormat } from "../../ledger/imports";
@@ -65,14 +65,11 @@ export interface ImportView {
   accounts: ImportAccountOption[];
   /** The active categories. */
   categories: ImportCategoryOption[];
-  /** The balances of every account, archived ones included: the snapshot the savings rows are planned from. */
-  overflowAccounts: OverflowAccount[];
 }
 
 export function toImportView(
   accounts: readonly Account[],
   categories: readonly Category[],
-  overflowAccounts: readonly OverflowAccount[],
 ): ImportView {
   return {
     accounts: accounts.map(({ id, name, kind, currency, archived, overflowAccountId }) => ({
@@ -84,22 +81,13 @@ export function toImportView(
       overflowAccountId,
     })),
     categories: categories.map(({ id, name }) => ({ id, name })),
-    overflowAccounts: overflowAccounts.map((account) => ({ ...account })),
   };
 }
 
-/**
- * The account a statement most likely belongs to: that of the last import, else the only account
- * or the only checking one. Null when it is for the user to say.
- */
-export function defaultImportAccountId(
-  accounts: readonly ImportAccountOption[],
-  lastImportAccountId: number | undefined,
-): number | null {
-  if (accounts.some(({ id }) => id === lastImportAccountId)) return lastImportAccountId ?? null;
-  const checking = accounts.filter(({ kind }) => kind === "checking");
-  const candidates = checking.length > 0 ? checking : accounts;
-  return candidates.length === 1 ? (candidates[0]?.id ?? null) : null;
+/** The only account there is; null as soon as there are two: the files say which one it is. */
+export function defaultImportAccountId(accounts: readonly ImportAccountOption[]): number | null {
+  const [only, ...others] = accounts;
+  return only === undefined || others.length > 0 ? null : only.id;
 }
 
 export interface StagedRowView extends TypedStagedRow {
@@ -138,6 +126,8 @@ export interface StagedFile {
    * the file was read whole. Null when the file does not give both, or a row cannot be read.
    */
   statementGap: number | null;
+  /** The account the file is about; null when it gives no number. */
+  account: StatementAccount | null;
 }
 
 /** A file that gave nothing to review: its card says why. */
@@ -159,6 +149,7 @@ export function failedStagedFile(
     rows: [],
     balances: NO_BALANCES,
     statementGap: null,
+    account: null,
   };
 }
 
@@ -181,6 +172,8 @@ export interface CommitStagedState {
   importedCount: number;
   /** Entries marked as paid that rows of the file replaced: the undo does not bring them back. */
   replacedCount: number;
+  /** Rows linked with the movement of another account as one transfer. */
+  linkedCount: number;
 }
 
 export interface BalanceCheckState {
