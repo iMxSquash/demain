@@ -1,9 +1,14 @@
 "use client";
 
-import { useCalendarDay } from "./remembered-day";
+import { useEffect } from "react";
 
-/** Makes the month of the line view, which selects no day, the one the calendar comes back to. */
+import { dayShownIn } from "./day-shown";
+import { readRememberedDay, rememberDay } from "./remembered-day";
+
+/** Makes the month on screen, in either view, the one the calendar comes back to. */
 export function KeepMonth({ month, today }: { month: string; today: string }) {
-  useCalendarDay(month, today);
+  useEffect(() => {
+    rememberDay(dayShownIn(month, today, readRememberedDay()), today);
+  }, [month, today]);
   return null;
 }

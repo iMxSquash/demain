@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dayShownIn } from "../../../src/app/calendar/day-shown";
 import {
+  onDayRemembered,
   readRememberedDay,
   rememberDay,
   rememberedCalendarHref,
@@ -50,6 +51,18 @@ describe("the remembered day", () => {
     rememberDay(TODAY, TODAY);
 
     expect(readRememberedDay()).toBeNull();
+  });
+
+  it("tells what shows it, until that stops listening", () => {
+    const heard: (string | null)[] = [];
+    const stop = onDayRemembered(() => heard.push(readRememberedDay()));
+
+    rememberDay("2026-11-08", TODAY);
+    rememberDay(TODAY, TODAY);
+    stop();
+    rememberDay("2026-11-09", TODAY);
+
+    expect(heard).toEqual(["2026-11-08", null]);
   });
 
   it("ignores a stored value that is not a date", () => {

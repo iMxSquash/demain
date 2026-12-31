@@ -232,7 +232,8 @@ function CalendarControls({
       </div>
       <div className="flex items-center gap-3 @min-[640px]:mt-6.75 @min-[640px]:gap-4">
         <TodayLink
-          href={viewHref(view, monthOf(today), selectedKey)}
+          href={viewHref(view, null, selectedKey)}
+          month={month}
           today={today}
           label={t("grid.today")}
         />

@@ -177,7 +177,7 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
       await resize(page, 1440);
       await page.goto("/calendar");
       await page.getByRole("link", { name: /^Previous month, / }).click();
-      await expect(page).toHaveURL(new RegExp(`/calendar\\?month=${previous}&`));
+      await expect(page).toHaveURL(`/calendar?month=${previous}&account=checking`);
       await expect(selectedDay(page)).toHaveAttribute("data-date", `${previous}-01`);
       await openDay(page, `${previous}-15`);
 
@@ -196,7 +196,7 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
       await expect(selectedDay(page)).toHaveAttribute("data-date", `${previous}-15`);
 
       await todayLink.click();
-      await expect(page).toHaveURL(new RegExp(`/calendar\\?month=${month}&`));
+      await expect(page).toHaveURL("/calendar?account=checking");
       await expect(selectedDay(page)).toHaveAttribute("data-date", today);
       // In the month of today, from another day.
       await openDay(page, `${month}-${today.endsWith("-01") ? "02" : "01"}`);
@@ -208,12 +208,18 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
       await linesLink.click();
       await expect(linesLink).toHaveAttribute("aria-current", "page");
       await page.getByRole("link", { name: /^Previous month, / }).click();
-      await expect(page).toHaveURL(new RegExp(`/calendar/lines\\?month=${previous}&`));
+      await expect(page).toHaveURL(`/calendar/lines?month=${previous}&account=checking`);
       await mainNav.getByRole("link", { name: "Overview" }).click();
       await page.getByRole("link", { name: "See the calendar" }).click();
       await expect(page).toHaveURL(`/calendar?month=${previous}`);
       await todayLink.click();
       await expect(selectedDay(page)).toHaveAttribute("data-date", today);
+
+      // Today keeps the view and the account.
+      await page.goto(`/calendar/lines?month=${previous}&account=${accountId}`);
+      await todayLink.click();
+      await expect(page).toHaveURL(`/calendar/lines?account=${accountId}`);
+      await expect(page.getByRole("row").filter({ hasText: planned })).toBeVisible();
     });
 
     await test.step("2: today has a 14 x 2 px bar, the word Today and aria-current", async () => {

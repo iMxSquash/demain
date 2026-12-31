@@ -9,9 +9,10 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { dayShownIn } from "./day-shown";
 import { DAY_HEADING_SELECTOR } from "./focus-targets";
 import { reduceGridKey } from "./month-grid-keyboard";
-import { rememberDay, useCalendarDay } from "./remembered-day";
+import { rememberDay, useRememberedDay } from "./remembered-day";
 
 interface MonthGridClientProps {
   /** YYYY-MM. */
@@ -57,10 +58,10 @@ export function MonthGridClient({
   children,
 }: MonthGridClientProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const selected = useCalendarDay(month, today);
+  const selected = dayShownIn(month, today, useRememberedDay());
 
   // Before the paint, so that the day drawn by the server never shows for a moment. It also runs when
-  // `today` changes: the server then moves the selected state it drew.
+  // the server draws the grid again, which can bring new cells with the selected state of today.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (root === null) return;
@@ -76,7 +77,7 @@ export function MonthGridClient({
         delete cell.dataset.selected;
       }
     }
-  }, [selected, today]);
+  }, [selected, children]);
 
   function openDay(date: string): void {
     // The heading of the new day has to be there before it takes the focus.
