@@ -142,7 +142,8 @@ test("a search forgives a typo and filters the transactions, the queue and the c
         .getByRole("grid")
         .locator('[role="gridcell"][aria-label]:not([aria-current])')
         .first();
-      const balance = /end-of-day balance [^,]+/.exec((await cell.getAttribute("aria-label"))!)![0];
+      const label = (await cell.getAttribute("aria-label"))!;
+      const balance = /end-of-day balance .+?(?=, |$)/.exec(label)![0];
       await field(page).fill(`rnet ${tag}`);
       await expect(status(page)).toHaveText("No exact result. 1 close result");
       await expect.poll(() => cell.getAttribute("aria-label")).toContain(`${balance}, 1 planned`);
