@@ -423,6 +423,23 @@ describe("month grid today", () => {
   });
 });
 
+describe("month grid selected day", () => {
+  const selectedDays = (html: string) =>
+    cellsOf(html).flatMap(({ tag }, index) =>
+      attributeOf(tag, "aria-selected") === "true" && attributeOf(tag, "data-selected") === "true"
+        ? [index + 1]
+        : [],
+    );
+
+  it("opens on today in the current month", () => {
+    expect(selectedDays(render(monthOf(), { today: "2026-11-21" }))).toEqual([21]);
+  });
+
+  it("opens on the first day of any other month", () => {
+    expect(selectedDays(render(monthOf(), { today: "2026-12-02" }))).toEqual([1]);
+  });
+});
+
 describe("month grid without JavaScript", () => {
   it("keeps every day link naturally focusable, with no tabindex of -1", () => {
     for (const today of ["2026-11-21", "2026-12-02"]) {

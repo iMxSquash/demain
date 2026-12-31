@@ -29,6 +29,7 @@ import { tagDataRead } from "../data-cache";
 import { readDueCount } from "../planned/due-count";
 import { TO_PAY_ROUTE } from "../planned/routes";
 import { AccountFilter } from "./account-filter";
+import { KeepMonth } from "./keep-month";
 import {
   CHECKING_KEY,
   parseAccountParam,
@@ -38,6 +39,7 @@ import {
   type CalendarView,
   type SelectableAccount,
 } from "./lines/calendar-lines-params";
+import { TodayLink } from "./today-link";
 
 // What the two views of a month share: the data they read, the heading and the controls above them.
 
@@ -178,16 +180,18 @@ function NoCheckingAccount() {
 interface CalendarControlsProps {
   view: CalendarView;
   month: string;
+  today: string;
   locale: string;
   selectedKey: string;
   selectable: readonly SelectableAccount[];
   referenceCurrency: string;
 }
 
-/** The month navigation, the switch between the views and the account form. */
+/** The month navigation, the way back to today, the switch between the views and the account form. */
 function CalendarControls({
   view,
   month,
+  today,
   locale,
   selectedKey,
   selectable,
@@ -226,27 +230,34 @@ function CalendarControls({
           <Icon icon={CaretRight} />
         </Link>
       </div>
-      <nav
-        aria-label={t("viewLabel")}
-        className="glass grid grid-cols-2 rounded-pill p-1 @min-[640px]:mt-6.75"
-      >
-        {(["grid", "lines"] as const).map((target) => (
-          <Link
-            key={target}
-            href={viewHref(target, month, selectedKey)}
-            aria-current={target === view ? "page" : undefined}
-            data-tip={t(target === "grid" ? "viewGrid" : "viewLines")}
-            className={`${VIEW_LINK_CLASS} ${
-              target === view
-                ? "bg-primary text-on-primary"
-                : "text-text-muted hover-fine:text-text"
-            }`}
-          >
-            <Icon icon={VIEW_ICONS[target]} />
-            <span className="sr-only">{t(target === "grid" ? "viewGrid" : "viewLines")}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="flex items-center gap-3 @min-[640px]:mt-6.75 @min-[640px]:gap-4">
+        <TodayLink
+          href={viewHref(view, monthOf(today), selectedKey)}
+          today={today}
+          label={t("grid.today")}
+        />
+        <nav
+          aria-label={t("viewLabel")}
+          className="glass grid flex-1 grid-cols-2 rounded-pill p-1 @min-[640px]:flex-none"
+        >
+          {(["grid", "lines"] as const).map((target) => (
+            <Link
+              key={target}
+              href={viewHref(target, month, selectedKey)}
+              aria-current={target === view ? "page" : undefined}
+              data-tip={t(target === "grid" ? "viewGrid" : "viewLines")}
+              className={`${VIEW_LINK_CLASS} ${
+                target === view
+                  ? "bg-primary text-on-primary"
+                  : "text-text-muted hover-fine:text-text"
+              }`}
+            >
+              <Icon icon={VIEW_ICONS[target]} />
+              <span className="sr-only">{t(target === "grid" ? "viewGrid" : "viewLines")}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
       <AccountFilter
         view={view}
         month={month}
@@ -296,6 +307,7 @@ async function CalendarMonthSection({
   return (
     <section aria-labelledby={MONTH_HEADING_ID} className="@container flex flex-col gap-6">
       <CalendarControls view={view} {...data} />
+      <KeepMonth month={data.month} today={data.today} />
       {data.calendar === null ? <NoCheckingAccount /> : children(data.calendar, data)}
     </section>
   );

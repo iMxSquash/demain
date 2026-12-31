@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
 
+import { SectionLink } from "../app/navigation/section-link";
 import { Icon } from "./icon";
 import { ROUND_LINK_CLASS } from "./round-button";
 
@@ -13,8 +13,8 @@ export function RoundLink({
   /** Its only name: required. */ label: string;
 }) {
   return (
-    <Link href={href} aria-label={label} className={ROUND_LINK_CLASS}>
+    <SectionLink href={href} aria-label={label} className={ROUND_LINK_CLASS}>
       <Icon icon={ArrowUpRight} size={18} />
-    </Link>
+    </SectionLink>
   );
 }

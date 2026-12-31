@@ -1,23 +1,24 @@
 "use client";
 
 import {
-  useEffect,
+  useLayoutEffect,
   useRef,
-  useState,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { DAY_HEADING_SELECTOR } from "./focus-targets";
 import { reduceGridKey } from "./month-grid-keyboard";
+import { rememberDay, useCalendarDay } from "./remembered-day";
 
 interface MonthGridClientProps {
   /** YYYY-MM. */
   month: string;
   weekStart: number;
-  /** The day the grid is entered on, YYYY-MM-DD: the one tab stop. */
-  entryDate: string;
+  /** YYYY-MM-DD. */
+  today: string;
   /** The details panel of each day, drawn on the server; one is shown at a time. */
   details: Readonly<Record<string, ReactNode>>;
   /** The long date of each day, announced when its details open. */
@@ -43,43 +44,45 @@ function setTabStop(root: HTMLElement, link: HTMLElement): void {
 }
 
 /**
- * The behaviour of the month grid: roving focus, and the details of a day beside or under the grid. The cells
- * are server markup that React never re-renders, so the selected state is written on them here.
+ * The behaviour of the month grid: roving focus, and the details of the selected day beside or under
+ * the grid. The cells are server markup, drawn with the day the month opens on: when the user had
+ * chosen another one, the selected state is written on them here.
  */
 export function MonthGridClient({
   month,
   weekStart,
-  entryDate,
+  today,
   details,
   dayNames,
   children,
 }: MonthGridClientProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  // An object, so that opening the day that is already open still moves the focus to its heading.
-  const [opened, setOpened] = useState<{ date: string } | null>(null);
+  const selected = useCalendarDay(month, today);
 
-  useEffect(() => {
-    const root = rootRef.current;
-    const entryLink = root?.querySelector<HTMLElement>(`a[data-date="${entryDate}"]`);
-    if (root && entryLink) setTabStop(root, entryLink);
-  }, [entryDate]);
-
-  useEffect(() => {
+  // Before the paint, so that the day drawn by the server never shows for a moment. It also runs when
+  // `today` changes: the server then moves the selected state it drew.
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (root === null) return;
     for (const link of root.querySelectorAll<HTMLAnchorElement>(DAY_LINK_SELECTOR)) {
       const cell = link.closest<HTMLElement>('[role="gridcell"]');
       if (cell === null) continue;
-      if (link.dataset.date === opened?.date) {
+      if (link.dataset.date === selected) {
         cell.setAttribute("aria-selected", "true");
         cell.dataset.selected = "true";
+        setTabStop(root, link);
       } else {
         cell.removeAttribute("aria-selected");
         delete cell.dataset.selected;
       }
     }
-    if (opened !== null) root.querySelector<HTMLElement>(DAY_HEADING_SELECTOR)?.focus();
-  }, [opened]);
+  }, [selected, today]);
+
+  function openDay(date: string): void {
+    // The heading of the new day has to be there before it takes the focus.
+    flushSync(() => rememberDay(date, today));
+    rootRef.current?.querySelector<HTMLElement>(DAY_HEADING_SELECTOR)?.focus();
+  }
 
   function focusDay(date: string): void {
     // Focusing the link runs `onFocus`, which moves the tab stop.
@@ -90,7 +93,7 @@ export function MonthGridClient({
     const focused = dayLinkOf(event.target)?.dataset.date;
     if (focused === undefined) return;
     const result = reduceGridKey(
-      { focused, opened: opened?.date ?? null },
+      { focused, opened: selected },
       event.key,
       { shift: event.shiftKey, alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey },
       weekStart,
@@ -99,8 +102,7 @@ export function MonthGridClient({
     if (!result.handled) return;
     event.preventDefault();
     if (result.focused !== focused) focusDay(result.focused);
-    if (result.opened !== null && ACTIVATION_KEYS.has(event.key))
-      setOpened({ date: result.opened });
+    if (result.opened !== null && ACTIVATION_KEYS.has(event.key)) openDay(result.opened);
   }
 
   function handleClick(event: MouseEvent<HTMLDivElement>): void {
@@ -109,17 +111,13 @@ export function MonthGridClient({
       event.button === 0 && !(event.shiftKey || event.ctrlKey || event.metaKey || event.altKey);
     if (date === undefined || !isPlainClick) return;
     event.preventDefault();
-    setOpened({ date });
+    openDay(date);
   }
 
   return (
     <div
       ref={rootRef}
-      className={
-        opened === null
-          ? undefined
-          : "@min-[1180px]:grid @min-[1180px]:grid-cols-[minmax(0,1fr)_360px] @min-[1180px]:items-start @min-[1180px]:gap-4"
-      }
+      className="@min-[1180px]:grid @min-[1180px]:grid-cols-[minmax(0,1fr)_360px] @min-[1180px]:items-start @min-[1180px]:gap-4"
       onKeyDown={handleKeyDown}
       onClick={handleClick}
       onFocus={(event) => {
@@ -130,9 +128,9 @@ export function MonthGridClient({
       {children}
       {/* There from the start: a region that appears with its text is often not announced. */}
       <p role="status" className="sr-only">
-        {opened === null ? null : dayNames[opened.date]}
+        {dayNames[selected]}
       </p>
-      {opened === null ? null : details[opened.date]}
+      {details[selected]}
     </div>
   );
 }

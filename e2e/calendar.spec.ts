@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { addMonths } from "../src/domain/calendar-date";
+import { monthOf } from "../src/domain/synthesis";
 import { seriousViolations } from "./axe";
 import { tokenColor } from "./colors";
 import {
@@ -18,6 +20,8 @@ const toggle = (page: Page) => page.getByRole("navigation", { name: "Calendar vi
 const grid = (page: Page) => page.getByRole("grid");
 const todayCell = (page: Page) => grid(page).locator('[role="gridcell"][aria-current="date"]');
 const dayLink = (page: Page, date: string) => grid(page).locator(`a[data-date="${date}"]`);
+const selectedDay = (page: Page) =>
+  grid(page).locator('[role="gridcell"][aria-selected="true"] a[data-date]');
 // The card of the chosen day, named by its h3.
 const details = (page: Page) => page.locator('section[aria-labelledby="month-grid-day-heading"]');
 // The card around the grid.
@@ -70,6 +74,10 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
   await page.goto("/calendar");
   await expect(todayCell(page)).toHaveCount(1);
   today = (await todayCell(page).locator("a").getAttribute("data-date"))!;
+  // A first visit has nothing to come back to: today is selected, and the focus stays where it is.
+  await expect(selectedDay(page)).toHaveAttribute("data-date", today);
+  await expect(details(page).getByRole("heading", { level: 3 })).toContainText("Today");
+  await expect(details(page).getByRole("heading", { level: 3 })).not.toBeFocused();
   const option = page.locator('select[name="account"] option', { hasText: `${account}, EUR` });
   // The streamed page holds the select twice until it is in place.
   await expect(option).toHaveCount(1);
@@ -160,6 +168,52 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
         gridUrl,
       );
       await expect(page.getByRole("row").filter({ hasText: planned })).toBeVisible();
+    });
+
+    await test.step("the month and the day are still there after another page, and Today leads back", async () => {
+      const mainNav = page.getByRole("navigation", { name: "Main" });
+      const todayLink = page.getByRole("link", { name: "Today", exact: true });
+      const previous = monthOf(addMonths(`${month}-01`, -1));
+      await resize(page, 1440);
+      await page.goto("/calendar");
+      await page.getByRole("link", { name: /^Previous month, / }).click();
+      await expect(page).toHaveURL(new RegExp(`/calendar\\?month=${previous}&`));
+      await expect(selectedDay(page)).toHaveAttribute("data-date", `${previous}-01`);
+      await openDay(page, `${previous}-15`);
+
+      await mainNav.getByRole("link", { name: "Overview" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+      await mainNav.getByRole("link", { name: "Calendar" }).click();
+      await expect(page).toHaveURL(`/calendar?month=${previous}`);
+      await expect(selectedDay(page)).toHaveAttribute("data-date", `${previous}-15`);
+      await expect(details(page).getByRole("heading", { level: 3 })).toContainText(" 15, ");
+      await expect(details(page).getByRole("heading", { level: 3 })).not.toBeFocused();
+      await page.reload();
+      await expect(grid(page).locator('a[tabindex="0"]')).toHaveAttribute(
+        "data-date",
+        `${previous}-15`,
+      );
+      await expect(selectedDay(page)).toHaveAttribute("data-date", `${previous}-15`);
+
+      await todayLink.click();
+      await expect(page).toHaveURL(new RegExp(`/calendar\\?month=${month}&`));
+      await expect(selectedDay(page)).toHaveAttribute("data-date", today);
+      // In the month of today, from another day.
+      await openDay(page, `${month}-${today.endsWith("-01") ? "02" : "01"}`);
+      await todayLink.click();
+      await expect(selectedDay(page)).toHaveAttribute("data-date", today);
+
+      // The line view selects no day, but its month is kept too.
+      const linesLink = toggle(page).getByRole("link", { name: "Lines" });
+      await linesLink.click();
+      await expect(linesLink).toHaveAttribute("aria-current", "page");
+      await page.getByRole("link", { name: /^Previous month, / }).click();
+      await expect(page).toHaveURL(new RegExp(`/calendar/lines\\?month=${previous}&`));
+      await mainNav.getByRole("link", { name: "Overview" }).click();
+      await page.getByRole("link", { name: "See the calendar" }).click();
+      await expect(page).toHaveURL(`/calendar?month=${previous}`);
+      await todayLink.click();
+      await expect(selectedDay(page)).toHaveAttribute("data-date", today);
     });
 
     await test.step("2: today has a 14 x 2 px bar, the word Today and aria-current", async () => {

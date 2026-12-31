@@ -11,6 +11,7 @@ import { formatFullCalendarDate, formatMonthName, formatWeekday } from "../../i1
 import type { CalendarDay, CalendarMonth } from "../../ledger/calendar";
 import type { CategoryColors } from "./calendar-entry";
 import { DayDetails } from "./day-details";
+import { dayShownIn } from "./day-shown";
 import type { CalendarLinesTableText } from "./lines/calendar-lines-table";
 import { MonthGridClient } from "./month-grid-client";
 
@@ -222,12 +223,16 @@ function DayCell({
   props: MonthGridProps;
 }) {
   const { day, isToday } = view;
+  // Drawn here, so that the page already shows it before the browser code runs.
+  const isSelected = day.date === dayShownIn(props.month.month, props.today, null);
 
   return (
     <div
       role="gridcell"
       aria-label={cellNameOf(view, monthName, props)}
       aria-current={isToday ? "date" : undefined}
+      aria-selected={isSelected || undefined}
+      data-selected={isSelected || undefined}
       className="group min-w-0"
     >
       <a href={props.linesHref(day.date)} data-date={day.date} className={CELL_CLASS}>
@@ -236,11 +241,6 @@ function DayCell({
       </a>
     </div>
   );
-}
-
-// The day the grid is entered on: today if it is in the month, else the first of the month.
-function entryDateOf({ month, today }: MonthGridProps): string {
-  return today.startsWith(`${month.month}-`) ? today : `${month.month}-01`;
 }
 
 function WeekdayRow({ weekStart, locale }: { weekStart: number; locale: string }) {
@@ -293,7 +293,6 @@ function WeekRow({ week, views, monthName, props }: WeekRowProps) {
 export function MonthGrid(props: MonthGridProps): ReactNode {
   const { month, locale, text, details, categoryColors = {} } = props;
   const weekStart = weekStartOf(locale);
-  const entryDate = entryDateOf(props);
   const monthName = formatMonthName(month.month, locale);
   const views = new Map(month.days.map((day) => [day.date, dayViewOf(day, props)]));
   const detailsByDate = Object.fromEntries(
@@ -321,7 +320,7 @@ export function MonthGrid(props: MonthGridProps): ReactNode {
       key={month.month}
       month={month.month}
       weekStart={weekStart}
-      entryDate={entryDate}
+      today={props.today}
       details={detailsByDate}
       dayNames={Object.fromEntries(
         month.days.map(({ date }) => [date, formatFullCalendarDate(date, locale)]),
