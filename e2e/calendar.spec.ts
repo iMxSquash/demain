@@ -143,6 +143,25 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
       near(under.width, wide.width, "panel as wide as the grid");
     });
 
+    await test.step("the account applies when it is chosen, in both views, and keeps the focus", async () => {
+      for (const view of ["/calendar", "/calendar/lines"]) {
+        await page.goto(`${view}?month=${month}`);
+        const select = page.getByRole("combobox", { name: "Daily balance" });
+        await expect(select.and(page.locator("button"))).toBeVisible();
+        await select.click();
+        await page.getByRole("option", { name: `${account}, EUR` }).click();
+        await expect(page).toHaveURL(`${view}?month=${month}&account=${accountId}`);
+        await expect(select).toHaveText(`${account}, EUR`);
+        await expect(select).toBeFocused();
+      }
+      // The month and the account of the address are the ones drawn, links included.
+      await expect(toggle(page).getByRole("link", { name: "Grid" })).toHaveAttribute(
+        "href",
+        gridUrl,
+      );
+      await expect(page.getByRole("row").filter({ hasText: planned })).toBeVisible();
+    });
+
     await test.step("2: today has a 14 x 2 px bar, the word Today and aria-current", async () => {
       await resize(page, 1440);
       await page.goto(gridUrl);

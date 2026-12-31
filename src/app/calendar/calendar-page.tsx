@@ -1,11 +1,4 @@
-import {
-  CalendarDots,
-  CaretLeft,
-  CaretRight,
-  List,
-  MagnifyingGlass,
-  Wallet,
-} from "@phosphor-icons/react/ssr";
+import { CalendarDots, CaretLeft, CaretRight, List, Wallet } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
@@ -13,7 +6,6 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { Button } from "../../components/button";
 import { SURFACE_CARD_CLASS } from "../../components/card-class";
 import { EmptyState } from "../../components/data-display";
 import { Icon } from "../../components/icon";
@@ -21,8 +13,6 @@ import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PillLink } from "../../components/pill-link";
 import { roundButtonClass } from "../../components/round-button";
-import { RowActions } from "../../components/row-actions";
-import { Select } from "../../components/select";
 import { addMonths } from "../../domain/calendar-date";
 import { categoryColorOf } from "../../domain/category";
 import { monthOf } from "../../domain/synthesis";
@@ -38,32 +28,26 @@ import { requireRequest } from "../auth/require-request";
 import { tagDataRead } from "../data-cache";
 import { readDueCount } from "../planned/due-count";
 import { TO_PAY_ROUTE } from "../planned/routes";
-import { FormField } from "../form-field";
+import { AccountFilter } from "./account-filter";
 import {
   CHECKING_KEY,
   parseAccountParam,
   parseMonthParam,
   selectAccounts,
+  viewHref,
+  type CalendarView,
   type SelectableAccount,
 } from "./lines/calendar-lines-params";
 
 // What the two views of a month share: the data they read, the heading and the controls above them.
 
-type CalendarView = "grid" | "lines";
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
 const MONTH_HEADING_ID = "calendar-month";
-const ACCOUNT_FIELD_ID = "calendar-account";
-const ACCOUNT_HINT_ID = `${ACCOUNT_FIELD_ID}-hint`;
 const VIEW_ICONS = { grid: CalendarDots, lines: List } as const;
 // 36 px seen and a 44 px hit area, 44 px seen in the column of a narrow page.
 const VIEW_LINK_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-pill after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] @min-[640px]:min-h-9 @min-[640px]:w-14";
-
-export function viewHref(view: CalendarView, month: string, accountKey: string): string {
-  return `${ROUTES[view]}?${new URLSearchParams({ month, account: accountKey })}`;
-}
 
 const META_KEYS = {
   grid: { title: "gridMetaTitle", titleMonth: "gridMetaTitleMonth" },
@@ -263,44 +247,18 @@ function CalendarControls({
           </Link>
         ))}
       </nav>
-      <form
-        method="get"
-        action={ROUTES[view]}
-        className="flex items-start gap-3 @min-[640px]:ml-auto"
-      >
-        <input type="hidden" name="month" value={month} />
-        <div className="min-w-0 flex-1 @min-[640px]:w-70 @min-[640px]:flex-none">
-          <FormField id={ACCOUNT_FIELD_ID} label={t("accountLabel")}>
-            <Select
-              key={selectedKey}
-              id={ACCOUNT_FIELD_ID}
-              name="account"
-              defaultValue={selectedKey}
-              aria-describedby={ACCOUNT_HINT_ID}
-            >
-              <option value={CHECKING_KEY}>
-                {t("checkingOption", { currency: referenceCurrency })}
-              </option>
-              {selectable.map((account) => (
-                <option key={account.id} value={String(account.id)}>
-                  {t("accountOption", { name: account.name, currency: account.currency })}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          <p id={ACCOUNT_HINT_ID} className="mt-1.5 text-caption text-text-muted">
-            {t("accountHint")}
-          </p>
-        </div>
-        <div className="mt-7">
-          <RowActions>
-            <Button type="submit" variant="icon" data-tip={t("show")}>
-              <Icon icon={MagnifyingGlass} />
-              <span className="sr-only">{t("show")}</span>
-            </Button>
-          </RowActions>
-        </div>
-      </form>
+      <AccountFilter
+        view={view}
+        month={month}
+        selectedKey={selectedKey}
+        options={[
+          { key: CHECKING_KEY, label: t("checkingOption", { currency: referenceCurrency }) },
+          ...selectable.map(({ id, name, currency }) => ({
+            key: String(id),
+            label: t("accountOption", { name, currency }),
+          })),
+        ]}
+      />
     </div>
   );
 }

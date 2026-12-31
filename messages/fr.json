@@ -1041,7 +1041,6 @@
     "accountHint": "Uniquement les transactions réelles et les éléments planifiés datés.",
     "checkingOption": "Comptes courants, {currency}",
     "accountOption": "{name}, {currency}",
-    "show": "Afficher",
     "noChecking": "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien.",
     "grid": {
       "loadingLabel": "Chargement du calendrier",

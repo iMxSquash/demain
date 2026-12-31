@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AccountsPage from "../../src/app/accounts/page";
 import AllBalancesPage from "../../src/app/balances/page";
 import SummaryBalancesPage from "../../src/app/balances/summary/page";
+import { AccountFilter } from "../../src/app/calendar/account-filter";
 import CalendarLinesPage from "../../src/app/calendar/lines/page";
 import CalendarPage from "../../src/app/calendar/page";
 import CategoriesPage from "../../src/app/categories/page";
@@ -52,6 +53,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
 }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTimeZone: async () => "Europe/Paris",
@@ -70,6 +72,7 @@ vi.mock("next-intl", async (importOriginal) => {
 vi.mock("../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
 const CLIENT = [
+  AccountFilter,
   AddScenario,
   BalanceAssertionForm,
   CategoryForm,
