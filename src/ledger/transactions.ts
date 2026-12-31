@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { assertCategoryAssignable } from "../domain/category";
@@ -421,38 +435,83 @@ export interface ListedTransaction extends Transaction {
   counterpartAccountId: number | null;
 }
 
+const counterpart = alias(transactions, "counterpart");
+
+// The transactions as the list shows them, the latest first. A transfer is one row, its outgoing leg.
+const selectListed = (db: Pick<AppDatabase, "select">, condition: SQL | undefined) =>
+  db
+    .select({ transaction: transactions, counterpartAccountId: counterpart.accountId })
+    .from(transactions)
+    .leftJoin(counterpart, eq(counterpart.id, transactions.transferCounterpartId))
+    .where(
+      and(or(isNull(transactions.transferCounterpartId), lt(transactions.amount, 0)), condition),
+    )
+    .orderBy(desc(transactions.date), desc(transactions.id));
+
+const toListed = ({
+  transaction,
+  counterpartAccountId,
+}: {
+  transaction: Transaction;
+  counterpartAccountId: number | null;
+}): ListedTransaction => ({ ...transaction, counterpartAccountId });
+
 /**
- * The transactions as the list shows them, the latest first. A transfer is one row, its outgoing
- * leg. A cursor, not an offset: a transaction added or deleted meanwhile never shifts a page.
+ * One page of the list. A cursor, not an offset: a transaction added or deleted meanwhile never
+ * shifts a page.
  */
 export function listTransactionPage(
   db: Pick<AppDatabase, "select">,
   { after, limit }: { after: TransactionCursor | null; limit: number },
 ): { transactions: ListedTransaction[]; hasMore: boolean } {
-  const counterpart = alias(transactions, "counterpart");
-  const rows = db
-    .select({ transaction: transactions, counterpartAccountId: counterpart.accountId })
-    .from(transactions)
-    .leftJoin(counterpart, eq(counterpart.id, transactions.transferCounterpartId))
-    .where(
-      and(
-        or(isNull(transactions.transferCounterpartId), lt(transactions.amount, 0)),
-        after === null
-          ? undefined
-          : or(
-              lt(transactions.date, after.date),
-              and(eq(transactions.date, after.date), lt(transactions.id, after.id)),
-            ),
-      ),
-    )
-    .orderBy(desc(transactions.date), desc(transactions.id))
+  const rows = selectListed(
+    db,
+    after === null
+      ? undefined
+      : or(
+          lt(transactions.date, after.date),
+          and(eq(transactions.date, after.date), lt(transactions.id, after.id)),
+        ),
+  )
     // One more than asked, to know whether something follows.
     .limit(limit + 1)
     .all();
-  return {
-    transactions: rows
-      .slice(0, limit)
-      .map(({ transaction, counterpartAccountId }) => ({ ...transaction, counterpartAccountId })),
-    hasMore: rows.length > limit,
-  };
+  return { transactions: rows.slice(0, limit).map(toListed), hasMore: rows.length > limit };
+}
+
+export interface TransactionFilters {
+  kind?: Transaction["kind"];
+  /** Either side of a transfer. */
+  accountId?: number;
+  /** Null for the transactions still to categorize. */
+  categoryId?: number | null;
+  /** YYYY-MM-DD, included. */
+  from?: string;
+  /** YYYY-MM-DD, included. */
+  to?: string;
+}
+
+/** Every transaction of the list that passes the filters. */
+export function listFilteredTransactions(
+  db: Pick<AppDatabase, "select">,
+  { kind, accountId, categoryId, from, to }: TransactionFilters,
+): ListedTransaction[] {
+  return selectListed(
+    db,
+    and(
+      kind === undefined ? undefined : eq(transactions.kind, kind),
+      accountId === undefined
+        ? undefined
+        : or(eq(transactions.accountId, accountId), eq(counterpart.accountId, accountId)),
+      categoryId === undefined
+        ? undefined
+        : categoryId === null
+          ? IS_UNCATEGORIZED
+          : eq(transactions.categoryId, categoryId),
+      from === undefined ? undefined : gte(transactions.date, from),
+      to === undefined ? undefined : lte(transactions.date, to),
+    ),
+  )
+    .all()
+    .map(toListed);
 }

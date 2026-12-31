@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AccountsPage from "../../src/app/accounts/page";
 import AllBalancesPage from "../../src/app/balances/page";
 import SummaryBalancesPage from "../../src/app/balances/summary/page";
-import { AccountFilter } from "../../src/app/calendar/account-filter";
+import { CalendarControls } from "../../src/app/calendar/calendar-controls";
 import { KeepMonth } from "../../src/app/calendar/keep-month";
 import CalendarLinesPage from "../../src/app/calendar/lines/page";
 import CalendarPage from "../../src/app/calendar/page";
@@ -73,7 +73,7 @@ vi.mock("next-intl", async (importOriginal) => {
 vi.mock("../../src/app/auth/session", () => ({ requireSession: async () => undefined }));
 
 const CLIENT = [
-  AccountFilter,
+  CalendarControls,
   KeepMonth,
   AddScenario,
   BalanceAssertionForm,
@@ -181,7 +181,10 @@ describe("a page without content", () => {
 
   it("offers it without any account where none is needed", async () => {
     expect(await buttonsOf(AccountsPage)).toEqual(["Add an account", "Add an account"]);
-    expect(await buttonsOf(CategoriesPage)).toEqual(["Add a category", "Add a category"]);
+    expect(await buttonsOf(() => CategoriesPage({ searchParams: Promise.resolve({}) }))).toEqual([
+      "Add a category",
+      "Add a category",
+    ]);
     expect(await buttonsOf(CurrenciesPage)).toEqual(["Add a rate", "Add a rate"]);
   });
 });

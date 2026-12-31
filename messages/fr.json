@@ -29,6 +29,7 @@
       "dialog": "Choisir une date",
       "previousMonth": "Mois précédent",
       "nextMonth": "Mois suivant",
+      "clear": "Effacer",
       "today": "Aujourd'hui"
     },
     "balanceSide": {
@@ -64,6 +65,19 @@
     "notFoundKind": "404",
     "notFoundTitle": "Page introuvable",
     "notFoundBody": "Cette page n'existe pas, ou l'élément qu'elle affichait n'existe plus."
+  },
+  "search": {
+    "filters": "Filtres",
+    "activeFilters": "Filtres, {count, plural, one {# actif} other {# actifs}}",
+    "clear": "Tout effacer",
+    "found": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+    "near": "Aucun résultat exact. {count, plural, one {# résultat proche} other {# résultats proches}}",
+    "allTypes": "Tous les types",
+    "allAccounts": "Tous les comptes",
+    "allCategories": "Toutes les catégories",
+    "allKinds": "Réel et prévu",
+    "from": "Du",
+    "to": "Au"
   },
   "locale": {
     "label": "Langue"
@@ -1039,6 +1053,7 @@
     "nextMonth": "Mois suivant, {month}",
     "accountLabel": "Solde quotidien",
     "accountHint": "Uniquement les transactions réelles et les éléments planifiés datés.",
+    "searchLabel": "Rechercher dans le mois",
     "checkingOption": "Comptes courants, {currency}",
     "accountOption": "{name}, {currency}",
     "noChecking": "Aucun compte courant actif. Ajoutez-en un pour voir son solde quotidien.",
@@ -1055,11 +1070,13 @@
         "balance": "solde de fin de journée",
         "noEntries": "aucune écriture",
         "belowZero": "sous zéro",
-        "unplacedSurplus": "excédent non placé"
+        "unplacedSurplus": "excédent non placé",
+        "noMatch": "aucune écriture trouvée"
       },
       "details": {
         "balance": "Solde de fin de journée",
-        "noEntries": "Aucune écriture ce jour-là."
+        "noEntries": "Aucune écriture ce jour-là.",
+        "noMatch": "Aucune écriture trouvée ce jour-là."
       }
     },
     "lines": {
@@ -1091,7 +1108,8 @@
       "routingInvalid": "La chaîne de débordement de ce virement est invalide.",
       "transferTo": "{from} vers {to}",
       "empty": "Aucune ligne ce mois-ci.",
-      "unconverted": "Pas de taux de change pour {currencies} : ces comptes sont exclus du solde."
+      "unconverted": "Pas de taux de change pour {currencies} : ces comptes sont exclus du solde.",
+      "noMatch": "Aucune ligne trouvée ce mois-ci."
     },
     "occurrenceForm": {
       "change": "Modifier",
@@ -1274,6 +1292,7 @@
     "newMetaTitle": "Nouvelle transaction | Demain",
     "title": "Transactions",
     "listHeading": "Toutes les transactions",
+    "searchLabel": "Rechercher une transaction",
     "empty": "Aucune transaction pour l'instant.",
     "addHeading": "Nouvelle transaction",
     "needAccountBefore": "Ajoutez un compte avant de saisir des transactions.",

@@ -50,6 +50,8 @@ export interface CalendarLinesTableProps {
   text: CalendarLinesTableText;
   /** The view the "Link a transaction" page goes back to. */
   backView: CalendarBackView;
+  /** The month holds the entries a search found: an empty one is not an invitation to add. */
+  isSearched?: boolean;
 }
 
 // The table and the list swap at a 1088 px page column (DESIGN section 26, "Owner adjustments").
@@ -262,7 +264,7 @@ function LinesList({ lines, locale, text, backView }: LinesProps) {
  * a container query shows one.
  */
 export function CalendarLinesTable(props: CalendarLinesTableProps) {
-  const { month, locale, text, backView } = props;
+  const { month, locale, text, backView, isSearched = false } = props;
   const lines = linesOf(props);
 
   return (
@@ -280,7 +282,7 @@ export function CalendarLinesTable(props: CalendarLinesTableProps) {
       {/* `data-card`: the table drops its own card inside this one. */}
       <div data-card="" className={SURFACE_CARD_CLASS}>
         {lines.length === 0 ? (
-          <EmptyState icon={List} action={<AddTransactionLink />}>
+          <EmptyState icon={List} action={isSearched ? undefined : <AddTransactionLink />}>
             {text.empty}
           </EmptyState>
         ) : (

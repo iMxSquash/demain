@@ -53,6 +53,8 @@ export interface MonthGridProps {
   categoryColors?: CategoryColors;
   /** Hide amounts is on: the name of a cell, which cannot be blurred, drops its balance. */
   amountsHidden?: boolean;
+  /** The month holds the entries a search found: a day without any steps back. */
+  isSearched?: boolean;
   text: MonthGridText;
   /** Without it, a day only links to the line view. */
   details?: MonthGridDetails;
@@ -68,7 +70,7 @@ const LEGEND_ID = "month-grid-legend";
 const ON_SELECTED = "group-data-[selected=true]:text-on-primary";
 const FILL_ON_SELECTED = "group-data-[selected=true]:bg-on-primary";
 const CELL_CLASS = [
-  `relative block h-full min-h-14 rounded-[12px] px-1 pt-2 text-center text-caption text-text ${ON_SELECTED}`,
+  `relative block h-full min-h-14 rounded-[12px] px-1 pt-2 text-center text-caption ${ON_SELECTED}`,
   // The fade runs on the hover only: a theme switch never fades a colour.
   "hover-fine:bg-control hover-fine:[transition:background-color_var(--motion-duration-fade)_var(--motion-ease-enter)]",
   "group-data-[selected=true]:bg-primary group-data-[selected=true]:hover-fine:bg-primary",
@@ -225,6 +227,7 @@ function DayCell({
   const { day, isToday } = view;
   // Drawn here, so that the page already shows it before the browser code runs.
   const isSelected = day.date === dayShownIn(props.month.month, props.today, null);
+  const isMuted = props.isSearched === true && day.entries.length === 0;
 
   return (
     <div
@@ -235,7 +238,11 @@ function DayCell({
       data-selected={isSelected || undefined}
       className="group min-w-0"
     >
-      <a href={props.linesHref(day.date)} data-date={day.date} className={CELL_CLASS}>
+      <a
+        href={props.linesHref(day.date)}
+        data-date={day.date}
+        className={`${isMuted ? "text-text-muted" : "text-text"} ${CELL_CLASS}`}
+      >
         <WideContent view={view} text={props.text} />
         <CompactContent view={view} />
       </a>

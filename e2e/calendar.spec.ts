@@ -204,9 +204,9 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
       await expect(selectedDay(page)).toHaveAttribute("data-date", today);
 
       // The line view selects no day, but its month is kept too.
-      const linesLink = toggle(page).getByRole("link", { name: "Lines" });
-      await linesLink.click();
-      await expect(linesLink).toHaveAttribute("aria-current", "page");
+      await toggle(page).getByRole("link", { name: "Lines" }).click();
+      // The switch shows the choice at once: the address says that the lines are there.
+      await expect(page).toHaveURL(`/calendar/lines?month=${month}&account=checking`);
       await page.getByRole("link", { name: /^Previous month, / }).click();
       await expect(page).toHaveURL(`/calendar/lines?month=${previous}&account=checking`);
       await mainNav.getByRole("link", { name: "Overview" }).click();

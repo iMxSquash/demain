@@ -50,6 +50,7 @@ import {
 import { OCCURRENCE_FIELD, parseOccurrenceKey } from "./planned-link-data";
 import { readTransactionPage } from "./transaction-list-data";
 import { TRANSACTION_BATCH, type TransactionPage } from "./transaction-list-view";
+import { parseTransactionQuery, type TransactionQuery } from "./transaction-query";
 import { TRANSFER_DECISION } from "./transfer-decision";
 
 const TRANSACTIONS_PATH = "/transactions";
@@ -231,9 +232,16 @@ export async function deleteTransactionAndLeaveAction(id: number): Promise<void>
 const cursorSchema = z.object({ date: z.iso.date(), id: z.number().int().min(1) });
 
 /** The batch of the list after a row. It throws on failure: the list then offers to retry. */
-export async function loadTransactionsAction(after: TransactionCursor): Promise<TransactionPage> {
+export async function loadTransactionsAction(
+  after: TransactionCursor,
+  query: TransactionQuery,
+): Promise<TransactionPage> {
   await requireSession();
-  return readTransactionPage(cursorSchema.parse(after), TRANSACTION_BATCH);
+  return readTransactionPage(
+    cursorSchema.parse(after),
+    TRANSACTION_BATCH,
+    parseTransactionQuery(query),
+  );
 }
 
 // First submit of a transfer that does not fit: nothing is recorded, the form

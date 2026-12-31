@@ -8,6 +8,7 @@ import { FocusKeeper } from "../../components/focus-keeper";
 import { FieldError } from "../form-field";
 import { loadTransactionsAction } from "./actions";
 import { cursorOf, TRANSACTION_BATCH, type TransactionPage } from "./transaction-list-view";
+import type { TransactionQuery } from "./transaction-query";
 import { TransactionRows } from "./transaction-rows";
 
 /**
@@ -19,6 +20,8 @@ const LOAD_MARGIN = "-50% 0px 600px 0px";
 interface TransactionListProps {
   /** The rows the address asks for (`?count=`). */
   initial: TransactionPage;
+  /** The search `initial` answers. */
+  query: TransactionQuery;
   today: string;
   /** Must be focusable: it takes the focus when the control that had it leaves the list. */
   headingId: string;
@@ -29,7 +32,7 @@ interface TransactionListProps {
  * "Loading more transactions"). The address keeps the number of rows, so a reload, Back and the
  * refresh that follows a change all draw the rows already seen.
  */
-export function TransactionList({ initial, today, headingId }: TransactionListProps) {
+export function TransactionList({ initial, query, today, headingId }: TransactionListProps) {
   const t = useTranslations("transactions.list");
   const [source, setSource] = useState(initial);
   const [page, setPage] = useState(initial);
@@ -80,10 +83,10 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
     setStatus("loading");
     setAnnouncement("");
     try {
-      const next = await loadTransactionsAction(after);
+      const next = await loadTransactionsAction(after, query);
       if (loadRef.current !== current) return;
       const rows = [...page.rows, ...next.rows];
-      setPage({ rows, hasMore: next.hasMore });
+      setPage({ ...next, rows });
       setStatus("idle");
       setAnnouncement(t("loaded", { count: next.rows.length }));
       const url = new URL(window.location.href);
@@ -92,7 +95,7 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
     } catch {
       if (loadRef.current === current) setStatus("error");
     }
-  }, [page, t]);
+  }, [page, query, t]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -119,7 +122,10 @@ export function TransactionList({ initial, today, headingId }: TransactionListPr
 
   return (
     <FocusKeeper ids={page.rows.map((row) => String(row.id))} headingId={headingId}>
-      <TransactionRows rows={page.rows} today={today} isLoading={isLoading} />
+      {/* The list stays without them: the focus of the last row deleted goes to the heading. */}
+      {page.rows.length === 0 ? null : (
+        <TransactionRows rows={page.rows} today={today} isLoading={isLoading} />
+      )}
       {status === "error" ? (
         <div className="flex flex-wrap items-center justify-center gap-3">
           <FieldError message={t("loadError")} />

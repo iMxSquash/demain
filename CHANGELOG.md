@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - The calendar has a "Today" button, on the grid and on the lines: it leads back to the current month with today selected.
+- Search on the transactions, on the queue of transactions to categorize and on the calendar (grid and lines). It ignores case and accents and forgives typos: when nothing holds what you typed, it shows the closest results and says so.
+- Filters beside each search: type, account, category and dates for the transactions, type and account for the queue, real or planned and category for the calendar. The search and its filters are in the address of the page, so a reload keeps them.
+- An optional date, such as the end of a planned item, can be emptied: its picker has a "Clear" link beside "Today".
 
 ### Changed
 

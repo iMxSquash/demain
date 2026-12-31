@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   parseAccountParam,
+  parseEntrySearch,
   parseMonthParam,
   selectAccounts,
+  viewHref,
   type SelectableAccount,
 } from "../../../src/app/calendar/lines/calendar-lines-params";
 
@@ -94,5 +96,35 @@ describe("selected accounts", () => {
       accountIds: [],
       currency: "EUR",
     });
+  });
+});
+
+describe("the search of a month", () => {
+  it("keeps the kinds and the ids it knows", () => {
+    expect(parseEntrySearch({ q: "loyer", kind: "planned", category: "7" })).toEqual({
+      q: "loyer",
+      kind: "planned",
+      category: "7",
+    });
+    expect(parseEntrySearch({ kind: "all", category: "none" })).toEqual({
+      q: "",
+      kind: "",
+      category: "",
+    });
+  });
+});
+
+describe("viewHref", () => {
+  const query = { month: "2026-03", account: "checking", q: "", kind: "", category: "" } as const;
+
+  it("is the address of a view with what is set", () => {
+    expect(viewHref({ ...query, view: "grid" })).toBe("/calendar?month=2026-03&account=checking");
+    expect(viewHref({ ...query, view: "lines", q: "loyer", kind: "real" })).toBe(
+      "/calendar/lines?month=2026-03&account=checking&q=loyer&kind=real",
+    );
+  });
+
+  it("leaves the month to the server when it is the current one", () => {
+    expect(viewHref({ ...query, view: "grid", month: "" })).toBe("/calendar?account=checking");
   });
 });

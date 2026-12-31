@@ -29,6 +29,7 @@
       "dialog": "Choose a date",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
+      "clear": "Clear",
       "today": "Today"
     },
     "balanceSide": {
@@ -64,6 +65,19 @@
     "notFoundKind": "404",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This page does not exist, or the item it showed is gone."
+  },
+  "search": {
+    "filters": "Filters",
+    "activeFilters": "Filters, {count} active",
+    "clear": "Clear all",
+    "found": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "near": "No exact result. {count, plural, one {# close result} other {# close results}}",
+    "allTypes": "All types",
+    "allAccounts": "All accounts",
+    "allCategories": "All categories",
+    "allKinds": "Real and planned",
+    "from": "From",
+    "to": "To"
   },
   "locale": {
     "label": "Language"
@@ -1039,6 +1053,7 @@
     "nextMonth": "Next month, {month}",
     "accountLabel": "Daily balance",
     "accountHint": "Real transactions and dated planned items only.",
+    "searchLabel": "Search this month",
     "checkingOption": "Checking accounts, {currency}",
     "accountOption": "{name}, {currency}",
     "noChecking": "No active checking account. Add one to see its daily balance.",
@@ -1055,11 +1070,13 @@
         "balance": "end-of-day balance",
         "noEntries": "no entries",
         "belowZero": "below zero",
-        "unplacedSurplus": "unplaced surplus"
+        "unplacedSurplus": "unplaced surplus",
+        "noMatch": "no entry found"
       },
       "details": {
         "balance": "End-of-day balance",
-        "noEntries": "No entries on this day."
+        "noEntries": "No entries on this day.",
+        "noMatch": "No entry found on this day."
       }
     },
     "lines": {
@@ -1091,7 +1108,8 @@
       "routingInvalid": "The overflow chain of this transfer is invalid.",
       "transferTo": "{from} to {to}",
       "empty": "No entry this month.",
-      "unconverted": "No exchange rate for {currencies}: these accounts are left out of the balance."
+      "unconverted": "No exchange rate for {currencies}: these accounts are left out of the balance.",
+      "noMatch": "No line found this month."
     },
     "occurrenceForm": {
       "change": "Change",
@@ -1274,6 +1292,7 @@
     "newMetaTitle": "New transaction | Demain",
     "title": "Transactions",
     "listHeading": "All transactions",
+    "searchLabel": "Search transactions",
     "empty": "No transactions yet.",
     "addHeading": "New transaction",
     "needAccountBefore": "Add an account before entering transactions.",

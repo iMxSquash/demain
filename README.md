@@ -69,6 +69,7 @@ Drop your PDF, Excel (`.xls`), CSV or OFX files, including statements from sever
 - Accounts in several currencies, with a total in yours.
 - Planned amounts that follow the average of past payments, and provisions settled by several transactions (fuel, for example).
 - Balance checks that show the gap between Demain and your bank.
+- A search that forgives typos, with filters, on the transactions, the queue to categorize and the calendar.
 - French and English, light and dark themes, a phone layout, and a button that hides every amount.
 
 ## Your data stays with you

@@ -3,12 +3,12 @@ import { useTranslations } from "next-intl";
 
 import { SkeletonDataTable, SkeletonRegion } from "../../../components/skeleton";
 import { formatMonth } from "../../../i18n/dates";
+import type { SearchParams } from "../../search/search-params";
 import {
   CalendarFrame,
   calendarMetadata,
   type CalendarMonthData,
   type CalendarPageData,
-  type SearchParams,
 } from "../calendar-page";
 import { CalendarLinesHead, CalendarLinesTable } from "./calendar-lines-table";
 import { columnsText, linesTextOf } from "./calendar-lines-text";
@@ -66,8 +66,10 @@ function CalendarLines({
       text={{
         ...linesTextOf(t),
         caption: t("lines.caption", { month: formatMonth(month, locale) }),
+        ...(data.found === null ? {} : { empty: t("lines.noMatch") }),
       }}
       backView="lines"
+      isSearched={data.found !== null}
     />
   );
 }
