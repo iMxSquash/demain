@@ -142,18 +142,18 @@ describe("day details", () => {
 });
 
 describe("month grid announcement", () => {
-  it("holds an empty hidden status line from the start", () => {
+  it("holds the selected day in a hidden status line from the start", () => {
     const props: ComponentProps<typeof MonthGridClient> = {
       month: "2026-11",
       weekStart: 1,
-      entryDate: "2026-11-03",
+      today: "2026-11-03",
       details: {},
       dayNames: { "2026-11-03": "Tuesday, November 3, 2026" },
       children: null,
     };
 
     expect(renderToStaticMarkup(createElement(MonthGridClient, props))).toContain(
-      '<p role="status" class="sr-only"></p>',
+      '<p role="status" class="sr-only">Tuesday, November 3, 2026</p>',
     );
   });
 });

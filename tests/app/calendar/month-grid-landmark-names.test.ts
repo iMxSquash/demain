@@ -1,7 +1,6 @@
 // Regression: with the details of a day open, no two landmarks of the grid markup share an accessible
 // name (axe `landmark-unique`). The details region and the region of the entries table used to both
 // carry the date.
-import { isValidElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -143,14 +142,8 @@ function landmarkNamesOf(html: string): string[] {
     .filter((name): name is string => name !== undefined && name !== "");
 }
 
-// The details of a day only mount in the browser, once a day is opened: the grid hands them to its client
-// wrapper as a prop, so the markup of an open day is the grid plus that prop.
-function markupWithOpenDay(date: string): string {
-  const grid = MonthGrid(props);
-  if (!isValidElement<{ details: Record<string, ReactNode> }>(grid))
-    throw new Error("the grid is not an element");
-  return renderToString(grid) + renderToString(grid.props.details[date]);
-}
+// The month opens on today, with its details.
+const markupWithOpenDay = (date: string) => renderToString(MonthGrid({ ...props, today: date }));
 
 describe("month grid landmark names", () => {
   it("gives every region of the open day details a distinct accessible name", () => {

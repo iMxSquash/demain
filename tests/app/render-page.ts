@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AccountForm } from "../../src/app/accounts/account-form";
 import { AddDialog } from "../../src/app/add-dialog";
+import { SectionLink } from "../../src/app/navigation/section-link";
 import { PlannedItemForm } from "../../src/app/planned/planned-item-form";
 import { Amount } from "../../src/components/amount";
 import { loadMessages } from "../../src/i18n/message-files";
@@ -51,6 +52,7 @@ export async function renderPage(
 ): Promise<string> {
   const resolved = await resolve(page, [
     Link,
+    SectionLink,
     Amount,
     AddDialog,
     ...ADD_FORMS,

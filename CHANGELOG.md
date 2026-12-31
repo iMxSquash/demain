@@ -6,8 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The calendar has a "Today" button, on the grid and on the lines: it leads back to the current month with today selected.
+
 ### Changed
 
+- The calendar opens on today, with its details shown. It keeps the month and the day you selected when you go to another page and come back.
 - On the calendar, grid and lines, choosing an account under "Daily balance" updates the view at once: the magnifier button is gone.
 
 ## [0.2.2] - 2026-12-30

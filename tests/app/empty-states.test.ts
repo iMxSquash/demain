@@ -10,6 +10,7 @@ import AccountsPage from "../../src/app/accounts/page";
 import AllBalancesPage from "../../src/app/balances/page";
 import SummaryBalancesPage from "../../src/app/balances/summary/page";
 import { AccountFilter } from "../../src/app/calendar/account-filter";
+import { KeepMonth } from "../../src/app/calendar/keep-month";
 import CalendarLinesPage from "../../src/app/calendar/lines/page";
 import CalendarPage from "../../src/app/calendar/page";
 import CategoriesPage from "../../src/app/categories/page";
@@ -73,6 +74,7 @@ vi.mock("../../src/app/auth/session", () => ({ requireSession: async () => undef
 
 const CLIENT = [
   AccountFilter,
+  KeepMonth,
   AddScenario,
   BalanceAssertionForm,
   CategoryForm,

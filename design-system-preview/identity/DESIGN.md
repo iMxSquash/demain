@@ -2278,6 +2278,8 @@ These replace the matching rules above.
 - To pay card columns: `minmax(0,1fr) 176px 160px 44px`; Link filters: `minmax(0,1fr) 176px 176px auto` around the 44 px button. Both keep their 16 px gaps at every width.
 - Line view hover: the `hover` fill covers the whole entry row, with 12 px inner padding at both ends and 12 px end radii; the description does not wrap.
 - The account select applies as soon as an account is chosen, on the grid and on the lines, and keeps the focus; the magnifier button beside it is gone (owner, 31 Dec 2026). A choice made before hydration is applied when the page becomes interactive.
+- One day is always selected, with its details open (owner, 31 Dec 2026). The calendar opens on today; another month opens on its first day. The month and the day last selected are kept for the browser tab: the links to the calendar (capsule, Home, Overview) lead back to that month, and the grid selects that day again without moving the focus. Once today is selected again, the calendar follows the current day.
+- "Aujourd'hui" is the bordered pill link of section 25 between the navigator and the view switch (on the row of the switch under a 640 px page column). It shows the current month in the same view and for the same account, with today selected, and never leaves its place.
 - Grid view from a 1180 px page column: day details are a 360 px sticky panel beside the grid (16 px gap, top aligned, its own scroll past the viewport height), so the end-of-day balance and the entries are read without scrolling. Below 1180 px they stay under the grid. In the panel, an entry stacks as on a phone (name and amount, then kind and tag, then the actions).
 
 ### As built (#328)

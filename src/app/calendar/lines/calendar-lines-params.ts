@@ -7,8 +7,10 @@ export type CalendarView = "grid" | "lines";
 
 const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
 
-export function viewHref(view: CalendarView, month: string, accountKey: string): string {
-  return `${ROUTES[view]}?${new URLSearchParams({ month, account: accountKey })}`;
+/** Without a month, the address is the one of the current month, whenever it is opened. */
+export function viewHref(view: CalendarView, month: string | null, accountKey: string): string {
+  const params = { ...(month === null ? {} : { month }), account: accountKey };
+  return `${ROUTES[view]}?${new URLSearchParams(params)}`;
 }
 
 type SearchParam = string | string[] | undefined;
