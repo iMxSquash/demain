@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+You can now search your transactions, even with a typo, and the calendar opens on today.
+
+- **Search and filters**: the transactions, the ones left to categorize and the calendar have a search bar with filters. When nothing holds what you typed, Demain shows the closest results and says so.
+- **Calendar**: a "Today" button leads back to the current month. The calendar keeps the month and the day you selected when you go to another page, and choosing an account updates the view at once.
+
+Upgrading from 0.2.2 needs no change to your `compose.yaml` or `.env`. Back up before each upgrade.
+
 ### Added
 
 - The calendar has a "Today" button, on the grid and on the lines: it leads back to the current month with today selected.
