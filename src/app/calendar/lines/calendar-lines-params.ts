@@ -3,6 +3,14 @@ import type { AccountKind } from "../../../domain/account";
 
 export const CHECKING_KEY = "checking";
 
+export type CalendarView = "grid" | "lines";
+
+const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
+
+export function viewHref(view: CalendarView, month: string, accountKey: string): string {
+  return `${ROUTES[view]}?${new URLSearchParams({ month, account: accountKey })}`;
+}
+
 type SearchParam = string | string[] | undefined;
 
 const MONTH_PATTERN = /^(\d{4})-(\d{2})$/;

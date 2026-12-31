@@ -277,12 +277,13 @@ test("Home shows the figures of the accounts in the Brume layout", async ({ page
     depositCeiling: "10000",
   });
 
-  // One occurrence already due, and one before the month ends when a day is left.
-  const planned = [{ name: `Home due ${tag}`, date: monthStart }];
-  // On the last day of the month it falls in the next one: the chart offers its horizons only while
-  // a planned item is still to come.
+  // One occurrence already due, and one to come: before the month ends when a day is left, else in the
+  // next one, since the chart offers its horizons only while a planned item is still to come.
   const nextMonthStart = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-  planned.push({ name: upcomingName, date: hasUpcoming ? monthEnd : nextMonthStart });
+  const planned = [
+    { name: `Home due ${tag}`, date: monthStart },
+    { name: upcomingName, date: hasUpcoming ? monthEnd : nextMonthStart },
+  ];
   for (const item of planned) {
     await addPlannedExpense(page, {
       name: item.name,

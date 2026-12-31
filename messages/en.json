@@ -1041,7 +1041,6 @@
     "accountHint": "Real transactions and dated planned items only.",
     "checkingOption": "Checking accounts, {currency}",
     "accountOption": "{name}, {currency}",
-    "show": "Show",
     "noChecking": "No active checking account. Add one to see its daily balance.",
     "grid": {
       "loadingLabel": "Loading the calendar",

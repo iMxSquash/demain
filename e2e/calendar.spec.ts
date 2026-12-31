@@ -153,9 +153,12 @@ test("the calendar follows the Brume layout, marks today and keeps its keyboard 
         await expect(page).toHaveURL(`${view}?month=${month}&account=${accountId}`);
         await expect(select).toHaveText(`${account}, EUR`);
         await expect(select).toBeFocused();
-        await expect(page.getByRole("button", { name: "Show", exact: true })).toHaveCount(0);
       }
-      // The month and the account of the address are the ones drawn.
+      // The month and the account of the address are the ones drawn, links included.
+      await expect(toggle(page).getByRole("link", { name: "Grid" })).toHaveAttribute(
+        "href",
+        gridUrl,
+      );
       await expect(page.getByRole("row").filter({ hasText: planned })).toBeVisible();
     });
 

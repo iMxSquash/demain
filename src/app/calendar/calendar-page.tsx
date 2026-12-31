@@ -34,24 +34,20 @@ import {
   parseAccountParam,
   parseMonthParam,
   selectAccounts,
+  viewHref,
+  type CalendarView,
   type SelectableAccount,
 } from "./lines/calendar-lines-params";
 
 // What the two views of a month share: the data they read, the heading and the controls above them.
 
-type CalendarView = "grid" | "lines";
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const ROUTES: Record<CalendarView, string> = { grid: "/calendar", lines: "/calendar/lines" };
 const MONTH_HEADING_ID = "calendar-month";
 const VIEW_ICONS = { grid: CalendarDots, lines: List } as const;
 // 36 px seen and a 44 px hit area, 44 px seen in the column of a narrow page.
 const VIEW_LINK_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-pill after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] @min-[640px]:min-h-9 @min-[640px]:w-14";
-
-export function viewHref(view: CalendarView, month: string, accountKey: string): string {
-  return `${ROUTES[view]}?${new URLSearchParams({ month, account: accountKey })}`;
-}
 
 const META_KEYS = {
   grid: { title: "gridMetaTitle", titleMonth: "gridMetaTitleMonth" },
@@ -252,7 +248,7 @@ function CalendarControls({
         ))}
       </nav>
       <AccountFilter
-        action={ROUTES[view]}
+        view={view}
         month={month}
         selectedKey={selectedKey}
         options={[

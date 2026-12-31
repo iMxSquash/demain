@@ -6,11 +6,11 @@ import { formatMonth } from "../../i18n/dates";
 import {
   CalendarFrame,
   calendarMetadata,
-  viewHref,
   type CalendarMonthData,
   type CalendarPageData,
   type SearchParams,
 } from "./calendar-page";
+import { viewHref } from "./lines/calendar-lines-params";
 import { linesTextOf } from "./lines/calendar-lines-text";
 import { MonthGrid, type MonthGridText } from "./month-grid";
 
