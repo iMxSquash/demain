@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- On the calendar, grid and lines, choosing an account under "Daily balance" updates the view at once: the magnifier button is gone.
+
 ## [0.2.2] - 2026-12-30
 
 You can now drop the statements of all your accounts at once, and Demain says when a file belongs to another account than the one chosen.
