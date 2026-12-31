@@ -38,8 +38,8 @@ const rowCheckbox = (page: Page, label: string) =>
   queueRegion(page).getByRole("checkbox", { name: `Select ${label}`, exact: true });
 const selectAllCheckbox = (page: Page) =>
   queueRegion(page).getByRole("checkbox", { name: "Select all", exact: true });
-const selectionCount = (page: Page) => queueRegion(page).getByRole("status");
 const selectionBar = (page: Page) => queueList(page).locator("xpath=preceding-sibling::div[1]");
+const selectionCount = (page: Page) => selectionBar(page).getByRole("status");
 const bulkRuleCheckbox = (page: Page) =>
   queueRegion(page).getByRole("checkbox", {
     name: "Create one rule per label for the next imports",

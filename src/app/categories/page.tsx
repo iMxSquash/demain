@@ -34,9 +34,12 @@ import { roundButtonClass } from "../../components/round-button";
 import { archiveCategoryAction, reactivateCategoryAction } from "./actions";
 import { AddCategory } from "./add-category";
 import styles from "./categories.module.css";
+import { parseQueueQuery, searchQueue } from "./queue-query";
+import { QueueSearch } from "./queue-search";
 import { ToCategorizeQueue } from "./to-categorize-queue";
 import { requireSession } from "../auth/session";
 import { tagDataRead } from "../data-cache";
+import type { SearchParams } from "../search/search-params";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("categories");
@@ -76,7 +79,7 @@ const CATEGORY_ROW_CLASS =
 
 // The sections show their heading at once and hold only the data in a `Suspense`, so a slow read
 // never delays the rest of the page.
-export default async function CategoriesPage() {
+export default async function CategoriesPage({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("categories");
 
   return (
@@ -103,7 +106,7 @@ export default async function CategoriesPage() {
         card
       >
         <Suspense fallback={<QueueLoading />}>
-          <Queue />
+          <Queue searchParams={searchParams} />
         </Suspense>
       </PageSection>
 
@@ -148,16 +151,31 @@ async function QueueCount() {
   return queue.length === 0 ? null : <CountBadge count={queue.length} decorative />;
 }
 
-async function Queue() {
-  const { accounts, categories, queue } = await readCategories();
+async function Queue({ searchParams }: { searchParams: SearchParams }) {
+  const [{ accounts, categories, queue }, params] = await Promise.all([
+    readCategories(),
+    searchParams,
+  ]);
+  const query = parseQueueQuery(params);
+  const { rows, found } = searchQueue(queue, query, accounts);
 
   return (
-    <ToCategorizeQueue
-      queue={queue}
-      accounts={accounts}
-      categories={categories}
-      headingId={QUEUE_HEADING_ID}
-    />
+    <>
+      {queue.length === 0 ? null : (
+        <QueueSearch
+          query={query}
+          accounts={accounts.map(({ id, name }) => ({ id, name }))}
+          found={found}
+        />
+      )}
+      <ToCategorizeQueue
+        queue={rows}
+        isDone={queue.length === 0}
+        accounts={accounts}
+        categories={categories}
+        headingId={QUEUE_HEADING_ID}
+      />
+    </>
   );
 }
 

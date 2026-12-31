@@ -34,6 +34,7 @@ import { withDatabase } from "../../../storage/with-database";
 import { requireRequest } from "../../auth/require-request";
 import { tagDataRead } from "../../data-cache";
 import { CONTROL_CLASS, FormField } from "../../form-field";
+import type { SearchParams } from "../../search/search-params";
 import {
   calendarHref,
   parseBackView,
@@ -46,8 +47,6 @@ import { OCCURRENCE_CARD_CLASS } from "../occurrence-card-class";
 import { OccurrenceSummary } from "../occurrence-summary";
 import { LINK_ROUTE } from "../routes";
 import { LinkTransactionList } from "./link-transaction-list";
-
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("planned.link");

@@ -9,6 +9,7 @@ import EditCategoryPage from "../../../src/app/categories/[id]/edit/page";
 import { CategorizeForm } from "../../../src/app/categories/categorize-form";
 import { CategoryForm } from "../../../src/app/categories/category-form";
 import CategoriesPage from "../../../src/app/categories/page";
+import { QueueSearch } from "../../../src/app/categories/queue-search";
 import {
   QueueSelectionBar,
   QueueSelectionProvider,
@@ -28,6 +29,7 @@ vi.mock("next/cache", () => ({
   cacheLife: () => undefined,
   updateTag: () => undefined,
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
@@ -51,6 +53,7 @@ const CLIENT = [
   CategoryForm,
   ConfirmActionButton,
   FocusKeeper,
+  QueueSearch,
   QueueSelectionBar,
   QueueSelectionProvider,
   SelectTransaction,
@@ -106,7 +109,8 @@ describe("the categories pages", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
-  const render = async () => renderPage(await CategoriesPage(), CLIENT);
+  const render = async (search: Record<string, string> = {}) =>
+    renderPage(await CategoriesPage({ searchParams: Promise.resolve(search) }), CLIENT);
   const queueRows = (html: string) => {
     const list = /<ul[^>]*aria-label="Transactions waiting for a category"[^>]*>(.*?)<\/ul>/s.exec(
       html,
@@ -205,6 +209,23 @@ describe("the categories pages", () => {
     expect(html).not.toContain("Select all");
     expect(html).not.toContain("No transaction selected");
     expect(html).not.toContain('type="checkbox"');
+  });
+
+  it("lists the rows a search finds, a typo included, and keeps the count of the whole queue", async () => {
+    const html = await render({ q: "bakrey" });
+
+    expect(queueRows(html)).toHaveLength(1);
+    expect(queueRows(html)[0]).toContain("Bakery");
+    expect(html).toContain("No exact result. 1 close result");
+    expect(html).toMatch(/To categorize<\/h2><span aria-hidden="true"[^>]*>2<\/span>/);
+  });
+
+  it("does not say the queue is done when a search finds nothing", async () => {
+    const html = await render({ q: "Bakery", type: "income" });
+
+    expect(html).toContain("No results");
+    expect(html).not.toContain("Nothing to categorize");
+    expect(html).not.toContain("Select all");
   });
 
   it("edits a category under one h1, with the way back", async () => {

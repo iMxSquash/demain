@@ -19,7 +19,10 @@ import {
 } from "./queue-selection-bar";
 
 interface ToCategorizeQueueProps {
-  queue: Transaction[];
+  /** The rows a search left, or all of them. */
+  queue: readonly Transaction[];
+  /** Nothing is left to categorize, whatever the search. */
+  isDone: boolean;
   /** Every account, archived ones included: the queue holds their history too. */
   accounts: Account[];
   /** Active categories the user may pick. */
@@ -31,6 +34,7 @@ const rowPrefix = (id: number) => `queue-${id}`;
 
 export async function ToCategorizeQueue({
   queue,
+  isDone,
   accounts,
   categories,
   headingId,
@@ -50,9 +54,9 @@ export async function ToCategorizeQueue({
       headingId={headingId}
       toNextRow
     >
-      {queue.length === 0 ? (
+      {isDone ? (
         <EmptyState icon={Check}>{t("queueEmpty")}</EmptyState>
-      ) : (
+      ) : queue.length === 0 ? null : (
         <QueueSelectionProvider ids={queue.map((row) => row.id)}>
           <div className={styles.queueArea}>
             <QueueSelectionBar categories={options} />
