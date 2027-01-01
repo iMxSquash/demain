@@ -2,17 +2,28 @@
 
 import { randomBytes } from "node:crypto";
 
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { findSupportedBank, type SupportedBank } from "../../domain/bank-registry";
 import { messageRef, type MessageRef } from "../../domain/message";
-import { savePendingAuthorization } from "../../ledger/bank-connections";
+import {
+  BankAccountNotFoundError,
+  BankLinksError,
+  saveBankLinks,
+  savePendingAuthorization,
+} from "../../ledger/bank-connections";
 import { withDatabase } from "../../storage/with-database";
 import { requireSession } from "../auth/session";
 import { refreshData } from "../data-cache";
 import { getTranslator } from "../translator";
+import {
+  linkFieldName,
+  type LinkFormState,
+  parseLinks,
+  readSubmittedLinks,
+} from "./accounts/link-form-data";
 import { describeBankFailure } from "./bank-feedback";
 import { openBankSource } from "./bank-source";
 import { completeBankConnection } from "./complete-connection";
@@ -100,4 +111,35 @@ async function readPastedParams(address: unknown): Promise<URLSearchParams | nul
   if (callback.kind !== "localhost" || text === undefined || !URL.canParse(text)) return null;
   const { origin, pathname, searchParams } = new URL(text);
   return `${origin}${pathname}` === callback.url && searchParams.has("state") ? searchParams : null;
+}
+
+/** Only returns when a choice is refused. */
+export async function saveBankLinksAction(
+  _previous: LinkFormState | null,
+  formData: FormData,
+): Promise<LinkFormState> {
+  await requireSession();
+  const t = await getTranslations("bank.link.errors");
+  const values = readSubmittedLinks(formData);
+  const links = parseLinks(values);
+  if (links === null) return { values, errors: {}, message: t("changed") };
+
+  // After a refusal too: what the page offers may be out of date.
+  refreshData();
+  try {
+    withDatabase((db) => saveBankLinks(db, links));
+  } catch (error) {
+    if (error instanceof BankLinksError) {
+      const errors = Object.fromEntries(
+        [...error.problems].map(([id, problem]) => [linkFieldName(id), t(problem)]),
+      );
+      return { values, errors };
+    }
+    if (error instanceof BankAccountNotFoundError) {
+      return { values, errors: {}, message: t("changed") };
+    }
+    console.error("Saving the links of the bank accounts failed", error);
+    return { values, errors: {}, message: t("failed") };
+  }
+  redirect("/bank");
 }

@@ -159,6 +159,11 @@ async function Connection({
           </li>
         ))}
       </ul>
+      {accounts.some(({ isShared }) => isShared) ? (
+        <Link href="/bank/accounts" className={`self-start ${WRAPPING_LINK_CLASS}`}>
+          {t("link.change")}
+        </Link>
+      ) : null}
     </PageSection>
   );
 }
