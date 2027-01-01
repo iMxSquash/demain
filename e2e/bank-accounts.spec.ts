@@ -294,4 +294,8 @@ test("sound in both themes with a very long account name", async ({ page }, test
   } finally {
     await cleanUp(page, [long]);
   }
+  await test.step("it wraps in the list of the accounts too", async () => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await expectNoHorizontalScroll(page, 375);
+  });
 });
