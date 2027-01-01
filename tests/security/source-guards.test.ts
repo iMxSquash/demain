@@ -15,6 +15,8 @@ const OUTBOUND_ALLOWED = new Set([
   "src/app/updates/install-commands.ts",
   // The latest release on GitHub: on the owner's click, or once a day when they turned it on.
   "src/ledger/update-check.ts",
+  // Enable Banking: only once the owner gave an application in the setup assistant.
+  "src/ledger/enable-banking.ts",
   // The default link to the source code: shown on the About page, never called.
   "src/storage/source-url.ts",
   // Posts the backup form to the app's own download routes.
@@ -73,6 +75,11 @@ describe("source guards", () => {
 
   it("makes no outbound call outside the documented opt-in features", () => {
     expect(offenders(OUTBOUND_ALLOWED, (text) => OUTBOUND_CALL.test(text))).toEqual([]);
+  });
+
+  it("names the address of Enable Banking in its client only", () => {
+    const files = FILES.filter(({ text }) => text.includes("enablebanking"));
+    expect(files.map(({ relative }) => relative)).toEqual(["src/ledger/enable-banking.ts"]);
   });
 
   it("sets no cookie that the About and privacy page could miss", () => {
