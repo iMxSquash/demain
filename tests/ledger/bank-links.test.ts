@@ -12,6 +12,7 @@ import { digestAccountNumber } from "../../src/domain/import-digest";
 import { archiveAccount, createAccount, updateAccount } from "../../src/ledger/accounts";
 import {
   BankAccountNotFoundError,
+  type BankLink,
   BankLinksError,
   defaultSyncStart,
   listBankAccountsToLink,
@@ -243,7 +244,7 @@ describe("saveBankLinks", () => {
       markSynced(first, "2026-10-01");
     });
 
-    function problemsOf(links: Parameters<typeof saveBankLinks>[1]) {
+    function problemsOf(links: BankLink[]) {
       const before = rows();
       try {
         saveBankLinks(db, links);
@@ -350,6 +351,14 @@ describe("listBankAccountsToLink", () => {
     share({ label: "Joint" }, { iban: IBAN, label: "Compte" });
 
     expect(chosen()).toEqual([null, joint]);
+  });
+
+  it("proposes the account named like the product of the bank", () => {
+    const joint = addAccount("Joint");
+    addAccount("Other");
+    share({ label: "Joint" }, { label: "Unknown product" });
+
+    expect(chosen()).toEqual([joint, null]);
   });
 
   it("proposes the only checking account to a lone bank account", () => {

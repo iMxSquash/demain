@@ -21,3 +21,6 @@ export const SUPPORTED_BANKS: readonly SupportedBank[] = [
 export function findSupportedBank(key: string): SupportedBank | null {
   return SUPPORTED_BANKS.find((bank) => bank.key === key) ?? null;
 }
+
+/** The key itself for a bank that is not supported any more. */
+export const bankNameOf = (key: string): string => findSupportedBank(key)?.name ?? key;

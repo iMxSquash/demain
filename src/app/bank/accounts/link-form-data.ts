@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import type { saveBankLinks } from "../../../ledger/bank-connections";
+import type { BankLink } from "../../../ledger/bank-connections";
+import { ID_PATTERN } from "../../search/search-params";
 
 /** The value of "Do not synchronise". An empty value is a choice left to make. */
 export const IGNORE_CHOICE = "ignore";
@@ -14,6 +15,8 @@ export interface LinkField {
   bankAccountId: number;
   /** The name given by the bank. */
   name: string;
+  /** Its name and its last characters, as shown. */
+  title: string;
   /** The last 4 characters of its number. */
   digits: string | null;
   /** Null when every account has the same one. */
@@ -37,10 +40,7 @@ export interface LinkFormState {
   message?: string;
 }
 
-const idSchema = z
-  .string()
-  .regex(/^[1-9]\d{0,14}$/)
-  .transform(Number);
+const idSchema = z.string().regex(ID_PATTERN).transform(Number);
 const choiceSchema = z.union([z.literal(IGNORE_CHOICE).transform(() => null), idSchema]);
 
 export function readSubmittedLinks(formData: FormData): Record<string, string> {
@@ -53,9 +53,7 @@ export function readSubmittedLinks(formData: FormData): Record<string, string> {
 }
 
 /** The links of the form, without the choices left to make. Null when a value is not one of ours. */
-export function parseLinks(
-  values: Record<string, string>,
-): Parameters<typeof saveBankLinks>[1] | null {
+export function parseLinks(values: Record<string, string>): BankLink[] | null {
   const links = Object.entries(values)
     .filter(([, choice]) => choice !== "")
     .map(([name, choice]) => ({

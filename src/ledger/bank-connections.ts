@@ -237,6 +237,7 @@ export function listBankAccountsToLink(db: AppDatabase): BankAccountToLink[] {
     active.filter((account) => isSameCurrency(currency, account.currency));
   const byStatement = (bankAccount: Shared, title: string | null) =>
     findAccountOf(
+      // An empty fingerprint is the one of no statement.
       { fingerprint: bankAccount.accountFingerprint ?? "", title },
       receiversOf(bankAccount),
       known,
@@ -307,11 +308,14 @@ export class BankAccountNotFoundError extends Error {
   }
 }
 
-/** Saves the destination of every shared bank account. Null: not synchronised. */
-export function saveBankLinks(
-  db: AppDatabase,
-  links: readonly { bankAccountId: number; accountId: number | null }[],
-): void {
+export interface BankLink {
+  bankAccountId: number;
+  /** Null: not synchronised. */
+  accountId: number | null;
+}
+
+/** Saves the destination of every shared bank account. */
+export function saveBankLinks(db: AppDatabase, links: readonly BankLink[]): void {
   db.transaction(
     (tx) => {
       const shared = tx

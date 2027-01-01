@@ -356,7 +356,7 @@ Bank accounts are stored in `bank_accounts` and deleted with their connection:
 | last_synced_date | Nullable. Calendar date of the last complete fetch. |
 | bank_balance, bank_balance_date | Nullable. Balance given by the bank in integer minor units, and its calendar date. |
 
-Every shared bank account has a destination or is ignored. The destination is an active account in the same currency; a bank account with no currency accepts any. When the destination changes, `sync_from` is set to the day of the latest movement of that account that comes from an import (that day is included), otherwise to its opening date, and `last_synced_date` is cleared. An unchanged destination keeps both. An account held by a bank account that is no longer shared can be given to another one, which releases it.
+Saving the choices gives every shared bank account a destination or ignores it; until then it has neither. The destination is an active account in the same currency; a bank account with no currency accepts any. When the destination changes, `sync_from` is set to the day of the latest movement of that account that comes from an import (that day is included), otherwise to its opening date, and `last_synced_date` is cleared. An unchanged destination keeps both. An account held by a bank account that is no longer shared can be given to another one, which releases it.
 
 Rows of a bank that are not transactions (held rows and ignored rows) are stored in `bank_rows`:
 

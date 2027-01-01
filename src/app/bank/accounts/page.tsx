@@ -9,7 +9,7 @@ import { SURFACE_CARD_CLASS } from "../../../components/card-class";
 import { EmptyState } from "../../../components/data-display";
 import { Page } from "../../../components/page";
 import { INTRO_CLASS, PageHeader } from "../../../components/page-header";
-import { findSupportedBank } from "../../../domain/bank-registry";
+import { bankNameOf } from "../../../domain/bank-registry";
 import { formatCalendarDate } from "../../../i18n/dates";
 import { listAccounts } from "../../../ledger/accounts";
 import { listBankAccountsToLink } from "../../../ledger/bank-connections";
@@ -18,6 +18,7 @@ import { AddAccount } from "../../accounts/add-account";
 import { requireRequest } from "../../auth/require-request";
 import { tagDataRead } from "../../data-cache";
 import { FormLoading } from "../../form-loading";
+import { nameBankAccount } from "../bank-account-name";
 import { LinkForm } from "./link-form";
 import { IGNORE_CHOICE } from "./link-form-data";
 
@@ -52,7 +53,7 @@ async function LinkSection() {
     );
   }
 
-  const banks = new Set(bankAccounts.map(({ bank }) => findSupportedBank(bank)?.name ?? bank));
+  const banks = new Set(bankAccounts.map(({ bank }) => bankNameOf(bank)));
   const everyCurrency = new Set([
     ...currencies,
     ...bankAccounts.flatMap(({ currency }) => currency ?? []),
@@ -60,11 +61,13 @@ async function LinkSection() {
 
   return (
     <>
-      <p className={INTRO_CLASS}>{t("intro", { bank: [...banks].join(", ") })}</p>
+      <p className={INTRO_CLASS}>
+        {t("intro", { bank: new Intl.ListFormat(locale).format(banks) })}
+      </p>
       <LinkForm
         fields={bankAccounts.map((account) => ({
           bankAccountId: account.id,
-          name: account.label ?? tAccounts("unnamed"),
+          ...nameBankAccount(tAccounts, account),
           digits: account.lastDigits,
           currency: everyCurrency.size > 1 ? account.currency : null,
           value: account.ignored ? IGNORE_CHOICE : String(account.accountId ?? ""),

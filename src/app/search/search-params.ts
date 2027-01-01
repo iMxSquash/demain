@@ -11,7 +11,8 @@ export type SearchParams = Promise<Record<string, SearchParam>>;
 /** A label is shorter: a longer text would only cost time. */
 export const MAX_SEARCH_LENGTH = 100;
 
-const ID_PATTERN = /^[1-9]\d{0,14}$/;
+/** The id of a record, as text. */
+export const ID_PATTERN = /^[1-9]\d{0,14}$/;
 
 /** Kept as typed, spaces included: the field shows it while the user is still typing. */
 export function parseSearchText(value: SearchParam): string {

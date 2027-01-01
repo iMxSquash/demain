@@ -44,7 +44,7 @@ export function LinkForm({ fields, isLinked }: { fields: LinkField[]; isLinked: 
 }
 
 function LinkItem({
-  field: { bankAccountId, name, digits, currency, options },
+  field: { bankAccountId, name, title, digits, currency, options },
   value,
   error,
 }: {
@@ -53,7 +53,6 @@ function LinkItem({
   error: string | undefined;
 }) {
   const t = useTranslations("bank.link");
-  const accounts = useTranslations("bank.accounts");
   const id = useId();
   const fromId = `${id}-from`;
   // The select stays uncontrolled: React resets the form after an action. This only mirrors it.
@@ -65,7 +64,6 @@ function LinkItem({
     setChosen,
   );
 
-  const title = digits === null ? name : accounts("numbered", { name, digits });
   const from = options.find((option) => String(option.id) === chosen)?.from;
 
   return (
