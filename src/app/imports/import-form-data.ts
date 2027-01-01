@@ -15,7 +15,7 @@ import type { SavingsAccountChoice } from "../../domain/import-savings";
 import type { TypedStagedRow } from "../../domain/import-staging";
 import type { Account } from "../../ledger/accounts";
 import type { Category } from "../../ledger/categories";
-import type { ImportFormat } from "../../ledger/imports";
+import type { FileFormat } from "../../ledger/imports";
 import type { BatchMatchedItem, ProposedMatchGroup } from "../../ledger/planned-matching";
 import type { ReportedImportIssue } from "./describe-issues";
 
@@ -108,7 +108,7 @@ export interface StagedFile {
   status: "ready" | "failed";
   /** Translated; what went wrong when `status` is "failed". */
   message: string;
-  format: ImportFormat | null;
+  format: FileFormat | null;
   /** The CSV mapping that read the file: recorded with the batch, offered at the next import. */
   mapping: CsvMapping | null;
   currency: string;

@@ -8,7 +8,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 6
+      "const": 7
     },
     "exportedAt": {
       "type": "string",
@@ -263,8 +263,10 @@
               "csv",
               "ofx",
               "xls",
-              "pdf"
-            ]
+              "pdf",
+              "bank"
+            ],
+            "description": "bank: recorded by a bank sync, the others by an imported file."
           },
           "importedAt": {
             "type": "string",
@@ -273,7 +275,8 @@
             "description": "ISO 8601 instant, UTC."
           },
           "fileName": {
-            "type": "string"
+            "type": "string",
+            "description": "The name of the bank for the format bank."
           },
           "mapping": {
             "description": "CSV only: the column mapping, as a JSON text.",

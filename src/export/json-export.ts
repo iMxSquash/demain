@@ -158,7 +158,7 @@ function exportImportBatches(db: AppDatabase): DemainExport["importBatches"] {
 }
 
 // The import fingerprint is an internal key for spotting a movement imported
-// twice and is left out. The content key holds the label the bank gave.
+// twice and is left out, like the import alias. The content key holds the label the bank gave.
 function exportTransactions(db: AppDatabase, moneyOf: MoneyOf): DemainExport["transactions"] {
   return db
     .select()

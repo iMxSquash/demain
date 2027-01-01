@@ -298,5 +298,27 @@ function fillEveryTable(db: AppDatabase): void {
   db.insert(schema.exchangeRates)
     .values({ date: "2026-02-01", base: "USD", quote: "EUR", rate: 1, source: "manual" })
     .run();
+  db.insert(schema.bankConnections)
+    .values({
+      id: 1,
+      bank: LABEL,
+      sessionId: LABEL,
+      validUntil: NOW.toISOString(),
+      connectedAt: NOW.toISOString(),
+    })
+    .run();
+  db.insert(schema.bankAccounts)
+    .values({ connectionId: 1, identificationHash: LABEL, accountId: 1 })
+    .run();
+  db.insert(schema.bankRows)
+    .values({
+      accountId: 1,
+      state: "held",
+      fingerprint: LABEL,
+      date: "2026-02-01",
+      amount: -100,
+      label: LABEL,
+    })
+    .run();
   db.insert(schema.settings).values({ key: "test", value: LABEL }).run();
 }

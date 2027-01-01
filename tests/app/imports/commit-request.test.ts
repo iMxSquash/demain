@@ -43,6 +43,14 @@ describe("commitRequestSchema", () => {
     expect(result.data?.drafts[0]?.details).toEqual(DETAILS);
   });
 
+  it.each(["csv", "ofx", "xls", "pdf"])("accepts the file format %s", (format) => {
+    expect(parse(request({ format })).success).toBe(true);
+  });
+
+  it("refuses the format bank, which only a sync of the server records", () => {
+    expect(parse(request({ format: "bank" })).success).toBe(false);
+  });
+
   it("defaults the overflow choices to an empty list when the request has none", () => {
     const result = parse(request());
 

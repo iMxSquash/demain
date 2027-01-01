@@ -6,7 +6,7 @@ import { z } from "zod";
  * test keeps the two in step. Any change to a field is a new schemaVersion.
  */
 export const EXPORT_FORMAT = "demain-export";
-export const EXPORT_SCHEMA_VERSION = 6;
+export const EXPORT_SCHEMA_VERSION = 7;
 
 const id = z.int().positive();
 const calendarDate = z.iso.date().describe("Calendar date, YYYY-MM-DD, without time or timezone.");
@@ -64,9 +64,11 @@ const categorizationRule = z.strictObject({
 const importBatch = z.strictObject({
   id,
   accountId: id,
-  format: z.enum(["csv", "ofx", "xls", "pdf"]),
+  format: z
+    .enum(["csv", "ofx", "xls", "pdf", "bank"])
+    .describe("bank: recorded by a bank sync, the others by an imported file."),
   importedAt: z.iso.datetime().describe("ISO 8601 instant, UTC."),
-  fileName: z.string(),
+  fileName: z.string().describe("The name of the bank for the format bank."),
   mapping: z.string().nullable().describe("CSV only: the column mapping, as a JSON text."),
 });
 
