@@ -9,11 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - An assistant (Settings, Bank sync) guides you through the creation of the free Enable Banking account and checks it. It is the first part of the coming bank sync.
-- Bank sync (Settings) connects a bank: you choose it, read what is shared and with whom, then approve at your bank. The page then shows the end of the access and the accounts the bank shares. Receiving the movements comes next.
+- Bank sync (Settings) connects a bank: you choose it, read what is shared and with whom, then approve at your bank. The page then shows the end of the access and the accounts the bank shares. You then choose which Demain account receives each of them; Demain proposes the right one in advance from the statements you already imported. Receiving the movements comes next.
 
 ### Changed
 
 - The JSON export is now version 7: an import batch can have the format `bank`, for the coming bank sync.
+
+### Fixed
+
+- A long account name without a space wraps in the drop-down lists and on the accounts page, instead of leaving the screen.
 
 ## [0.3.0] - 2026-12-31
 

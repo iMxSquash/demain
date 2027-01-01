@@ -2554,6 +2554,29 @@
       "toChoose": "Pas encore de destination",
       "notShared": "N'est plus partagé par la banque"
     },
+    "link": {
+      "title": "Où vont vos opérations ?",
+      "metaTitle": "Où vont vos opérations ? | Demain",
+      "intro": "Pour chaque compte chez {bank}, choisissez le compte de Demain qui reçoit ses opérations.",
+      "field": "Compte de Demain",
+      "fieldFor": "Compte de Demain pour {name}",
+      "fieldForNumbered": "Compte de Demain pour {name}, finissant par {digits}",
+      "choose": "Choisir un compte",
+      "ignore": "Ne pas synchroniser",
+      "from": "Opérations à partir du {date}",
+      "start": "Lancer la synchronisation",
+      "save": "Enregistrer",
+      "back": "Retour à la synchronisation bancaire",
+      "change": "Modifier les comptes",
+      "noAccount": "Ajoutez un compte avant de choisir où vont vos opérations.",
+      "errors": {
+        "required": "Choisissez un compte, ou « Ne pas synchroniser »",
+        "twice": "Ce compte en reçoit déjà un autre. Choisissez un compte différent.",
+        "unavailable": "Ce compte n'est plus disponible. Choisissez-en un autre.",
+        "changed": "Les comptes partagés par votre banque ont changé. Vérifiez vos choix, puis réessayez.",
+        "failed": "Vos choix n'ont pas été enregistrés. Réessayez."
+      }
+    },
     "choose": {
       "metaTitle": "Choisir une banque | Demain",
       "title": "Quelle banque ?",

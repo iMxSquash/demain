@@ -236,7 +236,9 @@ async function AccountRow({
         className="py-2"
       >
         <span className="flex flex-col">
-          <span id={nameId}>{account.name}</span>
+          <span id={nameId} className="wrap-break-word">
+            {account.name}
+          </span>
           <span className="text-caption text-text-muted">
             {fill === null
               ? `${t(`kinds.${account.kind as AccountKind}`)} · ${account.currency}`

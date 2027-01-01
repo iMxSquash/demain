@@ -2554,6 +2554,29 @@
       "toChoose": "No destination yet",
       "notShared": "No longer shared by the bank"
     },
+    "link": {
+      "title": "Where do your movements go?",
+      "metaTitle": "Where do your movements go? | Demain",
+      "intro": "For each account at {bank}, choose the Demain account that receives its movements.",
+      "field": "Demain account",
+      "fieldFor": "Demain account for {name}",
+      "fieldForNumbered": "Demain account for {name}, ending in {digits}",
+      "choose": "Choose an account",
+      "ignore": "Do not synchronise",
+      "from": "Movements from {date}",
+      "start": "Start the sync",
+      "save": "Save",
+      "back": "Back to bank sync",
+      "change": "Change the accounts",
+      "noAccount": "Add an account before choosing where your movements go.",
+      "errors": {
+        "required": "Choose an account, or \"Do not synchronise\"",
+        "twice": "This account already receives another one. Choose a different account.",
+        "unavailable": "This account is no longer available. Choose another one.",
+        "changed": "The accounts shared by your bank changed. Check your choices, then try again.",
+        "failed": "Your choices were not saved. Try again."
+      }
+    },
     "choose": {
       "metaTitle": "Choose a bank | Demain",
       "title": "Which bank?",

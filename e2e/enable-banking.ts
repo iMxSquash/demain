@@ -42,12 +42,23 @@ export function setApplication(
   writeFileSync(answerFile(), JSON.stringify({ status, body }));
 }
 
-/** The session it gives for a code: one account, always the same. */
-export function setSession(sessionId: string) {
+/** An account the bank shares, as Enable Banking writes it. */
+export interface SharedAccount {
+  identification_hash: string;
+  uid: string;
+  product?: string;
+  currency?: string;
+  account_id?: { iban: string };
+}
+
+/** The session it gives for a code: by default one account, always the same. */
+export function setSession(sessionId: string, accounts?: SharedAccount[]) {
   const body = {
     session_id: sessionId,
     access: { valid_until: "2027-06-30T10:00:00+00:00" },
-    accounts: [{ identification_hash: "e2e", uid: `uid-${sessionId}`, product: "Compte" }],
+    accounts: accounts ?? [
+      { identification_hash: "e2e", uid: `uid-${sessionId}`, product: "Compte" },
+    ],
   };
   writeFileSync(answerFile(), JSON.stringify({ status: 200, body }));
 }

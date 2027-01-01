@@ -13,7 +13,7 @@ import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { CARD_INTRO_CLASS, PageSection } from "../../components/page-section";
 import { TwoLines } from "../../components/two-lines";
-import { findSupportedBank } from "../../domain/bank-registry";
+import { bankNameOf } from "../../domain/bank-registry";
 import { formatCalendarDate, todayIn } from "../../i18n/dates";
 import { listAccounts } from "../../ledger/accounts";
 import { type BankConnectionView, listBankConnections } from "../../ledger/bank-connections";
@@ -21,6 +21,7 @@ import { withDatabase } from "../../storage/with-database";
 import { requireRequest } from "../auth/require-request";
 import { tagDataRead } from "../data-cache";
 import { FormLoading } from "../form-loading";
+import { nameBankAccount } from "./bank-account-name";
 import { readApplicationState } from "./bank-source";
 import { setupStepPath } from "./setup/setup-steps";
 
@@ -124,8 +125,9 @@ async function Connection({
   connection: BankConnectionView;
   accountNames: ReadonlyMap<number, string>;
 }) {
-  const [t, locale, timeZone] = await Promise.all([
+  const [t, tAccounts, locale, timeZone] = await Promise.all([
     getTranslations("bank"),
+    getTranslations("bank.accounts"),
     getLocale(),
     getTimeZone(),
   ]);
@@ -137,13 +139,8 @@ async function Connection({
     return account === undefined ? t("accounts.toChoose") : t("accounts.linked", { account });
   }
 
-  function nameOf({ label, lastDigits }: (typeof accounts)[number]): string {
-    const name = label ?? t("accounts.unnamed");
-    return lastDigits === null ? name : t("accounts.numbered", { name, digits: lastDigits });
-  }
-
   return (
-    <PageSection id={`bank-${id}-heading`} heading={findSupportedBank(bank)?.name ?? bank} card>
+    <PageSection id={`bank-${id}-heading`} heading={bankNameOf(bank)} card>
       <p className={CARD_INTRO_CLASS}>
         {t("connectedUntil", {
           date: formatCalendarDate(todayIn(timeZone, new Date(validUntil)), locale),
@@ -153,12 +150,17 @@ async function Connection({
         {accounts.map((account) => (
           <li key={account.id} className="flex min-h-16 items-center py-2.5">
             <TwoLines
-              title={nameOf(account)}
+              title={nameBankAccount(tAccounts, account).title}
               facts={[account.currency, destinationOf(account)].filter(Boolean).join(" · ")}
             />
           </li>
         ))}
       </ul>
+      {accounts.some(({ isShared }) => isShared) ? (
+        <Link href="/bank/accounts" className={`self-start ${WRAPPING_LINK_CLASS}`}>
+          {t("link.change")}
+        </Link>
+      ) : null}
     </PageSection>
   );
 }

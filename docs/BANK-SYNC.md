@@ -7,6 +7,7 @@ Demain can receive the movements of your bank account through Enable Banking, wi
 1. In Settings, open **Bank sync** and follow the assistant once: it registers your application at Enable Banking.
 2. Press **Connect a bank** and choose yours. Société Générale is the only one for now.
 3. Read what is shared, continue to your bank and approve there. You come back to Demain by yourself.
+4. For each account the bank shares, choose the account of Demain that receives its movements, or **Do not synchronise**. The movements start on the day of the last imported movement of that account, otherwise on its opening date. **Change the accounts**, on the Bank sync page, changes the choice later.
 
 When Demain is open on `localhost`, the page of the return cannot open: copy its whole address and paste it in the field that Demain shows.
 

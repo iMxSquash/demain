@@ -185,6 +185,7 @@ describe("/bank", () => {
     expect(text).toContain("Compte de particulier, ••2233");
     expect(text).toContain("EUR · Goes to Joint account");
     expect(text).toContain("AccountEUR · No destination yet");
+    expect(html).toMatch(/href="\/bank\/accounts"[^>]*>Change the accounts</);
     expect(html).toContain(GIVE_FILE);
     expect(html).not.toContain(CONNECT);
   });

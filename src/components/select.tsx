@@ -453,7 +453,9 @@ export function Select({
                           : ""
                       } ${index === activeIndex && isKeyboardActive ? "outline-2 -outline-offset-2 outline-focus" : ""}`}
                     >
-                      <span>{option.label === "" ? " " : option.label}</span>
+                      <span className="min-w-0 wrap-anywhere">
+                        {option.label === "" ? " " : option.label}
+                      </span>
                       {index === selectedIndex ? <Icon icon={Check} size={18} /> : null}
                     </li>
                   ))}
