@@ -1,4 +1,4 @@
-# Same checks as the local ship pipeline (.claude/ship/gate.py), required on main.
+# Runs .claude/ship/gate.py in parallel jobs. The last job, ship-gate, is required on main.
 # Third-party actions are pinned by full commit SHA, with the release in a comment.
 name: ship-gate
 
@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ship-gate: # the job id is the status check name to require
+  checks: # everything but the Playwright specs
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,7 +26,6 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv tool install semgrep==1.188.0 && uv tool dir --bin >> "$GITHUB_PATH"
@@ -51,15 +50,61 @@ jobs:
       - name: Gate
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: python3 .claude/ship/gate.py --base "origin/$BASE_REF"
+        run: python3 .claude/ship/gate.py --base "origin/$BASE_REF" --skip e2e
       # Public like the repository: synthetic test data only, and gitleaks redacts what it finds.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: ship-gate-logs
+          name: ship-gate-logs-checks
+          path: .git/ship-gate/*.log
+          include-hidden-files: true # .git is a hidden folder
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e: # the specs share one instance, so each part has its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # one run shows every red spec
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the gate diffs against the base branch
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Gate
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: python3 .claude/ship/gate.py --base "origin/$BASE_REF" --only e2e --append="-- --shard=$SHARD"
+      # Public like the repository: synthetic test data only, and gitleaks redacts what it finds.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ship-gate-logs-e2e-${{ matrix.part }}
           path: |
             test-results/
             .git/ship-gate/*.log
           include-hidden-files: true # .git is a hidden folder
           if-no-files-found: ignore
           retention-days: 7
+
+  ship-gate: # the job id is the status check name to require
+    needs: [checks, e2e]
+    if: always() # a skipped job would count as a success
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "checks: $CHECKS, e2e: $E2E"
+          [ "$CHECKS" = success ] && [ "$E2E" = success ]

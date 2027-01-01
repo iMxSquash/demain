@@ -6,7 +6,7 @@
     { "name": "types", "run": "npm run typecheck" },
     { "name": "notices", "run": "npm run notices:check" },
     { "name": "unit", "run": "npm test -- --coverage" },
-    { "name": "e2e", "run": "npm run test:e2e" }
+    { "name": "e2e", "run": "npm run test:e2e", "local": "npm run test:e2e -- --only-changed=$SHIP_BASE" }
   ],
   "coverage": { "reports": ["coverage/lcov.info"], "failUnder": 90 },
   "duplication": {
