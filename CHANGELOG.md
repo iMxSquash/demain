@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The JSON export is now version 7: an import batch can have the format `bank`, for the coming bank sync.
+- The `ship-gate` workflow runs the Playwright specs in six parallel jobs. The local gate runs only the spec files the branch changes, once everything else is green.
 
 ### Fixed
 

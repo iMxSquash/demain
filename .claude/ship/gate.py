@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Ship gate: runs every project check on the current branch and prints only what fails.
 
-Usage: python3 .claude/ship/gate.py [--base origin/main] [--self-test]
+Usage: python3 .claude/ship/gate.py [--base origin/main] [--only NAME [--append ARGS] | --skip NAME] [--self-test]
 Config: .claude/ship/config.json, written by the ship-init skill. The base branch's config wins:
 a branch can add a check, never drop or weaken one. Changes to this file and to the CI
 workflow are refused by the ship-guard hook, which lives outside the repo.
 On success it writes HEAD's sha to <git-dir>/ship-gate-ok: the ship-guard hook
 refuses to open a PR without it. Full logs stay in <git-dir>/ship-gate/.
+A check with a "local" command runs it last, and only when everything else is green. Its full "run"
+command is for CI, where --only and --skip spread the checks over parallel jobs. $SHIP_BASE holds the merge base.
 """
 import argparse
 import json
@@ -180,21 +182,27 @@ def coverage_missing():
     return False, 'coverage absent de config.json (mets "coverage": false pour l\'exclure)'
 
 
-def plan(cfg, base, merge_base, ranges, logdir):
-    """Ordered (name, function, args). Static scans first: they need the clean tree that tests may dirty."""
+def plan(cfg, base, merge_base, ranges, logdir, only=None, skip=None, append=""):
+    """Two ordered lists of (name, function, args): the steps, then those to run only if the steps are green.
+
+    Static scans first: they need the clean tree that tests may dirty."""
     steps = [
         ("secrets", check_secrets, (merge_base, logdir)),
         ("semgrep", check_semgrep, (cfg.get("semgrep", {}), merge_base, logdir)),
         ("dependencies", check_dependencies, (cfg.get("dependencies", {}), ranges, merge_base, logdir)),
         ("duplication", check_duplication, (cfg.get("duplication", {}), ranges, logdir)),
     ]
-    steps += [(check["name"], run, (check["run"], logdir / f'{check["name"]}.log')) for check in cfg.get("checks", [])]
+    last = []
+    for check in cfg.get("checks", []):
+        local = "local" in check and not (only or skip or os.environ.get("CI"))  # CI never settles for the changed specs
+        command = check["local"] if local else f'{check["run"]} {append}'.rstrip()
+        (last if local else steps).append((check["name"], run, (command, logdir / f'{check["name"]}.log')))
     cov = cfg.get("coverage")
     if cov is None:
         steps.append(("coverage", coverage_missing, ()))
     elif cov:
         steps.append(("coverage", check_coverage, (cov, base, logdir)))
-    return steps
+    return [step for step in steps if (step[0] == only if only else step[0] != skip)], last
 
 
 def self_test():
@@ -219,6 +227,19 @@ def self_test():
         ok, detail = run([sys.executable, "-c", noisy], log)
         assert not ok and "1 failed" in detail, detail
         assert len(log.read_text().splitlines()) == TAIL_LINES + 2
+    cfg = {"checks": [{"name": "e2e", "run": "full", "local": "changed"}, {"name": "unit", "run": "unit"}], "coverage": False}
+
+    os.environ.pop("CI", None)
+
+    def planned(**options):
+        return [[(name, args[0]) for name, function, args in steps if function is run]
+                for steps in plan(cfg, "main", "main", {}, Path("."), **options)]
+    assert planned() == [[("unit", "unit")], [("e2e", "changed")]]
+    assert planned(skip="e2e") == [[("unit", "unit")], []]
+    assert planned(only="e2e", append="--shard=1/6") == [[("e2e", "full --shard=1/6")], []]
+    assert planned(only="absent") == [[], []]
+    os.environ["CI"] = "true"
+    assert planned() == [[("e2e", "full"), ("unit", "unit")], []]
     print("self-test OK")
     return 0
 
@@ -226,8 +247,14 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description="Ship gate: every project check, failures only.")
     parser.add_argument("--base", help="ref to compare against (default: origin/<config.base>)")
+    part = parser.add_mutually_exclusive_group()
+    part.add_argument("--only", metavar="NAME", help="run this check alone, with its full command")
+    part.add_argument("--skip", metavar="NAME", help="run everything but this check")
+    parser.add_argument("--append", metavar="ARGS", default="", help="text added to the command of the --only check")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.append and not args.only:
+        parser.error("--append needs --only")
     if args.self_test:
         return self_test()
 
@@ -253,8 +280,16 @@ def main():
     for report in (cfg.get("coverage") or {}).get("reports", []):
         Path(report).unlink(missing_ok=True)  # a stale report from an earlier run would be judged instead
 
+    os.environ["SHIP_BASE"] = merge_base
+    steps, last = plan(cfg, base, merge_base, ranges, logdir, args.only, args.skip, args.append)
+    if not steps:  # the workflow has an e2e job from day one, before the repo has any e2e check
+        print(f"Aucun check {args.only} dans la config : rien à lancer.")
+        return 0
     failed = []
-    for name, check, check_args in plan(cfg, base, merge_base, ranges, logdir):
+    for name, check, check_args in steps + last:
+        if failed and (name, check, check_args) in last:
+            print(f"⏭️  {name} : pas lancé, corrige d'abord le reste")
+            continue
         start = time.monotonic()
         ok, detail = check(*check_args)
         print(f'{"✅" if ok else "❌"} {name} ({time.monotonic() - start:.0f}s)')
@@ -267,6 +302,9 @@ def main():
     if failed:
         print(f"\nGate rouge : {', '.join(failed)}. Logs complets : {logdir}")
         return 1
+    if args.only or args.skip:
+        print("\nVert, sur une partie des checks : le gate complet reste à lancer.")
+        return 0
     stamp.write_text(git("rev-parse", "HEAD"))
     print("\nGate vert.")
     return 0
