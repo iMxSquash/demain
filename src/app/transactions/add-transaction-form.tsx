@@ -27,6 +27,7 @@ import { categoryIconOf } from "../../components/category-icons";
 import { DatePicker } from "../../components/date-picker";
 import { Disclosure } from "../../components/disclosure";
 import { Icon } from "../../components/icon";
+import { StepProgress } from "../../components/step-progress";
 import { useIsHydrated } from "../../components/use-is-hydrated";
 import { DEFAULT_CATEGORY_COLOR, DEFAULT_CATEGORY_ICON } from "../../domain/category";
 import { currencyDecimals } from "../../domain/money";
@@ -53,7 +54,6 @@ import {
 } from "./add-transaction-layout";
 import { AddTransactionKeypad } from "./add-transaction-keypad";
 import { AddTransactionRecap } from "./add-transaction-recap";
-import { StepProgress } from "./add-transaction-progress";
 import { StepNav } from "./add-transaction-step-nav";
 import { StepPanel } from "./add-transaction-step-panel";
 import {
@@ -68,6 +68,7 @@ import {
   previousStep,
   SIGN_OF_KIND,
   stepErrorMessage,
+  STEP_COUNT,
   stepOfField,
   validateAll,
   validateStep,
@@ -504,7 +505,11 @@ export function AddTransactionForm({
           </p>
         ) : null}
 
-        {isHydrated ? <StepProgress step={step} /> : null}
+        {isHydrated ? (
+          <div className={WIDE_HIDDEN_CLASS}>
+            <StepProgress step={step} count={STEP_COUNT} />
+          </div>
+        ) : null}
 
         <div className="contents @min-[760px]:flex @min-[760px]:flex-col @min-[760px]:gap-7">
           <StepPanel

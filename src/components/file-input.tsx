@@ -32,7 +32,7 @@ const BUTTON_CLASS =
 type FileInputProps = Omit<ComponentPropsWithoutRef<"input">, "type" | "className" | "children"> & {
   /** The same `id` as the field: FormField's label points at the input. */
   id: string;
-  /** Also takes the files dropped on it, in a dashed box: for a field that takes several. */
+  /** Also takes the files dropped on it, in a dashed box. */
   isDropZone?: boolean;
   /** For a field that takes several: a file was added or removed, or all of them were. */
   onFilesChange?: () => void;
@@ -134,7 +134,7 @@ export function FileInput({
         aria-live={rest.multiple ? "polite" : undefined}
         className={`max-w-full min-w-0 truncate text-caption ${summary ? "text-text" : "text-text-muted"}`}
       >
-        {summary || t(isDropZone ? "dropFiles" : "noFileChosen")}
+        {summary || t(isDropZone ? (rest.multiple ? "dropFiles" : "dropFile") : "noFileChosen")}
       </span>
     </div>
   );

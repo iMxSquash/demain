@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { AddTransactionKeypad } from "../../../src/app/transactions/add-transaction-keypad";
-import { StepProgress } from "../../../src/app/transactions/add-transaction-progress";
 import { RecapRow } from "../../../src/app/transactions/add-transaction-recap-row";
 import { AmountDisplayInput } from "../../../src/app/transactions/amount-display-input";
 import { StepNav } from "../../../src/app/transactions/add-transaction-step-nav";
@@ -57,23 +56,6 @@ describe("AddTransactionKeypad", () => {
 
   it("keeps every key a 44 px target at least", () => {
     expect(markup.match(/min-h-13/g)).toHaveLength(12);
-  });
-});
-
-describe("StepProgress", () => {
-  it("hides the three segments from assistive technology", () => {
-    const markup = render(createElement(StepProgress, { step: 2 }));
-
-    expect(markup).toMatch(
-      /<div aria-hidden="true"[^>]*>(<span[^>]*><span[^>]*><\/span><\/span>){3}<\/div>/,
-    );
-  });
-
-  it("announces the step politely", () => {
-    const markup = render(createElement(StepProgress, { step: 2 }));
-
-    expect(markup).toContain('aria-live="polite"');
-    expect(markup).toContain("Step 2 of 3");
   });
 });
 
