@@ -79,11 +79,26 @@ describe("useApplicationCheck", () => {
     const application = applicationCheck(4);
     application.checkSaved();
     application.checkSaved();
-    application.sendFile(FILE);
+    application.checkIfDue();
     await settled();
 
     expect(mocks.check).toHaveBeenCalledOnce();
-    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("sends a file chosen during a check once it is over, and forgets the first one", async () => {
+    const other = new File(["other"], "other.pem");
+    mocks.save.mockResolvedValueOnce({ status: "ready" });
+    const application = applicationCheck(3);
+    application.sendFile(FILE);
+    application.sendFile(other);
+    expect(mocks.save).toHaveBeenCalledOnce();
+    await settled();
+
+    expect(mocks.save.mock.calls.map(([form]) => (form as FormData).get("file"))).toEqual([
+      FILE,
+      other,
+    ]);
     expect(mocks.push).not.toHaveBeenCalled();
   });
 

@@ -35,7 +35,7 @@ export function CheckStatus({
       <>
         {problem === "unreachable" || problem === "inactive" ? null : (
           <ul role="list" aria-label={t("checks.label")} className="flex flex-col gap-3">
-            {outcomesOf(check).map(({ key, outcome }) => (
+            {outcomesOf(problem).map(({ key, outcome }) => (
               <li key={key} className="flex items-start gap-3">
                 <span className={`mt-px shrink-0 ${OUTCOME[outcome].color}`}>
                   <Icon icon={OUTCOME[outcome].icon} />

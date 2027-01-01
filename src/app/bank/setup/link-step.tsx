@@ -6,10 +6,15 @@ import { useEffect } from "react";
 
 import { Button } from "../../../components/button";
 import { buttonClass } from "../../../components/button-class";
-import { CopyField } from "../../../components/copy-field";
 import { ExternalLink } from "../../../components/external-link";
 import { CheckStatus } from "./check-status";
-import { ACTIONS_CLASS, fieldName, pressedName, SetupCard } from "./setup-card";
+import {
+  ACTIONS_CLASS,
+  CallbackField,
+  INSTRUCTIONS_CLASS,
+  pressedName,
+  SetupCard,
+} from "./setup-card";
 import { setupStepPath } from "./setup-steps";
 import type { ApplicationCheck } from "./use-application-check";
 
@@ -54,7 +59,7 @@ export function LinkStep({
 
   return (
     <SetupCard key="link" heading={t("link.heading")} result={check}>
-      <ol className="flex list-decimal flex-col gap-4 pl-5 marker:text-text-muted">
+      <ol className={INSTRUCTIONS_CLASS}>
         <li>{t.rich("link.press", { name: pressedName })}</li>
         <li>{t("link.choose")}</li>
         <li>{t("link.approve")}</li>
@@ -63,10 +68,7 @@ export function LinkStep({
       <p className="max-w-[60ch] text-text-muted">{t("link.banks", { banks })}</p>
       <CheckStatus application={application} showsInactive />
       {check?.status === "todo" && check.problem === "redirectMissing" ? (
-        <CopyField
-          label={t.rich("register.fields.redirect", { name: fieldName })}
-          value={callbackUrl}
-        />
+        <CallbackField callbackUrl={callbackUrl} />
       ) : null}
       {check?.status === "refused" && check.problem !== "unreachable" ? (
         <Link href={setupStepPath(3)} className={`self-start ${buttonClass("secondary")}`}>

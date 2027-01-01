@@ -5,7 +5,14 @@ import { useTranslations } from "next-intl";
 import { CopyField } from "../../../components/copy-field";
 import { ExternalLink } from "../../../components/external-link";
 import { FIELD_LABEL_CLASS } from "../../form-field";
-import { ACTIONS_CLASS, fieldName, NextStepLink, pressedName, SetupCard } from "./setup-card";
+import {
+  ACTIONS_CLASS,
+  INSTRUCTIONS_CLASS,
+  fieldName,
+  NextStepLink,
+  pressedName,
+  SetupCard,
+} from "./setup-card";
 
 // Typed as they are on an English website: data, not interface text.
 const APPLICATION_NAME = "Demain";
@@ -30,7 +37,7 @@ export function RegisterStep({
 
   return (
     <SetupCard heading={t("heading")}>
-      <ol className="flex list-decimal flex-col gap-4 pl-5 marker:text-text-muted">
+      <ol className={INSTRUCTIONS_CLASS}>
         <li>
           {t.rich("production", { name: pressedName })}
           <p className="text-caption text-text-muted">{t.rich("sandbox", { name: fieldName })}</p>

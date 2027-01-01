@@ -6,35 +6,28 @@ export type SetupCheck =
       problem: "keyInvalid" | "idInvalid" | "sandbox" | "credentialsRefused" | "unreachable";
     };
 
-export type SetupProblem = Exclude<SetupCheck, { status: "ready" }>["problem"];
+const SETUP_CHECK_KEYS = ["accepted", "production", "address"] as const;
 
-export const SETUP_CHECK_KEYS = ["accepted", "production", "address"] as const;
-type SetupCheckKey = (typeof SETUP_CHECK_KEYS)[number];
-
-const FAILED_CHECK: Record<SetupProblem, SetupCheckKey | null> = {
+/** The check that each problem fails. The others are not about the file. */
+const FAILED_CHECK = {
   keyInvalid: "accepted",
   idInvalid: "accepted",
   credentialsRefused: "accepted",
   sandbox: "production",
   redirectMissing: "address",
-  inactive: null,
-  // Nothing was checked.
-  unreachable: null,
-};
+} as const;
 
-export type SetupCheckOutcome = "passed" | "failed" | "unknown";
-
-/** The outcome of each check of step 3, in order: what comes after a failed one is not known. */
-export function outcomesOf(
-  check: SetupCheck,
-): { key: SetupCheckKey; outcome: SetupCheckOutcome }[] {
-  const problem = check.status === "ready" ? null : check.problem;
-  const failed = problem && FAILED_CHECK[problem];
-  const failedIndex =
-    problem === "unreachable" ? -1 : failed ? SETUP_CHECK_KEYS.indexOf(failed) : Infinity;
+/** The outcome of each check of step 3, in order: what comes after the failed one is not known. */
+export function outcomesOf(problem: keyof typeof FAILED_CHECK) {
+  const failedIndex = SETUP_CHECK_KEYS.indexOf(FAILED_CHECK[problem]);
   return SETUP_CHECK_KEYS.map((key, index) => ({
     key,
-    outcome: index < failedIndex ? "passed" : key === failed ? "failed" : "unknown",
+    outcome:
+      index < failedIndex
+        ? ("passed" as const)
+        : index === failedIndex
+          ? ("failed" as const)
+          : ("unknown" as const),
   }));
 }
 

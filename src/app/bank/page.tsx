@@ -8,17 +8,11 @@ import { buttonClass } from "../../components/button-class";
 import { Page } from "../../components/page";
 import { PageHeader } from "../../components/page-header";
 import { PageSection } from "../../components/page-section";
-import { requireRequest } from "../auth/require-request";
+import { SessionCheck } from "../auth/session-check";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("bank");
   return { title: t("metaTitle") };
-}
-
-// Sends an anonymous visitor the proxy let through to the login page while the page awaits nothing.
-async function SessionCheck() {
-  await requireRequest();
-  return null;
 }
 
 export default async function BankPage() {

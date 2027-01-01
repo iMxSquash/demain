@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { buttonClass } from "../../../components/button-class";
+import { CopyField } from "../../../components/copy-field";
 import { PageSection } from "../../../components/page-section";
 import { setupStepPath, type SetupStep } from "./setup-steps";
 
 export const ACTIONS_CLASS = "flex flex-wrap items-center gap-3";
+export const INSTRUCTIONS_CLASS = "flex list-decimal flex-col gap-4 pl-5 marker:text-text-muted";
 
 /** The card of one step: arriving on the step moves the focus to its heading. */
 export function SetupCard({
@@ -44,6 +46,13 @@ export function NextStepLink({ step }: { step: SetupStep }) {
       {t("next")}
     </Link>
   );
+}
+
+/** The return address, to copy: the field of Enable Banking it goes in is its label. */
+export function CallbackField({ callbackUrl }: { callbackUrl: string }) {
+  const t = useTranslations("bank.setup.register.fields");
+
+  return <CopyField label={t.rich("redirect", { name: fieldName })} value={callbackUrl} />;
 }
 
 // The fields and buttons of Enable Banking keep their English names, as read on that website.

@@ -5,13 +5,13 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "../../../components/button";
 import { CheckLine } from "../../../components/check-line";
-import { CopyField } from "../../../components/copy-field";
 import { ExternalLink } from "../../../components/external-link";
 import { FileInput } from "../../../components/file-input";
 import { ConfirmActionButton } from "../../confirm-action-button";
 import { CONTROL_CLASS, FormField } from "../../form-field";
+import { findApplicationId } from "./application-file";
 import { CheckStatus } from "./check-status";
-import { ACTIONS_CLASS, fieldName, NextStepLink, SetupCard } from "./setup-card";
+import { ACTIONS_CLASS, CallbackField, NextStepLink, SetupCard } from "./setup-card";
 import type { ApplicationCheck } from "./use-application-check";
 
 export function FileStep({
@@ -75,12 +75,7 @@ export function FileStep({
         />
       )}
       <CheckStatus application={application} />
-      {isRedirectMissing ? (
-        <CopyField
-          label={t.rich("register.fields.redirect", { name: fieldName })}
-          value={callbackUrl}
-        />
-      ) : null}
+      {isRedirectMissing ? <CallbackField callbackUrl={callbackUrl} /> : null}
       {problem === "idInvalid" ? <ApplicationIdForm application={application} /> : null}
       {isRedirectMissing || problem === "unreachable" || hasFailed ? (
         <div className={ACTIONS_CLASS}>
@@ -94,7 +89,8 @@ export function FileStep({
             variant="secondary"
             pending={isChecking}
             pendingLabel={common("pending")}
-            onClick={isRedirectMissing ? application.checkSaved : application.retry}
+            // After a failure, the same request: the file it was sending may not be the saved one.
+            onClick={isRedirectMissing && !hasFailed ? application.checkSaved : application.retry}
           >
             {t("file.again")}
           </Button>
@@ -115,18 +111,28 @@ function ApplicationIdForm({ application }: { application: ApplicationCheck }) {
   const common = useTranslations("common");
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [isInvalid, setIsInvalid] = useState(false);
 
   useEffect(() => inputRef.current?.focus(), []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    application.sendAgain(String(new FormData(event.currentTarget).get("applicationId")));
+    const typed = inputRef.current?.value ?? "";
+    const isValid = findApplicationId(typed) !== null;
+    setIsInvalid(!isValid);
+    if (isValid) application.sendAgain(typed);
+    else inputRef.current?.focus();
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col items-start gap-5">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col items-start gap-5">
       <div className="self-stretch">
-        <FormField id={id} label={t("file.id")} hint={t("file.idHint")}>
+        <FormField
+          id={id}
+          label={t("file.id")}
+          hint={t("file.idHint")}
+          error={isInvalid ? t("file.idError") : undefined}
+        >
           <input
             ref={inputRef}
             id={id}

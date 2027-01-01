@@ -2589,6 +2589,7 @@
         "checking": "Checking with Enable Banking…",
         "id": "Application id",
         "idHint": "It is on the card of your application, on the website of Enable Banking: 36 characters, with dashes.",
+        "idError": "This is not an application id. Copy all 36 characters, dashes included.",
         "again": "Check again",
         "failed": "The check could not run. Try again."
       },

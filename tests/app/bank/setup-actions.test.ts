@@ -199,14 +199,36 @@ describe("giving the Enable Banking application to Demain", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
-  it("answers with neither the id, the key nor the content of the file", async () => {
+  it("says nothing of the data folder when the file cannot be written", async () => {
+    api.mockImplementation(async () => {
+      rmSync(dataDir, { recursive: true });
+      return Response.json({ environment: "PRODUCTION", active: true, redirect_urls: [ADDRESS] });
+    });
+
+    const error: unknown = await saveBankApplicationAction(upload()).catch((thrown) => thrown);
+    expect(error).toEqual(new Error("The Enable Banking application could not be saved"));
+    expect(mocks.updateTag).not.toHaveBeenCalled();
+  });
+
+  it("answers with neither the id, the key nor the content of the file, and logs nothing", async () => {
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
+    );
     const answers: unknown[] = [];
     answer({ redirect_urls: [] });
     answers.push(await saveBankApplicationAction(upload()), await checkBankApplicationAction());
     answer();
     answers.push(await saveBankApplicationAction(upload()), await checkBankApplicationAction());
     answers.push(await saveBankApplicationAction(upload(`${ID}.pem`, "hello")));
+    answer({ environment: "SANDBOX" });
+    answers.push(await saveBankApplicationAction(upload()));
+    api.mockRejectedValue(new Error("down"));
+    answers.push(await saveBankApplicationAction(upload()));
 
+    for (const log of logs) {
+      expect(log).not.toHaveBeenCalled();
+      log.mockRestore();
+    }
     for (const check of answers) {
       expect(
         Object.keys(check as object).filter((key) => !["status", "problem"].includes(key)),

@@ -39,19 +39,22 @@ describe("the step of the address", () => {
 });
 
 describe("the three checks of step 3", () => {
-  const outcomes = (check: SetupCheck) => outcomesOf(check).map(({ outcome }) => outcome);
+  it.each([
+    ["redirectMissing", ["passed", "passed", "failed"]],
+    ["sandbox", ["passed", "failed", "unknown"]],
+    ["keyInvalid", ["failed", "unknown", "unknown"]],
+    ["idInvalid", ["failed", "unknown", "unknown"]],
+    ["credentialsRefused", ["failed", "unknown", "unknown"]],
+  ] as const)("tell %s", (problem, expected) => {
+    expect(outcomesOf(problem).map(({ outcome }) => outcome)).toEqual(expected);
+  });
 
-  it.each<[SetupCheck, string[], boolean]>([
-    [{ status: "ready" }, ["passed", "passed", "passed"], true],
-    [{ status: "todo", problem: "inactive" }, ["passed", "passed", "passed"], true],
-    [{ status: "todo", problem: "redirectMissing" }, ["passed", "passed", "failed"], false],
-    [{ status: "refused", problem: "sandbox" }, ["passed", "failed", "unknown"], false],
-    [{ status: "refused", problem: "keyInvalid" }, ["failed", "unknown", "unknown"], false],
-    [{ status: "refused", problem: "idInvalid" }, ["failed", "unknown", "unknown"], false],
-    [{ status: "refused", problem: "credentialsRefused" }, ["failed", "unknown", "unknown"], false],
-    [{ status: "refused", problem: "unreachable" }, ["unknown", "unknown", "unknown"], false],
-  ])("tells %j", (check, expected, isReady) => {
-    expect(outcomes(check)).toEqual(expected);
+  it.each<[SetupCheck, boolean]>([
+    [{ status: "ready" }, true],
+    [{ status: "todo", problem: "inactive" }, true],
+    [{ status: "todo", problem: "redirectMissing" }, false],
+    [{ status: "refused", problem: "unreachable" }, false],
+  ])("are done for %j: %s", (check, isReady) => {
     expect(isApplicationReady(check)).toBe(isReady);
   });
 });

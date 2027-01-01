@@ -2589,6 +2589,7 @@
         "checking": "Vérification auprès d'Enable Banking…",
         "id": "Identifiant de l'application",
         "idHint": "Il figure sur la fiche de votre application, sur le site d'Enable Banking : 36 caractères, avec des tirets.",
+        "idError": "Ce n'est pas un identifiant d'application. Copiez les 36 caractères, tirets compris.",
         "again": "Vérifier à nouveau",
         "failed": "La vérification n'a pas pu se faire. Réessayez."
       },

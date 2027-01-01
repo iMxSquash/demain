@@ -19,6 +19,7 @@ import { listOutboundCalls } from "../../ledger/outbound-calls";
 import { parseEnv } from "../../storage/env";
 import { withDatabase } from "../../storage/with-database";
 import { requireRequest } from "../auth/require-request";
+import { SessionCheck } from "../auth/session-check";
 import { sourceFileUrl } from "../source-file-url";
 import { listCookies } from "./cookies";
 
@@ -38,12 +39,6 @@ const DATA_ITEMS = [
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("about");
   return { title: t("metaTitle") };
-}
-
-// Sends an anonymous visitor the proxy let through to the login page while the page awaits nothing.
-async function SessionCheck() {
-  await requireRequest();
-  return null;
 }
 
 async function SourceLinks() {

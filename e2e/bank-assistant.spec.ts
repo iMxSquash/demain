@@ -161,6 +161,9 @@ test("step 3 says what is wrong and how to fix it", async ({ page }) => {
     await fileField(page).setInputFiles(applicationFile("key.pem"));
     const id = main(page).getByLabel("Application id");
     await expect(id).toBeFocused();
+    await id.fill(APPLICATION_ID.slice(1));
+    await id.press("Enter");
+    await expect(id).toHaveAccessibleDescription(/This is not an application id\./);
     await id.fill(APPLICATION_ID);
     await id.press("Enter");
     await expect(check(page, "The return address is registered")).toContainText("No");

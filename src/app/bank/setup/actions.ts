@@ -3,7 +3,6 @@
 import { z } from "zod";
 
 import { type BankSource, BankSourceError } from "../../../domain/bank-source";
-import { createEnableBankingSource } from "../../../ledger/enable-banking";
 import {
   type BankCredentials,
   BankCredentialsError,
@@ -13,7 +12,7 @@ import {
 import { parseEnv } from "../../../storage/env";
 import { requireSession } from "../../auth/session";
 import { refreshData } from "../../data-cache";
-import { openBankSource } from "../bank-source";
+import { bankSourceOf, openBankSource } from "../bank-source";
 import { readCallbackAddress } from "../public-address";
 import { findApplicationId, MAX_APPLICATION_FILE_BYTES } from "./application-file";
 import type { SetupCheck } from "./setup-check";
@@ -44,11 +43,15 @@ export async function saveBankApplicationAction(formData: FormData): Promise<Set
     return refusedCredentials(error);
   }
 
-  const check = await checkApplication(
-    createEnableBankingSource({ credentials, now: () => new Date() }),
-  );
+  const check = await checkApplication(bankSourceOf(credentials));
   if (check.status === "refused") return check;
-  saveBankCredentials(parseEnv(process.env).DEMAIN_DATA_DIR, credentials);
+  const dataDir = parseEnv(process.env).DEMAIN_DATA_DIR;
+  try {
+    saveBankCredentials(dataDir, credentials);
+  } catch {
+    // The error of the file system holds the path, and Next logs what is thrown here.
+    throw new Error("The Enable Banking application could not be saved");
+  }
   refreshData();
   return check;
 }
