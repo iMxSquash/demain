@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - An assistant (Settings, Bank sync) guides you through the creation of the free Enable Banking account and checks it. It is the first part of the coming bank sync.
 - Bank sync (Settings) connects a bank: you choose it, read what is shared and with whom, then approve at your bank. The page then shows the end of the access and the accounts the bank shares. You then choose which Demain account receives each of them; Demain proposes the right one in advance from the statements you already imported. Receiving the movements comes next.
+- `npm run bank:probe` reports what a connected bank really returns, and compares it with an OFX statement when you give one. The report holds no personal data, and nothing is written in the database.
 
 ### Changed
 

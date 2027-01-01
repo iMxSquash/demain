@@ -15,7 +15,7 @@ If Demain says that it no longer has the file of Enable Banking, for example aft
 
 ## Privacy
 
-Opening these pages sends nothing. Enable Banking is only called when you check the application, continue to your bank or come back from it.
+Opening these pages sends nothing. Enable Banking is only called when you check the application, continue to your bank or come back from it, and when the person who runs the server [checks what a bank returns](INSTALLATION.md#check-what-a-bank-returns).
 
 Demain receives the movements and the balance of the accounts you chose. They stay on the server of the person who installed this instance. Enable Banking relays them, and nobody else receives them.
 
