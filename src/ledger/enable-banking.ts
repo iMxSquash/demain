@@ -10,6 +10,7 @@ import {
 } from "../domain/bank-source.ts";
 import type { BankCredentials } from "../storage/bank-credentials.ts";
 
+export const ENABLE_BANKING_SIGN_IN_URL = "https://enablebanking.com/sign-in/";
 export const ENABLE_BANKING_CONTROL_PANEL_URL = "https://enablebanking.com/cp/applications";
 
 const API_URL = "https://api.enablebanking.com";

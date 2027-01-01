@@ -19,6 +19,7 @@ import { listOutboundCalls } from "../../ledger/outbound-calls";
 import { parseEnv } from "../../storage/env";
 import { withDatabase } from "../../storage/with-database";
 import { requireRequest } from "../auth/require-request";
+import { sourceFileUrl } from "../source-file-url";
 import { listCookies } from "./cookies";
 
 const ROWS_CLASS = "divide-y divide-divider";
@@ -49,11 +50,10 @@ async function SourceLinks() {
   const t = await getTranslations("about");
   // Before the environment is read: a build has none.
   await requireRequest();
-  const sourceUrl = parseEnv(process.env).DEMAIN_SOURCE_URL;
   const links = [
-    { key: "source", href: sourceUrl },
-    { key: "licenceText", href: `${sourceUrl}/blob/HEAD/LICENSE` },
-    { key: "thirdParty", href: `${sourceUrl}/blob/HEAD/THIRD_PARTY_NOTICES` },
+    { key: "source", href: parseEnv(process.env).DEMAIN_SOURCE_URL },
+    { key: "licenceText", href: sourceFileUrl("LICENSE") },
+    { key: "thirdParty", href: sourceFileUrl("THIRD_PARTY_NOTICES") },
   ] as const;
 
   return (

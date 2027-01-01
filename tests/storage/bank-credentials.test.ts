@@ -95,6 +95,13 @@ describe("bank credentials", () => {
       );
     });
 
+    it("looks at the key first: the id of a wrong file does not matter", () => {
+      expectRefusal(
+        () => parseBankCredentials({ applicationId: "not-a-uuid", privateKeyPem: "not a key" }),
+        "keyInvalid",
+      );
+    });
+
     it.each([
       ["a text", () => "not a key"],
       // Only the label tells a certificate from a key before its content is read.
