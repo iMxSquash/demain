@@ -305,6 +305,18 @@ Stored in the `settings` table, with no migration:
 | update_check_daily | `"true"` or `"false"`, false when absent. Turns on the daily check after signed-in server renders once the last check is over 24 hours old. |
 | update_check_last | JSON holding `checkedAt` (ISO timestamp), `outcome` (`found`, `noRelease`, `limitReached` or `unreachable`) and `latestVersion` (validated semantic version or null, kept when a later check fails). Compared with the installed version at read time. |
 
+### Bank sync
+
+| Term | Definition |
+| --- | --- |
+| **Connection** | One consent given at one bank. One per bank at most. |
+| **Bank account** | An account the bank shares, linked to an account of Demain, or not synchronised. |
+| **Sync** | One fetch. What it records for an account is one import batch of format `bank`, so the existing import pipeline, categories, planned matching and totals apply unchanged. |
+| **Held row** | A bank movement that waits because it may already be entered by hand. |
+| **Ignored row** | A synced movement the user deleted. It never comes back. |
+
+The stored fields are described in [#456](https://github.com/iMxSquash/demain/issues/456).
+
 ## Invariants
 
 These rules must hold at all times and are the first candidates for unit tests.
