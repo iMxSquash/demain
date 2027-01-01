@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import {
+  addressOf,
   APPLICATION_ID,
   applicationFile,
   connectBank,
@@ -10,7 +11,7 @@ import {
   makeUnreachable,
   setApplication,
 } from "./enable-banking";
-import { openSettled } from "./forms";
+import { openSettled, tabTo } from "./forms";
 import { expectSoundAtEveryWidth, primaryActions, smallTargets } from "./layout";
 
 const main = (page: Page) => page.getByRole("main").filter({ visible: true });
@@ -20,20 +21,11 @@ const fileField = (page: Page) => main(page).locator('input[type="file"]');
 const status = (page: Page) => main(page).getByRole("status").filter({ hasText: /\w/ });
 const check = (page: Page, name: string) =>
   main(page).getByRole("list", { name: "Checks" }).getByRole("listitem").filter({ hasText: name });
-const addressOf = (page: Page) => `https://localhost:${new URL(page.url()).port}/bank/callback`;
 
 /** Opens a step once it reacts: the focus on its heading comes after hydration. */
 async function openStep(page: Page, step: number, title: string) {
   await openSettled(page, `/bank/setup?step=${step}`);
   await expect(heading(page, title)).toBeFocused();
-}
-
-async function tabTo(page: Page, target: Locator) {
-  for (let presses = 0; presses < 20; presses++) {
-    await page.keyboard.press("Tab");
-    if (await target.evaluate((node) => node === document.activeElement)) return;
-  }
-  throw new Error("The control is not reached with Tab");
 }
 
 test.beforeEach(async ({ context, page }) => {

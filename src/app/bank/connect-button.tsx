@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/button";
 import { WRAPPING_LINK_CLASS } from "../../components/button-class";
@@ -23,10 +23,11 @@ export function ConnectButton({
   isLocalhost: boolean;
 }) {
   const t = useTranslations("bank.consent");
-  const [outcome, setOutcome] = useState<BankStartOutcome | null>(null);
-  const [isStarting, startTransition] = useTransition();
+  const [start, setStart] = useState<BankStartOutcome | { kind: "starting" } | null>(null);
+  /** The start the page waits for: an answer to an older one is dropped. */
+  const awaited = useRef<symbol>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
-  const isOpen = outcome?.kind === "open";
+  const isOpen = start?.kind === "open";
 
   // The link takes the place of the button that had the focus.
   useEffect(() => {
@@ -35,7 +36,10 @@ export function ConnectButton({
 
   // A start serves once: a page shown again, by Next or by the Back button, begins anew.
   useEffect(() => {
-    const reset = () => setOutcome(null);
+    const reset = () => {
+      awaited.current = null;
+      setStart(null);
+    };
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) reset();
     };
@@ -46,20 +50,29 @@ export function ConnectButton({
     };
   }, []);
 
-  function handleClick() {
-    setOutcome(null);
-    startTransition(async () => {
-      const next = await startBank(bankKey, isLocalhost);
-      setOutcome(next);
-      if (next.kind === "leave") window.location.assign(next.url);
-    });
+  // Not a transition: it would hold back every link of the page until Enable Banking answers.
+  async function handleClick() {
+    const current = Symbol();
+    awaited.current = current;
+    setStart({ kind: "starting" });
+    let outcome: BankStartOutcome;
+    try {
+      outcome = await startBank(bankKey, isLocalhost);
+    } catch {
+      // A redirect, to the login page: Next opens it by itself.
+      return;
+    }
+    // The user left the page meanwhile: do not take them to the bank.
+    if (awaited.current !== current) return;
+    setStart(outcome);
+    if (outcome.kind === "leave") window.location.assign(outcome.url);
   }
 
-  if (outcome?.kind === "open") {
+  if (start?.kind === "open") {
     return (
       <>
         <div className="flex">
-          <ExternalLink ref={linkRef} href={outcome.url} variant="primary">
+          <ExternalLink ref={linkRef} href={start.url} variant="primary">
             {t("continue", { bank: bankName })}
           </ExternalLink>
         </div>
@@ -70,14 +83,14 @@ export function ConnectButton({
 
   return (
     <>
-      {outcome?.kind === "failed" ? (
+      {start?.kind === "failed" ? (
         <Notice tone="error">
-          {outcome.message ?? t("failed")}
-          {outcome.setupStep === null ? null : (
+          {start.message ?? t("failed")}
+          {start.setupStep === null ? null : (
             <>
               {" "}
-              <Link href={setupStepPath(outcome.setupStep)} className={WRAPPING_LINK_CLASS}>
-                {t("fix", { step: outcome.setupStep })}
+              <Link href={setupStepPath(start.setupStep)} className={WRAPPING_LINK_CLASS}>
+                {t("fix", { step: start.setupStep })}
               </Link>
             </>
           )}
@@ -87,7 +100,7 @@ export function ConnectButton({
         type="button"
         className="self-start"
         // Until the page is gone, not only until the address is known.
-        pending={isStarting || outcome?.kind === "leave"}
+        pending={start?.kind === "starting" || start?.kind === "leave"}
         pendingLabel={t("leaving", { bank: bankName })}
         onClick={handleClick}
       >

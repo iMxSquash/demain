@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { unstable_rethrow } from "next/navigation";
 import { useActionState, useId } from "react";
 
 import { Button } from "../../components/button";
@@ -11,14 +12,22 @@ import { finishFromAddressAction } from "./actions";
 /** The return from the bank on `localhost`, whose page cannot open: the user pastes its address. */
 export function PasteAddressForm() {
   const t = useTranslations("bank.paste");
+  const consent = useTranslations("bank.consent");
   const common = useTranslations("common");
   const introId = useId();
   const fieldId = useId();
   const [refusal, formAction, isPending] = useActionState(
     async (_previous: unknown, formData: FormData) => {
       const address = String(formData.get("address"));
-      const { message } = await finishFromAddressAction(address);
-      return { message, address };
+      try {
+        const { message } = await finishFromAddressAction(address);
+        return { message, address };
+      } catch (error) {
+        // The connection is done: Next opens the next page.
+        unstable_rethrow(error);
+        console.error("Finishing the connection to a bank failed", error);
+        return { message: consent("failed"), address };
+      }
     },
     null,
   );

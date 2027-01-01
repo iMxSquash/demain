@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+  addressOf,
   BANK_URL,
   countCalls,
   forgetBankSync,
@@ -10,7 +11,7 @@ import {
   setApplication,
   setSession,
 } from "./enable-banking";
-import { openSettled } from "./forms";
+import { openSettled, tabTo } from "./forms";
 import { expectSoundAtEveryWidth, primaryActions, requireBox, smallTargets } from "./layout";
 
 const CONSENT = "/bank/connect/societe-generale";
@@ -21,17 +22,10 @@ const title = (page: Page, name: string) =>
 const link = (page: Page, name: string | RegExp) => main(page).getByRole("link", { name });
 const continueButton = (page: Page) =>
   main(page).getByRole("button", { name: "Continue to Société Générale" });
-const addressOf = (page: Page) => `https://localhost:${new URL(page.url()).port}/bank/callback`;
 
 async function pressWithKeyboard(page: Page, target: Locator) {
-  await expect(target).toBeVisible();
-  for (let presses = 0; presses < 40; presses++) {
-    await page.keyboard.press("Tab");
-    if (await target.evaluate((node) => node === document.activeElement)) {
-      return page.keyboard.press("Enter");
-    }
-  }
-  throw new Error("The control is not reached with Tab");
+  await tabTo(page, target);
+  await page.keyboard.press("Enter");
 }
 
 /** As behind a reverse proxy: the browser then opens the return page by itself. */
@@ -68,6 +62,43 @@ test("from Settings to the bank in 3 choices, with the keyboard only", async ({ 
   await expect(leaving).toBeFocused();
   await expect(leaving).toHaveAttribute("aria-busy", "true");
   expect(countCalls()).toBe(3);
+
+  // The Back button of the browser can bring the page back as it was left.
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+  );
+  await expect(continueButton(page)).toBeVisible();
+});
+
+test("leaving the page while the bank is asked stays in Demain", async ({ page }) => {
+  await openBehindHttps(page);
+  await openSettled(page, "/bank/connect");
+  await link(page, /Société Générale/).click();
+  setApplication({ isActive: true, redirectUrls: [addressOf(page)] });
+  let answer = () => {};
+  const isHeld = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(CONSENT, async (route) => {
+    if (route.request().method() === "POST") await isHeld;
+    await route.continue();
+  });
+  const toBank: string[] = [];
+  page.on("request", (request) => {
+    if (request.url() === BANK_URL) toBank.push(request.url());
+  });
+
+  const asked = page.waitForRequest((request) => request.method() === "POST");
+  await continueButton(page).click();
+  await asked;
+  await link(page, "Which bank?").click();
+  await expect(title(page, "Which bank?")).toBeVisible();
+
+  const answered = page.waitForResponse((response) => response.request().method() === "POST");
+  answer();
+  await (await answered).finished();
+  // The page shown again has dropped that start.
+  await link(page, /Société Générale/).click();
+  await expect(continueButton(page)).toBeVisible();
+  expect(toBank).toEqual([]);
 });
 
 test("a refusal is told above the button, with the step that fixes it", async ({ page }) => {
@@ -126,6 +157,14 @@ test("on localhost, the address of the return is pasted", async ({ page }) => {
   await expect(field).toBeFocused();
   await expect(field).toHaveAccessibleDescription(/This is not the address of the page/);
   await expect(field).toHaveValue("https://example.com/");
+
+  let isOffline = true;
+  await page.route(CONSENT, (route) =>
+    isOffline && route.request().method() === "POST" ? route.abort() : route.fallback(),
+  );
+  await finish.press("Enter");
+  await expect(field).toHaveAccessibleDescription(/Demain did not answer/);
+  isOffline = false;
 
   await field.fill(`${addressOf(page)}?error=access_denied&state=unknown`);
   await finish.press("Enter");

@@ -171,7 +171,7 @@ export default async function BankPage() {
       <PageHeader title={t("title")} back={<BackLink href="/settings">{t("back")}</BackLink>} />
       <Suspense
         fallback={
-          <div className={SURFACE_CARD_CLASS}>
+          <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
             <FormLoading count={1} />
           </div>
         }

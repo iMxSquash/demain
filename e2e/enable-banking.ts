@@ -14,6 +14,10 @@ const logFile = () => fileOf("fake-enable-banking.log");
 /** Where the fake Enable Banking sends the user: a spec routes it. */
 export const BANK_URL = "https://tilisy.enablebanking.com/welcome?sessionid=e2e";
 
+/** The return address of the instance under test. */
+export const addressOf = (page: Page) =>
+  `https://localhost:${new URL(page.url()).port}/bank/callback`;
+
 /** What the fake Enable Banking says of the application, until the next call. */
 export function setApplication(
   application: { isProduction?: boolean; isActive?: boolean; redirectUrls: string[] },
@@ -97,8 +101,12 @@ export function forgetBankSync() {
 export async function forgetBankSyncEverywhere(page: Page) {
   forgetBankSync();
   await page.goto("/bank/connect/societe-generale");
-  await page.getByRole("button", { name: "Continue to Société Générale" }).click();
-  await expect(page).toHaveURL(/\/bank\/setup$/);
+  // Retried: a click before the page is interactive does nothing.
+  await expect(async () => {
+    const button = page.getByRole("button", { name: "Continue to Société Générale" });
+    if (await button.isVisible()) await button.click();
+    await expect(page).toHaveURL(/\/bank\/setup$/, { timeout: 2000 });
+  }).toPass();
 }
 
 export function connectBank() {
