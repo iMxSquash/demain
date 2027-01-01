@@ -3,12 +3,17 @@
 //   node scripts/bank-probe.ts societe-generale [statement.ofx]
 // Node runs this file directly, which is why the modules it reaches import
 // each other with their .ts extension.
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 
-import { describeBankAnswer, type ProbedAccount } from "../src/domain/bank-probe-report.ts";
+import {
+  describeBankAnswer,
+  describeBankDetails,
+  type ProbedAccount,
+} from "../src/domain/bank-probe-report.ts";
 import { findSupportedBank, SUPPORTED_BANKS } from "../src/domain/bank-registry.ts";
 import {
   type BankDetails,
@@ -27,12 +32,12 @@ import {
   BankCredentialsError,
   readBankCredentials,
 } from "../src/storage/bank-credentials.ts";
+import { DATABASE_FILE_NAME } from "../src/storage/data-files.ts";
 import { openDatabase } from "../src/storage/database.ts";
 import { EnvError, parseEnv } from "../src/storage/env.ts";
 import { bankAccounts, bankConnections } from "../src/storage/schema.ts";
 
 const HISTORY_DAYS = 90;
-const SECONDS_PER_DAY = 24 * 60 * 60;
 /** To read a statement for an account whose currency the bank does not give. */
 const FALLBACK_CURRENCY = "EUR";
 
@@ -43,15 +48,16 @@ interface ProbeOptions {
   dataDir: string;
   args: readonly string[];
   createSource: (credentials: BankCredentials) => BankSource;
-  now: Date;
+  /** YYYY-MM-DD */
+  today: string;
   print: (line: string) => void;
 }
 
 export async function probeBank(options: ProbeOptions): Promise<void> {
-  const { dataDir, args, createSource, now, print } = options;
-  const [key = "", statementFile] = args;
+  const { dataDir, args, createSource, today, print } = options;
+  const [key = "", statementFile, ...others] = args;
   const bank = findSupportedBank(key);
-  if (bank === null) {
+  if (bank === null || others.length > 0) {
     const keys = SUPPORTED_BANKS.map((supported) => supported.key).join(", ");
     throw new Failure(`Usage: node scripts/bank-probe.ts <bank> [statement.ofx]. Banks: ${keys}.`);
   }
@@ -64,11 +70,8 @@ export async function probeBank(options: ProbeOptions): Promise<void> {
 
   print("This counts as one of the about 4 fetches a day the bank allows.");
   const details = await requireBankDetails(() => source.findBank(bank));
-  print(`Consent length: ${Math.floor(details.maximumConsentSeconds / SECONDS_PER_DAY)} days`);
-  print(`Beta: ${details.isBeta ? "yes" : "no"}`);
-  print(`Required headers: ${details.requiredHeaders.join(", ") || "none"}`);
+  for (const line of describeBankDetails(details)) print(line);
 
-  const today = todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone, now);
   const from = addDays(today, -HISTORY_DAYS);
   const probed: ProbedAccount[] = [];
   for (const [index, { uid, accountFingerprint, currency, label }] of accounts.entries()) {
@@ -108,6 +111,11 @@ function requireCredentials(dataDir: string): BankCredentials {
 
 /** The database is closed before the bank is called. */
 function readSharedAccounts(dataDir: string, bank: string) {
+  const notConnected = new Failure(
+    "This bank is not connected. Connect the bank first: Settings, Bank sync.",
+  );
+  // `openDatabase` would create the missing file.
+  if (!existsSync(path.join(dataDir, DATABASE_FILE_NAME))) throw notConnected;
   const db = openDatabase(dataDir);
   try {
     const ofBank = eq(bankConnections.bank, bank);
@@ -116,9 +124,7 @@ function readSharedAccounts(dataDir: string, bank: string) {
       .from(bankConnections)
       .where(ofBank)
       .get();
-    if (connection === undefined) {
-      throw new Failure("This bank is not connected. Connect the bank first: Settings, Bank sync.");
-    }
+    if (connection === undefined) throw notConnected;
     const accounts = db
       .select()
       .from(bankAccounts)
@@ -205,7 +211,7 @@ async function main(): Promise<void> {
     dataDir: parseEnv(process.env).DEMAIN_DATA_DIR,
     args: process.argv.slice(2),
     createSource: (credentials) => createEnableBankingSource({ credentials, now }),
-    now: now(),
+    today: todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone, now()),
     print: (line) => console.log(line),
   });
 }

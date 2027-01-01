@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { getSession, type SessionState } from "../../auth/sessions";
+import { SECONDS_PER_DAY } from "../../domain/calendar-date";
 import { withDatabase } from "../../storage/with-database";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
@@ -13,7 +14,6 @@ const IS_PRODUCTION = process.env.NODE_ENV === "production";
 export const SESSION_COOKIE = IS_PRODUCTION ? "__Host-demain_session" : "demain_session";
 
 const LOGIN_PATH = "/login";
-const SECONDS_PER_DAY = 24 * 60 * 60;
 // Mirrors the lifetimes enforced by the server in auth/sessions.ts: the cookie
 // only avoids sending a token that is certainly dead.
 export const ACTIVE_COOKIE_MAX_AGE = 30 * SECONDS_PER_DAY;

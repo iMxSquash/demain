@@ -48,9 +48,9 @@ Once a bank is connected in Settings, Bank sync, a command reads the last 90 day
 To compare with an OFX statement of the same period, add its path at the end. With Docker, copy the file first and delete it afterwards:
 
 ```sh
-docker compose cp statement.ofx demain:/tmp/statement.ofx
+docker compose exec -T demain sh -c 'cat > /tmp/statement.ofx' < statement.ofx
 docker compose exec demain node scripts/bank-probe.ts societe-generale /tmp/statement.ofx
-docker compose exec -u root demain rm /tmp/statement.ofx
+docker compose exec demain rm /tmp/statement.ofx
 ```
 
 Each run counts as one of the about 4 fetches a day the bank allows.

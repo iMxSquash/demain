@@ -3,9 +3,15 @@
  * counts, booleans, lengths and shapes, never a value received from the bank. Pure functions.
  */
 
+import { applyBalanceSide } from "./amount-syntax.ts";
 import { readBankLabel } from "./bank-label.ts";
-import type { BankSourceReason, BankTransaction, SourceBalance } from "./bank-source.ts";
-import { daysBetween } from "./calendar-date.ts";
+import type {
+  BankDetails,
+  BankSourceReason,
+  BankTransaction,
+  SourceBalance,
+} from "./bank-source.ts";
+import { daysBetween, SECONDS_PER_DAY } from "./calendar-date.ts";
 import { type ImportedRow, normalizeLabel } from "./import-row.ts";
 import { parseAmount } from "./money.ts";
 
@@ -40,6 +46,15 @@ const labelOf = ({ labels }: BankTransaction) => labels.join(" ").trim();
 const firstWordOf = (label: string) => label.split(/\s/, 1)[0] ?? "";
 const yesOrNo = (value: boolean) => (value ? "yes" : "no");
 
+/** What the source says of the bank itself: nothing here belongs to a user. */
+export function describeBankDetails(details: BankDetails): string[] {
+  return [
+    `Consent length: ${Math.floor(details.maximumConsentSeconds / SECONDS_PER_DAY)} days`,
+    `Beta: ${yesOrNo(details.isBeta)}`,
+    `Required headers: ${details.requiredHeaders.join(", ") || "none"}`,
+  ];
+}
+
 /** The lines of the report. `today` is YYYY-MM-DD. */
 export function describeBankAnswer(accounts: readonly ProbedAccount[], today: string): string[] {
   return accounts.flatMap((account, index) => [
@@ -49,17 +64,14 @@ export function describeBankAnswer(accounts: readonly ProbedAccount[], today: st
 }
 
 function describeAccount(account: ProbedAccount, today: string): string[] {
-  const { hasFingerprint, currency, label, transactions, balance, statement } = account;
+  const { hasFingerprint, currency, label, transactions, balance } = account;
   return [
     `Account number fingerprint: ${yesOrNo(hasFingerprint)}`,
     `Currency: ${describeCurrency(currency)}`,
     `Label length: ${label?.length ?? "none"}`,
     ...(typeof transactions === "string"
       ? [`Transactions: failed (${transactions})`]
-      : [
-          ...describeTransactions(transactions, today),
-          ...(statement === null ? [] : compareWithStatement(transactions, statement)),
-        ]),
+      : describeTransactions(transactions, account.statement, today)),
     `Balance: ${describeBalance(balance)}`,
   ];
 }
@@ -77,7 +89,11 @@ function describeBalance(balance: ProbedAccount["balance"]): string {
   return `found, ${date} a date, ${sign} a minus sign`;
 }
 
-function describeTransactions(transactions: readonly BankTransaction[], today: string): string[] {
+function describeTransactions(
+  transactions: readonly BankTransaction[],
+  statement: readonly ImportedRow[] | null,
+  today: string,
+): string[] {
   const booked = transactions.filter(({ isBooked }) => isBooked);
   const share = (test: (transaction: BankTransaction) => boolean) =>
     `${booked.filter(test).length} of ${booked.length}`;
@@ -107,6 +123,7 @@ function describeTransactions(transactions: readonly BankTransaction[], today: s
     `First words of labels: ${describeFirstWords(labels)}`,
     `Labels Demain recognises: ${knownLabels.length} of ${labels.length}`,
     `Amounts Demain cannot read: ${share((transaction) => signedAmount(transaction) === null)}`,
+    ...(statement === null ? [] : compareWithStatement(booked, statement)),
   ];
 }
 
@@ -133,8 +150,7 @@ function describeFirstWords(labels: readonly string[]): string {
 /** In minor units, negative when it leaves the account. Null when the text is not an amount. */
 function signedAmount({ amountText, currency, direction }: BankTransaction): number | null {
   try {
-    const amount = parseAmount(amountText, currency, ".");
-    return direction === "debit" ? -amount : amount;
+    return applyBalanceSide(parseAmount(amountText, currency, "."), direction);
   } catch {
     // The error holds the amount: only the fact that it failed is kept.
     return null;
@@ -142,10 +158,9 @@ function signedAmount({ amountText, currency, direction }: BankTransaction): num
 }
 
 function compareWithStatement(
-  transactions: readonly BankTransaction[],
+  booked: readonly BankTransaction[],
   statement: readonly ImportedRow[],
 ): string[] {
-  const booked = transactions.filter(({ isBooked }) => isBooked);
   const start = oldestDate(booked);
   const rows = statement.filter(({ date }) => start !== null && date >= start);
   const { pairsByDays, severalCount } = pairMovements(booked, rows);

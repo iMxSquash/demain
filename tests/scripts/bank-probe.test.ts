@@ -74,7 +74,7 @@ const probe = (...args: string[]) =>
     dataDir,
     args,
     createSource: () => source,
-    now: NOW,
+    today: "2027-01-31",
     print: (line) => lines.push(line),
   });
 
@@ -87,6 +87,7 @@ describe("the stops of bank:probe", () => {
   it("names the banks when the bank is missing or unknown", async () => {
     await expect(probe()).rejects.toThrow(/Usage: .*Banks: societe-generale/);
     await expect(probe("other-bank")).rejects.toThrow(/Banks: societe-generale/);
+    await expect(probe(BANK, "a.ofx", "b.ofx")).rejects.toThrow(/Usage: /);
     expectNothingAsked();
   });
 
@@ -99,6 +100,8 @@ describe("the stops of bank:probe", () => {
 
   it("says to connect the bank without a connection or a shared account", async () => {
     saveTestBankCredentials(dataDir);
+    await expect(probe(BANK)).rejects.toThrow(/Connect the bank first/);
+    expect(readdirSync(dataDir)).not.toContain("demain.db");
     prepare(null);
     await expect(probe(BANK)).rejects.toThrow(/Connect the bank first/);
     prepare([shared("a", { uid: null })]);
