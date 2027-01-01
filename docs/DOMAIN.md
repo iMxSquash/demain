@@ -334,6 +334,10 @@ Connections are stored in `bank_connections`, one per bank at most:
 | last_failure | Nullable. Reason of the last failure, or `refused`. Null after a success. |
 | failure_count | Failures in a row, 0 by default. |
 
+Renewing a connection keeps its bank accounts and their links: each one is recognized by its `identification_hash`, and one the bank no longer shares stays with a null `uid`.
+
+While the user is at the bank, the setting `bank_pending_authorization` of the `settings` table holds the SHA-256 of the one-time state, the bank and the start time. It is used once, for 30 minutes at most, and is not part of the JSON export.
+
 Bank accounts are stored in `bank_accounts` and deleted with their connection:
 
 | Field | Description |

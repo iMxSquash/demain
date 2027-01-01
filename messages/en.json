@@ -2385,7 +2385,18 @@
     "updaterMissing": "The updater does not answer. Check on your server that it is running.",
     "updateRunning": "An update is already running.",
     "updateRequestFailed": "The update could not be requested. Nothing was changed.",
-    "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail."
+    "dataTracesLeft": "Your data is erased from the app, but traces may remain in the files on the server. Delete all data again to retry, and see the server logs for the detail.",
+    "bankRedirectMissing": "The address of Demain changed. Add the new one to Enable Banking.",
+    "bankNotActive": "One step is missing at Enable Banking: link your bank account.",
+    "bankAddressUnreadable": "This is not the address of the page that did not open. Copy the whole address, then paste it here.",
+    "bankNotOffered": "Enable Banking does not offer this bank at the moment. Try again later.",
+    "bankReturnExpired": "This connection has expired. Start again.",
+    "bankCancelled": "You cancelled at the bank. Nothing changed.",
+    "bankConnectionFailed": "The bank did not confirm the connection. Try again.",
+    "bankNoAccount": "The bank shared none of the accounts linked at Enable Banking. Link this one there, then try again.",
+    "bankRenewed": "The connection to your bank is renewed.",
+    "bankCredentialsRefused": "Enable Banking no longer recognises Demain. Give it the file again.",
+    "bankUnreachable": "Enable Banking cannot be reached. Try again in a few minutes."
   },
   "auth": {
     "signOut": "Sign out",

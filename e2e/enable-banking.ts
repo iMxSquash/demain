@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -22,6 +22,37 @@ export function setApplication(
     redirect_urls: redirectUrls,
   };
   writeFileSync(answerFile(), JSON.stringify({ status, body }));
+}
+
+/** The session it gives for a code: one account, always the same. */
+export function setSession(sessionId: string) {
+  const body = {
+    session_id: sessionId,
+    access: { valid_until: "2027-06-30T10:00:00+00:00" },
+    accounts: [{ identification_hash: "e2e", uid: `uid-${sessionId}`, product: "Compte" }],
+  };
+  writeFileSync(answerFile(), JSON.stringify({ status: 200, body }));
+}
+
+/** As if the user had just left for the bank, with the application already given. */
+export function leaveForBank(state: string) {
+  const applicationId = APPLICATION_ID;
+  const privateKey = applicationFile().buffer.toString();
+  writeFileSync(fileOf("enable-banking.json"), JSON.stringify({ applicationId, privateKey }));
+  const pending = {
+    stateHash: createHash("sha256").update(state).digest("hex"),
+    bank: "societe-generale",
+    startedAt: new Date().toISOString(),
+  };
+  withDatabase((db) =>
+    db
+      .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")
+      .run("bank_pending_authorization", JSON.stringify(pending)),
+  );
+}
+
+export function ignoreBankAccounts() {
+  withDatabase((db) => db.prepare("UPDATE bank_accounts SET ignored = 1").run());
 }
 
 /** The server then fails to answer, as when Enable Banking cannot be reached. */

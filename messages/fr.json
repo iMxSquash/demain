@@ -2385,7 +2385,18 @@
     "updaterMissing": "Le service de mise à jour ne répond pas. Vérifiez sur votre serveur qu'il est lancé.",
     "updateRunning": "Une mise à jour est déjà en cours.",
     "updateRequestFailed": "La mise à jour n'a pas pu être demandée. Rien n'a été modifié.",
-    "dataTracesLeft": "Vos données sont effacées de l'application, mais des traces peuvent rester dans les fichiers du serveur. Relancez la suppression pour réessayer, et consultez les journaux du serveur pour le détail."
+    "dataTracesLeft": "Vos données sont effacées de l'application, mais des traces peuvent rester dans les fichiers du serveur. Relancez la suppression pour réessayer, et consultez les journaux du serveur pour le détail.",
+    "bankRedirectMissing": "L'adresse de Demain a changé. Ajoutez la nouvelle à Enable Banking.",
+    "bankNotActive": "Il manque une étape chez Enable Banking : lier votre compte bancaire.",
+    "bankAddressUnreadable": "Ce n'est pas l'adresse de la page qui ne s'est pas ouverte. Copiez l'adresse entière, puis collez-la ici.",
+    "bankNotOffered": "Enable Banking ne propose pas cette banque pour le moment. Réessayez plus tard.",
+    "bankReturnExpired": "Cette connexion a expiré. Recommencez.",
+    "bankCancelled": "Vous avez annulé auprès de la banque. Rien n'a changé.",
+    "bankConnectionFailed": "La banque n'a pas confirmé la connexion. Réessayez.",
+    "bankNoAccount": "La banque n'a partagé aucun des comptes liés chez Enable Banking. Liez celui-ci là-bas, puis réessayez.",
+    "bankRenewed": "La connexion à votre banque est renouvelée.",
+    "bankCredentialsRefused": "Enable Banking ne reconnaît plus Demain. Donnez-lui à nouveau le fichier.",
+    "bankUnreachable": "Enable Banking est injoignable. Réessayez dans quelques minutes."
   },
   "auth": {
     "signOut": "Se déconnecter",
