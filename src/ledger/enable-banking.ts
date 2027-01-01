@@ -50,7 +50,7 @@ const banksSchema = z.object({
     z.object({
       name: z.string(),
       country: z.string(),
-      maximum_consent_validity: z.int().positive(),
+      maximum_consent_validity: z.int(),
       required_psu_headers: z.array(z.string()).nullish(),
       beta: z.boolean(),
     }),
@@ -58,7 +58,12 @@ const banksSchema = z.object({
 });
 
 const startSchema = z.object({
-  url: z.url({ protocol: /^https$/, hostname: /^(?:.+\.)?enablebanking\.com$/ }),
+  // Normalized: the address given back is the one that was checked.
+  url: z.url({
+    protocol: /^https$/,
+    hostname: /^(?:.+\.)?enablebanking\.com$/,
+    normalize: true,
+  }),
 });
 
 const sessionSchema = z.object({

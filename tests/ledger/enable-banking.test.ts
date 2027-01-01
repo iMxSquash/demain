@@ -275,6 +275,12 @@ describe("Enable Banking source", () => {
       },
     );
 
+    it("gives back the address as it was checked", async () => {
+      answer({ url: "https:enablebanking.com\\@evil.example/" });
+
+      expect(await startAuthorization()).toBe("https://enablebanking.com/@evil.example/");
+    });
+
     it.each([
       "https://enablebanking.com.evil.example",
       "https://evilenablebanking.com/",
