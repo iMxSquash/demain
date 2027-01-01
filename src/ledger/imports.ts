@@ -78,6 +78,9 @@ export type ImportBatch = typeof importBatches.$inferSelect;
 
 export type ImportFormat = ImportBatch["format"];
 
+/** The formats of an imported file: `bank` is a sync, which no file holds. */
+export type FileFormat = Exclude<ImportFormat, "bank">;
+
 // Keeps each query under SQLite's limit on bound variables.
 const KEY_CHUNK_SIZE = 500;
 // 11 bound columns per row: 100 rows stay far below SQLite's variable limit.

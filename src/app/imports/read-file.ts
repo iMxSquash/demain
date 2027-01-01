@@ -9,12 +9,12 @@ import { looksLikeOfx } from "../../domain/import-ofx";
 import { readStatementPages, type PdfStatement } from "../../domain/import-pdf";
 import { importParseError } from "../../domain/import-row";
 import { looksLikeXls, readXls } from "../../domain/import-xls";
-import type { ImportFormat } from "../../ledger/imports";
+import type { FileFormat } from "../../ledger/imports";
 import { decodeImportFile } from "./import-form-data";
 import { readPdfTexts } from "./read-pdf";
 
 export interface ImportFileText {
-  format: ImportFormat;
+  format: FileFormat;
   /** The file as text: an OFX statement, or a CSV whatever the table came from. */
   text: string;
   /** What a PDF statement says it starts from and ends on. */
@@ -59,12 +59,12 @@ export async function readImportFile(buffer: ArrayBuffer): Promise<ImportFileTex
  * The delimiter of the text of a file; undefined when it is the bank's, to detect. The table of a
  * workbook or a PDF is written by us: a title full of commas must not hide it.
  */
-export function knownDelimiter(format: ImportFormat): CsvDelimiter | undefined {
+export function knownDelimiter(format: FileFormat): CsvDelimiter | undefined {
   return format === "csv" ? undefined : DEFAULT_DELIMITER;
 }
 
 /** The rows a CSV or a workbook holds above its table; none for a file without a header row. */
-export function rowsAboveTable(text: string, format: ImportFormat): string[][] {
+export function rowsAboveTable(text: string, format: FileFormat): string[][] {
   const file = parseCsvFile(text, knownDelimiter(format));
   return "table" in file ? file.table.slice(0, findHeaderIndex(file.table)) : [];
 }

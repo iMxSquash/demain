@@ -76,10 +76,12 @@ export const importBatches = sqliteTable("import_batches", {
   accountId: integer("account_id")
     .notNull()
     .references(() => accounts.id, { onDelete: "restrict" }),
-  format: text("format", { enum: ["csv", "ofx", "xls", "pdf"] }).notNull(),
+  // `bank` is a sync, recorded by the server only: the browser cannot send it.
+  format: text("format", { enum: ["csv", "ofx", "xls", "pdf", "bank"] }).notNull(),
   // ISO 8601 instant, UTC.
   importedAt: text("imported_at").notNull(),
-  // Name as the browser sent it: untrusted text, only ever displayed escaped.
+  // Name as the browser sent it: untrusted text, only ever displayed escaped. For the format
+  // `bank`, the name of the bank.
   fileName: text("file_name").notNull(),
   // CSV only: the column mapping as JSON, offered again at the next import.
   mapping: text("mapping"),
@@ -131,6 +133,9 @@ export const transactions = sqliteTable(
     // Date, amount and label of an imported movement, kept even when the bank gave an
     // identifier, to recognize the same movement exported again in another format.
     importContentKey: text("import_content_key"),
+    // The fingerprint the other source (file or bank) gives to the same movement, so that it is
+    // recognized from both.
+    importAlias: text("import_alias"),
     // The planned item and the nominal date of the occurrence this transaction settles. Both are
     // null or both are set (DOMAIN, invariant 5); the matching writes them.
     plannedItemId: integer("planned_item_id").references(() => plannedItems.id, {
@@ -149,7 +154,100 @@ export const transactions = sqliteTable(
     uniqueIndex("transactions_import_fingerprint_unique")
       .on(table.accountId, table.importFingerprint)
       .where(sql`${table.importFingerprint} is not null`),
+    uniqueIndex("transactions_import_alias_unique").on(table.accountId, table.importAlias),
   ],
+);
+
+// One consent given at one bank. Instants are ISO 8601, UTC.
+export const bankConnections = sqliteTable("bank_connections", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  // Key of a supported bank: one connection per bank.
+  bank: text("bank").notNull().unique(),
+  // Useless without the private key. Never logged nor exported.
+  sessionId: text("session_id").notNull(),
+  // End of the consent.
+  validUntil: text("valid_until").notNull(),
+  // `ended`: the bank refused the session.
+  status: text("status", { enum: ["active", "ended"] })
+    .notNull()
+    .default("active"),
+  connectedAt: text("connected_at").notNull(),
+  // Set while a sync runs, so that two do not overlap.
+  syncStartedAt: text("sync_started_at"),
+  lastAttemptAt: text("last_attempt_at"),
+  lastSuccessAt: text("last_success_at"),
+  // Why the last attempt failed. Null after a success.
+  lastFailure: text("last_failure"),
+  // Failures in a row.
+  failureCount: integer("failure_count").notNull().default(0),
+});
+
+// An account shared by a bank, linked to an account of Demain or not synchronised.
+// Calendar dates are YYYY-MM-DD.
+export const bankAccounts = sqliteTable(
+  "bank_accounts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    connectionId: integer("connection_id")
+      .notNull()
+      .references(() => bankConnections.id, { onDelete: "cascade" }),
+    // Never logged nor exported, like `uid`.
+    identificationHash: text("identification_hash").notNull(),
+    // Of the current consent. Null: not shared any more.
+    uid: text("uid"),
+    // Product name given by the bank.
+    label: text("label"),
+    // Last 4 characters of the account number.
+    lastDigits: text("last_digits"),
+    // Same SHA-256 as `import_batches.account_fingerprint`.
+    accountFingerprint: text("account_fingerprint"),
+    currency: text("currency"),
+    // The account of Demain that receives the movements: one bank account at most feeds it.
+    accountId: integer("account_id")
+      .unique()
+      .references(() => accounts.id, { onDelete: "restrict" }),
+    // The user chose not to synchronise it.
+    ignored: integer("ignored", { mode: "boolean" }).notNull().default(false),
+    // Nothing older is recorded.
+    syncFrom: text("sync_from"),
+    // Of the last complete fetch.
+    lastSyncedDate: text("last_synced_date"),
+    // Signed integer in minor units.
+    bankBalance: integer("bank_balance"),
+    bankBalanceDate: text("bank_balance_date"),
+  },
+  (table) => [
+    uniqueIndex("bank_accounts_identification_hash_unique").on(
+      table.connectionId,
+      table.identificationHash,
+    ),
+  ],
+);
+
+// Rows of a bank that are not transactions: `held` ones may already be entered by hand, `ignored`
+// ones were deleted by the user and never come back.
+export const bankRows = sqliteTable(
+  "bank_rows",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    // The account of Demain and not the bank account: a deleted movement must stay deleted after
+    // a disconnection.
+    accountId: integer("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "restrict" }),
+    state: text("state", { enum: ["held", "ignored"] }).notNull(),
+    fingerprint: text("fingerprint").notNull(),
+    // Calendar date as YYYY-MM-DD.
+    date: text("date").notNull(),
+    // Signed integer in minor units.
+    amount: integer("amount").notNull(),
+    // As the bank wrote it.
+    label: text("label").notNull(),
+    externalId: text("external_id"),
+    // Rank among identical rows of the same day.
+    occurrence: integer("occurrence").notNull().default(0),
+  },
+  (table) => [uniqueIndex("bank_rows_fingerprint_unique").on(table.accountId, table.fingerprint)],
 );
 
 // What the user plans: a repetition rule with its versions, never the occurrences, which are

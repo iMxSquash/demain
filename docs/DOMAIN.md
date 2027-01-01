@@ -49,6 +49,9 @@ erDiagram
     PLANNED_ITEM |o--o{ TRANSACTION : "is settled by"
     SCENARIO ||--o{ MODIFICATION : contains
     IMPORT_BATCH ||--o{ TRANSACTION : produced
+    BANK_CONNECTION ||--o{ BANK_ACCOUNT : shares
+    ACCOUNT |o--o| BANK_ACCOUNT : "receives movements of"
+    ACCOUNT ||--o{ BANK_ROW : "sets aside"
 ```
 
 ### Account
@@ -93,6 +96,7 @@ An account that is no longer used is archived, not deleted, so that its history 
 | import_batch_id | The import that created it, if any. |
 | import_fingerprint | Value used to detect duplicates across imports, unique per account, carried by the leg of the account that receives the file (the first leg when the row is split into several transfers). It is the OFX identifier (`FITID`) when present, otherwise the content key: built from date, amount and normalized label (case and spacing ignored) plus the rank of the row among identical rows of the file, so that two genuine identical movements both survive and are both recognized the next time. Without a bank identifier, a movement identical to an earlier one that first appears in an export starting between them (same day, same amount, same label) cannot be told from the earlier one and is ignored as a duplicate: the preview shows the number of duplicates so that it can be checked. |
 | import_content_key | The content key of every imported transaction, kept even when the bank gave an identifier. It lets the same movement exported again in the other format (CSV after OFX, OFX after CSV) be recognized. Bank identifiers stay authoritative between themselves: two OFX movements with the same content but other identifiers are both kept. |
+| import_alias | Nullable. The fingerprint the other source (file or bank) gives to the same movement, unique per account. Not part of the JSON export. |
 
 ### Category and categorization rule
 
@@ -291,9 +295,9 @@ To convert an amount at a date, the app uses the most recent rate on or before t
 | --- | --- |
 | id | Identifier. |
 | account_id | Target account. |
-| format | `csv`, `ofx`, `xls` or `pdf`, decided from the content of the file, never from its name. |
-| imported_at, file_name | Traceability. |
-| mapping | For CSV and XLS: the column mapping used, reusable for the next import from the same bank. Null for OFX and PDF. |
+| format | `csv`, `ofx`, `xls`, `pdf` or `bank`. The format of a file is decided from its content, never from its name. `bank` is a sync, and the browser cannot send it. |
+| imported_at, file_name | Traceability. For the format `bank`, `file_name` holds the name of the bank. |
+| mapping | For CSV and XLS: the column mapping used, reusable for the next import from the same bank. Null for OFX, PDF and `bank`. |
 | account_fingerprint | Nullable. SHA-256 (hexadecimal) of the canonical account number written in the file, so that later statements of the same number are recognized even if the account is renamed. Null when the file gives none and for batches recorded before it existed. Not part of the JSON export. |
 
 ### Update check
@@ -315,7 +319,54 @@ Stored in the `settings` table, with no migration:
 | **Held row** | A bank movement that waits because it may already be entered by hand. |
 | **Ignored row** | A synced movement the user deleted. It never comes back. |
 
-The stored fields are described in [#456](https://github.com/iMxSquash/demain/issues/456).
+Connections are stored in `bank_connections`, one per bank at most:
+
+| Field | Description |
+| --- | --- |
+| id | Identifier. |
+| bank | Key of the supported bank, unique. |
+| session_id | Session of the consent, useless without the private key. Never logged nor exported. |
+| valid_until | ISO instant, end of the consent. |
+| status | `active` (default) or `ended` (the bank refused the session). |
+| connected_at | ISO instant. |
+| sync_started_at | Nullable. Set while a sync runs, so that two do not overlap. |
+| last_attempt_at, last_success_at | Nullable. ISO instants. |
+| last_failure | Nullable. Reason of the last failure, or `refused`. Null after a success. |
+| failure_count | Failures in a row, 0 by default. |
+
+Bank accounts are stored in `bank_accounts` and deleted with their connection:
+
+| Field | Description |
+| --- | --- |
+| id | Identifier. |
+| connection_id | Its connection. |
+| identification_hash | Identifies the bank account across consents, unique per connection. |
+| uid | Nullable. Identifier in the current consent; null when not shared any more. |
+| label | Nullable. Product name given by the bank. |
+| last_digits | Nullable. Last 4 characters of the account number. |
+| account_fingerprint | Nullable. Same SHA-256 as `account_fingerprint` of an import batch. |
+| currency | Nullable. |
+| account_id | Nullable. The account of Demain that receives the movements, unique: one bank account at most per account of Demain. That account cannot be deleted while linked. |
+| ignored | True when the user chose not to synchronise it. Default false. |
+| sync_from | Nullable. Calendar date; nothing older is recorded. |
+| last_synced_date | Nullable. Calendar date of the last complete fetch. |
+| bank_balance, bank_balance_date | Nullable. Balance given by the bank in integer minor units, and its calendar date. |
+
+Rows of a bank that are not transactions (held rows and ignored rows) are stored in `bank_rows`:
+
+| Field | Description |
+| --- | --- |
+| id | Identifier. |
+| account_id | The account of Demain, not the bank account, so that a deleted movement stays deleted after a disconnection. |
+| state | `held` or `ignored`. |
+| fingerprint | Unique per account. |
+| date | Calendar date. |
+| amount | Signed integer in minor units. |
+| label | As the bank wrote it. |
+| external_id | Nullable. Identifier given by the bank. |
+| occurrence | Rank among identical rows of the same day, 0 by default. |
+
+Deleting a connection deletes its bank accounts and keeps the transactions and the bank rows. None of these tables is part of the JSON export.
 
 ## Invariants
 

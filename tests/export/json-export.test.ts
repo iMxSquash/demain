@@ -20,6 +20,9 @@ import { createTransaction, createTransfer } from "../../src/ledger/transactions
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 import {
   balanceAssertions,
+  bankAccounts,
+  bankConnections,
+  bankRows,
   exchangeRates,
   modifications,
   occurrenceOverrides,
@@ -142,7 +145,7 @@ describe("JSON export", () => {
   it("states its format, its version and when it was made", async () => {
     expect(await exportAsObject()).toMatchObject({
       format: "demain-export",
-      schemaVersion: 6,
+      schemaVersion: 7,
       exportedAt: "2026-10-30T09:15:00.000Z",
     });
   });
@@ -587,6 +590,59 @@ describe("JSON export", () => {
     expect(text).not.toContain("contentDigest");
     expect(text).not.toContain("ingerprint");
     expect(text).not.toContain("f".repeat(64));
+  });
+
+  it("exports a batch of format bank, without the bank tables nor the import alias", async () => {
+    const { checking } = seed();
+    commitImport(db, {
+      accountId: checking.id,
+      rows: [{ date: "2026-03-10", amount: -1_000, label: "Bakery", externalId: null }],
+      format: "bank",
+      fileName: "Example Bank",
+      mapping: null,
+      now: NOW,
+      today: TODAY,
+    });
+    db.update(transactionsTable)
+      .set({ importAlias: "secret-alias" })
+      .where(eq(transactionsTable.date, "2026-03-10"))
+      .run();
+    db.insert(bankConnections)
+      .values({
+        id: 1,
+        bank: "example",
+        sessionId: "secret-session",
+        validUntil: NOW.toISOString(),
+        connectedAt: NOW.toISOString(),
+      })
+      .run();
+    db.insert(bankAccounts)
+      .values({
+        connectionId: 1,
+        identificationHash: "secret-hash",
+        uid: "secret-uid",
+        accountFingerprint: "secret-account-fingerprint",
+        accountId: checking.id,
+      })
+      .run();
+    db.insert(bankRows)
+      .values({
+        accountId: checking.id,
+        state: "held",
+        fingerprint: "secret-row-fingerprint",
+        date: "2026-03-11",
+        amount: -500,
+        label: "secret-row-label",
+      })
+      .run();
+
+    const text = (await createJsonExport(db, NOW)).toString("utf8");
+
+    expect(exportSchema.parse(JSON.parse(text)).importBatches).toContainEqual(
+      expect.objectContaining({ format: "bank", fileName: "Example Bank" }),
+    );
+    expect(text).not.toContain("secret-");
+    expect(text).not.toMatch(/bankConnections|bankAccounts|bankRows|importAlias/);
   });
 
   it("is plain readable JSON when no password is given", async () => {

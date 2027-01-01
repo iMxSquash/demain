@@ -10,7 +10,7 @@ import {
   type StagedCategory,
   type TypedStagedRow,
 } from "../../domain/import-staging";
-import type { ImportFormat } from "../../ledger/imports";
+import type { FileFormat } from "../../ledger/imports";
 import type { StagedColumns } from "./import-form-data";
 import { knownDelimiter, rowsAboveTable } from "./read-file";
 import { readCsv, readOfx } from "./read-statement";
@@ -18,7 +18,7 @@ import { readCsv, readOfx } from "./read-statement";
 export type StagedStatement =
   | {
       status: "ready";
-      format: ImportFormat;
+      format: FileFormat;
       /** The CSV mapping that read the file; null for OFX. */
       mapping: CsvMapping | null;
       /** Null unless the layout of the CSV file was analyzed. */
@@ -70,7 +70,7 @@ function stageOfx(text: string, currency: string): StagedStatement {
 // the review would have nothing to fix it with, so the mapping is asked for.
 function stageWithMapping(
   text: string,
-  format: ImportFormat,
+  format: FileFormat,
   { accountId, currency, mapping = null }: StatementContext,
 ): StagedStatement {
   const reading = readCsv(text, mapping, accountId, currency);
@@ -95,7 +95,7 @@ function stageWithMapping(
  */
 export function stageStatement(
   text: string,
-  format: ImportFormat,
+  format: FileFormat,
   context: StatementContext,
 ): StagedStatement {
   if (format === "ofx") return stageOfx(text, context.currency);

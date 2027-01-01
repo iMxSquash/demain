@@ -134,6 +134,13 @@
       "when": 1798643324580,
       "tag": "0018_account_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798825952357,
+      "tag": "0019_bank_sync",
+      "breakpoints": true
     }
   ]
 }
