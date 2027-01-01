@@ -194,7 +194,7 @@ def plan(cfg, base, merge_base, ranges, logdir, only=None, skip=None, append="")
     ]
     last = []
     for check in cfg.get("checks", []):
-        local = "local" in check and not (only or skip)
+        local = "local" in check and not (only or skip or os.environ.get("CI"))  # CI never settles for the changed specs
         command = check["local"] if local else f'{check["run"]} {append}'.rstrip()
         (last if local else steps).append((check["name"], run, (command, logdir / f'{check["name"]}.log')))
     cov = cfg.get("coverage")
@@ -229,6 +229,8 @@ def self_test():
         assert len(log.read_text().splitlines()) == TAIL_LINES + 2
     cfg = {"checks": [{"name": "e2e", "run": "full", "local": "changed"}, {"name": "unit", "run": "unit"}], "coverage": False}
 
+    os.environ.pop("CI", None)
+
     def planned(**options):
         return [[(name, args[0]) for name, function, args in steps if function is run]
                 for steps in plan(cfg, "main", "main", {}, Path("."), **options)]
@@ -236,6 +238,8 @@ def self_test():
     assert planned(skip="e2e") == [[("unit", "unit")], []]
     assert planned(only="e2e", append="--shard=1/6") == [[("e2e", "full --shard=1/6")], []]
     assert planned(only="absent") == [[], []]
+    os.environ["CI"] = "true"
+    assert planned() == [[("e2e", "full"), ("unit", "unit")], []]
     print("self-test OK")
     return 0
 
