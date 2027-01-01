@@ -59,7 +59,8 @@ export function addDays(date: string, days: number): string {
   return candidate.year < MIN_YEAR || candidate.year > MAX_YEAR ? date : format(candidate);
 }
 
-const MS_PER_DAY = 86_400_000;
+export const SECONDS_PER_DAY = 24 * 60 * 60;
+const MS_PER_DAY = SECONDS_PER_DAY * 1000;
 
 /** The number of days from `from` to `to`, negative when `to` is earlier. */
 export function daysBetween(from: string, to: string): number {

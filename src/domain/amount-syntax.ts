@@ -4,8 +4,8 @@
  * Pure and free of any browser or server API. See DESIGN section 9, "Exact syntax".
  */
 
-import { messageRef, type MessageRef } from "./message";
-import { MoneyParseError, parseAmount, type DecimalMark } from "./money";
+import { messageRef, type MessageRef } from "./message.ts";
+import { MoneyParseError, parseAmount, type DecimalMark } from "./money.ts";
 
 // Space, no-break space and narrow no-break space: what a pasted amount may carry.
 const AMOUNT_SPACES = /[   ]/g;

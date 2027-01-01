@@ -38,6 +38,23 @@ There is no e-mail reset: the password is reset on the host.
 
 The command asks for the new password without echoing it, replaces it and signs out every open session.
 
+## Check what a bank returns
+
+Once a bank is connected in Settings, Bank sync, a command reads the last 90 days of its accounts and prints a report: counts, lengths and shapes, never an amount, a label, a name or a number. It writes nothing in the database.
+
+- With Docker: `docker compose exec demain node scripts/bank-probe.ts societe-generale`.
+- From a clone: `npm run bank:probe -- societe-generale` with `DEMAIN_DATA_DIR` set, and the same Node.js as above.
+
+To compare with an OFX statement of the same period, add its path at the end. With Docker, copy the file first and delete it afterwards:
+
+```sh
+docker compose exec -T demain sh -c 'cat > /tmp/statement.ofx' < statement.ofx
+docker compose exec demain node scripts/bank-probe.ts societe-generale /tmp/statement.ofx
+docker compose exec demain rm /tmp/statement.ofx
+```
+
+Each run counts as one of the about 4 fetches a day the bank allows.
+
 ## Upgrading
 
 To upgrade, run `docker compose pull && docker compose up -d`: pending database migrations are applied at startup, after a copy of the database is written in the data volume (unencrypted, the last three are kept). The Updates section of Settings can check GitHub for a newer release on demand or once a day (off by default, no cookie or user data sent) and marks Settings with a dot until that version is installed. To apply updates from Settings instead of the command line, see [Updating from Settings](#updating-from-settings). Back up first all the same, with an encrypted snapshot or the volume procedure ([docs/BACKUPS.md](BACKUPS.md)). An older version refuses to start on a database migrated by a newer one: see [Going back to the previous version](BACKUPS.md#going-back-to-the-previous-version).

@@ -3,8 +3,8 @@
  * database, no clock. See DOMAIN, entities Transaction and Import batch.
  */
 
-import { messageRef, type FeedbackKey, type MessageRef } from "./message";
-import { MoneyParseError, parseAmount, type DecimalMark } from "./money";
+import { messageRef, type FeedbackKey, type MessageRef } from "./message.ts";
+import { MoneyParseError, parseAmount, type DecimalMark } from "./money.ts";
 
 /** One movement as the bank reports it, before it becomes a transaction. */
 export interface ImportedRow {
@@ -26,15 +26,16 @@ export interface FingerprintedRow extends ImportedRow {
 }
 
 export class ImportParseError extends Error {
-  constructor(
-    /** English text for logs and tests: users read the translation of `ref`. */
-    message: string,
-    readonly ref: MessageRef,
-    /** 1-based line of the file the problem comes from, when there is one. */
-    readonly line: number | null = null,
-  ) {
+  readonly ref: MessageRef;
+  /** 1-based line of the file the problem comes from, when there is one. */
+  readonly line: number | null;
+
+  /** `message`: English text for logs and tests, users read the translation of `ref`. */
+  constructor(message: string, ref: MessageRef, line: number | null = null) {
     super(message);
     this.name = "ImportParseError";
+    this.ref = ref;
+    this.line = line;
   }
 }
 

@@ -1,3 +1,4 @@
+import { decodeImportFile } from "../../domain/decode-import-file";
 import { findHeaderIndex } from "../../domain/import-blocks";
 import {
   DEFAULT_DELIMITER,
@@ -10,7 +11,6 @@ import { readStatementPages, type PdfStatement } from "../../domain/import-pdf";
 import { importParseError } from "../../domain/import-row";
 import { looksLikeXls, readXls } from "../../domain/import-xls";
 import type { FileFormat } from "../../ledger/imports";
-import { decodeImportFile } from "./import-form-data";
 import { readPdfTexts } from "./read-pdf";
 
 export interface ImportFileText {

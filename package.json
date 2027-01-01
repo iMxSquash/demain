@@ -19,6 +19,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "auth:reset-password": "node scripts/reset-password.ts",
+    "bank:probe": "node scripts/bank-probe.ts",
     "notices": "node scripts/third-party-notices.ts",
     "notices:check": "node scripts/third-party-notices.ts --check",
     "test:e2e": "playwright test",

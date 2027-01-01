@@ -5,13 +5,18 @@
  * file or reach the network. See ARCHITECTURE, security.
  */
 
-import { isCalendarDate } from "./account";
-import { importParseError, parseRowAmount, requireRowLabel, type ImportedRow } from "./import-row";
+import { isCalendarDate } from "./account.ts";
+import {
+  importParseError,
+  parseRowAmount,
+  requireRowLabel,
+  type ImportedRow,
+} from "./import-row.ts";
 import {
   canonicalAccountNumber,
   compactAccountNumber,
   type WrittenAccount,
-} from "./statement-account";
+} from "./statement-account.ts";
 
 const OFX_ROOT = /<OFX[\s>]/i;
 // Built once: a statement of 100k movements would otherwise compile them 500k times.

@@ -146,6 +146,7 @@ The app is served on http://localhost:3000 and refuses to start when a required 
 | `npm test` | Run the Vitest suite once. |
 | `npm run test:e2e` | Build the app and run the Playwright specs of `e2e/`. |
 | `npm run auth:reset-password` | Reset the password of the single account ([details](docs/INSTALLATION.md#forgotten-password)). |
+| `npm run bank:probe -- <bank> [statement.ofx]` | Report what a connected bank returns, without personal data ([details](docs/INSTALLATION.md#check-what-a-bank-returns)). |
 | `npm run demo:seed` | Fill an empty data directory with synthetic data. Not part of `npm test`. |
 | `npm run notices` | Write `THIRD_PARTY_NOTICES` from the lockfile and the installed packages. Run it and commit the file after a dependency change. |
 | `npm run notices:check` | Fail when `THIRD_PARTY_NOTICES` is stale, as the CI does. |
