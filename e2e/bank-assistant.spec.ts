@@ -6,6 +6,7 @@ import {
   connectBank,
   countCalls,
   forgetBankSync,
+  forgetBankSyncEverywhere,
   makeUnreachable,
   setApplication,
 } from "./enable-banking";
@@ -35,8 +36,8 @@ async function tabTo(page: Page, target: Locator) {
   throw new Error("The control is not reached with Tab");
 }
 
-test.beforeEach(async ({ context }) => {
-  forgetBankSync();
+test.beforeEach(async ({ context, page }) => {
+  await forgetBankSyncEverywhere(page);
   // The links that open Enable Banking never leave the machine.
   await context.route("https://enablebanking.com/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<title>Enable Banking</title>" }),

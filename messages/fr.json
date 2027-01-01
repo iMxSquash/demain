@@ -2541,6 +2541,49 @@
       "text": "Demain reçoit les opérations de votre compte bancaire tout seul, sans fichier à télécharger. Il passe par Enable Banking, une entreprise autorisée à lire les comptes bancaires. C'est gratuit pour vos propres comptes.",
       "action": "Préparer la synchronisation bancaire"
     },
+    "setupAgain": "Demain n'a plus le fichier d'Enable Banking. Donnez-le à nouveau pour recevoir vos opérations.",
+    "changeApplication": "Changer le fichier Enable Banking",
+    "empty": "Aucune banque n'est connectée. Une fois connectée, vos opérations arrivent toutes seules.",
+    "connect": "Connecter une banque",
+    "connectedUntil": "Connectée jusqu'au {date}",
+    "accounts": {
+      "unnamed": "Compte",
+      "numbered": "{name}, ··{digits}",
+      "linked": "Va vers {account}",
+      "ignored": "Non synchronisé",
+      "toChoose": "Pas encore de destination",
+      "notShared": "N'est plus partagé par la banque"
+    },
+    "choose": {
+      "metaTitle": "Choisir une banque | Demain",
+      "title": "Quelle banque ?",
+      "others": "D'autres banques arriveront plus tard. En attendant, <link>importez leurs relevés</link>."
+    },
+    "consent": {
+      "metaTitle": "Connecter une banque | Demain",
+      "receives": {
+        "heading": "Ce que Demain reçoit",
+        "text": "Les opérations et le solde des comptes que vous choisissez. Ils ne sont enregistrés que sur votre serveur."
+      },
+      "sees": {
+        "heading": "Qui les voit au passage",
+        "text": "Enable Banking les transmet entre {bank} et Demain : il les voit donc passer."
+      },
+      "cannot": {
+        "heading": "Ce que Demain ne peut pas faire",
+        "text": "Faire un paiement, ou voir votre mot de passe bancaire. Vous validez sur le site ou dans l'application de {bank}, et vous pouvez arrêter à tout moment."
+      },
+      "savings": "Les comptes d'épargne ne sont en général pas partagés. Continuez à importer leurs relevés.",
+      "continue": "Continuer vers {bank}",
+      "leaving": "Ouverture de {bank}…",
+      "failed": "Demain n'a pas répondu. Vérifiez votre connexion, puis réessayez.",
+      "fix": "Aller à l'étape {step} de la préparation"
+    },
+    "paste": {
+      "intro": "Après votre accord, une page qui ne s'ouvre pas apparaît : c'est normal sur cet ordinateur. Copiez son adresse entière et collez-la ici.",
+      "field": "Adresse de la page qui ne s'ouvre pas",
+      "submit": "Terminer la connexion"
+    },
     "setup": {
       "metaTitle": "Préparer la synchronisation bancaire | Demain",
       "title": "Préparer la synchronisation bancaire",
