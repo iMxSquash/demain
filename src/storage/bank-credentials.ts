@@ -32,10 +32,12 @@ export function parseBankCredentials(input: {
   applicationId: string;
   privateKeyPem: string;
 }): BankCredentials {
+  // The key first: for a wrong file, its name does not matter.
+  const privateKey = parseRsaKey(input.privateKeyPem);
   if (!applicationIdSchema.safeParse(input.applicationId).success) {
     throw new BankCredentialsError("idInvalid");
   }
-  return { applicationId: input.applicationId, privateKey: parseRsaKey(input.privateKeyPem) };
+  return { applicationId: input.applicationId, privateKey };
 }
 
 function parseRsaKey(pem: string): KeyObject {
@@ -58,6 +60,16 @@ export function readBankCredentials(dataDir: string): BankCredentials | null {
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
     throw new BankCredentialsError("fileUnreadable");
+  }
+}
+
+/** False for a file that cannot be used: the user has to give it again. */
+export function hasBankCredentials(dataDir: string): boolean {
+  try {
+    return readBankCredentials(dataDir) !== null;
+  } catch (error) {
+    if (error instanceof BankCredentialsError) return false;
+    throw error;
   }
 }
 

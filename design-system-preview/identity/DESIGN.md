@@ -2137,6 +2137,13 @@ Words drawn on the page. Those marked new are not in `messages/` yet; the others
 | Confirmation dialog | Archiver {name} ? ; Annuler ; Archiver le compte | Archive {name}? ; Cancel ; Archive account |
 | System pages | Une erreur est survenue ; Réessayer ; Page introuvable ; Retour à l'accueil | Something went wrong ; Try again ; Page not found ; Back to home |
 
+### As built (#471)
+
+- `CopyField` (`src/components/copy-field.tsx`): label, value in a `code` that wraps on a `control` panel, and a secondary "Copy" button that says "Copied" for 2 s. Where the clipboard is refused, the value is selected and "Press Ctrl+C" is shown.
+- `StepProgress` is shared (`src/components/step-progress.tsx`), with the number of steps as a prop.
+- `DefinitionList` takes `isStacked`: the term above its value, for answers that are sentences.
+- The three checks of the bank application are each said by an icon and a word.
+
 ## 26. Brume: calendar, To pay and Link
 
 **Status.** Drawn on [`../redesign/b-calendar.html`](../redesign/b-calendar.html) (B03, #304), in both themes, at 375, 768, 1024, 1280 and 1440 px. Proposed, awaiting the owner's approval on the rendered page (DECISIONS.md, "Redesign Brume", row "Calendar, To pay and Link"). It covers the four screens of [section 18](#18-calendar): `/calendar`, `/calendar/lines`, `/planned/due` and `/planned/link`, and answers point 1 of section 22, "Open", for them, and the calendar part of point 8.

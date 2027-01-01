@@ -187,6 +187,7 @@ demain/
 - [Installation](docs/INSTALLATION.md): Docker, reverse proxy, upgrades, password recovery, hosting for someone else (GDPR).
 - [Installation without Docker](docs/SYSTEMD.md): Debian and Ubuntu with systemd.
 - [Backups and export](docs/BACKUPS.md): encrypted snapshot, JSON export, volume backup and how to restore.
+- [Bank sync](docs/BANK-SYNC.md): what it receives, and the terms of its use.
 - [Product](docs/PRODUCT.md): the problem Demain solves and the user journeys.
 - [Domain](docs/DOMAIN.md): vocabulary, model and calculation rules.
 - [Architecture](docs/ARCHITECTURE.md): modules and decision records.

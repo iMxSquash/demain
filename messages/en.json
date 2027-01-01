@@ -39,6 +39,7 @@
     },
     "close": "Close",
     "dropFiles": "or drop them here",
+    "dropFile": "or drop it here",
     "addFiles": "Add files",
     "chosenFiles": "Chosen files",
     "previewFile": "See {name}",
@@ -47,7 +48,12 @@
     "removeFileTip": "Remove",
     "removeAllFiles": "Remove all",
     "chooseFiles": "Choose files",
-    "accountPassword": "Your current Demain password"
+    "accountPassword": "Your current Demain password",
+    "stepOf": "Step {current} of {total}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyByHand": "Press Ctrl+C",
+    "newTab": "(new tab)"
   },
   "loading": {
     "table": "Loading the table",
@@ -154,7 +160,8 @@
       "security": "Security",
       "transactions": "Transactions",
       "toPay": "To pay",
-      "about": "About and privacy"
+      "about": "About and privacy",
+      "bank": "Bank sync"
     },
     "danger": {
       "heading": "Danger zone",
@@ -1380,7 +1387,6 @@
       "confirmSend": "Move {deposited}, the rest to {account}",
       "newCategory": "New category",
       "checkAndSave": "Check and save",
-      "stepOf": "Step {current} of {total}",
       "back": "Back",
       "next": "Next",
       "edit": "Edit",
@@ -2513,6 +2519,115 @@
       "navLabel": "Your data actions",
       "export": "Export as JSON",
       "backup": "Back up and restore"
+    }
+  },
+  "bank": {
+    "metaTitle": "Bank sync | Demain",
+    "title": "Bank sync",
+    "back": "Back to settings",
+    "start": {
+      "heading": "How it works",
+      "text": "Demain receives the movements of your bank account by itself, with no file to download. It goes through Enable Banking, a company authorised to read bank accounts. It is free for your own accounts.",
+      "action": "Set up bank sync"
+    },
+    "setup": {
+      "metaTitle": "Set up bank sync | Demain",
+      "title": "Set up bank sync",
+      "back": "Bank sync",
+      "duration": "4 steps, about 15 minutes, only once.",
+      "next": "Done, continue",
+      "address": {
+        "blocked": "Open Demain through an https address first. Enable Banking refuses the others.",
+        "help": "How to set it up"
+      },
+      "account": {
+        "heading": "Create your Enable Banking account",
+        "what": {
+          "q": "What is Enable Banking?",
+          "a": "A Finnish company, supervised in Finland, that connects apps to banks. Banks only open this access to authorised companies, so Demain goes through it."
+        },
+        "sees": {
+          "q": "What does it see?",
+          "a": "Your movements and your balance, when it passes them on to Demain. It says it does not store them."
+        },
+        "cost": {
+          "q": "What does it cost?",
+          "a": "Nothing, for your own accounts."
+        },
+        "do": "Enter your email address, then click the link you receive. There is no password to create.",
+        "open": "Open Enable Banking"
+      },
+      "register": {
+        "heading": "Register Demain",
+        "open": "Open my applications",
+        "production": "Choose <name>Production</name>.",
+        "sandbox": "<name>Sandbox</name> only has fake banks.",
+        "key": "Leave the private key on <name>Generate in the browser</name>.",
+        "values": "Copy these values in the form.",
+        "submit": "Press <name>Register</name>. A file ending in .pem is downloaded: keep it, do not open it.",
+        "fields": {
+          "name": "<name>Application name</name>",
+          "redirect": "<name>Allowed redirect URLs</name>",
+          "description": "<name>Application description</name>",
+          "policies": "<name>Privacy policy URL</name> and <name>Terms of service URL</name>",
+          "email": "<name>Data protection email</name>"
+        },
+        "email": "Your own email address"
+      },
+      "file": {
+        "heading": "Give the file to Demain",
+        "field": "File downloaded by Enable Banking (.pem)",
+        "why": "It is the key that lets Demain in. It stays on your server, out of your backups.",
+        "given": "Demain already has a file. Give another one only to replace it.",
+        "change": {
+          "label": "Change the file",
+          "subject": "of Enable Banking",
+          "title": "Change the Enable Banking file?",
+          "message": "A bank is connected with the current file. With the file of another application, the connection will have to be made again.",
+          "confirm": "Change the file"
+        },
+        "checking": "Checking with Enable Banking…",
+        "id": "Application id",
+        "idHint": "It is on the card of your application, on the website of Enable Banking: 36 characters, with dashes.",
+        "idError": "This is not an application id. Copy all 36 characters, dashes included.",
+        "again": "Check again",
+        "failed": "The check could not run. Try again."
+      },
+      "checks": {
+        "label": "Checks",
+        "accepted": "The file is accepted",
+        "production": "The application is in Production",
+        "address": "The return address is registered",
+        "outcome": {
+          "passed": "Yes",
+          "failed": "No",
+          "unknown": "Not checked"
+        }
+      },
+      "problems": {
+        "keyInvalid": "This is not the right file. Choose the one ending in .pem that was downloaded when you pressed Register.",
+        "idInvalid": "The name of the file no longer holds the id of the application. Copy it from Enable Banking.",
+        "sandbox": "This application is a Sandbox one, with fake banks. Register another one and choose Production.",
+        "credentialsRefused": "Enable Banking does not recognise this file. Was the application deleted? Register it again.",
+        "unreachable": "Enable Banking cannot be reached. Try again in a few minutes.",
+        "redirectMissing": "The return address is missing. Edit the application, add this address, then check again.",
+        "inactive": "No account is linked yet."
+      },
+      "link": {
+        "heading": "Link your bank account",
+        "press": "On the card of the application, press <name>Activate by linking accounts</name>.",
+        "choose": "Choose the country and the bank.",
+        "approve": "Approve in the app of your bank.",
+        "twice": "Your bank asks for your approval twice: now for Enable Banking, then for Demain. This is normal.",
+        "banks": "Banks Demain can synchronise today: {banks}.",
+        "check": "Check",
+        "giveFile": "Give the file again"
+      },
+      "ready": {
+        "heading": "Everything is ready",
+        "delete": "You can delete the downloaded file: Demain keeps its own copy.",
+        "next": "Choose my bank"
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ import { cache, Suspense } from "react";
 import {
   Archive,
   ArrowsDownUp,
+  Bank,
   CurrencyEur,
   Funnel,
   Info,
@@ -45,6 +46,7 @@ import { UpdatesPanel } from "./updates-panel";
 
 const MORE_LINKS = [
   { href: "/imports", key: "imports", icon: TrayArrowDown },
+  { href: "/bank", key: "bank", icon: Bank },
   { href: "/transactions", key: "transactions", icon: ArrowsDownUp },
   { href: TO_PAY_ROUTE, key: "toPay", icon: Receipt },
   { href: "/balances", key: "balances", icon: Scales },

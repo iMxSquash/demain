@@ -1,6 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { defineConfig, devices } from "@playwright/test";
 
@@ -47,6 +48,7 @@ export default defineConfig({
     timeout: 300_000,
     env: {
       DEMAIN_DATA_DIR: dataDir,
+      NODE_OPTIONS: `--import ${pathToFileURL(path.resolve("e2e/fake-enable-banking.mjs"))}`,
       DEMAIN_SETUP_TOKEN: "e2e-setup-token-not-a-secret-0123456789",
     },
   },

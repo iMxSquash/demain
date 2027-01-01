@@ -39,6 +39,7 @@
     },
     "close": "Fermer",
     "dropFiles": "ou glissez-les ici",
+    "dropFile": "ou glissez-le ici",
     "addFiles": "Ajouter des fichiers",
     "chosenFiles": "Fichiers choisis",
     "previewFile": "Voir {name}",
@@ -47,7 +48,12 @@
     "removeFileTip": "Retirer",
     "removeAllFiles": "Tout retirer",
     "chooseFiles": "Choisir des fichiers",
-    "accountPassword": "Votre mot de passe Demain actuel"
+    "accountPassword": "Votre mot de passe Demain actuel",
+    "stepOf": "Étape {current} sur {total}",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyByHand": "Appuyez sur Ctrl+C",
+    "newTab": "(nouvel onglet)"
   },
   "loading": {
     "table": "Chargement du tableau",
@@ -154,7 +160,8 @@
       "security": "Sécurité",
       "transactions": "Transactions",
       "toPay": "À régler",
-      "about": "À propos et confidentialité"
+      "about": "À propos et confidentialité",
+      "bank": "Synchronisation bancaire"
     },
     "danger": {
       "heading": "Zone de danger",
@@ -1380,7 +1387,6 @@
       "confirmSend": "Virer {deposited}, le reste vers {account}",
       "newCategory": "Nouvelle catégorie",
       "checkAndSave": "Vérifier et enregistrer",
-      "stepOf": "Étape {current} sur {total}",
       "back": "Retour",
       "next": "Suivant",
       "edit": "Modifier",
@@ -2513,6 +2519,115 @@
       "navLabel": "Actions sur vos données",
       "export": "Exporter en JSON",
       "backup": "Sauvegarder et restaurer"
+    }
+  },
+  "bank": {
+    "metaTitle": "Synchronisation bancaire | Demain",
+    "title": "Synchronisation bancaire",
+    "back": "Retour aux réglages",
+    "start": {
+      "heading": "Comment ça marche",
+      "text": "Demain reçoit les opérations de votre compte bancaire tout seul, sans fichier à télécharger. Il passe par Enable Banking, une entreprise autorisée à lire les comptes bancaires. C'est gratuit pour vos propres comptes.",
+      "action": "Préparer la synchronisation bancaire"
+    },
+    "setup": {
+      "metaTitle": "Préparer la synchronisation bancaire | Demain",
+      "title": "Préparer la synchronisation bancaire",
+      "back": "Synchronisation bancaire",
+      "duration": "4 étapes, environ 15 minutes, une seule fois.",
+      "next": "C'est fait, continuer",
+      "address": {
+        "blocked": "Ouvrez d'abord Demain par une adresse https. Enable Banking refuse les autres.",
+        "help": "Comment faire"
+      },
+      "account": {
+        "heading": "Créez votre compte Enable Banking",
+        "what": {
+          "q": "Qu'est-ce qu'Enable Banking ?",
+          "a": "Une entreprise finlandaise, surveillée en Finlande, qui relie les applications aux banques. Les banques n'ouvrent cet accès qu'aux entreprises autorisées : Demain passe donc par elle."
+        },
+        "sees": {
+          "q": "Que voit-elle ?",
+          "a": "Vos opérations et votre solde, au moment de les transmettre à Demain. Elle déclare ne pas les conserver."
+        },
+        "cost": {
+          "q": "Combien ça coûte ?",
+          "a": "Rien, pour vos propres comptes."
+        },
+        "do": "Saisissez votre adresse e-mail, puis cliquez sur le lien que vous recevez. Il n'y a pas de mot de passe à créer.",
+        "open": "Ouvrir Enable Banking"
+      },
+      "register": {
+        "heading": "Enregistrez Demain",
+        "open": "Ouvrir mes applications",
+        "production": "Choisissez <name>Production</name>.",
+        "sandbox": "<name>Sandbox</name> ne contient que de fausses banques.",
+        "key": "Laissez la clé privée sur <name>Generate in the browser</name>.",
+        "values": "Copiez ces valeurs dans le formulaire.",
+        "submit": "Appuyez sur <name>Register</name>. Un fichier qui finit par .pem est téléchargé : gardez-le sans l'ouvrir.",
+        "fields": {
+          "name": "<name>Application name</name>",
+          "redirect": "<name>Allowed redirect URLs</name>",
+          "description": "<name>Application description</name>",
+          "policies": "<name>Privacy policy URL</name> et <name>Terms of service URL</name>",
+          "email": "<name>Data protection email</name>"
+        },
+        "email": "Votre propre adresse e-mail"
+      },
+      "file": {
+        "heading": "Donnez le fichier à Demain",
+        "field": "Fichier téléchargé par Enable Banking (.pem)",
+        "why": "C'est la clé qui ouvre l'accès à Demain. Elle reste sur votre serveur, hors de vos sauvegardes.",
+        "given": "Demain a déjà un fichier. N'en donnez un autre que pour le remplacer.",
+        "change": {
+          "label": "Changer le fichier",
+          "subject": "d'Enable Banking",
+          "title": "Changer le fichier Enable Banking ?",
+          "message": "Une banque est connectée avec le fichier actuel. Avec le fichier d'une autre application, la connexion sera à refaire.",
+          "confirm": "Changer le fichier"
+        },
+        "checking": "Vérification auprès d'Enable Banking…",
+        "id": "Identifiant de l'application",
+        "idHint": "Il figure sur la fiche de votre application, sur le site d'Enable Banking : 36 caractères, avec des tirets.",
+        "idError": "Ce n'est pas un identifiant d'application. Copiez les 36 caractères, tirets compris.",
+        "again": "Vérifier à nouveau",
+        "failed": "La vérification n'a pas pu se faire. Réessayez."
+      },
+      "checks": {
+        "label": "Vérifications",
+        "accepted": "Le fichier est accepté",
+        "production": "L'application est en Production",
+        "address": "L'adresse de retour est enregistrée",
+        "outcome": {
+          "passed": "Oui",
+          "failed": "Non",
+          "unknown": "Pas vérifié"
+        }
+      },
+      "problems": {
+        "keyInvalid": "Ce n'est pas le bon fichier. Choisissez celui qui finit par .pem, téléchargé quand vous avez appuyé sur Register.",
+        "idInvalid": "Le nom du fichier ne contient plus l'identifiant de l'application. Copiez-le depuis Enable Banking.",
+        "sandbox": "Cette application est de type Sandbox, avec de fausses banques. Enregistrez-en une autre en choisissant Production.",
+        "credentialsRefused": "Enable Banking ne reconnaît pas ce fichier. L'application a-t-elle été supprimée ? Enregistrez-la à nouveau.",
+        "unreachable": "Enable Banking est injoignable. Réessayez dans quelques minutes.",
+        "redirectMissing": "L'adresse de retour manque. Modifiez l'application, ajoutez cette adresse, puis vérifiez à nouveau.",
+        "inactive": "Aucun compte n'est encore lié."
+      },
+      "link": {
+        "heading": "Liez votre compte bancaire",
+        "press": "Sur la fiche de l'application, appuyez sur <name>Activate by linking accounts</name>.",
+        "choose": "Choisissez le pays et la banque.",
+        "approve": "Validez dans l'application de votre banque.",
+        "twice": "Votre banque demande votre accord deux fois : maintenant pour Enable Banking, puis pour Demain. C'est normal.",
+        "banks": "Banques que Demain sait synchroniser aujourd'hui : {banks}.",
+        "check": "Vérifier",
+        "giveFile": "Redonner le fichier"
+      },
+      "ready": {
+        "heading": "Tout est prêt",
+        "delete": "Vous pouvez supprimer le fichier téléchargé : Demain garde sa propre copie.",
+        "next": "Choisir ma banque"
+      }
     }
   }
 }
