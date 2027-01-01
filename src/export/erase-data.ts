@@ -3,6 +3,7 @@ import path from "node:path";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { revokeOtherSessions } from "../auth/sessions";
+import { deleteBankCredentials } from "../storage/bank-credentials";
 import type { AppDatabase } from "../storage/database";
 import {
   accounts,
@@ -42,9 +43,9 @@ export const ERASED_TABLES: readonly SQLiteTable[] = [
 
 /**
  * Erases the user's data and signs the other devices out, in one transaction: an error thrown from
- * here leaves everything as it was. Then removes what SQLite and the app keep of the erased rows on
- * the disk. The failures of that second part are returned, since the data is already gone; calling
- * this again retries it.
+ * here leaves everything as it was. Then removes the key of the bank application, and what SQLite
+ * and the app keep of the erased rows on the disk. The failures of that second part are returned,
+ * since the data is already gone; calling this again retries it.
  */
 export function eraseAllData(db: AppDatabase, currentToken: string): unknown[] {
   db.transaction(
@@ -68,7 +69,9 @@ export function eraseAllData(db: AppDatabase, currentToken: string): unknown[] {
       failures.push(error);
     }
   };
-  attempt(() => failures.push(...deleteAllCopies(path.dirname(db.$client.name))));
+  const dataDir = path.dirname(db.$client.name);
+  attempt(() => failures.push(...deleteAllCopies(dataDir)));
+  attempt(() => deleteBankCredentials(dataDir));
   attempt(() => rewriteDatabaseFile(db));
   return failures;
 }

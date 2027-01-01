@@ -19,9 +19,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSession, getSession } from "../../src/auth/sessions";
 import { ERASED_TABLES, eraseAllData } from "../../src/export/erase-data";
 import { BEFORE_RESTORE_FILE_NAME } from "../../src/export/snapshot";
-import { DATABASE_FILE_NAME } from "../../src/storage/data-files";
+import { readBankCredentials } from "../../src/storage/bank-credentials";
+import { BANK_CREDENTIALS_FILE_NAME, DATABASE_FILE_NAME } from "../../src/storage/data-files";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 import * as schema from "../../src/storage/schema";
+import { saveTestBankCredentials } from "../bank-credentials";
 
 const NOW = new Date("2026-03-01T10:00:00.000Z");
 const LABEL = "Zanzibar-7f3a-label";
@@ -148,6 +150,31 @@ describe("erasing all data", () => {
 
     const left = readdirSync(dataDir).filter((name) => !name.startsWith(DATABASE_FILE_NAME));
     expect(left.sort()).toEqual(foreign.sort());
+  });
+
+  it("removes the key of the bank application", () => {
+    const keyLine = saveTestBankCredentials(dataDir);
+    writeFileSync(path.join(dataDir, `${BANK_CREDENTIALS_FILE_NAME}.partial`), keyLine);
+
+    expect(eraseAllData(db, token)).toEqual([]);
+
+    expect(readBankCredentials(dataDir)).toBeNull();
+    expect(filesHolding(keyLine)).toEqual([]);
+  });
+
+  it("finishes the other steps when the key of the bank application cannot be removed", () => {
+    const locked = path.join(dataDir, BANK_CREDENTIALS_FILE_NAME);
+    mkdirSync(locked);
+    writeFileSync(path.join(locked, "content"), "");
+    chmodSync(locked, 0o500);
+
+    try {
+      expect(eraseAllData(db, token)).toHaveLength(1);
+    } finally {
+      chmodSync(locked, 0o700);
+    }
+
+    expect(filesHolding(LABEL)).toEqual([]);
   });
 
   it("removes the other copies when one of them cannot be, and reports it", () => {
