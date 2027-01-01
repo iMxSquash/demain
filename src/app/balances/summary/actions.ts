@@ -3,6 +3,7 @@
 import { getLocale, getTimeZone, getTranslations } from "next-intl/server";
 
 import { BalanceAssertionValidationError } from "../../../domain/balance-assertion";
+import { decodeImportFile } from "../../../domain/decode-import-file";
 import { messageRef } from "../../../domain/message";
 import { readSheetSummary, readSummaryBalances } from "../../../domain/sheet-summary";
 import { lastCompleteMonth } from "../../../domain/synthesis";
@@ -18,7 +19,6 @@ import { withDatabase } from "../../../storage/with-database";
 import { requireSession } from "../../auth/session";
 import { refreshData } from "../../data-cache";
 import { flashError, flashSuccess } from "../../feedback/flash";
-import { decodeImportFile } from "../../imports/import-form-data";
 import { getTranslator } from "../../translator";
 import { readSummaryBalancesForm } from "./summary-balances-form-data";
 import {

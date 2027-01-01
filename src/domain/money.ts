@@ -3,7 +3,7 @@
  * Pure functions, no floating-point step anywhere. See DOMAIN invariant 1 and ADR-007.
  */
 
-import { messageRef, type MessageRef } from "./message";
+import { messageRef, type MessageRef } from "./message.ts";
 
 /** How the currency is written: "€1,143.88" (symbol) or "EUR 1,143.88" (code, which a screen reader spells out). */
 type CurrencyDisplay = "symbol" | "code";
@@ -106,13 +106,13 @@ export function currencyDecimals(currency: string): number {
 }
 
 export class MoneyParseError extends Error {
-  constructor(
-    /** English text for logs and tests: users read the translation of `ref`. */
-    message: string,
-    readonly ref: MessageRef,
-  ) {
+  readonly ref: MessageRef;
+
+  /** `message`: English text for logs and tests, users read the translation of `ref`. */
+  constructor(message: string, ref: MessageRef) {
     super(message);
     this.name = "MoneyParseError";
+    this.ref = ref;
   }
 }
 

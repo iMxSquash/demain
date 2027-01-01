@@ -2,7 +2,7 @@
  * Account rules. Pure functions: no database, no clock. See DOMAIN, entity Account.
  */
 
-import { messageRef, type MessageRef } from "./message";
+import { messageRef, type MessageRef } from "./message.ts";
 
 export const ACCOUNT_KINDS = ["checking", "savings", "other"] as const;
 
@@ -35,14 +35,15 @@ export type AccountField =
   | "overflowAccountId";
 
 export class AccountValidationError extends Error {
-  constructor(
-    readonly field: AccountField,
-    /** English text for logs and tests: users read the translation of `ref`. */
-    message: string,
-    readonly ref: MessageRef,
-  ) {
+  readonly field: AccountField;
+  readonly ref: MessageRef;
+
+  /** `message`: English text for logs and tests, users read the translation of `ref`. */
+  constructor(field: AccountField, message: string, ref: MessageRef) {
     super(message);
     this.name = "AccountValidationError";
+    this.field = field;
+    this.ref = ref;
   }
 }
 
