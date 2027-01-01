@@ -182,7 +182,7 @@ describe("/bank", () => {
     const text = textOf(html);
     expect(html).toContain("Société Générale</h2>");
     expect(text).toContain("Connected until Jun 30, 2027");
-    expect(text).toContain("Compte de particulier, ··2233");
+    expect(text).toContain("Compte de particulier, ••2233");
     expect(text).toContain("EUR · Goes to Joint account");
     expect(text).toContain("AccountEUR · No destination yet");
     expect(html).toContain(GIVE_FILE);
@@ -197,7 +197,7 @@ describe("/bank", () => {
 
     const text = textOf(await renderBank());
 
-    expect(text).toContain("··2233EUR · No longer shared by the bank");
+    expect(text).toContain("••2233EUR · No longer shared by the bank");
     expect(text).toContain("AccountEUR · Not synchronised");
   });
 });

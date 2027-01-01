@@ -2548,7 +2548,7 @@
     "connectedUntil": "Connectée jusqu'au {date}",
     "accounts": {
       "unnamed": "Compte",
-      "numbered": "{name}, ··{digits}",
+      "numbered": "{name}, ••{digits}",
       "linked": "Va vers {account}",
       "ignored": "Non synchronisé",
       "toChoose": "Pas encore de destination",

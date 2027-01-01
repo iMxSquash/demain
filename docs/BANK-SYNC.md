@@ -16,7 +16,6 @@ If Demain says that it no longer has the file of Enable Banking, for example aft
 
 Opening these pages sends nothing. Enable Banking is only called when you check the application, continue to your bank or come back from it.
 
-
 Demain receives the movements and the balance of the accounts you chose. They stay on the server of the person who installed this instance. Enable Banking relays them, and nobody else receives them.
 
 Connecting a bank sends Enable Banking the name of the bank, your language, the address of your Demain and the end of the access, 180 days later at most. You approve on the site or in the app of your bank: Demain never sees your password. It keeps the name, the currency and the last 4 characters of each account, never the whole account number.

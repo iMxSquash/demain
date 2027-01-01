@@ -41,7 +41,8 @@ export default async function ConnectPage() {
         <p className="max-w-[60ch] text-text-muted">
           {t.rich("choose.others", {
             link: (chunks) => (
-              <Link href="/imports" className={WRAPPING_LINK_CLASS}>
+              // Without its padding and border, the full stop would stand apart.
+              <Link href="/imports" className={`-mx-0.75 ${WRAPPING_LINK_CLASS}`}>
                 {chunks}
               </Link>
             ),
