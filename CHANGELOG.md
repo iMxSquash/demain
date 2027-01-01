@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The JSON export is now version 7: an import batch can have the format `bank`, for the coming bank sync.
+
 ## [0.3.0] - 2026-12-31
 
 You can now search your transactions, even with a typo, and the calendar opens on today.
