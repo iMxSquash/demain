@@ -9,6 +9,7 @@ bank-statements
 .env
 .env.*
 !.env.example
+*.pem
 *.db
 *.db-*
 *.sqlite
