@@ -13,7 +13,7 @@ import { parseEnv } from "../../../storage/env";
 import { requireSession } from "../../auth/session";
 import { refreshData } from "../../data-cache";
 import { bankSourceOf, openBankSource } from "../bank-source";
-import { readCallbackAddress } from "../public-address";
+import { readCallbackAddress, registeredUrl } from "../public-address";
 import { findApplicationId, MAX_APPLICATION_FILE_BYTES } from "./application-file";
 import type { SetupCheck } from "./setup-check";
 
@@ -80,8 +80,7 @@ async function checkApplication(source: BankSource): Promise<SetupCheck> {
   try {
     const application = await source.getApplication();
     if (!application.isProduction) return { status: "refused", problem: "sandbox" };
-    const address = await readCallbackAddress();
-    if (address.kind === "blocked" || !application.redirectUrls.includes(address.url)) {
+    if (registeredUrl(await readCallbackAddress(), application.redirectUrls) === null) {
       return { status: "todo", problem: "redirectMissing" };
     }
     return application.isActive ? { status: "ready" } : { status: "todo", problem: "inactive" };

@@ -164,6 +164,16 @@ describe("leaving for the bank", () => {
     expect(pending()).toEqual([]);
   });
 
+  it("leads to the address step when Enable Banking itself refuses the address", async () => {
+    source.startAuthorization.mockRejectedValue(new BankSourceError("redirectNotAllowed"));
+
+    expect(await startBankConnectionAction(BANK)).toEqual({
+      status: "error",
+      message: en.feedback.bankRedirectMissing,
+      setupStep: 3,
+    });
+  });
+
   it("refuses a bank that Demain does not know, and asks nothing", async () => {
     expect(await startBankConnectionAction("other")).toEqual({
       status: "error",

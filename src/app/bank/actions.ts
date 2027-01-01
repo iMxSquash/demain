@@ -16,7 +16,7 @@ import { getTranslator } from "../translator";
 import { describeBankFailure } from "./bank-feedback";
 import { openBankSource } from "./bank-source";
 import { completeBankConnection } from "./complete-connection";
-import { readCallbackAddress } from "./public-address";
+import { readCallbackAddress, registeredUrl } from "./public-address";
 
 const MAX_CONSENT_SECONDS = 180 * 24 * 60 * 60;
 /** Enable Banking refuses an end past its maximum, and its clock is not ours. */
@@ -55,9 +55,8 @@ async function startConnection(bank: SupportedBank): Promise<string | MessageRef
       source.getApplication(),
       readCallbackAddress(),
     ]);
-    if (address.kind === "blocked" || !application.redirectUrls.includes(address.url)) {
-      return messageRef("bankRedirectMissing");
-    }
+    const redirectUrl = registeredUrl(address, application.redirectUrls);
+    if (redirectUrl === null) return messageRef("bankRedirectMissing");
     if (!application.isActive) return messageRef("bankNotActive");
     const details = await source.findBank(bank);
     if (details === null) return messageRef("bankNotOffered");
@@ -71,7 +70,7 @@ async function startConnection(bank: SupportedBank): Promise<string | MessageRef
       bank,
       validUntil: new Date(now.getTime() + consentSeconds * 1000),
       state,
-      redirectUrl: address.url,
+      redirectUrl,
       language: await getLocale(),
     });
   } catch (error) {

@@ -27,6 +27,14 @@ export function callbackAddressOf(
   };
 }
 
+/** The return address when the application has it, exactly as written. Null otherwise. */
+export function registeredUrl(
+  address: CallbackAddress,
+  redirectUrls: readonly string[],
+): string | null {
+  return address.kind !== "blocked" && redirectUrls.includes(address.url) ? address.url : null;
+}
+
 /** A forged header is harmless: the result is only shown to the one who sent it. */
 export async function readCallbackAddress(): Promise<CallbackAddress> {
   const received = await headers();

@@ -39,7 +39,8 @@ function encodeRow(row: DigestRow): string {
     .join(",");
 }
 
-const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+/** SHA-256 of a text, in hexadecimal. */
+export const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 /**
  * SHA-256 (hexadecimal) of the canonical number of an account, which is never stored itself. It

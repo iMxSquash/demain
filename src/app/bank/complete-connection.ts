@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { BankSource } from "../../domain/bank-source";
-import { messageRef } from "../../domain/message";
+import { messageRef, type MessageRef } from "../../domain/message";
 import { saveBankSession, takePendingAuthorization } from "../../ledger/bank-connections";
 import { withDatabase } from "../../storage/with-database";
 import { refreshDataFromRoute } from "../data-cache";
@@ -18,42 +18,35 @@ type ReturnPath = "/bank" | "/bank/accounts";
  * page to open. The caller has checked the session.
  */
 export async function completeBankConnection(params: URLSearchParams): Promise<ReturnPath> {
+  let outcome: ReturnPath | MessageRef;
   try {
-    return await complete(params);
+    outcome = await complete(params);
   } catch (error) {
-    await flashError(describeBankFailure(error));
-    return "/bank";
+    outcome = describeBankFailure(error);
   }
+  if (typeof outcome === "string") return outcome;
+  await flashError(outcome);
+  return "/bank";
 }
 
-async function complete(params: URLSearchParams): Promise<ReturnPath> {
+/** The page to open, or why nothing was stored. */
+async function complete(params: URLSearchParams): Promise<ReturnPath | MessageRef> {
   const read = (name: string) => paramSchema.safeParse(params.get(name)).data;
 
   // Before anything else is looked at: without a start of ours, the address proves nothing.
   const state = read("state") ?? "";
   const pending = withDatabase((db) => takePendingAuthorization(db, state, new Date()));
-  if (pending === null) {
-    await flashError(messageRef("bankReturnExpired"));
-    return "/bank";
-  }
+  if (pending === null) return messageRef("bankReturnExpired");
 
+  if (read("error") === "access_denied") return messageRef("bankCancelled");
   const code = read("code");
-  if (params.has("error") || code === undefined) {
-    const isCancelled = read("error") === "access_denied";
-    await flashError(messageRef(isCancelled ? "bankCancelled" : "bankConnectionFailed"));
-    return "/bank";
-  }
+  if (params.has("error") || code === undefined) return messageRef("bankConnectionFailed");
 
   const source = openBankSource();
-  if (source === null) {
-    await flashError(messageRef("bankCredentialsRefused"));
-    return "/bank";
-  }
+  if (source === null) return messageRef("bankCredentialsRefused");
   const session = await source.openSession(code);
-  if (session.accounts.length === 0) {
-    await flashError(messageRef("bankNoAccount"));
-    return "/bank";
-  }
+  // An account without a `uid` cannot be read.
+  if (session.accounts.every(({ uid }) => uid === null)) return messageRef("bankNoAccount");
 
   const { replacedSessionId, hasAccountToChoose } = withDatabase((db) =>
     saveBankSession(db, { bank: pending.bank, session, now: new Date() }),

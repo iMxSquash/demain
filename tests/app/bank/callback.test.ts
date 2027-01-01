@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { inspect } from "node:util";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -216,6 +217,15 @@ describe("coming back from the bank", () => {
       "bankNoAccount",
     ],
     [
+      "no account can be read",
+      () =>
+        source.openSession.mockResolvedValue({
+          ...FAKE_SESSION,
+          accounts: FAKE_SESSION.accounts.map((account) => ({ ...account, uid: null })),
+        }),
+      "bankNoAccount",
+    ],
+    [
       "the application was removed",
       () => mocks.openBankSource.mockReturnValue(null),
       "bankCredentialsRefused",
@@ -237,6 +247,24 @@ describe("coming back from the bank", () => {
     expect(toast()).toBe(`error:${key}`);
     expect(connections()).toEqual([]);
     expect(mocks.revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("logs a write that fails without what the bank sent", async () => {
+    start();
+    db.$client.exec(
+      "create trigger refuse before insert on bank_accounts begin select raise(abort, 'refused'); end",
+    );
+
+    await expect(comeBack("code=secret-code&state=secret-state")).rejects.toThrow(
+      /^redirect:\/bank$/,
+    );
+
+    expect(toast()).toBe("error:bankConnectionFailed");
+    expect(connections()).toEqual([]);
+    expect(logged).toHaveBeenCalledOnce();
+    const log = inspect(logged.mock.calls, { depth: null });
+    expect(log).toContain("refused");
+    expect(log).not.toMatch(/secret|FR76|hash-a/);
   });
 
   describe("by pasting the address of the page that did not open", () => {

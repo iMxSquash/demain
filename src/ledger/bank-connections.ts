@@ -1,10 +1,10 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type { BankAccountInfo, BankSession } from "../domain/bank-source";
-import { digestAccountNumber } from "../domain/import-digest";
+import { digestAccountNumber, sha256 } from "../domain/import-digest";
 import { canonicalAccountNumber } from "../domain/statement-account";
 import type { AppDatabase } from "../storage/database";
 import {
@@ -24,8 +24,6 @@ const pendingSchema = z.object({
   startedAt: z.iso.datetime(),
 });
 
-const hashOf = (state: string): Buffer => createHash("sha256").update(state).digest();
-
 /** An ended consent counts: it can still be renewed with the same application. */
 export function hasBankConnection(db: AppDatabase): boolean {
   return db.select({ id: bankConnections.id }).from(bankConnections).limit(1).get() !== undefined;
@@ -37,7 +35,7 @@ export function savePendingAuthorization(
   { state, bank, now }: { state: string; bank: string; now: Date },
 ): void {
   const pending: z.infer<typeof pendingSchema> = {
-    stateHash: hashOf(state).toString("hex"),
+    stateHash: sha256(state),
     bank,
     startedAt: now.toISOString(),
   };
@@ -58,7 +56,7 @@ export function takePendingAuthorization(
     .get();
   if (stored === undefined) return null;
   const pending = pendingSchema.parse(JSON.parse(stored.value));
-  const isKnown = timingSafeEqual(hashOf(state), Buffer.from(pending.stateHash, "hex"));
+  const isKnown = timingSafeEqual(Buffer.from(sha256(state)), Buffer.from(pending.stateHash));
   const age = now.getTime() - Date.parse(pending.startedAt);
   return isKnown && age <= AUTHORIZATION_LIFETIME_MS ? { bank: pending.bank } : null;
 }
