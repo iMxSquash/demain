@@ -86,6 +86,19 @@ describe("erasing all data", () => {
     expect([...inSchema, MIGRATIONS_TABLE].sort()).toEqual(inDatabase.sort());
   });
 
+  it("erases a table before the ones it references", () => {
+    for (const [position, table] of ERASED_TABLES.entries()) {
+      for (const key of getTableConfig(table).foreignKeys) {
+        const target = key.reference().foreignTable;
+        if (target === table) continue;
+        expect(
+          erasedNames.indexOf(getTableName(target)),
+          `${getTableName(table)} goes before ${getTableName(target)}`,
+        ).toBeGreaterThan(position);
+      }
+    }
+  });
+
   it("empties every table, linked and self-referencing rows included", () => {
     for (const [name, count] of Object.entries(rowCounts())) {
       expect(count, `${name} is filled before`).toBeGreaterThan(0);
