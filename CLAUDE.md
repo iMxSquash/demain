@@ -13,7 +13,7 @@ The owner's general conventions (language, commits, security, accessibility, tes
 
 ## Current state
 
-- The milestones M1 (Ledger), M2 (Planning), M3 (Simulations) and "Brume redesign" are closed on GitHub. The current milestone is "Data and updates". The milestones on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
+- The milestones M1 (Ledger), M2 (Planning), M3 (Simulations), "Brume redesign" and "Data and updates" are closed on GitHub. The current milestone is "M4: Optional bank sync". The milestones on GitHub and [docs/ROADMAP.md](docs/ROADMAP.md) say what is done and what remains.
 - Next step: take the next open issue of the current milestone whose dependencies are closed.
 - Redesign: the Brume identity (DESIGN.md sections 22 to 29) is built. New screens follow sections 22 to 29 and the kit of section 25.
 - Undecided points are listed in the open questions of the roadmap. Do not invent an answer for them: ask.

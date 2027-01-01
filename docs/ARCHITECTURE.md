@@ -50,7 +50,7 @@ The application is split into modules with explicit responsibilities. The projec
 | --- | --- | --- |
 | **auth** | Single-user account, first-run setup token, password hashing, sessions, optional TOTP with backup codes, offline password recovery, login rate limiting. | storage |
 | **ledger** | Accounts (with deposit ceilings), transactions, transfers, categories, balance assertions, monthly synthesis, real chart data, update check (`src/domain/app-version.ts`, `src/ledger/update-check.ts`, ADR-028). | storage, currency |
-| **import** | CSV, OFX, PDF and XLS reading, column mappings, deduplication, categorization rules, the to-categorize queue. Later hosts the aggregator adapter interface (M4). | ledger, planning (for matching) |
+| **import** | CSV, OFX, PDF and XLS reading, column mappings, deduplication, categorization rules, the to-categorize queue. Bank sync (M4, ADR-034) will live in files created by the issues of that milestone: `src/domain/bank-source.ts` (adapter interface, neutral types and error class), `src/domain/bank-registry.ts` (supported banks), `src/ledger/enable-banking.ts` (Enable Banking client), `src/domain/bank-transactions.ts` (bank transactions to import rows), `src/domain/source-matching.ts` (matching the same movement between a file and a sync), `src/ledger/bank-connections.ts` (connections and their accounts), `src/ledger/bank-sync.ts` (sync engine), `src/ledger/bank-rows.ts` (held and ignored rows) and `src/domain/bank-sync-schedule.ts` (sync due and consent expiry checks). Credentials are read and written through `src/storage/bank-credentials.ts` (storage module). | ledger, planning (for matching), storage |
 | **planning** | Planned items and their versions (`src/domain/recurrence.ts`, `src/domain/occurrences.ts`, `src/domain/planned-item.ts` and `src/ledger/planned-items.ts`, no `planning/` folder, as for the other modules), occurrence generation, overrides, business-day rules, rolling-average amounts, provisions, planned vs actual matching, calendar data. | ledger, currency |
 | **scenarios** | Constant-pace simulation, estimated variable spending, scenarios, modifications, the cash flow transformation engine, indicators, comparison, validation into planned items (`src/domain/variable-estimate.ts`, `src/domain/simulation.ts`, `src/domain/simulation-indicators.ts`, `src/domain/simulation-comparison.ts`, `src/domain/modification.ts`, `src/domain/modification-parameters.ts`, `src/domain/modification-label.ts`, `src/domain/horizon.ts`, `src/domain/loan.ts`, `src/domain/scenario-validation.ts`, `src/ledger/scenarios.ts`, `src/ledger/simulation.ts` and `src/ledger/simulation-settings.ts`, no `scenarios/` folder, as for the other modules). `src/ledger/simulation.ts` is the one entry point of the simulation pages: it reads the engine inputs through the readers of the real chart and evaluates a comparison. | planning, currency |
 | **currency** | Minor unit arithmetic, parsing and formatting of amounts, exchange rates, conversion to the reference currency, optional ECB fetcher. | storage |
@@ -207,7 +207,7 @@ Each record follows the same structure: context, decision, alternatives rejected
 - *Bank sync in V1.* Ties the app to a third party and its terms before the core value exists.
 - *Scraping bank websites.* Fragile, often against bank terms, and requires storing bank credentials.
 
-**Consequences.** The privacy trade-off must be explicit to users: with sync enabled, **storage stays local but transit does not**. The aggregator sees the transactions it relays. Which aggregator, at what price and under which terms is not decided; offers must be verified at implementation time (see [ROADMAP.md](ROADMAP.md#open-questions)).
+**Consequences.** The privacy trade-off must be explicit to users: with sync enabled, **storage stays local but transit does not**. The aggregator sees the transactions it relays. Which aggregator, at what price and under which terms is not decided; offers must be verified at implementation time (see [ROADMAP.md](ROADMAP.md#open-questions)). See ADR-034 for the aggregator chosen.
 
 ### ADR-010: Deterministic, rule-based categorization
 
@@ -628,6 +628,38 @@ The `import_batches` table gains a nullable `account_fingerprint` column (left o
 **Consequences.** The SHA-256 digest does not protect an account number against someone who holds the database: an 11-digit account number can be recovered by trying all combinations. Its role is to keep the number out of screens, logs, server responses and exports. Batches recorded before this change have a null fingerprint, so the PDF title and checking-account kind cover them until the next import. A file whose rows are all duplicates records no batch and therefore teaches no number.
 
 **Note (#436).** `readStatementAccount` is also used before staging (`identifyFileAction`) when `/imports` runs on "Detect from the files", so statements of several accounts can be grouped on `/imports/sort` (ADR-016). A review opened from `/imports/sort` skips `findAccountMismatches` for the account settled there, and runs it again if the user changes the account in the review.
+
+### ADR-034: Bank sync through Enable Banking, recorded without a review
+
+**Context.** ADR-009 left the aggregator open. The owner wants an automatic sync, Société Générale first, other banks later.
+
+**Decision.**
+
+- [Enable Banking](https://enablebanking.com) is used behind the `BankSource` interface (`src/domain/bank-source.ts`). Another aggregator would be another implementation.
+- Verified terms (1 Jan 2027): the API is free of charge for personal use, limited to the accounts linked by their owner ([terms](https://enablebanking.com/terms/)). Each self-hoster therefore needs their own Enable Banking account.
+- Verified setup (1 Jan 2027): the account is created with an email link. A Production application asks for a name, redirect addresses, a description, an email, and links to a privacy policy and terms, which are not checked when the application is limited to one's own accounts. The browser downloads the private key as `<application id>.pem` ([control panel](https://enablebanking.com/docs/api/control-panel/), [FAQ](https://enablebanking.com/docs/faq/)). The application stays inactive until an account is linked with "Activate by linking accounts", and the access of Demain is then approved separately ([linked accounts](https://enablebanking.com/docs/api/linked-accounts/)). The redirect address must use HTTPS and be one of the addresses registered for the application ([Actual Budget guide](https://actualbudget.org/docs/advanced/bank-sync/enable-banking/)). Endpoints are in the [API reference](https://enablebanking.com/docs/api/reference/).
+- Verified coverage (1 Jan 2027): Société Générale is listed for France, personal accounts ([French market](https://enablebanking.com/docs/markets/fr/)). A third-party list shows it as beta, with 180 days of consent.
+- An assistant in the app guides the creation of the Enable Banking account. The user gives Demain the key file that Enable Banking downloads, and Demain keeps it in a private file of its data folder (`0600`), outside the database, the backups and the exports (#452, #471).
+- The bank is chosen in a list held in the code (`src/domain/bank-registry.ts`). It has one entry today.
+- A sync is an import batch of format `bank`. It is recorded without a review. A row that may already be entered by hand waits for the user.
+- The sync runs when a signed-in page is open and the last attempt is over 12 hours old, through a route handler called by the browser, or on "Synchronise now". A route handler is used rather than `after()` because it can refresh the data cache (ADR-023), and rather than a server action because server actions run one after the other and a slow bank would hold back a save.
+- An account is recognised by `identification_hash`. The account number is never stored: only its SHA-256 (as in ADR-033) and its last 4 characters, to tell two accounts apart on screen.
+- No `Psu-*` header is sent, so the IP address and the browser of the user are not passed on. The price is a limit of about 4 fetches a day when the user is not present ([FAQ](https://enablebanking.com/docs/faq/)).
+
+**Alternatives rejected.**
+
+- *GoCardless Bank Account Data.* Closed to new accounts since July 2025.
+- *A French aggregator (Bridge, Powens, Linxo Connect).* Offers for businesses. No free access for one person was found on 1 Jan 2027, from public pages only; none of them was contacted.
+- *A robot that signs in to the bank (woob).* It needs the bank password on the server, which opens more than reading, and it breaks when the site changes ([woob work item 881](https://gitlab.com/woob/woob/-/work_items/881)).
+- *Files only.* They stay available, and are the way for anyone who wants no third party, but each file must be downloaded by hand.
+- *One application shared by every user of Demain.* It needs a contract and a central server, which would see the movements of everyone.
+- *A review at each sync.* The owner asked for an automatic sync.
+- *A timer in the server.* It fetches while nobody looks, uses the daily limit, and adds a loop to supervise (same reason as ADR-028).
+- *Recognising accounts by `uid`.* It changes at each consent and creates duplicates.
+- *Credentials in environment variables.* This is the rule for every other secret, but the user would have to edit a file on the server and restart, which is where most people would stop.
+- *Credentials in the database.* They would travel in backups.
+
+**Consequences.** Storage stays local but transit does not: Enable Banking relays the movements. The consent ends after 180 days at most. Demain must be served over HTTPS. Savings accounts stay on file import.
 
 ## Tooling
 

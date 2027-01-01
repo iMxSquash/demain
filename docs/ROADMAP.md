@@ -2,7 +2,7 @@
 
 Demain is built in milestones. Each one delivers something usable and ends with an explicit definition of done. There are no dates: milestones are ordered by value, and the order matters more than the pace. The product context is in [PRODUCT.md](PRODUCT.md), the model in [DOMAIN.md](DOMAIN.md), the technical decisions in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Current status: M1 (Ledger), M2 (Planning), M3 (Simulations) and "Brume redesign" closed, the "Data and updates" milestone in progress.** An unchecked item in a definition of done below is still to be verified.
+**Current status: M1 (Ledger), M2 (Planning), M3 (Simulations), "Brume redesign" and "Data and updates" closed, the "M4: Optional bank sync" milestone in progress.** An unchecked item in a definition of done below is still to be verified.
 
 | Milestone | Theme | Outcome |
 | --- | --- | --- |
@@ -137,11 +137,11 @@ Decided by the owner on 26 Nov 2026 (#217): the rules D1 to D14 are in DOMAIN [E
 - Disabled by default; enabling it is an explicit choice with a clear explanation of the privacy trade-off: storage stays local, but the aggregator sees transactions in transit.
 - Synced transactions go through the same deduplication, categorization and matching as file imports.
 
-**Before starting.** Verify the aggregators available at that time: coverage of the relevant banks, pricing, free tiers if any, terms for individual self-hosters, and data handling. None of this is assumed in this document.
+The aggregator choice and its verified terms are recorded in [ADR-034](ARCHITECTURE.md#adr-034-bank-sync-through-enable-banking-recorded-without-a-review).
 
 **Definition of done.**
 
-- [ ] The aggregator choice is documented as a decision record in [ARCHITECTURE.md](ARCHITECTURE.md#decision-records), with the verified terms.
+- [x] The aggregator choice is documented as a decision record in [ARCHITECTURE.md](ARCHITECTURE.md#decision-records), with the verified terms.
 - [ ] Sync can be enabled and disabled without data loss, and the app works identically with it disabled.
 - [ ] Synced and file-imported transactions never duplicate each other.
 - [ ] Aggregator credentials are only provided through environment variables or an equivalent secret mechanism, and never logged.
@@ -164,7 +164,6 @@ These are intentionally left undecided. Each will be resolved when its milestone
 
 | Question | When |
 | --- | --- |
-| Which aggregator to use for bank sync, under which terms. | M4 |
 | Exact CSV column mappings per bank (beyond the owner's bank, Societe Generale). The importer is bank-agnostic; preset mappings can be contributed. | M1 and ongoing |
 | Whether to add notifications later, and in which form (local web push is the candidate). | After M3 |
 | Phone layout details. Decided: a top bar with the logo, a Settings button and a round Add transaction button, a floating tab bar (Overview, Calendar, Accounts, Simulations: Calendar replaced Transactions in #173, Simulations replaced Imports in #244) and the other pages, Imports first, then Transactions and To pay, in the More list of `/settings` (#112, #173, #244, DESIGN.md sections 6 and 19). The wide sidebar keeps Imports and lists Simulations after Planned (owner, 26 Nov 2026, #217 D15). The dark theme is decided: System, Light and Dark, stored in a `theme` cookie and rendered on the server (#107, recorded in `design-system-preview/identity/DECISIONS.md`). The Brume redesign replaces the sidebar and the tab bar with one floating capsule at every width, Settings in the top bar under 961 px and the More list unchanged (owner, 10 Dec 2026, DESIGN.md section 22); built in #313. The top bar gains a Light or Dark theme toggle, System staying in Settings (#301 answer 1). | M2 |
