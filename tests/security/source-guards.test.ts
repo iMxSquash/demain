@@ -78,7 +78,7 @@ describe("source guards", () => {
   });
 
   it("names the address of Enable Banking in its client only", () => {
-    const files = FILES.filter(({ text }) => text.includes("enablebanking.com"));
+    const files = FILES.filter(({ text }) => text.includes("enablebanking"));
     expect(files.map(({ relative }) => relative)).toEqual(["src/ledger/enable-banking.ts"]);
   });
 
