@@ -212,6 +212,7 @@ describe("settings page", () => {
     }));
     expect(links).toEqual([
       { href: "/imports", text: "Imports", hasIcon: true },
+      { href: "/bank", text: "Bank sync", hasIcon: true },
       { href: "/transactions", text: "Transactions", hasIcon: true },
       {
         href: "/planned/due",
