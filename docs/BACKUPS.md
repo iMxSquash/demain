@@ -181,7 +181,7 @@ Without Docker, stop the app, run the command between the quotes in the folder s
 
 **Delete all data**, in the Danger zone at the bottom of Settings, empties Demain after asking for your current password. It cannot be undone, so download a snapshot or an export first if you may want the data again.
 
-It erases the accounts, transactions, imports, recorded balances, planned items, simulations, categories, rules, exchange rates and settings (the theme and the language stay, they are kept in cookies). Your password and second factor are kept and you stay signed in. Your other devices are signed out.
+It erases the accounts, transactions, imports, bank connections with their accounts and rows set aside, recorded balances, planned items, simulations, categories, rules, exchange rates and settings (the theme and the language stay, they are kept in cookies). Your password and second factor are kept and you stay signed in. Your other devices are signed out.
 
 The copies of the database that Demain keeps in the data folder are removed: `before-restore.db`, `failed-update.db`, `before-migration-*.db`, `before-migration.partial.db` (and their SQLite side files) and leftover `.snapshot-*` folders. The private file of the bank sync, `enable-banking.json`, is removed too. The database file is then rewritten (`VACUUM`) and its write-ahead log truncated, so that the erased rows do not stay readable in it.
 
