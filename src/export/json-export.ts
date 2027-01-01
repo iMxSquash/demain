@@ -1,10 +1,11 @@
-import { asc } from "drizzle-orm";
+import { asc, ne } from "drizzle-orm";
 
 import { parseModificationParameters } from "../domain/modification-parameters";
 import type { AppDatabase } from "../storage/database";
 import {
   accounts,
   balanceAssertions,
+  BANK_PENDING_AUTHORIZATION_KEY,
   categories,
   categorizationRules,
   estimateOverrides,
@@ -81,7 +82,12 @@ function buildExport(db: AppDatabase, now: Date): DemainExport {
     format: EXPORT_FORMAT,
     schemaVersion: EXPORT_SCHEMA_VERSION,
     exportedAt: now.toISOString(),
-    settings: db.select().from(settings).orderBy(asc(settings.key)).all(),
+    settings: db
+      .select()
+      .from(settings)
+      .where(ne(settings.key, BANK_PENDING_AUTHORIZATION_KEY))
+      .orderBy(asc(settings.key))
+      .all(),
     accounts: exportAccounts(db, moneyOf),
     categories: db.select().from(categories).orderBy(asc(categories.id)).all(),
     categorizationRules: db

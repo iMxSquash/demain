@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "21mb" },
     staleTimes: { dynamic: CLIENT_STALE_SECONDS },
   },
+  // Development only, where Next logs addresses and arguments: these ones hold the code of the bank.
+  logging: { incomingRequests: { ignore: [/^\/bank\/callback\b/] }, serverFunctions: false },
   async headers() {
     return [{ source: "/:path*", headers: STATIC_SECURITY_HEADERS }];
   },

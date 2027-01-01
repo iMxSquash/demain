@@ -1,4 +1,4 @@
-import { cacheLife, cacheTag, updateTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
 
 import { DATA_CACHE_LIFETIME } from "../cache-lifetime";
 
@@ -15,4 +15,9 @@ export function tagDataRead(): void {
 /** Called by every server action that writes the database, so the next render reads it again. */
 export function refreshData(): void {
   updateTag(DATA_TAG);
+}
+
+/** The same for a route handler, where `updateTag` throws. It also works in a server action. */
+export function refreshDataFromRoute(): void {
+  revalidateTag(DATA_TAG, { expire: 0 });
 }

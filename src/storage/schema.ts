@@ -14,6 +14,9 @@ export const settings = sqliteTable("settings", {
   value: text("value").notNull(),
 });
 
+/** The setting of a connection that waits for the return from the bank. Never exported. */
+export const BANK_PENDING_AUTHORIZATION_KEY = "bank_pending_authorization";
+
 export const accounts = sqliteTable("accounts", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
