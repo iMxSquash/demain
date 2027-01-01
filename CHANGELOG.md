@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- An assistant (Settings, Bank sync) guides you through the creation of the free Enable Banking account and checks it. It is the first part of the coming bank sync.
+
 ### Changed
 
 - The JSON export is now version 7: an import batch can have the format `bank`, for the coming bank sync.
