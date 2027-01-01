@@ -2541,6 +2541,49 @@
       "text": "Demain receives the movements of your bank account by itself, with no file to download. It goes through Enable Banking, a company authorised to read bank accounts. It is free for your own accounts.",
       "action": "Set up bank sync"
     },
+    "setupAgain": "Demain no longer has the file of Enable Banking. Give it again to receive your movements.",
+    "changeApplication": "Change the Enable Banking file",
+    "empty": "No bank is connected. Your movements arrive by themselves once it is.",
+    "connect": "Connect a bank",
+    "connectedUntil": "Connected until {date}",
+    "accounts": {
+      "unnamed": "Account",
+      "numbered": "{name}, ••{digits}",
+      "linked": "Goes to {account}",
+      "ignored": "Not synchronised",
+      "toChoose": "No destination yet",
+      "notShared": "No longer shared by the bank"
+    },
+    "choose": {
+      "metaTitle": "Choose a bank | Demain",
+      "title": "Which bank?",
+      "others": "Other banks will come later. Meanwhile, <link>import their statements</link>."
+    },
+    "consent": {
+      "metaTitle": "Connect a bank | Demain",
+      "receives": {
+        "heading": "What Demain receives",
+        "text": "The movements and the balance of the accounts you choose. They are stored on your server only."
+      },
+      "sees": {
+        "heading": "Who sees them on the way",
+        "text": "Enable Banking relays them between {bank} and Demain, so it sees them in transit."
+      },
+      "cannot": {
+        "heading": "What Demain cannot do",
+        "text": "Make a payment, or see your bank password. You approve on the site or in the app of {bank}, and you can stop at any time."
+      },
+      "savings": "Savings accounts are usually not shared. Keep importing their statements.",
+      "continue": "Continue to {bank}",
+      "leaving": "Opening {bank}…",
+      "failed": "Demain did not answer. Check your connection, then try again.",
+      "fix": "Go to step {step} of the setup"
+    },
+    "paste": {
+      "intro": "After your approval, a page that does not open appears: this is expected on this computer. Copy its whole address and paste it here.",
+      "field": "Address of the page that does not open",
+      "submit": "Finish the connection"
+    },
     "setup": {
       "metaTitle": "Set up bank sync | Demain",
       "title": "Set up bank sync",

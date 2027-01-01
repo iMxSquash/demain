@@ -2,7 +2,19 @@
 
 Demain can receive the movements of your bank account through Enable Banking, with an application you register yourself.
 
+## Connect a bank
+
+1. In Settings, open **Bank sync** and follow the assistant once: it registers your application at Enable Banking.
+2. Press **Connect a bank** and choose yours. Société Générale is the only one for now.
+3. Read what is shared, continue to your bank and approve there. You come back to Demain by yourself.
+
+When Demain is open on `localhost`, the page of the return cannot open: copy its whole address and paste it in the field that Demain shows.
+
+If Demain says that it no longer has the file of Enable Banking, for example after restoring a backup on another server, give it the file again. The file is never in a backup.
+
 ## Privacy
+
+Opening these pages sends nothing. Enable Banking is only called when you check the application, continue to your bank or come back from it.
 
 Demain receives the movements and the balance of the accounts you chose. They stay on the server of the person who installed this instance. Enable Banking relays them, and nobody else receives them.
 

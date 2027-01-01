@@ -2,6 +2,7 @@ import { createHash, generateKeyPairSync } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { expect, type Page } from "@playwright/test";
 import Database from "better-sqlite3";
 
 export const APPLICATION_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
@@ -9,6 +10,13 @@ export const APPLICATION_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const fileOf = (name: string) => path.join(process.env.DEMAIN_E2E_DATA_DIR!, name);
 const answerFile = () => fileOf("fake-enable-banking.json");
 const logFile = () => fileOf("fake-enable-banking.log");
+
+/** Where the fake Enable Banking sends the user: a spec routes it. */
+export const BANK_URL = "https://tilisy.enablebanking.com/welcome?sessionid=e2e";
+
+/** The return address of the instance under test. */
+export const addressOf = (page: Page) =>
+  `https://localhost:${new URL(page.url()).port}/bank/callback`;
 
 /** What the fake Enable Banking says of the application, until the next call. */
 export function setApplication(
@@ -20,6 +28,16 @@ export function setApplication(
     environment: isProduction ? "PRODUCTION" : "SANDBOX",
     active: isActive,
     redirect_urls: redirectUrls,
+    // One answer serves every call of a start.
+    aspsps: [
+      {
+        name: "Société Générale",
+        country: "FR",
+        maximum_consent_validity: 15_552_000,
+        beta: true,
+      },
+    ],
+    url: BANK_URL,
   };
   writeFileSync(answerFile(), JSON.stringify({ status, body }));
 }
@@ -34,11 +52,15 @@ export function setSession(sessionId: string) {
   writeFileSync(answerFile(), JSON.stringify({ status: 200, body }));
 }
 
-/** As if the user had just left for the bank, with the application already given. */
-export function leaveForBank(state: string) {
+export function saveApplication() {
   const applicationId = APPLICATION_ID;
   const privateKey = applicationFile().buffer.toString();
   writeFileSync(fileOf("enable-banking.json"), JSON.stringify({ applicationId, privateKey }));
+}
+
+/** As if the user had just left for the bank, with the application already given. */
+export function leaveForBank(state: string) {
+  saveApplication();
   const pending = {
     stateHash: createHash("sha256").update(state).digest("hex"),
     bank: "societe-generale",
@@ -70,6 +92,21 @@ export function forgetBankSync() {
     rmSync(file, { force: true });
   }
   withDatabase((db) => db.prepare("DELETE FROM bank_connections").run());
+}
+
+/**
+ * The same, for a spec that reads `/bank`: its cached reads only follow a write of the server. A start
+ * without an application is one, and calls nobody.
+ */
+export async function forgetBankSyncEverywhere(page: Page) {
+  forgetBankSync();
+  await page.goto("/bank/connect/societe-generale");
+  // Retried: a click before the page is interactive does nothing.
+  await expect(async () => {
+    const button = page.getByRole("button", { name: "Continue to Société Générale" });
+    if (await button.isVisible()) await button.click();
+    await expect(page).toHaveURL(/\/bank\/setup$/, { timeout: 2000 });
+  }).toPass();
 }
 
 export function connectBank() {

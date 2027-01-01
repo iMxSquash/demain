@@ -13,6 +13,16 @@ export async function openSettled(page: Page, path: string) {
   await expect(page.getByRole("main").locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
+/** Presses Tab from where the focus is until the element has it. */
+export async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let presses = 0; presses < 40; presses++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((node) => node === document.activeElement)) return;
+  }
+  throw new Error("The control is not reached with Tab");
+}
+
 /**
  * The list and the calendar close on any scroll, and a focus may scroll the page: the scroll event
  * comes with a later frame, so it must be over before a key opens the panel.

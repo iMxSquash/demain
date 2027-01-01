@@ -78,7 +78,7 @@ export default async function SetupPage({ searchParams }: SetupPageProps) {
       </PageHeader>
       <Suspense
         fallback={
-          <div className={SURFACE_CARD_CLASS}>
+          <div className={`skeleton-card ${SURFACE_CARD_CLASS}`}>
             <FormLoading count={1} />
           </div>
         }

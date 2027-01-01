@@ -8,18 +8,31 @@ import { Icon } from "./icon";
 export function LinkRow({
   href,
   icon,
+  initials,
   children,
 }: {
   href: string;
-  icon: PhosphorIcon;
   children: ReactNode;
-}) {
+} & (
+  | { icon: PhosphorIcon; initials?: never }
+  /** Drawn in a circle, for a row with no icon of its own, such as a bank. */
+  | { icon?: never; initials: string }
+)) {
   return (
     <Link
       href={href}
       className="-mx-3 flex min-h-16 items-center gap-3 rounded-option px-3 hover-fine:bg-control-hover"
     >
-      <Icon icon={icon} />
+      {icon === undefined ? (
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-border-glass bg-control text-caption font-medium"
+        >
+          {initials}
+        </span>
+      ) : (
+        <Icon icon={icon} />
+      )}
       {children}
     </Link>
   );

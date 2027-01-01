@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { buttonClass, type ButtonVariant } from "./button-class";
 
@@ -7,16 +7,19 @@ import { buttonClass, type ButtonVariant } from "./button-class";
 export function ExternalLink({
   href,
   variant,
+  ref,
   children,
 }: {
   href: string;
   variant: ButtonVariant;
+  ref?: Ref<HTMLAnchorElement>;
   children: ReactNode;
 }) {
   const t = useTranslations("common");
 
   return (
     <a
+      ref={ref}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
