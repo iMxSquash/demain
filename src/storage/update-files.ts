@@ -1,14 +1,4 @@
-import {
-  closeSync,
-  constants,
-  fstatSync,
-  lstatSync,
-  openSync,
-  readSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -25,6 +15,7 @@ import {
   type UpdaterStatus,
   type UpdaterView,
 } from "../domain/update-protocol.ts";
+import { writeWhole } from "./data-files.ts";
 
 const MAX_FILE_BYTES = 1024;
 
@@ -49,16 +40,9 @@ function readSmallFile(file: string): string | null {
   }
 }
 
-/** Renamed once complete, so the other side never reads half a file. */
-function writeWhole(dataDir: string, name: string, text: string): void {
-  const file = path.join(dataDir, name);
-  const partial = `${file}.partial`;
-  rmSync(partial, { recursive: true, force: true });
-  // `wx` refuses a link put there in the meantime.
-  writeFileSync(partial, text, { flag: "wx", mode: 0o644 });
-  // A rename replaces a file or a link, not a folder.
-  if (lstatSync(file, { throwIfNoEntry: false })?.isDirectory()) rmSync(file, { recursive: true });
-  renameSync(partial, file);
+/** Readable by all: the app and the updater can run as different users. */
+function writeShared(dataDir: string, name: string, text: string): void {
+  writeWhole(path.join(dataDir, name), text, 0o644);
 }
 
 /** Null when there is none to run: missing, unreadable or left by a crash. */
@@ -79,7 +63,7 @@ export function readUpdaterStatus(dataDir: string): UpdaterStatus | null {
 }
 
 export function writeUpdaterStatus(dataDir: string, status: UpdaterStatus): void {
-  writeWhole(dataDir, STATUS_FILE_NAME, formatStatus(status));
+  writeShared(dataDir, STATUS_FILE_NAME, formatStatus(status));
 }
 
 /** Null: no updater. */
@@ -102,6 +86,6 @@ export function requestUpdate(
   const view = readUpdaterView(dataDir, now);
   if (view === null) return "noUpdater";
   if (runningStepOf(view) !== null) return "running";
-  writeWhole(dataDir, REQUEST_FILE_NAME, JSON.stringify({ version, requestedAt: now }));
+  writeShared(dataDir, REQUEST_FILE_NAME, JSON.stringify({ version, requestedAt: now }));
   return "requested";
 }

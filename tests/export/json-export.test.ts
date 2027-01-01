@@ -29,6 +29,7 @@ import {
   settings,
   transactions as transactionsTable,
 } from "../../src/storage/schema";
+import { saveTestBankCredentials } from "../bank-credentials";
 
 const NOW = new Date("2026-10-30T09:15:00.000Z");
 const TODAY = "2026-10-30";
@@ -525,6 +526,16 @@ describe("JSON export", () => {
     for (const secret of ["$argon2id", "JBSWY3DPEHPK3PXP", "abc123hash", "session-hash-value"]) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  it("does not carry the key of the bank application", async () => {
+    seed();
+    const keyLine = saveTestBankCredentials(dataDir);
+
+    const text = (await createJsonExport(db, NOW)).toString("utf8");
+
+    expect(text).toContain("Checking");
+    expect(text).not.toContain(keyLine);
   });
 
   it("carries the original label of an imported transaction, even once edited", async () => {

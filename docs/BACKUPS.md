@@ -83,7 +83,7 @@ writeFileSync('docs/export.schema.json', JSON.stringify(z.toJSONSchema(exportSch
 
 ## Volume backup
 
-This backs up the whole volume, the database included. The container is stopped first: copying a SQLite file while the app is writing can give an inconsistent copy, and with no writer it cannot. The procedure only needs Docker, run it from the folder of your `compose.yaml`.
+This backs up the whole volume, the database included. It also holds `enable-banking.json`, the private key of the bank sync, when there is one: the snapshot and the JSON export never do. The container is stopped first: copying a SQLite file while the app is writing can give an inconsistent copy, and with no writer it cannot. The procedure only needs Docker, run it from the folder of your `compose.yaml`.
 
 Find the volume name first (it is prefixed by the name of the folder that holds `compose.yaml`):
 
@@ -183,7 +183,7 @@ Without Docker, stop the app, run the command between the quotes in the folder s
 
 It erases the accounts, transactions, imports, recorded balances, planned items, simulations, categories, rules, exchange rates and settings (the theme and the language stay, they are kept in cookies). Your password and second factor are kept and you stay signed in. Your other devices are signed out.
 
-The copies of the database that Demain keeps in the data folder are removed: `before-restore.db`, `failed-update.db`, `before-migration-*.db`, `before-migration.partial.db` (and their SQLite side files) and leftover `.snapshot-*` folders. The database file is then rewritten (`VACUUM`) and its write-ahead log truncated, so that the erased rows do not stay readable in it.
+The copies of the database that Demain keeps in the data folder are removed: `before-restore.db`, `failed-update.db`, `before-migration-*.db`, `before-migration.partial.db` (and their SQLite side files) and leftover `.snapshot-*` folders. The private file of the bank sync, `enable-banking.json`, is removed too. The database file is then rewritten (`VACUUM`) and its write-ahead log truncated, so that the erased rows do not stay readable in it.
 
 If Demain says that traces may remain, the data is gone from the app but one of these steps failed. Delete all data again to retry; the logs (`docker compose logs demain`) give the reason.
 

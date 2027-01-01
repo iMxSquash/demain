@@ -16,7 +16,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession, getSession } from "../../src/auth/sessions";
-import { encryptPayload } from "../../src/export/envelope";
+import { decryptPayload, encryptPayload } from "../../src/export/envelope";
 import {
   BEFORE_RESTORE_FILE_NAME,
   createSnapshot,
@@ -36,6 +36,7 @@ import {
 } from "../../src/ledger/simulation-settings";
 import { type AppDatabase, migrateDatabase, openDatabase } from "../../src/storage/database";
 import { accounts, categories, modifications, settings } from "../../src/storage/schema";
+import { saveTestBankCredentials } from "../bank-credentials";
 
 const PASSWORD = "a long enough backup passphrase";
 const OTHER_PASSWORD = "another long backup passphrase";
@@ -261,6 +262,18 @@ describe("encrypted snapshot", () => {
 
     expect(readdirSync(dataDir).sort()).toEqual(filesBefore);
     expect(snapshot.includes(Buffer.from("Checking"))).toBe(false);
+  });
+
+  it("does not carry the key of the bank application", async () => {
+    const { dataDir, db } = newInstance();
+    insertAccount(db, "Checking");
+    const keyLine = saveTestBankCredentials(dataDir);
+
+    const snapshot = await createSnapshot(db, PASSWORD);
+
+    const content = await decryptPayload(snapshot, PASSWORD, "snapshot");
+    expect(content.includes("Checking")).toBe(true);
+    expect(content.includes(keyLine)).toBe(false);
   });
 
   it("changes nothing when the password is wrong", async () => {
