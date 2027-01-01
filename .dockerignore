@@ -10,6 +10,7 @@ bank-statements
 .env.*
 !.env.example
 *.pem
+enable-banking.json*
 *.db
 *.db-*
 *.sqlite

@@ -99,7 +99,7 @@ describe("bank credentials", () => {
       ["a text", () => "not a key"],
       // Only the label tells a certificate from a key before its content is read.
       [
-        "a certificate",
+        "a PEM labelled as a certificate",
         () =>
           createPublicKey(privateKey)
             .export({ type: "spki", format: "pem" })
@@ -210,6 +210,25 @@ describe("bank credentials", () => {
 
       deleteBankCredentials(dataDir);
       expect(readBankCredentials(dataDir)).toBeNull();
+    });
+
+    it.each([
+      ["the file", "", ".partial"],
+      ["the partial one", ".partial", ""],
+    ])("removes the other one when %s cannot be", (_name, lockedSuffix, otherSuffix) => {
+      const locked = file + lockedSuffix;
+      mkdirSync(locked);
+      writeFileSync(path.join(locked, "content"), "");
+      chmodSync(locked, 0o500);
+      writeFileSync(file + otherSuffix, KEY_PEM);
+
+      try {
+        expect(() => deleteBankCredentials(dataDir)).toThrow();
+      } finally {
+        chmodSync(locked, 0o700);
+      }
+
+      expect(readdirSync(dataDir)).toEqual([path.basename(locked)]);
     });
   });
 });

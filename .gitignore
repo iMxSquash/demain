@@ -17,6 +17,7 @@ test-results/
 .env.*
 !.env.example
 *.pem
+enable-banking.json*
 
 # Personal financial data must never be committed.
 # SQLite databases, local data volumes and exports:

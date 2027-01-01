@@ -61,6 +61,7 @@ export function readBankCredentials(dataDir: string): BankCredentials | null {
   }
 }
 
+/** A failed write throws the error of the file system, whose message holds the path. */
 export function saveBankCredentials(dataDir: string, credentials: BankCredentials): void {
   const content = {
     applicationId: credentials.applicationId,
@@ -72,6 +73,10 @@ export function saveBankCredentials(dataDir: string, credentials: BankCredential
 /** Does nothing when there is no file. A partial file left by a crash holds the key too. */
 export function deleteBankCredentials(dataDir: string): void {
   const file = path.join(dataDir, BANK_CREDENTIALS_FILE_NAME);
-  rmSync(partialFileOf(file), { recursive: true, force: true });
-  rmSync(file, { recursive: true, force: true });
+  // Each on its own: one that cannot be removed must not save the other.
+  try {
+    rmSync(file, { recursive: true, force: true });
+  } finally {
+    rmSync(partialFileOf(file), { recursive: true, force: true });
+  }
 }
